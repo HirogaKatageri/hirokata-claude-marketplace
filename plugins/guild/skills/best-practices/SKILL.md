@@ -4,9 +4,9 @@ description: >
   This skill should be used when the user asks for best practices or good
   practices, or why a practice is recommended, for unit and integration testing
   ("testing best practices", "flaky tests", "slow tests", "test fixtures",
-  "mocking vs fakes") or for Svelte 5 / SvelteKit ("svelte best practices",
+  "mocking vs fakes") or for Svelte 5 / SvelteKit 3 ("svelte best practices",
   "sveltekit best practices", "svelte performance", "svelte accessibility",
-  "sveltekit seo"). Not for running a QA pass (use qa) or reviewing a change set
+  "sveltekit seo", "sveltekit 3 migration", "svelte deprecations"). Not for running a QA pass (use qa) or reviewing a change set
   (use comprehensive-review).
 version: 1.3.0
 ---
@@ -25,7 +25,8 @@ rewrite a project's working conventions to match a reference.
 | Area | Read | Covers |
 |---|---|---|
 | Testing (unit and integration) | `references/testing.md` | What to test and what not to; structure and naming; the test-double boundary; test data and isolation; suite speed; determinism; reporting failures; a finish checklist |
-| Svelte 5 / SvelteKit | `references/svelte.md` | State management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest and playwright; error handling; migration and compatibility; a hygiene checklist |
+| Svelte 5 / SvelteKit 3 | `references/svelte.md` | Supported versions; state management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest and playwright; error handling; migration and compatibility; official tooling; a hygiene checklist |
+| Svelte and SvelteKit deprecations | `references/svelte-deprecations.md` | Every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in and its replacement. Pairs with `svelte.md` |
 
 ### Agent practices
 
@@ -38,12 +39,6 @@ also ask for one.
 |---|---|---|
 | `developer` | `references/developer.md` | Exploring the codebase; implementation principles; what to write and not write |
 | `developer-svelte` | `references/developer-svelte.md` | Exploring a Svelte project; Svelte 5 implementation principles; the validation checklist. Pairs with `svelte.md` |
-| `reviewer-architecture` | `references/reviewer-architecture.md` | Plan alignment; separation of concerns; pattern consistency; coupling; code organization |
-| `reviewer-business-logic` | `references/reviewer-business-logic.md` | Acceptance criteria; business rules; data integrity; testability |
-| `reviewer-edge-case` | `references/reviewer-edge-case.md` | Boundaries; null and undefined; error scenarios; concurrency; data and state edge cases |
-| `reviewer-security` | `references/reviewer-security.md` | Injection; authentication and authorization; data protection; dependencies; input validation |
-| `product-reviewer` | `references/product-reviewer.md` | Requirements-versus-diff method and quality standards |
-| `test-planner` | `references/test-planner.md` | Surveying test infrastructure; designing the unit and integration plan. Pairs with `testing.md` |
 | `test-writer` | `references/test-writer.md` | Test structure; doubles per level; conventions; what not to test. Pairs with `testing.md` |
 | `qa-strategist` | `references/qa-strategist.md` | The strategist's emphasis on the `qa-mindset` pillars; surveying the product surface |
 | `qa-tester` | `references/qa-tester.md` | Explore then automate; running the app; what to assert under the hybrid oracle rule; authoring e2e specs. Defers to `qa-mindset` for the discipline |
@@ -56,7 +51,7 @@ also ask for one.
 
 1. Identify the area the request touches. For a test request, read `references/testing.md`. For
    a Svelte or SvelteKit request, read `references/svelte.md`. For a question about how a guild
-   agent does its job, read that agent's page. The `test-planner`, `test-writer` and
+   agent does its job, read that agent's page. The `test-writer` and
    `developer-svelte` pages pair with `testing.md` or `svelte.md`; read both.
 2. Apply the reference to the task at hand. Cite the section when explaining *why* a choice was
    made, so the user can trace the advice.
@@ -76,8 +71,8 @@ also ask for one.
 - **Product QA and e2e passes:** `guild:qa` and `guild:qa-mindset` own the discipline: pillars,
   hybrid oracle, what-if catalog. `references/qa-strategist.md` and `references/qa-tester.md` add
   only what those two agents do with it, and point back at `qa-mindset`.
-- **Reviewing a change set:** `guild:comprehensive-review` runs the reviewers. The reviewer pages
-  here hold their checklists.
+- **Reviewing a change set:** `guild:comprehensive-review` runs the `reviewer` agent, and
+  `guild:review-lenses` holds the checklist for each lens. There is no reviewer page here.
 
 ## Adding a Reference
 

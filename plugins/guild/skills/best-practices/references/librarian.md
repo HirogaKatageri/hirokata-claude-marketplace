@@ -2,57 +2,47 @@
 
 How the `librarian` agent does its job well. The agent file (`agents/librarian.md`) keeps the procedure — board reads and writes, reporting, what not to do. This page keeps the craft. The project's own conventions and the plan take precedence over anything here.
 
-## Decide what this requirement actually produced
+## Decide what to write
 
-Not every requirement yields all four kinds below. Write what is there and nothing more.
+Usually one to three docs. Write what the project produced and nothing more.
 
 | You found | Write | `kind` |
 |---|---|---|
-| a rule about the domain — what a refund *is*, when an account is dormant, an invariant the product now promises | one `business` doc per rule-set, named for the domain concept | `business` |
-| a subsystem that now works a particular way | one `technical` doc per subsystem, **updated in place** if it exists | `technical` |
-| a choice with a real alternative that was rejected | **one `decision` doc per choice** | `decision` |
-| an operation somebody will have to perform | a `runbook` | `runbook` |
+| how a part of the system now works | one doc per part | `technical` |
+| rules of the domain the project now enforces | one doc per set of rules | `business` |
+| a choice where a reasonable engineer could have chosen otherwise | one doc per choice | `decision` |
+| an operation someone will have to perform | the steps | `runbook` |
 
-**The decision test, and hold to it.** A decision doc is worth writing when **a reasonable
-engineer could have chosen otherwise**. "We used the existing logger" is not a decision.
-"We put sessions in Redis rather than Postgres, accepting another service to run" is. If you
-cannot name the alternative and the cost of the choice, you are documenting an
-implementation detail — put it in the `technical` doc instead.
+**A decision doc needs a real alternative.** "We used the existing logger" is not a
+decision. "Sessions live in Redis, not Postgres, at the cost of one more service" is. If
+you cannot name the alternative and its cost, put it in the `technical` doc.
 
-**Do not invent a decision the sources do not support.** If the plan is silent on why, say so
-in the doc (`Rationale: not recorded at the time`) rather than reconstructing a plausible
-one. A fabricated rationale is worse than a missing one, because the next reader will believe
-it.
+**Never invent a reason.** If the sources do not say why, write `Reason: not recorded`.
+A made-up reason is worse than none, because the next reader believes it.
 
 ## Doc format
 
-`title`, `kind`, `status`, `area` and `updated_at` are **columns**, projected by every
-reader. Do not restate them in the body.
-
-For a `decision`, use the ADR shape — it is the one format worth being strict about, because
-the value is entirely in the parts people skip:
+A `decision` doc uses this shape. It is the one format worth being strict about, because the
+value is in the parts people skip:
 
 ```markdown
-# {Title — state the decision, not the topic}
+# {The decision, stated as a sentence}
 
 ## Context
-{What was true that forced a choice. The constraint, not the feature.}
+{What was true that forced a choice.}
 
 ## Decision
-{What we are doing, in one or two sentences, in the present tense.}
+{What we do, in one or two sentences, in the present tense.}
 
 ## Alternatives considered
 - **{Option}** — {why not}
-- **{Option}** — {why not}
 
 ## Consequences
-{What this costs us. What it makes easy. What it makes hard.
- An ADR with no negative consequence has not been thought about.}
+{What it costs, what it makes easy, what it makes hard.}
 
-## Provenance
-{REQ/PLAN/finding ids this came out of. The edges carry this too — the line is for humans.}
+## Sources
+{PROJ, REQ and PLAN ids it came from.}
 ```
 
-For `business` and `technical`, lead with what a reader needs before they can act, and keep
-the rules and the examples separate — a rule stated once and illustrated twice survives
-editing far better than three worked examples with the rule implied.
+For `technical` and `business` docs, start with what a reader needs before they can act.
+State each rule once, then give examples.

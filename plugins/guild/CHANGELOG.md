@@ -22,23 +22,123 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`guild:best-practices`** — a router skill for best-practice references, loaded when the user
   asks for best or good practices, or what and why, for an area it covers. References:
   `references/testing.md` (stack-agnostic unit and integration tests — what to test, structure, the
-  test-double boundary, data and isolation, suite speed, determinism, a finish checklist) and
-  `references/svelte.md` (Svelte 5 / SvelteKit state, performance, accessibility, SEO, TypeScript,
-  testing, error handling), plus one page per agent. Defers to `guild:qa` for e2e passes.
+  test-double boundary, data and isolation, suite speed, determinism, a finish checklist),
+  `references/svelte.md` (Svelte 5 / SvelteKit 3 state, performance, accessibility, SEO,
+  TypeScript, testing, error handling) and `references/svelte-deprecations.md`, plus one page per
+  agent. Defers to `guild:qa` for e2e passes.
 
 ### Changed
-- **Agent practices moved out of the agent files.** All fifteen agents carried their craft
-  inline: the implementation principles, the review checklists,
-  the test-design rules, the research method, the interview technique, the document-kind test.
+- **Agent practices moved out of the agent files.** Nine agents (`developer`, `developer-svelte`,
+  `librarian`, `project-manager`, `qa-strategist`, `qa-tester`, `researcher`, `strategist` and
+  `test-writer`) carried their craft inline: the implementation principles, the test-design rules,
+  the research method, the interview technique, the document-kind test, the plan-splitting rule.
   That text now lives in `skills/best-practices/references/<agent>.md`, and each agent file has a
   `Best Practices` section naming its page by `${CLAUDE_PLUGIN_ROOT}` path plus a pointer at each
-  place the text used to be. Board mechanics (SQL, reporting, relay protocols, `What NOT to Do`)
-  stay in the agent files.
+  place the text used to be. Board mechanics (SQL, reporting, relay protocols, the `files` rule,
+  `Do not`) stay in the agent files. The `reviewer` agent has no page: its procedure is
+  `guild:review-lenses`.
   The two QA pages defer to `guild:qa-mindset` for the pillars, hybrid oracle and what-if catalog
   instead of repeating them, and the `test-writer` page defers to `testing.md` on test doubles.
 - **`guild:svelte-best-practices` is now `guild:best-practices` → `references/svelte.md`.** The
-  content moved unchanged; the skill name no longer exists. `developer-svelte` preloads
-  `guild:best-practices` in its place and reads the Svelte reference before writing code.
+  v2.0.0 content moved unchanged, minus its frontmatter; the skill name no longer exists. The
+  deprecations log moved with it, from `svelte-best-practices/references/deprecations.md` to
+  `best-practices/references/svelte-deprecations.md`, and `svelte-core`, `svelte-advanced`,
+  `svelte-build-deploy` and `svelte-env-vars-check` link to the new path. `developer-svelte`
+  preloads `guild:best-practices` in its place and reads the Svelte reference before writing code.
+
+---
+
+## [10.0.0] - 2026-11-19
+
+### Changed (BREAKING)
+- **Schema v10: plans are the unit of work.** The hierarchy is goal → project → requirement →
+  plan, with status open / in-progress / done at every level and a separate plan `approval`
+  (pending / approved / rejected). Tasks, `task_capability` and the execution graph
+  (`graph_node`, `graph_edge`, gates) are removed. A requirement can have several plans; tests are
+  their own `test` plans that depend on the build plan.
+- **Capabilities sit on the plan** (`plan_capability`, required or preferred). `roster.py` matches
+  them against the agents' `capabilities:` frontmatter to pick who runs the plan.
+- **Failures and findings are issues.** A failed plan files an `execution` issue and stays
+  in-progress (there is no failed status); out-of-scope finds are `discovered` issues. Open issues
+  get fix plans, which still need approval.
+- **Check-in rewritten:** approvals first (Approve / Deny / Review, where Review sends the plan
+  back to the strategist with the user's feedback), then missing projects, requirements and plans
+  are filled in parallel, then ready plans run until done. The user approves every plan.
+- **Shift rewritten:** the orchestrator approves plans on its own, writes at most one fix plan
+  per issue, commits on a `guild/shift-*` branch, never asks the user, and records its start and
+  end on the board.
+- **A finished project is reviewed, then documented** — the review files issues and never fixes;
+  the librarian writes tagged docs linked in a doc-to-doc graph.
+- **One reviewer agent.** `reviewer-architecture`, `reviewer-business-logic`,
+  `reviewer-edge-case`, `reviewer-security` and `product-reviewer` become `agents/reviewer.md`
+  (Haiku, read only), which preloads the new `skills/review-lenses/` skill. The orchestrator
+  spawns one per lens and slice — requirements, business-logic, edge-cases and security per slice;
+  architecture and audit per project; at most four slices — then merges duplicate findings and
+  files them. The audit lens runs only the project's own checks. `comprehensive-review` uses the
+  same reviewers for an on-demand review.
+- **Removed:** `skills/new-requirement/`, `agents/test-planner.md`, and the old check-in
+  references (task lifecycle, workflow compilation, state format, edge cases).
+- **No migration.** A v9 board is not converted; v10 starts a fresh `.guild/guild.db`.
+
+### Added
+- **`skills/new-goal/`** — start a goal outside a check-in; check-in also starts one on an empty
+  board.
+- **`evals/`** — trigger cases and a planted-bug review case for `claude plugin eval`, and
+  `evals/board/`, a `claude -p` harness that checks check-in approvals, plan execution and shifts
+  against a seeded board. Every scenario passed 3 of 3 runs.
+
+### Fixed
+- **`roster.py` finds the plugin's own agents** when `CLAUDE_PLUGIN_ROOT` is unset, which it is
+  inside Bash. Before, no plan could be matched to a guild agent.
+
+### Known gaps
+- The `warehouse`, `brief`, `dashboard`, `validate`, `domain-software` and QA skills, and the
+  plugin README, still describe the v9 board.
+
+---
+
+## [9.5.0] - 2026-11-16
+
+### Changed
+- **The Svelte developer targets SvelteKit 3 and Svelte 5.57.** SvelteKit 3.0 shipped on 2026-10-01
+  (latest 3.2.0); Svelte is at 5.57.3 and Svelte 6 is not released. `agents/developer-svelte.md`
+  and the `svelte-core`, `svelte-advanced`, `svelte-best-practices`, `svelte-build-deploy` (with
+  `references/adapters.md`) and `svelte-env-vars-check` skills were rewritten from the official
+  docs, changelogs and npm, and each claim re-checked against them.
+- **Every Svelte file starts with "Supported versions".** It names the targets, tells the agent to
+  read `package.json` first and keep an older project's patterns (SvelteKit 2 stays on
+  `svelte.config.js`, `$lib` and `$env/*`), and says nothing is upgraded and `sv migrate` is not
+  run unless the task asks.
+- **SvelteKit 3 is taught:** config in `sveltekit({...})` in `vite.config`, `#lib` with file
+  extensions, `src/env.ts` with `defineEnvVars` and `$app/env/*`, `src/params.ts` with
+  `defineParams`, `$app/state`, `refreshAll`, shallow `goto`, `snapshot()`, `error(status,
+  message, props)`, external `redirect` with `{ external: true }`, `Response.json`, `handleError`
+  receiving every error, the wider server-only rules, and the current adapters (new Bun adapter;
+  Vercel edge runtime and Cloudflare `platform.env` removed).
+- **Newer Svelte 5 features, each tagged with its version:** `createContext`, `{const}` / `{let}`
+  declaration tags, class objects and arrays, `{@attach}` and `fromAction`, writable `$derived`,
+  `$props.id()`, `Spring` / `Tween`, `$state.eager`.
+- **Experimental features name their flag** (`compilerOptions.experimental.async`,
+  `experimental.remoteFunctions` — which also needs the async flag — and
+  `experimental.forkPreloads`) and are used only when the project already enables them.
+- **`developer-svelte` validates more:** `sv check`, the official Svelte autofixer when available,
+  and a scan for SvelteKit 2 leftovers on SvelteKit 3 projects.
+- **`domain-software` routes the new SvelteKit 3 files** (`*.remote.*`, `vite.config.*`,
+  `src/env.ts`, `src/params.ts`) to `developer-svelte`.
+
+### Added
+- **`skills/svelte-best-practices/references/deprecations.md`** — one log of every deprecated,
+  removed and legacy Svelte and SvelteKit API: status, the version it changed in, the replacement,
+  and the codemod task or compiler warning. It replaces the two partial old-to-new tables in
+  `svelte-best-practices` and `svelte-build-deploy`. `developer-svelte` reads it before touching
+  existing Svelte code, checks its own code against it, and records any deprecated call it leaves
+  in place in its work log.
+
+### Fixed
+- Wrong advice in the old skills: remote functions need two flags, not one; `runtime: 'edge'` on
+  Vercel; Cloudflare bindings from `platform.env`; `onNavigate` in `hooks.client.ts`; "don't
+  reassign `$derived`"; the `$inspect(...).with` signature; global CSS `prefers-reduced-motion`
+  stopping Svelte transitions.
 
 ---
 
