@@ -58,6 +58,10 @@ decide, and say what you assumed.
 
 ---
 
+## Best Practices
+
+Before you design the plans, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/strategist.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## Step 1 — Read
 
 ```sql
@@ -108,15 +112,7 @@ Agent(subagent_type: "guild:researcher", prompt: "Research {topic} for {REQ-id}.
 
 ### One plan, one agent
 
-A plan is run by **one** agent from start to finish. Split a requirement into several plans
-when:
-
-- parts need **different capabilities** (a database migration and a Svelte page)
-- parts can **run at the same time** without touching the same files
-- one part is large enough that a failure halfway would waste the rest
-
-Keep it as one plan when splitting would only add hand-offs. Most requirements need one to
-three build plans.
+A plan is run by **one** agent from start to finish. When to split a requirement into several plans, and when to keep it as one, is in the best-practices reference — see **Best Practices**.
 
 ### Files — the rule that makes parallel work safe
 

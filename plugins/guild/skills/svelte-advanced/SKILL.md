@@ -30,7 +30,7 @@ For tasks that go beyond standard component work: animation, DOM integration, pa
 | Remote functions | `experimental.remoteFunctions` **and** `compilerOptions.experimental.async` |
 | Forked link preloading | `experimental.forkPreloads` |
 
-Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:svelte-best-practices` → [`references/deprecations.md`](../svelte-best-practices/references/deprecations.md).
+Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 
 ## Transitions
 

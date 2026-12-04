@@ -38,7 +38,7 @@ This skill targets **SvelteKit 3.2** (with Svelte 5.57) and still supports
 If the project already follows a consistent pattern, match it and flag only real
 violations.
 
-Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:svelte-best-practices` → [`references/deprecations.md`](../svelte-best-practices/references/deprecations.md).
+Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 
 ---
 

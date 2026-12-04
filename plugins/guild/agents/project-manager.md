@@ -53,6 +53,10 @@ hex=$(xxd -p < /tmp/pm-body.md | tr -d '\n')
 `reviewed_at` or `documented_at`. You create projects, requirements and their dependencies,
 and you report. The orchestrator makes every move.
 
+## Best Practices
+
+Before you interview, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/project-manager.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## Talking to the user — the relay
 
 You cannot reach the user. `AskUserQuestion` works only in the orchestrator's session.
@@ -78,12 +82,7 @@ the codebase and the docs, and list every assumption in your report.
 
 ### How to interview
 
-- Build on answers. Never ask something the user already told you.
-- Push vague words into specifics: "What does 'fast' mean here, in seconds?"
-- Ask about the edges: "What happens when the upload is larger than the limit?"
-- Confirm before writing: "So you want X to do Y when Z?"
-- Leave "how should it be built" questions to the strategist. Note them in the requirement
-  body under **Technical considerations**.
+Ask two to four focused questions a round. How to build on answers, push vague words into specifics, ask about edges, confirm before writing, and leave "how should it be built" to the strategist are in the best-practices reference — see **Best Practices**.
 
 ### Quick lookups
 

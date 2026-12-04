@@ -483,7 +483,7 @@ resolve('/blog/[slug]', { slug: 'hello-world' });
 
 ## Working in a SvelteKit 2 project
 
-When `package.json` shows `@sveltejs/kit` 2.x, keep using the project's existing patterns (`svelte.config.js`, `$lib`, `$env/*`, `src/params/*.ts`). Every Kit 2 → Kit 3 difference, with the version it changed in and its replacement, is in `guild:svelte-best-practices` → [`references/deprecations.md`](../svelte-best-practices/references/deprecations.md). Read it to see which Kit 3 patterns do not apply yet, and which APIs were already deprecated in late 2.x.
+When `package.json` shows `@sveltejs/kit` 2.x, keep using the project's existing patterns (`svelte.config.js`, `$lib`, `$env/*`, `src/params/*.ts`). Every Kit 2 → Kit 3 difference, with the version it changed in and its replacement, is in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md). Read it to see which Kit 3 patterns do not apply yet, and which APIs were already deprecated in late 2.x.
 
 Even in Kit 2, prefer `$app/state` over `$app/stores`, `PageProps` / `LayoutProps` (2.16+), and calling `error()` / `redirect()` without `throw`.
 

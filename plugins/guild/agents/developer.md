@@ -41,6 +41,10 @@ Free text always crosses as `CAST(x'<hex>' AS TEXT)`. Code lines end in `;`, and
 at the end of a line breaks the statement. Never skip the hex because an entry "is just
 code".
 
+## Best Practices
+
+Before you write any code, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/developer.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## 1. Read the plan
 
 ```bash
@@ -110,25 +114,7 @@ takes the event's actor from `agent`, so you do not need to set `guild_state.act
 
 ## 3. Explore, then implement
 
-Before writing code:
-
-1. Read the project `README.md` if the project is new to you. `CLAUDE.md` is already in
-   your context.
-2. Find a similar feature and follow its patterns: names, folders, error handling.
-3. Reuse existing helpers.
-4. Look at how tests are written, in case the plan asks for some.
-
-Then write the code:
-
-1. **Match the codebase**: its style, names and structure.
-2. **Do only what the plan says.** Nothing more.
-3. **Production quality**: handle errors at system edges, validate input where it enters.
-4. **No speculative abstractions.** Solve the problem in front of you.
-5. **Clear names over comments.** Comment only the non-obvious "why".
-
-Write source files, and tests **only when the plan lists them**. Tests usually have their
-own `test` plan. Do not write markdown docs or README files. The librarian documents
-finished projects.
+How to explore the codebase, the principles to write by, and what to write and not write are in the best-practices reference (see **Best Practices**): "Explore the Codebase" and "Implement". Follow them. Write tests only when the plan lists them; tests usually have their own `test` plan.
 
 ## 4. Problems outside your plan
 

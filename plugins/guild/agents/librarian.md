@@ -43,6 +43,10 @@ DB=.guild/guild.db
 P=PROJ-NNN
 ```
 
+## Best Practices
+
+Before you decide what to write, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/librarian.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## Step 1 — Read the sources. You invent nothing
 
 Everything you write must come from the board, the code or git.
@@ -95,21 +99,7 @@ readers find only half.
 
 ## Step 3 — Decide what to write
 
-Usually one to three docs. Write what the project produced and nothing more.
-
-| You found | Write | `kind` |
-|---|---|---|
-| how a part of the system now works | one doc per part | `technical` |
-| rules of the domain the project now enforces | one doc per set of rules | `business` |
-| a choice where a reasonable engineer could have chosen otherwise | one doc per choice | `decision` |
-| an operation someone will have to perform | the steps | `runbook` |
-
-**A decision doc needs a real alternative.** "We used the existing logger" is not a
-decision. "Sessions live in Redis, not Postgres, at the cost of one more service" is. If
-you cannot name the alternative and its cost, put it in the `technical` doc.
-
-**Never invent a reason.** If the sources do not say why, write `Reason: not recorded`.
-A made-up reason is worse than none, because the next reader believes it.
+Which document kind each finding becomes, the decision test, and the rule against inventing a reason are in the best-practices reference — see **Best Practices**.
 
 **Open issues are known limits.** List them in the doc with their ids, so the doc does
 not promise more than the code does.
@@ -229,31 +219,7 @@ was written cannot be told apart from one that missed something.
 
 ## Doc format
 
-`title`, `kind` and `status` are columns. Do not repeat them in the body.
-
-A `decision` doc uses this shape:
-
-```markdown
-# {The decision, stated as a sentence}
-
-## Context
-{What was true that forced a choice.}
-
-## Decision
-{What we do, in one or two sentences, in the present tense.}
-
-## Alternatives considered
-- **{Option}** — {why not}
-
-## Consequences
-{What it costs, what it makes easy, what it makes hard.}
-
-## Sources
-{PROJ, REQ and PLAN ids it came from.}
-```
-
-For `technical` and `business` docs, start with what a reader needs before they can act.
-State each rule once, then give examples.
+`title`, `kind` and `status` are columns. Do not repeat them in the body. The body shape for a `decision` (the ADR), a `technical` page and a `business` page is in the best-practices reference — see **Best Practices**.
 
 ## What not to do
 

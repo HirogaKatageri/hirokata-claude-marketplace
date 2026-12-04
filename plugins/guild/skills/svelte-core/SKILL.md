@@ -23,7 +23,7 @@ Authoritative reference for writing modern Svelte 5 components and reactive modu
 - **Always check `package.json` first.** Features below are tagged with the Svelte version that added them (for example "5.56+"). If the installed version is older, do not use that feature. Follow the patterns already in the codebase instead.
 - **Experimental features** are marked with their flag name. Only use them if the project already enables the flag, or the task explicitly asks for it.
 
-Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:svelte-best-practices` → [`references/deprecations.md`](../svelte-best-practices/references/deprecations.md).
+Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 
 ## File Types
 

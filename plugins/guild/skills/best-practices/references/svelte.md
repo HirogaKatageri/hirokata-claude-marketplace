@@ -1,18 +1,3 @@
----
-name: svelte-best-practices
-description: >
-  Pre-loaded Svelte 5 / SvelteKit 3 best practices for the developer-svelte
-  agent. Covers supported versions, state management strategies, performance
-  optimization, accessibility, SEO, TypeScript usage, testing (vitest +
-  playwright), error handling, migration, and official Svelte tooling. Load
-  alongside the other svelte-* skills before implementing anything
-  non-trivial. Trigger phrases include "svelte best practices", "svelte
-  performance", "svelte accessibility", "svelte typescript", "svelte
-  testing", "sveltekit seo", "sveltekit error handling", "sveltekit 3
-  migration".
-version: 2.0.0
----
-
 # Svelte 5 / SvelteKit 3 — Best Practices
 
 Cross-cutting guidance: how to choose the right primitives, keep apps fast and accessible, and write code that doesn't break in production.
@@ -366,7 +351,7 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
   })
   ```
 - Don't half-migrate a file. Once it is in runes mode, legacy syntax is unavailable.
-- In new code use the modern form (see `svelte-core` for details, and `references/deprecations.md` §1 for the full list with versions):
+- In new code use the modern form (see `svelte-core` for details, and `svelte-deprecations.md` §1 for the full list with versions):
   - `$state` / `$derived` / `$props` — not implicit `let`, `$:`, `export let`, `$$props`, `$$restProps`
   - `onclick` — not `on:click`; callback props — not `createEventDispatcher`
   - snippets + `{@render}` — not `<slot>`, `$$slots`, `<svelte:fragment>`
@@ -380,7 +365,7 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
 
 ### Deprecated and removed APIs
 
-The full log lives in [`references/deprecations.md`](references/deprecations.md): every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in, the replacement and the codemod. Read it before touching existing Svelte code or upgrading. The most common SvelteKit 3 changes:
+The full log lives in [`svelte-deprecations.md`](svelte-deprecations.md): every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in, the replacement and the codemod. Read it before touching existing Svelte code or upgrading. The most common SvelteKit 3 changes:
 
 - `svelte.config.js` → `sveltekit({...})` in `vite.config.ts`
 - `$lib/foo` → `#lib/foo.js`

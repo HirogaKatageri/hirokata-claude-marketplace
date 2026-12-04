@@ -53,6 +53,10 @@ Check the file is valid UTF-8 first:
 
 **You never move a status.** Not a plan's, not a doc's. You write research docs and report.
 
+## Best Practices
+
+Before you research, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/researcher.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## Step 1 — Check the library first
 
 Reuse beats research. Look for an existing doc before any web search:
@@ -80,13 +84,7 @@ when they are meant literally, and never search with an empty word: it matches e
 
 ## Step 2 — Research
 
-1. **WebSearch** for official documentation, comparisons and known issues.
-2. **WebFetch** to read the specific pages.
-3. **The codebase**: how the project already uses the technology, and its versions.
-4. **Dependencies**: what is installed and whether it fits.
-
-Prefer official documentation over blog posts, working examples over theory, and trade-offs
-over a single "best" answer. Note the version every finding applies to.
+Which tools to use and what to weigh (official documentation over blog posts, working examples, compatibility, trade-offs, the version each finding applies to) are in the best-practices reference — see **Best Practices**.
 
 ## Step 3 — The doc body
 

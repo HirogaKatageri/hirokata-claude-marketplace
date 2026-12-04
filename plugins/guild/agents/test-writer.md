@@ -44,6 +44,10 @@ Free text always crosses as `CAST(x'<hex>' AS TEXT)`. Test code ends lines in `;
 `;` at the end of a line breaks the statement. Never skip the hex because an entry "is just
 code".
 
+## Best Practices
+
+Before you write any test, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/test-writer.md`. It holds how to do this job well — the craft, as distinct from the board mechanics. If you have not read it yet, read it now.
+
 ## 1. Read the test plan
 
 ```bash
@@ -137,22 +141,7 @@ takes the event's actor from `agent`, so you do not need to set `guild_state.act
 
 ## 4. Write the tests
 
-Follow the cases the plan lists. Each test has three parts:
-
-```
-Arrange — set up inputs and dependencies
-Act     — call the unit, or drive the seam
-Assert  — check the outcome
-```
-
-- **Unit tests** mock outside dependencies (APIs, databases, the file system), never the
-  unit itself.
-- **Integration tests** use the real seam the plan names (route to handler to store, service
-  to service). Mock only at the edge the plan says.
-- **Match the project's conventions.** With none, use names that say what is checked:
-  `it('rejects sign-up with an invalid email')`.
-- **Do not test** private details, framework internals, getters with no logic, or third-party
-  code.
+How to structure a test, where the unit and integration doubles go, the conventions to match, and what not to test are in the best-practices reference — see **Best Practices**. Follow the cases the plan lists, and apply the reference to each.
 
 A planned case you find untestable or redundant: skip it and log why. A critical gap the
 plan missed: add the test and log it.
