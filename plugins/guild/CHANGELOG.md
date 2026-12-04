@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Svelte migration and library pages in `guild:best-practices`.** `references/svelte-migrations.md`
+  shows before and after code for each deprecated pattern (Svelte 4 → 5, SvelteKit 2 → 3, the
+  codemods, behaviour changes with no compile error). Nine `references/lib-*.md` pages cover
+  shadcn-svelte, Bits UI, Tailwind CSS 4, Superforms, TanStack Query (v6), Drizzle ORM, Better Auth,
+  Vitest (5.x) and Playwright, each checked against the library's current docs and version and
+  citing its sources. `developer-svelte` reads the page for any of these libraries the project
+  uses. The skill is now 1.4.0; `svelte-core`, `svelte-advanced`, `svelte-build-deploy` and
+  `svelte-env-vars-check` get patch bumps for their new version lines.
 - **`guild:best-practices`** — a router skill for best-practice references, loaded when the user
   asks for best or good practices, or what and why, for an area it covers. References:
   `references/testing.md` (stack-agnostic unit and integration tests — what to test, structure, the
@@ -28,6 +36,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent. Defers to `guild:qa` for e2e passes.
 
 ### Changed
+- **Svelte references refreshed to Svelte 5.60.2, SvelteKit 3.5.0 and Vite 8.4.1 (checked 2026-12-04).**
+  Version lines in `developer-svelte` and the `svelte-*` skills, `references/svelte.md` and
+  `svelte-build-deploy/references/adapters.md` now state the current releases and a new fact:
+  SvelteKit 3 supports TypeScript `^6.0.0 || ^7.1.0`, so **TypeScript 7.0 is not supported**. The
+  adapters page follows adapter-cloudflare 9 (Workers only: Pages, `fallback` and `routes` are
+  gone; new `worker` option), adapter-auto 9 (builds for Workers), adapter-node 6.0.6 (`ORIGIN` is
+  read again when `paths.origin` is unset), adapter-netlify 7.1 (`nodeVersion`), adapter-vercel 7.0.5
+  and adapter-bun 1.0.3. `references/svelte.md` also covers the `experimental.customRenderer` flag
+  (5.59), the async `getAbortSignal()` rule (5.58.1) and `{@debug}` being deprecated (5.60.1), and its
+  Vitest example now awaits `render`, as Vitest 5 requires. `references/svelte-deprecations.md` gains
+  the `{@debug}` row, the Kit 3 behaviour changes that give no compile error, the Cloudflare and
+  adapter-auto changes, and resolves the `ORIGIN` question that was listed as unconfirmed.
+  Every refreshed page ends with a Sources list.
 - **Agent practices moved out of the agent files.** Nine agents (`developer`, `developer-svelte`,
   `librarian`, `project-manager`, `qa-strategist`, `qa-tester`, `researcher`, `strategist` and
   `test-writer`) carried their craft inline: the implementation principles, the test-design rules,

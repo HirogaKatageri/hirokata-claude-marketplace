@@ -10,7 +10,7 @@ description: >
   phrases include "svelte transition", "svelte animation", "svelte attachment",
   "svelte action", "remote function", "shallow routing", "service worker",
   "custom element", "svelte await", "svelte boundary".
-version: 2.0.0
+version: 2.0.1
 ---
 
 # Svelte 5 / SvelteKit 3 — Advanced Techniques
@@ -19,7 +19,7 @@ For tasks that go beyond standard component work: animation, DOM integration, pa
 
 ## Supported Versions
 
-- This guidance targets **Svelte 5.57+** and **SvelteKit 3.2+** (Kit 3 needs Node 22.17+, TypeScript 6, Vite 8 and `@sveltejs/vite-plugin-svelte` 7).
+- This guidance targets **Svelte 5.57+** and **SvelteKit 3.2+** (latest checked 2026-12-04: Svelte 5.60.2, SvelteKit 3.5.0). Kit 3 needs Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Vite 8 and `@sveltejs/vite-plugin-svelte` 7.
 - Always check `package.json` first. If the project uses an older version (for example SvelteKit 2), follow the APIs that version has and the patterns already in the codebase. Do not upgrade or migrate unless the task asks for it (the Kit 3 upgrade is `npx sv migrate sveltekit-3`).
 - In SvelteKit 3, all config lives in `sveltekit({...})` in `vite.config.ts`. `svelte.config.js` is no longer supported. Older projects still use `svelte.config.js` with a `kit: {...}` block.
 - **Experimental features** are marked below with their flag. Only use them if the project already enables the flag or the task asks for it. They are not covered by semantic versioning.

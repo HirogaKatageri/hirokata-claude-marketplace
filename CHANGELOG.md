@@ -49,6 +49,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interview/skill changes, the 9.3.0 assurance assessment, the 9.4.0 Kumiai backend, the 9.5.0 Svelte refresh and the 10.0.0 plan board below, is in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
 ### Changed
+- **Guild Plugin (unreleased) — Svelte references refreshed to Svelte 5.60.2 and SvelteKit 3.5.0.**
+  The Svelte developer's version lines, adapter page and deprecation log follow the 2026-12-04
+  releases (TypeScript 7.0 unsupported, adapter-cloudflare 9 is Workers only, adapter-auto 9). New
+  `guild:best-practices` pages show before and after code for each migration and cover shadcn-svelte,
+  Bits UI, Tailwind 4, Superforms, TanStack Query 6, Drizzle, Better Auth, Vitest 5 and Playwright,
+  each with its sources. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v9.5.0 — the Svelte developer targets SvelteKit 3 and Svelte 5.57.** SvelteKit 3
   shipped on 2026-10-01 and the Svelte skills still taught SvelteKit 2. `developer-svelte` and the
   `svelte-*` skills were rewritten from the current official docs (config in `vite.config`, `#lib`,
