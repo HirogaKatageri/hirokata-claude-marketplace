@@ -10,7 +10,7 @@ description: >
   working on any SvelteKit route, server module, or build configuration.
   Trigger phrases include "sveltekit routing", "+page", "+server", "load
   function", "form actions", "sveltekit adapter", "svelte deploy".
-version: 2.0.0
+version: 2.0.1
 ---
 
 # SvelteKit — Build & Deploy
@@ -19,7 +19,7 @@ Authoritative reference for working in SvelteKit projects: project layout, routi
 
 ## Supported Versions
 
-This guidance targets **SvelteKit 3.2** and **Svelte 5.57** (latest stable). SvelteKit 3 requires Node 22.17+, TypeScript 6+, Svelte 5.57.1+, Vite 8.0.12+ and `@sveltejs/vite-plugin-svelte` 7+.
+This guidance targets **SvelteKit 3.5** and **Svelte 5.60** (latest stable, checked 2026-12-04). SvelteKit 3 requires Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Svelte 5.57.1+, Vite 8.0.12+ and `@sveltejs/vite-plugin-svelte` 7+.
 
 **Always check `package.json` first.** If the project is on SvelteKit 2 (or older Svelte), follow the project's installed version and its existing patterns — see [Working in a SvelteKit 2 project](#working-in-a-sveltekit-2-project). Do not migrate a project to Kit 3 unless the task asks for it; the official migration is `npx sv migrate sveltekit-3`.
 
@@ -438,12 +438,12 @@ Configured in `vite.config.ts` through the `adapter` option of `sveltekit({...})
 
 | Adapter | Latest | Use when |
 |---------|--------|----------|
-| `@sveltejs/adapter-auto` | 8.x | Default from `sv create`. Detects Vercel, Netlify, Cloudflare, Azure SWA, AWS via SST, Google Cloud Run and Render. Takes no options. Fine for prototyping; pin a specific adapter for production. |
-| `@sveltejs/adapter-node` | 6.x | Self-hosted Node.js server (Docker, VPS). Outputs `build/`, run with `node build`. Set `paths.origin` in config (takes precedence over the `ORIGIN` env var). |
+| `@sveltejs/adapter-auto` | 9.x | Default from `sv create`. Detects Vercel, Netlify, Cloudflare Workers, Azure SWA, AWS via SST, Google Cloud Run and Render. Takes no options. Fine for prototyping; pin a specific adapter for production. |
+| `@sveltejs/adapter-node` | 6.x | Self-hosted Node.js server (Docker, VPS). Outputs `build/`, run with `node build`. Set `paths.origin` in config; when unset, the `ORIGIN` env var is read at runtime. |
 | `@sveltejs/adapter-bun` | 1.x | Self-hosted Bun server (Bun 1.4+). Build with `bun run --bun build`, run `bun ./build`. |
 | `@sveltejs/adapter-static` | 4.x | Pure static site (SSG). Every route must be prerenderable; set `fallback` (e.g. `'200.html'`) plus `ssr = false` for SPA mode. |
 | `@sveltejs/adapter-vercel` | 7.x | Vercel — Node or Bun runtimes, ISR, image optimization, skew protection. The `edge` runtime is no longer supported. |
-| `@sveltejs/adapter-cloudflare` | 8.x | Cloudflare Workers (Static Assets) / Pages. Bindings come from `import { env, waitUntil } from 'cloudflare:workers'` — `event.platform.env` is gone. Run `wrangler types` for binding types. |
+| `@sveltejs/adapter-cloudflare` | 9.x | Cloudflare Workers (Static Assets); Pages is no longer supported. Bindings come from `import { env, waitUntil } from 'cloudflare:workers'` — `event.platform.env` is gone. Run `wrangler types` for binding types. |
 | `@sveltejs/adapter-netlify` | 7.x | Netlify — functions and edge functions. Publish directory is the adapter's `publish` option. |
 
 On serverless / edge platforms, use `read()` from `$app/server` instead of `fs` to read imported assets.

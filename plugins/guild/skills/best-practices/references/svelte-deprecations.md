@@ -2,7 +2,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-11-16 against Svelte 5.57.3 and SvelteKit 3.2.0 (official docs, changelogs, migration guides, npm).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -18,7 +18,7 @@ Researched 2026-11-16 against Svelte 5.57.3 and SvelteKit 3.2.0 (official docs, 
 3. **On an older project** (e.g. SvelteKit 2), a row whose "Since" is newer than the installed version does not apply — keep the project's pattern. Example: `$lib` is correct on Kit 2.
 4. **Don't migrate on your own.** Upgrading packages or running `sv migrate` only happens when the task asks. When it does, prefer the codemod in the last column, run one task at a time, commit after each, and search for the `@migration-task` comments it leaves.
 
-Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`). Upgrade to the latest Kit 2.x first to see deprecation warnings.
+Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5, a legacy migration that no longer receives fixes), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`), `npx sv migrate app-state`. Upgrade to the latest Kit 2.x first to see deprecation warnings.
 
 ---
 
@@ -49,6 +49,7 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | `setContext(key)` / `getContext(key)` | Legacy | 5.40 | `createContext()` → `[get, set]` (`[get, set, has]` since 5.57) | — |
 | `{@const x = ...}` | Legacy | 5.56 | `{const x = ...}`; reactive: `{const x = $derived(...)}` | — |
 | Quoted single expressions (`disabled="{x}"`) | Legacy | 5.0 | `disabled={x}` — Svelte 6 will coerce quoted values to strings | — |
+| `{@debug ...}` | Deprecated | 5.60.1 | `$inspect(...)` (works in scripts and templates). In 5.60.1+ template inspections are also removed from production builds | — |
 
 ## 2. SvelteKit 3 — configuration
 
@@ -67,6 +68,7 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | `experimental.instrumentation` | Removed | Kit 3.0 | `src/instrumentation.server.ts` is picked up automatically | `svelte-config` |
 | `experimental.handleRenderingErrors` | Removed | Kit 3.0 | Nothing — always on; each `+error.svelte` is a boundary | `svelte-config` |
 | `tsconfig.json` extending `./.svelte-kit/tsconfig.json` | Removed | Kit 3.0 | `"extends": "$app/tsconfig"` with explicit `include` / `exclude` | `tsconfig` |
+| TypeScript 5.x | Removed | Kit 3.0 | TypeScript `^6.0.0 \|\| ^7.1.0` (peer dependency). **7.0 is not supported**; Kit 3.5.0 added 7.1+ support | `package-json` |
 
 ## 3. SvelteKit 3 — modules and imports
 
@@ -128,24 +130,47 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | Server-only = only `$lib/server/*` and `*.server.ts` | Widened | Kit 3.0 | Also any file with a `server` name segment and any `server/` directory (except `src/routes`, `static`) | — |
 | Any file with a `remote` name segment while remote functions are off | Error | Kit 3.0 | Rename it, or enable `experimental.remoteFunctions` | — |
 
+### Behaviour changes with no API change (Kit 3.0)
+
+| Old behaviour | New behaviour |
+|---|---|
+| `cookies.set` without `path` used the request path | Defaults to `'/'`. Cookie names must be ASCII (`cookie` v2). Types renamed: `CookieSerializeOptions` → `SerializeOptions`, `CookieParseOptions` → `ParseOptions` |
+| 204 / empty 2xx from `+server` wrapped in an envelope | No body |
+| `goto()` to a non-route URL resolved | Rejects. Use `window.location.href` for external URLs |
+| `preloadData()` returned `loaded` for a failing page | Returns `{ type: 'error', status, error }`; `redirect` result now has the correct `status` |
+| `page.url` mutable | `ReadonlyURL`: copy with `new URL(page.url.href)` before changing |
+| Cross-origin POST without `Content-Type` | Rejected as CSRF; add the origin to `csrf.trustedOrigins` |
+| `handle`'s `resolve` typed `MaybePromise<Response>` | `Promise<Response>` |
+| `updated.current` only after `check()` | Also on navigation, remote calls, focus and an hourly poll |
+
 ## 7. Adapters
 
 | Old | Status | Since | Use instead |
 |---|---|---|---|
 | adapter-vercel `runtime: 'edge'` | Removed | adapter-vercel 7 (Kit 3) | A Node or Bun runtime (`nodejs24.x`, see `svelte-build-deploy/references/adapters.md`) |
 | adapter-cloudflare `event.platform.env` / `.ctx` / `.cf` / `.caches` | Removed | adapter-cloudflare 8 (Kit 3) | `import { env, waitUntil } from 'cloudflare:workers'`; `request.cf`; global `caches`. Run `wrangler types`. |
+| adapter-cloudflare Cloudflare Pages output, `fallback` option, `routes` option, `_routes.json` | Removed | adapter-cloudflare 9 | Workers with Static Assets only. Replace `fallback` with Wrangler's `assets.not_found_handling`; drop `pages_build_output_dir`; use `wrangler dev` / `wrangler deploy`. New `worker` option (default `true`); `main` is set automatically; `paths.assets` is rejected |
+| adapter-auto building for Cloudflare Pages | Changed | adapter-auto 9 | Builds for Cloudflare Workers |
 | `@sveltejs/adapter-cloudflare-workers` (Workers Sites) | Deprecated | — | `@sveltejs/adapter-cloudflare` |
-| adapter-node `ORIGIN` env var | Changed | adapter-node 6 (Kit 3) | Prefer `paths.origin` in config; the docs say `ORIGIN` is still read when `paths.origin` is unset (the changelog says removed — don't rely on it in new setups) |
+| adapter-node `ORIGIN` env var | Removed in 6.0.0, restored in 6.0.2 | adapter-node 6 (Kit 3) | Prefer `paths.origin` in config. Since 6.0.2 `ORIGIN` is read again when `paths.origin` is not set (adapter-bun 1.0.1+ too), so one build can serve an origin known only at startup |
 | adapter-netlify `publish` read from `netlify.toml` | Changed | adapter-netlify 7 (Kit 3) | `publish` is an adapter option; needs Netlify CLI 17.31+ |
 
 ### For adapter authors (Kit 3.0)
 
-`builder.config.kit` removed; `builder.createEntries` removed; `builder.generateManifest` → `builder.generateServerInstance` + `builder.manifest`; `builder.mkdirp` / `builder.rimraf` deprecated.
+`builder.config.kit` removed; `builder.createEntries` removed; `builder.generateManifest` → `builder.generateServerInstance` + `builder.manifest`; `builder.mkdirp` / `builder.rimraf` deprecated; `adapter.emulate` deprecated (Kit 3.2.1). Adapters with their own preview can set `vite.customPreview: true` (Kit 3.4.0).
 
 ## Unconfirmed
 
 These conflict in the official sources. Follow the safer reading shown:
 
 - `error(status, {...})`: the changelog says *deprecated*; the migration guide says the message *must* be a string. Treat it as unusable in new code.
-- adapter-node `ORIGIN`: see the adapters table above.
 - Whether `data-sveltekit-keepfocus` / `data-sveltekit-noscroll` still work as aliases on Kit 3. Use `data-sveltekit-reset`.
+
+## Sources
+
+Checked 2026-12-04.
+
+- Svelte: [CHANGELOG](https://github.com/sveltejs/svelte/blob/main/packages/svelte/CHANGELOG.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md), [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md).
+- SvelteKit: [CHANGELOG](https://github.com/sveltejs/kit/blob/main/packages/kit/CHANGELOG.md), [migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`@sveltejs/kit` peer dependencies](https://github.com/sveltejs/kit/blob/main/packages/kit/package.json).
+- Adapters: changelogs in [`packages/adapter-*`](https://github.com/sveltejs/kit/tree/main/packages) (cloudflare 9.0.0, auto 9.0.0, node 6.0.2, bun 1.0.1), [Cloudflare adapter docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md).
+- Codemods: [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).

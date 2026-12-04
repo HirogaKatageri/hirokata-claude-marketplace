@@ -4,7 +4,9 @@ Cross-cutting guidance: how to choose the right primitives, keep apps fast and a
 
 ## Supported Versions
 
-This guidance targets **Svelte 5.57+** and **SvelteKit 3.2+** (Kit 3 needs Node 22.17+, TypeScript 6+, Vite 8.0.12+, `@sveltejs/vite-plugin-svelte` 7+). Svelte 6 is not released.
+This guidance targets **Svelte 5.60+** and **SvelteKit 3.5+**. Kit 3 needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+, `@sveltejs/vite-plugin-svelte` 7+ and TypeScript `^6.0.0 || ^7.1.0` — **TypeScript 7.0 is not supported**, so stay on 6.x until 7.1 ships. Svelte 6 is not released.
+
+Latest checked on 2026-12-04: `svelte` 5.60.2, `@sveltejs/kit` 3.5.0, `vite` 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `sv` 1.7.1, `svelte-check` 4.7.9 (see [Sources](#sources)).
 
 Before writing code, read `package.json`:
 
@@ -23,6 +25,7 @@ Before writing code, read `package.json`:
 | `await` in components, `$effect.pending()`, `hydratable`, `fork` | `compilerOptions.experimental.async` (Svelte 5.36+) |
 | Remote functions (`query`, `form`, `command`, `prerender`) | `experimental.remoteFunctions` **and** `compilerOptions.experimental.async` |
 | Forked preloading | `experimental.forkPreloads` |
+| Custom renderers (`<svelte:options customRenderer>`, Svelte 5.59+) | `compilerOptions.experimental.customRenderer` |
 
 In SvelteKit 3 these flags live in `sveltekit({...})` inside `vite.config.ts` (there is no `svelte.config.js`).
 
@@ -94,7 +97,7 @@ To mark a published package module as server-only, add `import '$app/server'` at
 - Never wrap an effect body in `if (browser)` — effects don't run on the server.
 - `{#key}` unmounts everything inside on each change. Use it for transitions, not to force a child's `<script>` to re-run.
 - Debug unexpected re-runs with `$inspect.trace('label')` as the first line of an `$effect` or `$derived.by`.
-- With experimental async: create promises first, then await them, to avoid the `await_waterfall` warning.
+- With experimental async: create promises first, then await them, to avoid the `await_waterfall` warning. In async mode `getAbortSignal()` must be called before an `await` (5.58.1 changelog).
 
 ### Bundle
 
@@ -174,6 +177,8 @@ Svelte transitions run on the Web Animations API, so a CSS `@media (prefers-redu
 - `verbatimModuleSyntax` and `isolatedModules` are required — use `import type` for type-only imports.
 - `$lib` is replaced by `#lib` (Node subpath imports in `package.json` `imports`). Imports need explicit extensions: `import { db } from '#lib/server/db.js'`. Don't add path aliases by hand — the `alias` option is deprecated.
 
+Kit 3.5 (`@sveltejs/kit` `peerDependencies.typescript`: `^6.0.0 || ^7.1.0`) can generate types and validate `tsconfig.json` with TypeScript 7.1+; 7.0 lacks the APIs it needs. Do not bump TypeScript to 7.0 in a Kit 3 project.
+
 `<script lang="ts">` only strips types. Enums and other non-erasable syntax need `vitePreprocess({ script: true })`; prefer erasable syntax instead.
 
 ### Components
@@ -246,7 +251,7 @@ export {};
 
 ### Vitest (unit and component tests)
 
-`npx sv add vitest` sets up two Vitest projects:
+`npx sv add vitest` sets up two Vitest projects (Vitest 5.1, Vite 6.4+ and Node 22.12+ required):
 
 - **client** — Vitest browser mode (Playwright, Chromium) for `src/**/*.svelte.{test,spec}.{js,ts}`, using `vitest-browser-svelte`.
 - **server** — Node environment for `src/**/*.{test,spec}.{js,ts}`.
@@ -259,13 +264,13 @@ import { render } from 'vitest-browser-svelte';
 import Counter from './Counter.svelte';
 
 it('increments', async () => {
-  render(Counter, { initial: 0 });
+  await render(Counter, { initial: 0 }); // render is async in Vitest 5
   await page.getByRole('button').click();
-  await expect.element(page.getByRole('button')).toHaveTextContent('1');
+  await expect.element(page.getByRole('button')).toHaveTextContent('1'); // exact match in Vitest 5
 });
 ```
 
-Follow whatever setup the project already has — jsdom + `@testing-library/svelte` is still an official option.
+Follow whatever setup the project already has — jsdom + `@testing-library/svelte` is still an official option. Config, Vitest 5 changes and more patterns: [`lib-vitest.md`](lib-vitest.md).
 
 - Test files that use runes must have `.svelte` in the name (`counter.svelte.test.ts`).
 - To test effects outside a component, wrap them in `$effect.root(() => { ... })`, call `flushSync()` after state changes, and call the returned cleanup.
@@ -283,7 +288,7 @@ test('home page', async ({ page }) => {
 });
 ```
 
-Set it up with `npx sv add playwright`. Its `webServer` config builds and runs the preview server (`npm run build && npm run preview`, port 4173) before the tests, and `testMatch` only picks up `*.e2e.{ts,js}` files — name E2E tests accordingly (or follow the project's existing config).
+Set it up with `npx sv add playwright`. Its `webServer` config builds and runs the preview server (`npm run build && npm run preview`, port 4173) before the tests, and `testMatch` only picks up `*.e2e.{ts,js}` files — name E2E tests accordingly (or follow the project's existing config). More: [`lib-playwright.md`](lib-playwright.md).
 
 ### Test boundaries
 
@@ -359,6 +364,7 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
   - `{@attach}` — not `use:` actions; `class={[...]}` / `class={{...}}` — not `class:`
   - `createContext` — not raw `setContext` / `getContext`
   - `{const x = ...}` declaration tags (5.56+) — not `{@const}`
+  - `$inspect(...)` — not `{@debug ...}` (deprecated, 5.60.1)
   - `Spring` / `Tween` classes — not the deprecated `spring` / `tweened` stores
 - Don't quote single expressions in attributes (`disabled={x}`, not `disabled="{x}"`) — Svelte 6 will coerce quoted values to strings.
 - Codemods: `npx sv migrate svelte-5` (Svelte 4 code), `npx sv migrate self-closing-tags`, `npx sv migrate sveltekit-3`.
@@ -373,6 +379,8 @@ The full log lives in [`svelte-deprecations.md`](svelte-deprecations.md): every 
 - `$env/*` → `src/env.ts` + `$app/env/private` / `$app/env/public`
 - `invalidateAll` → `refreshAll`; `pushState` → `goto(url, { shallow: true, state })`
 - `json()` → `Response.json()`; `error(404, { message })` → `error(404, 'message')`
+
+Before and after code for each pattern: [`svelte-migrations.md`](svelte-migrations.md).
 
 Upgrade to the latest 2.x first to see deprecation warnings, then run `npx sv migrate sveltekit-3` one task at a time (committing after each) until every applicable task has run — the app is not expected to work after only some tasks. Search for the `@migration-task` comments it leaves.
 
@@ -396,6 +404,22 @@ When available in the environment:
 - `npx sv check` (or the project's `npm run check`) — type and Svelte diagnostics. `--fail-on-warnings` makes warnings fail.
 - Svelte MCP autofixer — `npx -y @sveltejs/mcp svelte-autofixer ./src/lib/Component.svelte --svelte-version <version from package.json>`. Add `--async` if the project enables experimental async. Re-run until it reports no issues or suggestions. If the Svelte MCP server is connected, `list-sections` + `get-documentation` give the current official docs.
 
+## Common Libraries
+
+One page per library, each checked against its current docs and version. Read the page only when the project already depends on the library or the plan names it.
+
+| Library | Page |
+|---|---|
+| shadcn-svelte | [`lib-shadcn-svelte.md`](lib-shadcn-svelte.md) |
+| Bits UI | [`lib-bits-ui.md`](lib-bits-ui.md) |
+| Tailwind CSS | [`lib-tailwind.md`](lib-tailwind.md) |
+| Superforms (and Formsnap) | [`lib-superforms.md`](lib-superforms.md) |
+| TanStack Query | [`lib-tanstack-query.md`](lib-tanstack-query.md) |
+| Drizzle ORM | [`lib-drizzle.md`](lib-drizzle.md) |
+| Better Auth | [`lib-better-auth.md`](lib-better-auth.md) |
+| Vitest | [`lib-vitest.md`](lib-vitest.md) |
+| Playwright | [`lib-playwright.md`](lib-playwright.md) |
+
 ## Hygiene Checklist Before Marking a Task Done
 
 - [ ] Code matches the Svelte / SvelteKit version in `package.json`; experimental APIs only where the project enables the flag
@@ -408,3 +432,11 @@ When available in the environment:
 - [ ] No `$effect` that only computes a value (use `$derived`); effects with subscriptions return a cleanup
 - [ ] Generated types (`./$types`) are imported, not hand-written
 - [ ] On Kit 3: no `$app/stores`, `$lib`, `svelte.config.js`, or new `$env/*` imports
+
+## Sources
+
+Checked 2026-12-04.
+
+- Svelte: [CHANGELOG](https://github.com/sveltejs/svelte/blob/main/packages/svelte/CHANGELOG.md) (5.58.1 async `getAbortSignal`, 5.59.0 custom renderers, 5.60.1 `{@debug}` deprecated); docs [custom renderers](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/08-custom-renderers.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
+- SvelteKit: [CHANGELOG](https://github.com/sveltejs/kit/blob/main/packages/kit/CHANGELOG.md) (3.5.0 TypeScript 7.1+), [package.json](https://github.com/sveltejs/kit/blob/main/packages/kit/package.json) peer dependencies, [migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md).
+- Versions: `npm view <package> version` on 2026-12-04. Vitest: [migration to 5.0](https://github.com/vitest-dev/vitest/blob/main/docs/guide/migration/index.md). `sv` add-ons: [docs](https://github.com/sveltejs/cli/tree/main/documentation/docs/30-add-ons).
