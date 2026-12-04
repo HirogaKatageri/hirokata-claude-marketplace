@@ -190,7 +190,8 @@ The union of the capabilities column is the vocabulary. The guild's own agents d
 |---|---|
 | `implement` + `backend`, `frontend` | developer |
 | `implement` + `frontend`, `svelte`, `sveltekit` | developer-svelte |
-| `test-authoring` | test-writer, qa-tester |
+| `implement` + `backend`, `rust`, `test-authoring` | developer-rust |
+| `test-authoring` | test-writer, qa-tester, developer-rust |
 | `e2e` | qa-tester |
 | `document` | librarian |
 | `research` | researcher |
@@ -201,6 +202,13 @@ The union of the capabilities column is the vocabulary. The guild's own agents d
 
 Name the smallest set that is true of the work. A Svelte page needs `implement` and `svelte`.
 Adding `backend` as required would rule out the Svelte specialist.
+
+Rust work (`.rs` files, `Cargo.toml`, a Cargo workspace) **prefers** `rust`: a Rust service
+requires `implement` + `backend`, a Rust command-line tool or internal tool requires only
+`implement`, and a test plan for Rust code requires `test-authoring`. The Rust specialist
+writes its own tests, so a Rust build plan does not need a separate test plan unless the
+tests are large enough to plan on their own. Never route frontend work to it, including Rust
+compiled to WebAssembly for the browser: it does not declare `frontend`.
 
 Pin an agent by name in `plan.agent` only when no capability describes the need. A pin skips
 the match entirely.

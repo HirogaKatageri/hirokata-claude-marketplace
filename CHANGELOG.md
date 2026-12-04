@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Guild Plugin — `developer-rust` agent, six `guild:rust-*` reference skills and Rust `guild:best-practices` pages.** A senior Rust
+  developer for backend services, command-line tools and internal tooling (never frontend), which
+  writes its own tests and benchmarks and forbids `unsafe`. Its reference skills load on demand.
+  Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Changed (BREAKING)
 - **Guild Plugin v10.0.0 — the board is rebuilt around plans (schema v10).** Work is a goal, its
   projects, their requirements and the plans that build them. Tasks and the execution graph (graph
