@@ -411,7 +411,10 @@ the price of moving the vocabulary into the engine, and it is a real one.
 
 Agent-facing skills that specialists pre-load rather than users invoking: `guild:qa-mindset`,
 `guild:qa-artifacts`, `guild:domain-software`, and the three `guild:svelte-*` skills (`core`, `build-deploy`, `advanced`), plus
-`guild:svelte-env-vars-check`.
+`guild:svelte-env-vars-check`. The six `guild:rust-*`
+reference skills (`rust-core`, `rust-async`, `rust-backend`, `rust-cli`, `rust-testing`,
+`rust-observability`) are not pre-loaded: `developer-rust` loads each one only when the plan
+touches its topic.
 
 `guild:domain-software` is the strategist's **domain profile** — what surveying the current state
 means, what two concurrent tickets contend for, which capabilities the work routes to, what
@@ -442,6 +445,7 @@ to first.
 | `project-manager` | Sonnet | `requirements` | Interviews you live, writes the requirement record, then hands off to the strategist. |
 | `developer` | Sonnet | `implement`, `backend`, `frontend` | Implements code per plan and requirement. |
 | `developer-svelte` | Sonnet | `implement`, `frontend`, `svelte`, `sveltekit` | Svelte 5 / SvelteKit specialist, pre-loaded with four reference skills (three `guild:svelte-*` plus `guild:best-practices`). |
+| `developer-rust` | Sonnet | `implement`, `backend`, `rust`, `test-authoring` | Senior Rust developer for backend services, command-line tools and internal tooling (never frontend). Writes its own tests and benchmarks, forbids `unsafe`, and loads six `rust-*` reference skills on demand, plus its `guild:best-practices` pages. |
 | `test-planner` | Sonnet | `test-planning` | Inventories the implemented diff and writes the test plan. |
 | `test-writer` | Sonnet | `test-authoring` | Writes and runs unit and integration tests. |
 | `product-reviewer` | Haiku | `review`, `requirements` | Verifies the implementation satisfies the plan. |

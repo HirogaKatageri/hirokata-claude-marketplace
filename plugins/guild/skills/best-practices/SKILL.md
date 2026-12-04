@@ -9,9 +9,11 @@ description: >
   "sveltekit seo", "sveltekit 3 migration", "svelte deprecations", "svelte 4 to 5
   migration"), or for a library commonly used in Svelte projects ("shadcn-svelte",
   "bits-ui", "tailwind with svelte", "superforms", "tanstack query svelte", "drizzle
-  with sveltekit", "better-auth sveltekit", "vitest svelte", "playwright sveltekit").
+  with sveltekit", "better-auth sveltekit", "vitest svelte", "playwright sveltekit"),
+  or for Rust ("rust best practices", "rust api design", "rust clippy lints", "rust
+  project layout", "rust dependencies", "rust performance", "rust deprecations").
   Not for running a QA pass (use qa) or reviewing a change set (use comprehensive-review).
-version: 1.4.0
+version: 1.5.0
 ---
 
 # Best Practices
@@ -31,6 +33,13 @@ rewrite a project's working conventions to match a reference.
 | Svelte 5 / SvelteKit 3 | `references/svelte.md` | Supported versions; state management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest and playwright; error handling; migration and compatibility; official tooling; a hygiene checklist |
 | Svelte and SvelteKit deprecations | `references/svelte-deprecations.md` | Every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in and its replacement. Pairs with `svelte.md` |
 | Svelte and SvelteKit migrations | `references/svelte-migrations.md` | Before and after code for each deprecated pattern: Svelte 4 → 5, SvelteKit 2 → 3, the codemods, and the behaviour changes with no compile error. Pairs with `svelte-deprecations.md` |
+| Rust | `references/rust.md` | Supported versions; the core rules; the senior review checklist; an index of the `rust-*.md` pages below |
+| Rust API design | `references/rust-api-design.md` | Naming, conversions, builders, `Default`, `#[non_exhaustive]`, sealed traits, semver hazards. Pairs with `rust.md` |
+| Rust lints and formatting | `references/rust-lints-and-formatting.md` | Workspace `[lints]`, clippy groups, `unsafe_code = "forbid"`, rustfmt, `#[expect]` over `#[allow]`. Pairs with `rust.md` |
+| Rust project layout | `references/rust-project-layout.md` | Workspaces, library plus binary crates, features, MSRV, toolchain file, `Cargo.lock` policy. Pairs with `rust.md` |
+| Rust dependencies | `references/rust-dependencies.md` | Choosing crates, minimal features, cargo-deny, cargo-audit, unused dependencies, licenses. Pairs with `rust.md` |
+| Rust performance | `references/rust-performance.md` | Measure first, allocations, `Cow`, `Arc`, collections, release profile. Pairs with `rust.md` |
+| Rust deprecations | `references/rust-deprecations.md` | Outdated crates, APIs and patterns, with the version the replacement landed in and the replacement. Pairs with `rust.md` |
 
 ### Library pages
 
@@ -59,6 +68,7 @@ also ask for one.
 |---|---|---|
 | `developer` | `references/developer.md` | Exploring the codebase; implementation principles; what to write and not write |
 | `developer-svelte` | `references/developer-svelte.md` | Exploring a Svelte project; Svelte 5 implementation principles; the validation checklist. Pairs with `svelte.md` |
+| `developer-rust` | `references/developer-rust.md` | The senior mindset; exploring a Rust project; which `rust-*` skill to load; implementation principles; the tests it writes; the validation commands. Pairs with `rust.md` |
 | `test-writer` | `references/test-writer.md` | Test structure; doubles per level; conventions; what not to test. Pairs with `testing.md` |
 | `qa-strategist` | `references/qa-strategist.md` | The strategist's emphasis on the `qa-mindset` pillars; surveying the product surface |
 | `qa-tester` | `references/qa-tester.md` | Explore then automate; running the app; what to assert under the hybrid oracle rule; authoring e2e specs. Defers to `qa-mindset` for the discipline |
@@ -72,7 +82,8 @@ also ask for one.
 1. Identify the area the request touches. For a test request, read `references/testing.md`. For
    a Svelte or SvelteKit request, read `references/svelte.md`; for a library the project uses,
    also read its `lib-*` page; for upgrading old code, read `svelte-deprecations.md` and
-   `svelte-migrations.md`. For a question about how a guild
+   `svelte-migrations.md`. For a Rust request, read `references/rust.md`, then only the
+   `rust-*.md` page the request needs. For a question about how a guild
    agent does its job, read that agent's page. The `test-writer` and
    `developer-svelte` pages pair with `testing.md` or `svelte.md`; read both.
 2. Apply the reference to the task at hand. Cite the section when explaining *why* a choice was
@@ -89,6 +100,13 @@ also ask for one.
   `references/lib-vitest.md` and `references/lib-playwright.md` win over both for tool details;
   `references/testing.md` still governs the general rules (isolation, determinism, the
   test-double boundary).
+- **Testing in a Rust project:** read `references/testing.md` for the general rules and
+  `guild:rust-testing` for the Rust tools (nextest, proptest, insta, criterion). Where they differ
+  on tooling, `guild:rust-testing` wins.
+- **Writing Rust code:** the Rust pages here cover cross-cutting choices only. The language,
+  async, services, command-line tools, tests and observability live in `guild:rust-core`,
+  `guild:rust-async`, `guild:rust-backend`, `guild:rust-cli`, `guild:rust-testing` and
+  `guild:rust-observability`.
 - **Writing Svelte code:** the best-practice reference covers cross-cutting choices only. The
   component model, routing and deployment live in `guild:svelte-core`,
   `guild:svelte-build-deploy` and `guild:svelte-advanced`.

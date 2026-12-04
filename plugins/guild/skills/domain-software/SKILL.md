@@ -89,6 +89,9 @@ are: split `implement` into sequential waves with a `reshape` deviation and say 
 | Backend / service / generic implementation | `implement,backend` | — | `developer` |
 | Frontend in a non-Svelte stack | `implement,frontend` | — | `developer` |
 | Svelte / SvelteKit ticket | `implement,frontend` | `svelte,sveltekit` | `developer-svelte` |
+| Rust service / backend ticket | `implement,backend` | `rust` | `developer-rust` |
+| Rust command-line tool or internal tooling | `implement` | `rust` | `developer-rust` |
+| Rust unit / integration tests, benchmarks | `test-authoring` | `rust` | `developer-rust` |
 | Test planning | `test-planning` | — | `test-planner` |
 | Unit / integration test authoring | `test-authoring` | — | `test-writer` |
 | End-to-end spec authoring | `test-authoring` | `e2e` | `qa-tester` |
@@ -106,6 +109,14 @@ preferred pair: the project has `svelte` or `@sveltejs/kit` in `package.json`, a
 (SvelteKit 3), or files under `src/routes/`, `src/lib/`, or `src/params/`. In a mixed-stack repo, decide **per ticket**, not per
 plan — a ticket that builds a Go API requires `implement,backend`; its sibling that wires the Svelte
 UI adds the preferred pair.
+
+Add the `rust` preferred word when the project has a `Cargo.toml` and the ticket's "Files to Touch"
+lists `.rs` files, `Cargo.toml`, `build.rs`, `xtask/`, or files under `src/`, `crates/`, `tests/` or
+`benches/` of a Cargo crate. The Rust specialist writes its own unit tests, integration tests and
+benchmarks, so a Rust build ticket carries its tests unless they are big enough for their own test
+plan. It builds backend services, command-line tools and internal tooling only: a Rust frontend
+(Yew, Leptos, Dioxus, or any WebAssembly UI for the browser) stays `implement,frontend` and never
+gets the `rust` word.
 
 ---
 

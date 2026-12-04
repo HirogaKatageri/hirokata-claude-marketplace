@@ -35,6 +35,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   TypeScript, testing, error handling) and `references/svelte-deprecations.md`, plus one page per
   agent. Defers to `guild:qa` for e2e passes.
 
+- **`developer-rust` agent: a senior Rust developer.** Builds backend services, command-line
+  tools and internal tooling; never frontend, including WebAssembly user interfaces for the
+  browser. Declares `implement`, `backend`, `rust` and `test-authoring`, so plans that prefer
+  `rust` route to it while plain backend plans still go to `developer`. Writes its own unit
+  tests, integration tests and benchmarks, and forbids `unsafe` code. Its craft lives in
+  `best-practices/references/developer-rust.md`, like the other agents.
+- **Six Rust reference skills, loaded on demand:** `rust-core`, `rust-async`, `rust-backend`,
+  `rust-cli`, `rust-testing` and `rust-observability`. Unlike the Svelte skills they are not
+  pre-loaded: the agent loads each one only when the plan touches its topic.
+- **`guild:best-practices` gains Rust references:** `references/rust.md` (with a senior review
+  checklist) and its sibling `rust-*.md` pages, including `rust-deprecations.md`.
+- The strategist's capability table and `guild:domain-software` route Rust work with the
+  `rust` preferred word.
+
 ### Changed
 - **Svelte references refreshed to Svelte 5.60.2, SvelteKit 3.5.0 and Vite 8.4.1 (checked 2026-12-04).**
   Version lines in `developer-svelte` and the `svelte-*` skills, `references/svelte.md` and

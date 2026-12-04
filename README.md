@@ -107,7 +107,7 @@ The Guild plugin (v9.4.0) provides continuous agent orchestration through a pers
 
 ```
 guild:new-requirement — a live interview with the project-manager, then the strategist plans
-    → developers / developer-svelte (parallel waves, disjoint files)
+    → developers / developer-svelte / developer-rust (parallel waves, disjoint files)
     → test-planner → test-writer (unit & integration)
     → 4 reviewers in parallel → a review report you act on
 ```
@@ -263,7 +263,7 @@ The dashboard is one self-contained file — all CSS and JS inline, deterministi
 | `guild:best-practices` | A router to testing and Svelte best-practice references, plus one craft page per agent that each agent file names by path | "testing best practices", "flaky tests", "svelte best practices" |
 | `guild:guild-status` | Deprecated alias for `guild:brief`; claims no trigger phrases | typed `/guild:guild-status` only |
 
-Agent-facing skills that specialists pre-load rather than users invoking: `guild:qa-mindset`, `guild:qa-artifacts`, the three `guild:svelte-*` reference skills, and `guild:svelte-env-vars-check`.
+Agent-facing skills that specialists pre-load rather than users invoking: `guild:qa-mindset`, `guild:qa-artifacts`, the three `guild:svelte-*` reference skills, and `guild:svelte-env-vars-check`. The six `guild:rust-*` reference skills are loaded on demand by `developer-rust`.
 
 ### Agents
 
@@ -273,6 +273,7 @@ Agent-facing skills that specialists pre-load rather than users invoking: `guild
 | `guild:strategist` | Reads the REQ, explores the codebase, writes the PLAN, creates every downstream ticket |
 | `guild:developer` | Implements code per plan and requirement |
 | `guild:developer-svelte` | Svelte 5 / SvelteKit specialist — used when tasks touch `.svelte`, `+page.*`, `+layout.*`, `+server.*` files |
+| `guild:developer-rust` | Senior Rust developer — backend services, command-line tools and internal tooling (never frontend); writes its own tests and benchmarks; `unsafe` is forbidden |
 | `guild:test-planner` | Inventories the implemented diff and writes the test plan |
 | `guild:test-writer` | Implements the test plan — unit and integration tests |
 | `guild:qa-strategist` | Maps product risk into `coverage` rows and declares QA missions |
