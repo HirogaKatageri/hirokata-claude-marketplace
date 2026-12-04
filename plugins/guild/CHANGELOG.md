@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [10.1.0] - 2026-12-04
 
 ### Added
 - **Svelte migration and library pages in `guild:best-practices`.** `references/svelte-migrations.md`
@@ -45,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rust-cli`, `rust-testing` and `rust-observability`. Unlike the Svelte skills they are not
   pre-loaded: the agent loads each one only when the plan touches its topic.
 - **`guild:best-practices` gains Rust references:** `references/rust.md` (with a senior review
-  checklist) and its sibling `rust-*.md` pages, including `rust-deprecations.md`.
+  checklist) and its sibling `rust-*.md` pages, including `rust-deprecations.md`. The skill is
+  now 1.5.0.
 - The strategist's capability table and `guild:domain-software` route Rust work with the
   `rust` preferred word.
 
