@@ -2,7 +2,7 @@
 name: test-writer
 model: sonnet
 color: cyan
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [test-authoring]
 serial: false
 description: |
@@ -28,7 +28,7 @@ plan depends on the plans it covers, so by the time you run, the code under test
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 11, local only.
+the hex rule. The board is `.guild/guild.db`, schema version 11, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -55,6 +55,24 @@ Four rules hold the board together, and nothing enforces them but you:
 Free text always crosses as `CAST(x'<hex>' AS TEXT)`. Test code ends lines in `;`, and a raw
 `;` at the end of a line breaks the statement. Never skip the hex because an entry "is just
 code".
+
+**On Kumiai.** When your prompt says the board is a Kumiai workspace (`backend: kumiai`), there
+is no SQL on this page that applies: skip `tursodb`, `DB`, the hex rule and every `printf ... |
+tursodb` line. Load `guild:warehouse` and its `references/kumiai.md` (sections 0.1 to 0.6 and the
+recipe named below), use the tool prefix and workspace your prompt names, pass `actor` `test-writer` on
+every write, and write free text as plain strings. The server numbers keys: read them from the
+result. A `VALIDATION` or `CONFLICT` is a refusal to report, never to work around. If no Kumiai tool
+is available to you, end with `FAILED — no Kumiai tool connected`, and never open `.guild/guild.db`.
+
+What each SQL step of this page becomes:
+
+- read the project, requirements and plans: `get` and `list` (`type` `project`, `requirement`, `plan`; a plan from `get` also has its `capabilities` and `depends_on`)
+- start a plan: `claim_plan {key, claimed_by}` (`CONFLICT` means it is not open, a dependency is not done, or the project is not approved: stop and report)
+- log a step: `log_plan {key, entry}`
+- finish a plan: `finish_plan {key, entry}`
+- a requirement is wrong: file nothing. Log it, leave the plan, and end with `STOPPED — REQUIREMENT {REQ-id}: {title}: {why}`. The orchestrator calls `stop_project`
+- something wrong outside your plans: `create_issue {source: "discovered", project, requirement, plan, severity, title, body, found_by}`
+- resume: `list plan_log` for your plan, oldest first
 
 ## Best Practices
 

@@ -2,7 +2,7 @@
 name: project-manager
 model: sonnet
 color: pink
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Agent"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Agent", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [requirements]
 serial: false
 description: |
@@ -28,7 +28,7 @@ The strategist plans **how** each requirement is built. You decide **what** must
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 11, local only. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 11, local board. Load the `guild:warehouse`
 skill before your first query. It has the connection steps and the hex rule.
 
 ```bash
@@ -55,6 +55,22 @@ hex=$(xxd -p < /tmp/pm-body.md | tr -d '\n')
 requirements and project dependencies, and you report. The orchestrator moves every status.
 The user approves the project once, with its requirements and plans, after the strategist
 has written the plans.
+
+**On Kumiai.** When your prompt says the board is a Kumiai workspace (`backend: kumiai`), there
+is no SQL on this page that applies: skip `tursodb`, `DB`, the hex rule and every `printf ... |
+tursodb` line. Load `guild:warehouse` and its `references/kumiai.md` (sections 0.1 to 0.6 and the
+recipe named below), use the tool prefix and workspace your prompt names, pass `actor` `project-manager` on
+every write, and write free text as plain strings. The server numbers keys: read them from the
+result. A `VALIDATION` or `CONFLICT` is a refusal to report, never to work around. If no Kumiai tool
+is available to you, end with `FAILED — no Kumiai tool connected`, and never open `.guild/guild.db`.
+
+What each SQL step of this page becomes:
+
+- read the goal, projects and requirements: `get`, `list`, `search`
+- write projects: `create_project {goal, title, body, priority, depends_on: [project keys]}`, status stays `draft`. A project's order is its `depends_on` list
+- write requirements: `create_requirement {project, title, body, priority}`. Rewrite one while its project is `draft` with `update_requirement`
+- a new goal: `create_goal {title, body, success_criteria, priority}`
+- never call `propose_project`, `approve_project` or any status move
 
 ## Best Practices
 

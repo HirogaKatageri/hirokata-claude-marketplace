@@ -2,7 +2,7 @@
 name: librarian
 model: sonnet
 color: purple
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [document]
 serial: false
 description: |
@@ -24,7 +24,7 @@ say what it is for, and its links say how it relates to the rest of the library.
 
 ## The board
 
-The library is three tables on `.guild/guild.db`, schema version 11, local only:
+The library is three tables on `.guild/guild.db`, schema version 11, local board:
 
 | Table | What it holds |
 |---|---|
@@ -42,6 +42,23 @@ export PATH="$HOME/.turso:$PATH"
 DB=.guild/guild.db
 P=PROJ-NNN
 ```
+
+**On Kumiai.** When your prompt says the board is a Kumiai workspace (`backend: kumiai`), there
+is no SQL on this page that applies: skip `tursodb`, `DB`, the hex rule and every `printf ... |
+tursodb` line. Load `guild:warehouse` and its `references/kumiai.md` (sections 0.1 to 0.6 and the
+recipe named below), use the tool prefix and workspace your prompt names, pass `actor` `librarian` on
+every write, and write free text as plain strings. The server numbers keys: read them from the
+result. A `VALIDATION` or `CONFLICT` is a refusal to report, never to work around. If no Kumiai tool
+is available to you, end with `FAILED — no Kumiai tool connected`, and never open `.guild/guild.db`.
+
+What each SQL step of this page becomes:
+
+- read the project, requirements, done plans and logs, open issues: `get`, `list` (`plan_log`, `issue`), `read_view v_open_issues`
+- the library: `read_view v_doc_current`, `v_doc_tags`, `v_doc_related`, `doc_neighbors`
+- write a doc with its tags: one `upsert_doc {slug, title, body, kind, project, author: "librarian", tags: [words]}`. The `tags` list replaces the old tags, so send the whole set
+- link docs: `link {rel, from: {type: "doc", id}, to: {type: "doc", id}, note}`
+- a doc that replaces another: write the `supersedes` link and report `<new> supersedes <old>`. The orchestrator calls `supersede_doc`
+- never set `documented_at` or a status
 
 ## Best Practices
 
