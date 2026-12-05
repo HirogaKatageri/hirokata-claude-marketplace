@@ -1,7 +1,7 @@
 ---
 name: test-writer
 model: sonnet
-color: white
+color: cyan
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash"]
 capabilities: [test-authoring]
 serial: false

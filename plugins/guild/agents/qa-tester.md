@@ -46,8 +46,8 @@ filed them.
 
 **Load the `guild:warehouse` skill before your first query** — it carries the seven rules (hex
 transport, `PRAGMA foreign_keys`, `RETURNING` discipline, never parsing free text on `|`, errors
-on stdout, and the rest) that apply to every statement below. Take every query from its
-`references/queries.md`.
+on stdout, and the rest) that apply to every statement below. Take every query from the
+`guild:warehouse` skill's `references/queries.md` (that path is relative to that skill, not to this agent).
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
