@@ -12,7 +12,7 @@ description: >
   move the board forward.
 version: 7.0.0
 user-invocable: true
-allowed-tools: Bash(tursodb *), Bash(git *), Bash(python3 *)
+allowed-tools: Bash(tursodb *), Bash(git *), Bash(python3 *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
 
 # Guild Shift — the check-in flow with nobody watching
@@ -24,8 +24,11 @@ two references. This page only says **what changes when nobody is there.**
 **Load `guild:warehouse` before the first step.** At 3am nobody notices a swallowed error, so
 read every `RETURNING` and every error line.
 
-**Backend:** local only. On `backend: kumiai`, stop and say the Kumiai backend does not support
-guild 11 yet.
+**Backend:** `local` or `kumiai`, as in `guild:check-in`. On `backend: kumiai` every block of SQL
+on this page has a call of the same name in `check-in/references/board-kumiai.md` (see its
+section *Shift*): the shift events are `record_event`, the budget reads are `list` and
+`fingerprint`, and the approval is `approve_project` with `actor` and `approved_by`
+`orchestrator`. A shift never sets up a board, on either backend.
 
 ## What changes without the user
 

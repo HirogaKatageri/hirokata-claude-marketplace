@@ -45,6 +45,46 @@ End with a final message that starts with DONE or FAILED, then lists the ids you
 
 ---
 
+## Shared header on Kumiai — replaces the board paragraph
+
+On `backend: kumiai`, keep the shared header but replace its `THE BOARD ...` paragraph, its
+`Get ids with` line and its `Timestamps` line with this. Then **replace every SQL write or read in
+the prompts below with the tool of the table that follows**, and keep the rest of the prompt as it is.
+
+```
+THE BOARD is a Kumiai workspace, schema version 11, read and written through the kumiai MCP
+tools (tool prefix: {prefix}, workspace: {workspace id}). Load the guild:warehouse skill and its
+references/kumiai.md first. There is no SQL, no hex and no PRAGMA. Every call takes workspace.
+Every write takes actor = '{your agent name}'. The server numbers keys (GOAL-001, PROJ-001,
+REQ-001, PLAN-001, ISSUE-001): read them from the result of the create call. A refusal
+(VALIDATION or CONFLICT) is information: report it, never work around it. Read the answer of
+every call. Page every read until next_offset is null.
+```
+
+| SQL in the prompt | Kumiai call |
+|---|---|
+| `SELECT ... FROM goal / project / requirement / plan / issue` | `get {type, key}`, or `list {type, where}` |
+| `v_doc_current`, `v_doc_tags`, `v_doc_related` | `read_view` of the same name |
+| `INSERT INTO project` | `create_project {goal, title, body, priority, depends_on}` (status stays `draft`) |
+| `INSERT INTO project_dependency` | the `depends_on` list of `create_project` or `update_project` |
+| `INSERT INTO requirement` | `create_requirement {project, title, body, priority}` |
+| `INSERT INTO plan`, `plan_capability`, `plan_dependency` | one `create_plan {requirement, kind, title, body, files, priority, capabilities: [words], depends_on: [plan keys]}` |
+| revise a plan in place | `update_plan {key, title, body, files}`, `set_plan_capabilities`, `add_plan_dependency`, `remove_plan_dependency`, and `log_plan` for the change line |
+| builder: start a plan | `claim_plan {key, claimed_by: '{your agent name}'}` |
+| builder: log a step | `log_plan {key, entry}` |
+| builder: finish a plan | `finish_plan {key, entry}` |
+| builder: a requirement is wrong | **do not file the issue**. Log it, do not finish the plan, and end with `STOPPED — REQUIREMENT {REQ-id}: {title}: {why}`. The orchestrator calls `stop_project` |
+| builder: something wrong outside the plan | `create_issue {source: 'discovered', project, requirement?, plan?, severity, title, body, found_by}` |
+| librarian: `doc`, `doc_tag` | one `upsert_doc {slug, title, body, kind, project, author, tags: [words]}` (the list replaces the old tags) |
+| librarian: `doc_edge` | `link {rel, from: {type: 'doc', id}, to: {type: 'doc', id}, note}` |
+| reviewer reads | `get`, `list`, `read_view` only. The reviewer writes nothing |
+
+The status moves stay the orchestrator's, except a builder's own `claim_plan` and `finish_plan`.
+Never call `propose_project`, `approve_project`, `stop_project`, `update_project`, `update_issue`,
+`update_requirement`, `update_goal` or `supersede_doc` from an agent.
+
+---
+
 ## Project-manager — *projects* (a goal without projects)
 
 ```
