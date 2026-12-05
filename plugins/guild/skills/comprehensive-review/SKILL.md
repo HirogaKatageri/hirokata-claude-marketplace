@@ -27,6 +27,9 @@ which files the findings as issues. This skill is the on-demand version for "am 
       FROM requirement ORDER BY created_at, id;\n" | tursodb -q -m list .guild/guild.db
    ```
 
+   On `backend: kumiai` read with `list {"type": "requirement"}` through the Kumiai tools instead
+   (read tools only; see `guild:review-lenses` **On Kumiai**).
+
    Otherwise look for plan or requirement files in `docs/`, `planning/` or
    `requirements/`. Pick the ones the changes are for and confirm with the user when it
    is unclear. None at all → ask, or skip the `requirements` lens if the user says so.
