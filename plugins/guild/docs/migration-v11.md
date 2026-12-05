@@ -32,7 +32,7 @@ A shift never archives a board on its own.
 | `guild:domain-software` and `domain:` in the config | nothing. No agent loaded it. |
 | `docs/v5-design.md`, `migrations/006` to `009`, the warehouse templates | nothing. They described version 9. |
 | The old `docs/expectations.md` (version 9) | a short version 11 file of SQL assertions |
-| The Kumiai backend | **returns in 11.1.** `backend: kumiai` makes check-in stop with a message. |
+| The Kumiai backend | **returns in 11.1**, for contract 3.x. A Kumiai workspace of guild 10 is not converted: start a new workspace. |
 
 ## What is new
 

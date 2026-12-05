@@ -67,10 +67,11 @@ Then say **"check in"**. On first use the check-in creates `.guild/` with `guild
 `config.yaml` and a `.gitignore`. To leave the guild running while you are away, say
 **"work a shift"**.
 
-Version 11 supports the **local** board only (`backend: local`). **The Kumiai backend is not part
-of version 11** and returns in 11.1. A config that says `backend: kumiai` makes check-in stop with
-a message. `skills/warehouse/references/kumiai.md` describes the older Kumiai contract and does
-not apply to version 11.
+The board is local by default (`backend: local`, `tursodb`). With `backend: kumiai` the board is a
+shared Kumiai workspace served as MCP tools (contract 3.x) and no `tursodb` is needed. The plugin
+ships the `kumiai` server: sign in with `/mcp`, then say "check in" and pick the workspace.
+`skills/warehouse/references/kumiai.md` is the tool guide. A Kumiai workspace of guild 10 is not
+converted: start a new workspace.
 
 ---
 
