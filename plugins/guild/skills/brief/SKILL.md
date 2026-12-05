@@ -35,8 +35,8 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 
 ## Step 2 — read the board
 
-Version 11 supports the local board only. If `.guild/config.yaml` says `backend: kumiai`, say
-"The Kumiai backend does not support guild 11 yet" and stop.
+If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
+below. Everything after it (Steps 3 and 4) is the same on both backends.
 
 Check the board version first. Below 11 means an old board that needs a fresh start, which
 only `guild:check-in` does:
@@ -64,6 +64,37 @@ Nothing else runs from here. No `UPDATE`, no `INSERT`, and no `last-checkin` sta
 a brief that wrote to the board would pollute the feed its own "what moved" block reads. If a
 question needs more than these rows (a requirement body, an issue body), name the query
 instead of running a write, for example `SELECT body FROM requirement WHERE id = 'REQ-001'`.
+
+### On Kumiai
+
+The board is the `kumiai` MCP server. Load `guild:warehouse` → `references/kumiai.md` (sections
+0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must start with `3.`, else stop with the
+message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
+tools (`whoami`, `read_view`, `get`, `list`, `get_state`): a brief writes nothing, and never
+stamps `last-checkin`. Page every read to the end (`next_offset`). Each block below is one
+`read_view` unless it says otherwise, with the same name and columns as the local view; the block
+names are the ones Step 3 reads.
+
+| block | call |
+|---|---|
+| `brief` | `read_view v_brief` |
+| `direction` | `read_view v_goal_progress`, `where` `status <> done` |
+| `goals-complete` | `read_view v_goals_complete` |
+| `decide` | `read_view v_projects_proposed`, stopped ones (`stop_issues` above 0) first |
+| `stops` | `list issue` `where` `{"source": "requirement", "status": ["open", "in-progress"]}` |
+| `review`, `document` | `read_view v_projects_to_review`, `v_projects_to_document` |
+| `building` | `read_view v_projects_ready` |
+| `running` | `read_view v_plans_running`, then `list requirement` for the project of each plan |
+| `ready`, `waiting` | `read_view v_plans_ready`, `v_plans_blocked` |
+| `stuck` | `read_view v_plans_stuck`, then for each plan the last line of `list plan_log` (`plan_id`, newest first, `limit` 1) |
+| `issues`, `no-fix` | `read_view v_open_issues`, `v_issues_without_fix` |
+| `to-write` | `read_view` of `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
+| `coverage` | `read_view v_coverage_due` |
+| `moved` | `read_view v_recent_activity` with `ts >=` the `last-checkin` of `get_state` (no row, or `null`, means read the last 30) |
+
+A `last-checkin` later than the `generated_at` fact of `v_brief` is refused: say so, and read the
+last 30 events. A block that the server did not answer is a gap to name, never an empty block.
+For a requirement body or an issue body, `get {type, key}` is the read.
 
 ## Step 3 — read what came back
 
@@ -138,7 +169,8 @@ End once with the follow-ups, without doing them:
 ## Rules
 
 - **Read-only.** Every statement is a `SELECT`. Never `UPDATE`, `INSERT` or `DELETE`, never
-  stamp `last-checkin`, never open the database with anything but `tursodb`.
+  stamp `last-checkin`, never open the database with anything but `tursodb`. On Kumiai, call only
+  read tools.
 - **Read the view, do not rewrite its rule.** Ready, stuck, waiting and proposed each have one
   view in `schema.sql`.
 - **Never invent a number.** If the rows do not answer, say so and name the query.

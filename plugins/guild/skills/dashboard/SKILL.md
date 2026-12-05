@@ -37,9 +37,9 @@ If it is missing, say this and stop:
 No guild board found. Run /guild:check-in to initialize and start your first work session.
 ```
 
-Version 11 supports the local board only, so `scripts/dashboard-kumiai.py` does not apply.
-If `.guild/config.yaml` says `backend: kumiai`, say "The Kumiai backend does not support
-guild 11 yet" and stop.
+If `.guild/config.yaml` says `backend: kumiai`, the board is the Kumiai server: use **Step 2 on
+Kumiai** below instead of `dashboard.sql`, and never open `.guild/guild.db`. Steps 3 and on are the
+same on both backends.
 
 ## Step 2 — get the data, as one escaped JSON document
 
@@ -69,6 +69,50 @@ step exists to prevent.
 The data carries stored timestamps, plus the `generated_at` fact from `v_brief`. No other wall
 clock goes in, so the same state produces nearly the same bytes. Every "3 days ago"
 is computed in the browser at view time.
+
+### Step 2 on Kumiai
+
+Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6). Call `whoami` once: `contract`
+must start with `3.`. Use one tool prefix and the workspace of `.guild/config.yaml`, and call
+**read tools only** (`read_view`, `list`). Page every read to the end (`next_offset`). Save the
+`rows` of each call to one file of one scratch directory (`/tmp/guild-dash/<name>.json`, one file per
+name), as it came back:
+
+| file | call |
+|---|---|
+| `brief` | `read_view v_brief` |
+| `goals` | `read_view v_goal_progress` |
+| `goals_complete` | `read_view v_goals_complete` |
+| `projects` | `read_view v_project_progress` |
+| `project_rows` | `list project` |
+| `projects_ready` | `read_view v_projects_ready` |
+| `project_dependency` | `list project_dependency` |
+| `requirements` | `read_view v_requirement_progress` |
+| `plans` | `list plan` |
+| `plan_capability` | `list plan_capability` |
+| `plan_dependency` | `list plan_dependency` |
+| `plan_waits` | `read_view v_plan_waits` |
+| `plans_stuck` | `read_view v_plans_stuck` |
+| `issues` | `list issue` |
+| `coverage` | `list coverage` |
+| `coverage_due` | `read_view v_coverage_due` |
+| `docs` | `read_view v_doc_current` |
+| `links` | `list knowledge_edge` |
+| `undocumented` | `read_view v_projects_to_document` |
+| `activity` | `read_view v_recent_activity` with `limit` 200 |
+
+A call that fails stops the build and is reported: never save an empty file for it, because the
+page would show a board that lost a key. Then:
+
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard-kumiai.py" /tmp/guild-dash \
+  > /tmp/guild-data.json
+grep -c '<' /tmp/guild-data.json      # must be 0
+```
+
+The script prints the same keys, in the same order, as `dashboard.sql`, and escapes `<`, `>` and
+`&` itself. It exits non-zero and prints nothing when a file is not a list of rows. Compare the
+key list with the one in `dashboard.sql` and stop on any difference.
 
 ## Step 3 — write the page
 

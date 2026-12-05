@@ -13,63 +13,57 @@ A file that is not valid JSON, or not a list of row objects, stops the build: no
 stdout and the exit code is not zero, because an empty island would pass the `<` check and show a
 board that lost a key. `<`, `>` and `&` are escaped as \\u003c, \\u003e and \\u0026 before the text
 leaves this script, the same escape dashboard.sql does inside the engine. Standard library only.
-Where a column is absent the field is "" (or 0 for a number): the server may not have it.
+Where a column is absent the field is "" (or 0 for a number).
 
-KEYS (the names the v11 dashboard.sql uses; the skill's Step 2 compares them)
-  server: backend contract reviews criteria tags review_state
+KEYS (the same order and field names as dashboard.sql, which the skill's Step 2 compares)
   brief: fact value
   goals: id status priority projects projects_done criteria title
-  projects: id goal status priority shape approved_by reviewed_by rounds reqs reqs_done
-            open_issues review title
-  requirements: id project status priority plans_total plans_done title
-  plans: id requirement project kind status priority claimed_by needs section wait stuck_issue
-         started finished title
-  plan_deps: plan depends_on
-  proposals: id goal priority requirements plans stop_issues created title
-  issues: id source severity status found_by plan requirement project fix_plan fix_ref file line
-          created title body
+  goals_complete: id title
+  projects: id goal status priority shape approved_by approved_at reviewed_by reviewed_at rounds
+            documented reqs reqs_done open_issues after_done stops ready depends_on title
+  requirements: id project status priority plans plans_done title
+  plans: id req project kind status priority by started finished needs wait stuck depends_on title
+  issues: id project req plan source severity status by fix fix_ref file line created title body
   coverage: id area risk spec last notes
-  docs: slug title kind status project author tags revisions edge_count created updated
-  links: rel from_type from to_type to note by
-  decisions: slug title status project created updated supersedes superseded_by
-  reviews: kind id goal since open_issues criteria title
+  coverage_due: id due since
+  docs: slug project title kind status author tags edges created updated
+  links: from rel to note by
+  undocumented: id goal reviewed open_issues title
   activity: ts actor verb type subject title phrase
 
-FILES READ (name.json in the directory; the Kumiai call that makes each is in the skill's Step 2)
-  brief goals projects project_rows requirements plans plan_capability plan_deps proposals
-  issues coverage docs links decisions activity: one file for the key of the same name.
-    goals.json is `read_view v_goal_progress`; projects.json is `read_view v_project_progress`;
-    project_rows.json is `list project` (it adds shape, approved_by, reviewed_by,
-    review_rounds, merged by id); requirements.json is `read_view v_requirement_progress`;
-    plans.json is `list plan`; plan_capability.json is `list plan_capability`; plan_deps.json is
-    `list plan_dependency`; proposals.json is `read_view v_projects_proposed`; issues.json is
-    `list issue`; coverage.json is `list coverage`; links.json is `list knowledge_edge`;
-    decisions.json is `list doc` with kind decision, every status.
-  plans_stuck, plans_running, plans_ready, plans_blocked: the four one-hop views behind
-    plans.section. plans_blocked also gives each blocked plan its `wait`.
-  projects_to_review, projects_to_document, goals_complete: the three views behind reviews.
-  whoami.json: the `whoami` result, one object. Its `contract` is the version the page shows.
+FILES READ (name.json in the directory, with the Kumiai call that makes each)
+  brief                 read_view v_brief
+  goals                 read_view v_goal_progress
+  goals_complete        read_view v_goals_complete
+  projects              read_view v_project_progress
+  project_rows          list project              (approval, review and documentation columns)
+  projects_ready        read_view v_projects_ready
+  project_dependency    list project_dependency
+  requirements          read_view v_requirement_progress
+  plans                 list plan
+  plan_capability       list plan_capability
+  plan_dependency       list plan_dependency
+  plan_waits            read_view v_plan_waits    (or plans_blocked.json, read_view v_plans_blocked)
+  plans_stuck           read_view v_plans_stuck
+  issues                list issue
+  coverage              list coverage
+  coverage_due          read_view v_coverage_due
+  docs                  read_view v_doc_current
+  links                 list knowledge_edge       (only doc to doc rows are used)
+  undocumented          read_view v_projects_to_document
+  activity              read_view v_recent_activity, limit 200
 
 NOTES
-  brief leaves out the facts that read the clock (generated_at, coverage_due).
-  plans.section is the one-hop view a plan is in: stuck, running, ready, blocked, else done from
-  the plan row, else other. A plan in two views takes the first of that list. A plan has no
-  approval in v11, so there is no pending section: the project is what waits for the user, and
-  it is listed under proposals.
-  decisions come from decisions.json and the supersedes rows of links.json.
-  server.backend is kumiai. reviews is 1 when any of the three review files exists. criteria,
-  tags and review_state are 1 when a saved row has that column (success_criteria, tags,
-  after_done), else 0.
+  A project's stops are the open or in-progress `requirement` issues of issues.json. Plans are
+  ordered by priority then id, issues by open first, severity, then id, as dashboard.sql orders
+  them. A key the page does not know is never added: the island has the keys above and no others.
 """
 import json
 import os
 import sys
 
-SKIPPED_FACTS = {"generated_at", "coverage_due"}
-SECTION_VIEWS = (("stuck", "plans_stuck"), ("running", "plans_running"),
-                 ("ready", "plans_ready"), ("blocked", "plans_blocked"))
-REVIEW_FILES = (("complete", "goals_complete"), ("review", "projects_to_review"),
-                ("document", "projects_to_document"))
+SEVERITY_RANK = {"critical": 1, "major": 2, "minor": 3}
+OPEN = ("open", "in-progress")
 
 
 def fail(message):
@@ -123,14 +117,6 @@ class Rows:
             fail("%s must hold a list of row objects (or an object with a rows list)" % self.path(name))
         return data
 
-    def whoami(self):
-        if not self.exists("whoami"):
-            return {}
-        data = load_json(self.path("whoami"))
-        if not isinstance(data, dict):
-            fail("%s must hold one object" % self.path("whoami"))
-        return data
-
 
 def mapped(rows, fields):
     """fields: output field -> function of the row."""
@@ -145,160 +131,126 @@ def count(name):
     return lambda row: number(row, name)
 
 
-def has_column(rows, name):
-    return 1 if any(name in row for row in rows) else 0
+def joined(table, separator):
+    return lambda row: separator.join(table.get(row.get("id"), []))
 
 
-def server(files):
-    contract = files.whoami().get("contract")
-    return [{
-        "backend": "kumiai",
-        "contract": "" if contract is None else str(contract),
-        "reviews": 1 if any(files.exists(name) for _, name in REVIEW_FILES) else 0,
-        "criteria": has_column(files.get("goals"), "success_criteria"),
-        "tags": has_column(files.get("docs"), "tags"),
-        "review_state": has_column(files.get("projects"), "after_done"),
-    }]
-
-
-def brief(files):
-    rows = [row for row in files.get("brief") if row.get("fact") not in SKIPPED_FACTS]
-    return mapped(rows, {"fact": column("fact"), "value": column("value")})
-
-
-def plans(files):
-    project_of = {row.get("id"): text(row, "project_id") for row in files.get("requirements")}
-    needs = {}
-    for row in files.get("plan_capability"):
-        needs.setdefault(row.get("plan_id"), []).append(text(row, "capability"))
-    waits = {row.get("id"): text(row, "wait") for row in files.get("plans_blocked")}
-    stuck = {}
-    for row in files.get("plans_stuck"):
-        issue = text(row, "issue_id")
-        if row.get("id") not in stuck or issue < stuck[row.get("id")]:
-            stuck[row.get("id")] = issue
-    in_view = {name: {row.get("id") for row in files.get(name)} for _, name in SECTION_VIEWS}
-
-    def section(row):
-        for label, name in SECTION_VIEWS:
-            if row.get("id") in in_view[name]:
-                return label
-        if row.get("status") == "done":
-            return "done"
-        return "other"
-
-    return mapped(files.get("plans"), {
-        "id": column("id"),
-        "requirement": column("requirement_id"),
-        "project": lambda row: project_of.get(row.get("requirement_id"), ""),
-        "kind": column("kind"),
-        "status": column("status"),
-        "priority": count("priority"),
-        "claimed_by": column("claimed_by"),
-        "needs": lambda row: "+".join(sorted(needs.get(row.get("id"), []))),
-        "section": section,
-        "wait": lambda row: waits.get(row.get("id"), ""),
-        "stuck_issue": lambda row: stuck.get(row.get("id"), ""),
-        "started": column("started_at"),
-        "finished": column("finished_at"),
-        "title": column("title"),
-    })
+def grouped(rows, key, value):
+    table = {}
+    for row in rows:
+        table.setdefault(row.get(key), []).append(text(row, value))
+    return {k: sorted(v) for k, v in table.items()}
 
 
 def projects(files):
     extra = {row.get("id"): row for row in files.get("project_rows")}
+    ready = {row.get("id") for row in files.get("projects_ready")}
+    stops = {}
+    for row in files.get("issues"):
+        if row.get("source") == "requirement" and row.get("status") in OPEN:
+            stops[row.get("project_id")] = stops.get(row.get("project_id"), 0) + 1
+    deps = grouped(files.get("project_dependency"), "project_id", "depends_on")
 
     def field(name):
         return lambda row: text(extra.get(row.get("id"), {}), name)
 
     return mapped(files.get("projects"), {
         "id": column("id"), "goal": column("goal_id"), "status": column("status"),
-        "priority": count("priority"), "shape": lambda row: text(row, "shape") or field("shape")(row),
-        "approved_by": field("approved_by"), "reviewed_by": field("reviewed_by"),
-        "rounds": lambda row: extra.get(row.get("id"), {}).get("review_rounds") or 0,
+        "priority": count("priority"), "shape": column("shape"),
+        "approved_by": field("approved_by"), "approved_at": field("approved_at"),
+        "reviewed_by": field("reviewed_by"), "reviewed_at": field("reviewed_at"),
+        "rounds": lambda row: number(extra.get(row.get("id"), {}), "review_rounds"),
+        "documented": field("documented_at"),
         "reqs": count("requirements_total"), "reqs_done": count("requirements_done"),
-        "open_issues": count("open_issues"), "review": column("after_done"),
+        "open_issues": count("open_issues"), "after_done": column("after_done"),
+        "stops": lambda row: stops.get(row.get("id"), 0),
+        "ready": lambda row: 1 if row.get("id") in ready else 0,
+        "depends_on": lambda row: " ".join(deps.get(row.get("id"), [])),
         "title": column("title")})
 
 
-def decisions(files):
-    supersedes, superseded_by = {}, {}
-    for edge in files.get("links"):
-        if edge.get("rel") == "supersedes" and edge.get("from_type") == "doc" \
-                and edge.get("to_type") == "doc":
-            supersedes.setdefault(edge.get("from_id"), set()).add(text(edge, "to_id"))
-            superseded_by.setdefault(edge.get("to_id"), set()).add(text(edge, "from_id"))
+def plans(files):
+    project_of = {row.get("id"): text(row, "project_id") for row in files.get("requirements")}
+    needs = grouped(files.get("plan_capability"), "plan_id", "capability")
+    deps = grouped(files.get("plan_dependency"), "plan_id", "depends_on")
+    waits = files.get("plan_waits") or files.get("plans_blocked")
+    wait = {row.get("plan_id") or row.get("id"): text(row, "wait") for row in waits}
+    stuck = {}
+    for row in files.get("plans_stuck"):
+        stuck[row.get("id")] = stuck.get(row.get("id"), 0) + 1
+    ordered = sorted(files.get("plans"), key=lambda r: (number(r, "priority") or 3,
+                                                          text(r, "created_at"), text(r, "id")))
+    return mapped(ordered, {
+        "id": column("id"), "req": column("requirement_id"),
+        "project": lambda row: project_of.get(row.get("requirement_id"), ""),
+        "kind": column("kind"), "status": column("status"), "priority": count("priority"),
+        "by": column("claimed_by"), "started": column("started_at"),
+        "finished": column("finished_at"),
+        "needs": lambda row: "+".join(needs.get(row.get("id"), [])),
+        "wait": lambda row: wait.get(row.get("id"), ""),
+        "stuck": lambda row: stuck.get(row.get("id"), 0),
+        "depends_on": lambda row: " ".join(deps.get(row.get("id"), [])),
+        "title": column("title")})
 
-    def joined(table):
-        return lambda row: " ".join(sorted(table.get(row.get("slug"), set())))
 
-    return mapped(files.get("decisions"), {
-        "slug": column("slug"), "title": column("title"), "status": column("status"),
-        "project": column("project_id"),
-        "created": column("created_at"), "updated": column("updated_at"),
-        "supersedes": joined(supersedes), "superseded_by": joined(superseded_by),
-    })
+def issues(files):
+    def order(row):
+        return (0 if row.get("status") in OPEN else 1,
+                SEVERITY_RANK.get(row.get("severity"), 4), text(row, "created_at"), text(row, "id"))
+
+    return mapped(sorted(files.get("issues"), key=order), {
+        "id": column("id"), "project": column("project_id"), "req": column("requirement_id"),
+        "plan": column("plan_id"), "source": column("source"), "severity": column("severity"),
+        "status": column("status"), "by": column("found_by"), "fix": column("fix_plan_id"),
+        "fix_ref": column("fix_ref"), "file": column("file"), "line": count("line"),
+        "created": column("created_at"), "title": column("title"), "body": column("body")})
 
 
-def reviews(files):
-    out = []
-    for kind, name in REVIEW_FILES:
-        out += mapped(files.get(name), {
-            "kind": lambda row, kind=kind: kind,
-            "id": column("id"),
-            "goal": column("goal_id"),
-            "since": lambda row: text(row, "done_at") or text(row, "reviewed_at"),
-            "open_issues": count("open_issues"),
-            "criteria": column("success_criteria"),
-            "title": column("title"),
-        })
-    return out
+def links(files):
+    rows = [row for row in files.get("links")
+            if row.get("from_type") == "doc" and row.get("to_type") == "doc"]
+    rows.sort(key=lambda r: (text(r, "from_id"), text(r, "rel"), text(r, "to_id")))
+    return mapped(rows, {"from": column("from_id"), "rel": column("rel"), "to": column("to_id"),
+                         "note": column("note"), "by": column("created_by")})
+
+
+def since(row):
+    value = row.get("days_since")
+    return -1 if value is None else value
 
 
 KEYS = {
-    "server": server,
-    "brief": brief,
+    "brief": lambda files: mapped(files.get("brief"),
+                                  {"fact": column("fact"), "value": column("value")}),
     "goals": lambda files: mapped(files.get("goals"), {
         "id": column("id"), "status": column("status"), "priority": count("priority"),
         "projects": count("projects_total"), "projects_done": count("projects_done"),
         "criteria": column("success_criteria"), "title": column("title")}),
+    "goals_complete": lambda files: mapped(files.get("goals_complete"),
+                                           {"id": column("id"), "title": column("title")}),
     "projects": projects,
     "requirements": lambda files: mapped(files.get("requirements"), {
         "id": column("id"), "project": column("project_id"), "status": column("status"),
-        "priority": count("priority"), "plans_total": count("plans_total"),
+        "priority": count("priority"), "plans": count("plans_total"),
         "plans_done": count("plans_done"), "title": column("title")}),
     "plans": plans,
-    "plan_deps": lambda files: mapped(files.get("plan_deps"), {
-        "plan": column("plan_id"), "depends_on": column("depends_on")}),
-    "proposals": lambda files: mapped(files.get("proposals"), {
-        "id": column("id"), "goal": column("goal_id"), "priority": count("priority"),
-        "requirements": count("requirements"), "plans": count("plans"),
-        "stop_issues": count("stop_issues"), "created": column("created_at"),
-        "title": column("title")}),
-    "issues": lambda files: mapped(files.get("issues"), {
-        "id": column("id"), "source": column("source"), "severity": column("severity"),
-        "status": column("status"), "found_by": column("found_by"), "plan": column("plan_id"),
-        "requirement": column("requirement_id"), "project": column("project_id"),
-        "fix_plan": column("fix_plan_id"), "fix_ref": column("fix_ref"), "file": column("file"),
-        "line": count("line"), "created": column("created_at"), "title": column("title"),
-        "body": column("body")}),
-    "coverage": lambda files: mapped(files.get("coverage"), {
+    "issues": issues,
+    "coverage": lambda files: mapped(sorted(files.get("coverage"), key=lambda r: text(r, "id")), {
         "id": column("id"), "area": column("area"), "risk": column("risk"),
         "spec": column("spec_path"), "last": column("last_inspected_at"),
         "notes": column("notes")}),
+    "coverage_due": lambda files: mapped(files.get("coverage_due"), {
+        "id": column("id"), "due": count("interval_days"), "since": since}),
     "docs": lambda files: mapped(files.get("docs"), {
-        "slug": column("slug"), "title": column("title"), "kind": column("kind"),
-        "status": column("status"), "project": column("project_id"), "author": column("author"),
-        "tags": column("tags"),
-        "revisions": count("revisions"), "edge_count": count('edges'),
-        "created": column("created_at"), "updated": column("updated_at")}),
-    "links": lambda files: mapped(files.get("links"), {
-        "rel": column("rel"), "from_type": column("from_type"), "from": column("from_id"),
-        "to_type": column("to_type"), "to": column("to_id"), "note": column("note"),
-        "by": column("created_by")}),
-    "decisions": decisions,
-    "reviews": reviews,
-    "activity": lambda files: mapped(files.get("activity"), {
+        "slug": column("slug"), "project": column("project_id"), "title": column("title"),
+        "kind": column("kind"), "status": column("status"), "author": column("author"),
+        "tags": column("tags"), "edges": count("edges"), "created": column("created_at"),
+        "updated": column("updated_at")}),
+    "links": links,
+    "undocumented": lambda files: mapped(files.get("undocumented"), {
+        "id": column("id"), "goal": column("goal_id"), "reviewed": column("reviewed_at"),
+        "open_issues": count("open_issues"), "title": column("title")}),
+    "activity": lambda files: mapped(files.get("activity")[:200], {
         "ts": column("ts"), "actor": column("actor"), "verb": column("verb"),
         "type": column("subject_type"), "subject": column("subject_id"),
         "title": column("subject_title"), "phrase": column("phrase")}),

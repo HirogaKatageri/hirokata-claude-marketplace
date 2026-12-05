@@ -348,7 +348,7 @@ columns as the local view of the same name.
 |---|---|
 | define | `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
 | approve | `v_projects_proposed` (`stop_issues` above 0 means a builder stopped the run) |
-| execute | `v_projects_ready`, `v_plans_ready`, `v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_unfinished_deps` |
+| execute | `v_projects_ready`, `v_plans_ready`, `v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_plan_waits`, `v_unfinished_deps` |
 | after the work | `v_projects_to_review`, `v_projects_to_document`, `v_goals_complete` |
 | progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
 | records | `v_open_issues`, `v_issues_without_fix`, `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`, `v_coverage_due` |
@@ -357,7 +357,7 @@ columns as the local view of the same name.
 
 Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
-Gone in v11 (do not read them): `v_plans_pending_approval`, `v_plan_waits`, and every view of
+Gone in v11 (do not read them): `v_plans_pending_approval`, and every view of
 contract 1.x that named tasks, the graph, gates, findings or bugs.
 
 `v_plans_ready` is the dispatch set: open plans of an approved or running project with nothing
