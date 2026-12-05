@@ -1361,4 +1361,4 @@ all requirements are done, replacing the per-plan trigger after test-writer comp
 
 - [Marketplace CHANGELOG](../../CHANGELOG.md) — the long-form rationale for the v5–v7 entries
 - [`docs/architecture.md`](docs/architecture.md) — the current design
-- [`docs/v5-design.md`](docs/v5-design.md) — historical; the data model and rules are still in force
+- `docs/v5-design.md` — removed in 11.0.0 (it described version 9)
