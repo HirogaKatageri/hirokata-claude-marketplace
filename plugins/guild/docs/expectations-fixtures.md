@@ -287,8 +287,12 @@ INSERT INTO event (ts,actor,verb,subject_type,subject_id,payload) VALUES (strfti
 DELETE FROM event WHERE id = 2;
 ```
 
-Faults, by assertion: G1 (the orphan log), G2 (GOAL-002 status), G3 (`PROJ-4`), G4 (the robot),
-G5 (REQ-002), G6 (PLAN-001), G7 (PROJ-003), G8 (ISSUE-001), G9 (no `approved` event for any project),
-G10 (early-doc), G11 (the deleted event), C1.a (`PROJ-4`), C3.a (PLAN-001), C5.b (PLAN-004), S1 (two open shifts).
+Faults, by assertion that must fire: G1 (the orphan log), G2 (GOAL-002 status), G3 (`PROJ-4`),
+G4 (the robot approver), G5 (REQ-001, REQ-002, REQ-003), G6 (PLAN-001), G7 (PROJ-003), G8 (ISSUE-001
+and PLAN-004), G9 (no `approved` event for PROJ-002 or PROJ-003), G10 (early-doc), G11 (the deleted
+event), C1.a (PROJ-4 and plans with no capability), C3.a (PLAN-003 done with no log), C3.b (PROJ-003
+has no shape), C6 (early-doc has no author), S1 (two open shifts with empty payloads). Every other
+assertion returns nothing on `messy`. Their faults are injected one at a time instead, as
+described in section 1 of `expectations.md`.
 
 Sanity: `SELECT COUNT(*) FROM project;` Expected: `4`.
