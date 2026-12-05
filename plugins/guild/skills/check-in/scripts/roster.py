@@ -153,8 +153,7 @@ def main():
         required = {c.strip() for c in args.covers.split(",") if c.strip()}
         rows = [m for m in rows if required <= set(m["capabilities"])]
         # The dispatch ranking, in the one place it is implemented:
-        #   preferred coverage is the caller's business (it needs the ticket's rows),
-        #   but the last two keys are universal — specialist first, then name.
+        # specialist first (fewest capabilities), then name.
         rows.sort(key=lambda m: (len(m["capabilities"]), m["name"]))
 
     if args.json:
@@ -169,7 +168,7 @@ def main():
 
     uncapped = [m["name"] for m in rows if not m["capabilities"]]
     if uncapped:
-        print(f"\nNOTE  no capabilities declared (pin-only): {', '.join(uncapped)}",
+        print(f"\nNOTE  no capabilities declared (never matched): {', '.join(uncapped)}",
               file=sys.stderr)
     for w in warnings:
         print(f"WARN  {w}", file=sys.stderr)

@@ -36,8 +36,8 @@ and an **abnormal stop** (`infrastructure` or `collision`, because both mean the
 early and something is wrong). One line, under 200 characters, leading with what they would
 act on:
 
-> `3 plans need your approval, 1 stuck plan. 6 plans done, 2 projects documented, 48 min.`
+> `2 projects need your approval, 1 stuck plan. 1 project built and documented, 48 min.`
 
-Never notify on `max-plans`, `max-minutes`, `idle` or `operator`, or on progress. A shift
+Never notify on `max-projects`, `max-minutes`, `idle` or `operator`, or on progress. A shift
 that pushes for every event trains the user to mute it, and then the one that mattered
 arrives silenced.

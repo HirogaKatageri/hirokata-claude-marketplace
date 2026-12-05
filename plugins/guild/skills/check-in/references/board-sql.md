@@ -8,14 +8,12 @@ PRAGMA foreign_keys = ON;
 UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
 ```
 
-`<now>` below means `strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`. `<hex>` means free text sent as
+`<now>` means `strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`. `<hex>` means free text sent as
 `CAST(x'<hex>' AS TEXT)`, never as a quoted string.
 
 ---
 
 ## Next id
-
-Ids are a prefix and a number. Take the next number from the table, never from memory:
 
 ```sql
 SELECT 'ISSUE-' || printf('%03d',
@@ -23,67 +21,152 @@ SELECT 'ISSUE-' || printf('%03d',
   FROM issue;
 ```
 
-The same form works for `GOAL-`, `PROJ-`, `REQ-` and `PLAN-`. When an id would pass 999,
-the number simply grows to four digits. Views never order by id, so nothing breaks.
+The same form works for `GOAL-`, `PROJ-`, `REQ-` and `PLAN-`.
 
 ---
 
-## Plan card
+## Read back
 
-What Step 2 shows for one pending plan:
+After an agent reports, before you believe it:
 
 ```sql
-SELECT json_object(
-  'id', pl.id, 'kind', pl.kind, 'title', pl.title,
-  'requirement', r.id || ' ' || r.title,
-  'project', p.id || ' ' || p.title,
-  'goal', g.id || ' ' || g.title,
-  'needs', COALESCE((SELECT group_concat(c.capability || CASE c.required WHEN 1 THEN '' ELSE '?' END, ' + ')
-                       FROM plan_capability c WHERE c.plan_id = pl.id), ''),
-  'pin', COALESCE(pl.agent, ''),
-  'depends_on', COALESCE((SELECT group_concat(d.depends_on, ', ')
-                            FROM plan_dependency d WHERE d.plan_id = pl.id), ''),
-  'files', json(pl.files),
-  'body', pl.body)
-  FROM plan pl
-  JOIN requirement r ON r.id = pl.requirement_id
-  JOIN project p     ON p.id = r.project_id
-  JOIN goal g        ON g.id = p.goal_id
- WHERE pl.id = 'PLAN-014';
+SELECT id, goal_id, status, title FROM project WHERE goal_id = ?;
+SELECT id, project_id, title FROM requirement WHERE project_id = ?;
+SELECT pl.id, pl.requirement_id, pl.kind, pl.title,
+       COALESCE((SELECT group_concat(capability, '+') FROM plan_capability WHERE plan_id = pl.id), '') AS needs
+  FROM plan pl JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = ?;
 ```
-
-A capability shown with `?` is preferred, not required. For the card, show only the first
-paragraph of `body`. For **Review**, show all of it.
 
 ---
 
-## Approve or deny
+## Project card
+
+What Step 3 shows for one proposed project:
 
 ```sql
--- approve
-UPDATE plan SET approval = 'approved', approved_by = 'user', approved_at = <now>
- WHERE id = 'PLAN-014' AND approval = 'pending'
-RETURNING id, approval;
+SELECT json_object('id', p.id, 'title', p.title, 'goal', g.id || ' ' || g.title,
+                   'body', p.body,
+                   'depends_on', COALESCE((SELECT group_concat(depends_on, ', ')
+                                             FROM project_dependency WHERE project_id = p.id), ''))
+  FROM project p JOIN goal g ON g.id = p.goal_id WHERE p.id = 'PROJ-002';
 
--- deny, with the reason in the log
-UPDATE plan SET approval = 'rejected', approved_by = 'user', approved_at = <now>
- WHERE id = 'PLAN-014' AND approval = 'pending'
-RETURNING id, approval;
+SELECT json_object('id', r.id, 'title', r.title, 'acceptance', r.body)
+  FROM requirement r WHERE r.project_id = 'PROJ-002' ORDER BY r.priority, r.created_at, r.id;
 
-INSERT INTO plan_log (plan_id, ts, agent, entry)
-VALUES ('PLAN-014', <now>, 'user', CAST(x'<hex of: Denied: {reason}>' AS TEXT));
+SELECT json_object('id', pl.id, 'requirement', pl.requirement_id, 'title', pl.title,
+       'needs', COALESCE((SELECT group_concat(capability, ' + ') FROM plan_capability
+                           WHERE plan_id = pl.id), ''),
+       'files', json(pl.files),
+       'depends_on', COALESCE((SELECT group_concat(depends_on, ', ') FROM plan_dependency
+                                WHERE plan_id = pl.id), ''))
+  FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+ WHERE r.project_id = 'PROJ-002' ORDER BY pl.priority, pl.created_at, pl.id;
+
+-- a project that came back from a stopped run
+SELECT id, requirement_id, title, body FROM issue
+ WHERE project_id = 'PROJ-002' AND source = 'requirement' AND status IN ('open', 'in-progress');
 ```
 
-In a shift, `approved_by` is `'orchestrator'` and a shift never denies.
+For the card show only the first paragraph of each plan body. Show everything when the user asks
+to see a plan.
 
-A rejected plan is never deleted. Plans that depend on it wait in `v_plans_blocked` until
-the strategist's replacement takes its place in their `plan_dependency` rows.
+---
+
+## Propose, approve, send back
+
+```sql
+-- a fully written draft, roster checked
+UPDATE project SET status = 'proposed' WHERE id = 'PROJ-002' AND status = 'draft'
+RETURNING id, status;
+
+-- approve (check-in: 'user'. shift: 'orchestrator')
+UPDATE project SET status = 'approved', approved_by = 'user', approved_at = <now>
+ WHERE id = 'PROJ-002' AND status = 'proposed'
+RETURNING id, status, approved_by;
+
+-- the approval answers any stop issues
+UPDATE issue SET status = 'done', fix_ref = 'user approved'
+ WHERE project_id = 'PROJ-002' AND source = 'requirement' AND status IN ('open', 'in-progress')
+RETURNING id, status;
+
+-- request changes: back to the writers
+UPDATE project SET status = 'draft' WHERE id = 'PROJ-002' AND status = 'proposed'
+RETURNING id, status;
+```
+
+If the user's changes alter requirements, send them to the project-manager. If they alter plans,
+send them to the strategist. A project that goes back to `draft` must have a plan under every
+requirement and a capability on every plan before it can be proposed again.
+
+---
+
+## Start a run
+
+Record the shape when you start. The builders then move their own plans:
+
+```sql
+UPDATE project SET shape = 'single' WHERE id = 'PROJ-002' AND status IN ('approved', 'in-progress')
+RETURNING id, shape;
+```
+
+---
+
+## Reset a plan
+
+A plan nobody is running goes back to `open`. Only plans that are `in-progress`:
+
+```sql
+UPDATE plan SET status = 'open', claimed_by = NULL, started_at = NULL
+ WHERE id = 'PLAN-014' AND status = 'in-progress'
+RETURNING id, status;
+```
+
+---
+
+## File an issue
+
+When a plan fails. The agent's reason goes in `body`, and `found_by` is the agent that failed:
+
+```sql
+INSERT INTO issue (id, project_id, requirement_id, plan_id, source, severity,
+                   title, body, found_by, created_at, updated_at)
+SELECT (SELECT 'ISSUE-' || printf('%03d',
+               COALESCE(MAX(CAST(substr(id, instr(id, '-') + 1) AS INTEGER)), 0) + 1) FROM issue),
+       r.project_id, pl.requirement_id, pl.id, 'execution', 'major',
+       CAST(x'<hex of: PLAN-014 failed: {short reason}>' AS TEXT),
+       CAST(x'<hex of the agent report>' AS TEXT),
+       COALESCE(pl.claimed_by, 'unknown'), <now>, <now>
+  FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+ WHERE pl.id = 'PLAN-014'
+RETURNING id;
+```
+
+Selecting from `plan` means a wrong plan id inserts nothing, instead of an issue pointing nowhere.
+
+---
+
+## Requirement stop
+
+The builder files its own `requirement` issue. If it ended without one, file it for it, then:
+
+```sql
+-- 1. every plan still running goes back to open (plans that are done stay done)
+UPDATE plan SET status = 'open', claimed_by = NULL, started_at = NULL
+ WHERE status = 'in-progress'
+   AND requirement_id IN (SELECT id FROM requirement WHERE project_id = 'PROJ-002')
+RETURNING id;
+
+-- 2. the project goes back to the user
+UPDATE project SET status = 'proposed'
+ WHERE id = 'PROJ-002' AND status IN ('approved', 'in-progress')
+RETURNING id, status;
+```
+
+A requirement stuck `in-progress` is fine: the triggers move it on again when a plan restarts.
 
 ---
 
 ## Link a fix plan
-
-When the strategist reports a fix plan for one or more issues:
 
 ```sql
 UPDATE issue SET fix_plan_id = 'PLAN-031', status = 'in-progress'
@@ -99,41 +182,14 @@ UPDATE issue SET status = 'done'
 RETURNING id, status;
 ```
 
-An issue the user wants to drop: `status = 'wontfix'`, with the reason in its `body` or a
-`plan_log` line on the related plan. Check-in only.
+An issue the user wants to drop: `status = 'wontfix'`, with the reason in its `body`.
+Check-in only.
 
 ---
 
-## File an issue
+## Review scope
 
-When a plan fails. The agent's reason goes in `body`, and `found_by` is the agent that
-failed, not you:
-
-```sql
-INSERT INTO issue (id, project_id, requirement_id, plan_id, source, severity,
-                   title, body, found_by, created_at, updated_at)
-SELECT (SELECT 'ISSUE-' || printf('%03d',
-               COALESCE(MAX(CAST(substr(id, instr(id, '-') + 1) AS INTEGER)), 0) + 1) FROM issue),
-       r.project_id, pl.requirement_id, pl.id, 'execution', 'major',
-       CAST(x'<hex of: PLAN-014 failed: {short reason}>' AS TEXT),
-       CAST(x'<hex of the agent report>' AS TEXT),
-       pl.claimed_by, <now>, <now>
-  FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
- WHERE pl.id = 'PLAN-014'
-RETURNING id;
-```
-
-Selecting from `plan` means a wrong plan id inserts nothing, instead of an issue pointing
-nowhere.
-
----
-
-## Review and documentation
-
-### The review matrix
-
-The slices for a finished project: its requirements in dependency order, each with the
-files of its done plans.
+The requirements of a finished project, each with the files of its done plans:
 
 ```sql
 SELECT r.id, r.title,
@@ -143,17 +199,22 @@ SELECT r.id, r.title,
   FROM requirement r
  WHERE r.project_id = 'PROJ-002'
  ORDER BY r.priority, r.created_at, r.id;
+
+-- how many plans and capability groups, for the reviewer split
+SELECT COUNT(*) AS plans,
+       (SELECT COUNT(DISTINCT capability) FROM plan_capability c JOIN plan p ON p.id = c.plan_id
+         JOIN requirement r ON r.id = p.requirement_id WHERE r.project_id = 'PROJ-002') AS capabilities
+  FROM plan p JOIN requirement r ON r.id = p.requirement_id WHERE r.project_id = 'PROJ-002';
 ```
 
-### Filing the merged findings
+---
 
-One statement per merged finding, all in one script. The hex rule applies to title and
-body. `found_by` names every lens that reported it.
+## Filing the merged findings
+
+One statement per merged finding, all in one script. `found_by` names every lens that reported
+it.
 
 ```sql
-PRAGMA foreign_keys = ON;
-UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
-
 INSERT INTO issue (id, project_id, requirement_id, plan_id, source, severity,
                    title, body, file, line, found_by, created_at, updated_at)
 SELECT (SELECT 'ISSUE-' || printf('%03d',
@@ -169,26 +230,43 @@ SELECT (SELECT 'ISSUE-' || printf('%03d',
 RETURNING id, severity, title;
 ```
 
-The two `EXISTS` lines stop a finding from pointing at a requirement or plan of another
-project. Drop the one whose value is `NULL`, and write `NULL` in its column. No row back
-means the finding named something outside the project: file it again with that field
-`NULL`.
+The two `EXISTS` lines stop a finding from pointing at a requirement or plan of another project.
+Drop the one whose value is `NULL`, and write `NULL` in its column. No row back means the finding
+named something outside the project: file it again with that field `NULL`.
 
-### Closing the review and the documentation
+---
+
+## Close a review
 
 ```sql
--- every reviewer reported and every finding is filed
-UPDATE project SET reviewed_at = <now>
+UPDATE project SET reviewed_by = 'reviewer', reviewed_at = <now>,
+                   review_rounds = review_rounds + 1
  WHERE id = 'PROJ-002' AND status = 'done' AND reviewed_at IS NULL
-RETURNING id, reviewed_at;
-
--- the librarian has reported and its docs read back
-UPDATE project SET documented_at = <now>
- WHERE id = 'PROJ-002' AND reviewed_at IS NOT NULL AND documented_at IS NULL
-RETURNING id, documented_at;
+RETURNING id, reviewed_by, review_rounds;
 ```
 
-Check the librarian's work before setting `documented_at`:
+The database refuses it when `reviewed_by` names an agent that built a plan in the project.
+
+## Reopen for fixes
+
+After the fix plans exist and are linked. They need no approval:
+
+```sql
+UPDATE requirement SET status = 'open'
+ WHERE id IN (SELECT requirement_id FROM plan WHERE id IN ('PLAN-031', 'PLAN-032'))
+   AND status = 'done'
+RETURNING id;
+
+UPDATE project SET status = 'approved', reviewed_by = NULL, reviewed_at = NULL, documented_at = NULL
+ WHERE id = 'PROJ-002' AND status = 'done'
+RETURNING id, status;
+```
+
+`review_rounds` is kept, so the next review knows it is the second.
+
+## Close the documentation
+
+Check the librarian's work first:
 
 ```sql
 SELECT slug, kind, status, title FROM doc WHERE project_id = 'PROJ-002';
@@ -200,8 +278,14 @@ SELECT from_slug, rel, to_slug FROM doc_edge
 
 No doc at all means the documentation did not happen. Do not set `documented_at`. Report it.
 
-When the librarian reports that a new doc replaces an old one, the `supersedes` edge is its
-write and the old doc's status is yours:
+```sql
+UPDATE project SET documented_at = <now>
+ WHERE id = 'PROJ-002' AND reviewed_at IS NOT NULL AND documented_at IS NULL
+RETURNING id, documented_at;
+```
+
+When the librarian reports that a new doc replaces an old one, the `supersedes` edge is its write
+and the old doc's status is yours:
 
 ```sql
 UPDATE doc SET status = 'superseded'
