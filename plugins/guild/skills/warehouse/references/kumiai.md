@@ -5,7 +5,7 @@ Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: 
 and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local board (section 0.1).
 
 This guide serves **guild schema 11** and speaks **Kumiai contract 3.0.0** (`docs/guild-contract.md`
-of kumiaikata). The model is the v11 model: goal, project, requirement, plan. The user approves a
+in the kumiaikata repository, not in this plugin). The model is the v11 model: goal, project, requirement, plan. The user approves a
 **project** once. A plan has no approval of its own. Builders move the status of their own plans.
 
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
