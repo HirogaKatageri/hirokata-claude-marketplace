@@ -8,11 +8,6 @@ This guide serves **guild schema 11** and speaks **Kumiai contract 3.0.0** (`doc
 of kumiaikata). The model is the v11 model: goal, project, requirement, plan. The user approves a
 **project** once. A plan has no approval of its own. Builders move the status of their own plans.
 
-> DRAFT NOTE (remove before release): the field names of `propose_project`, `approve_project`,
-> `stop_project`, `claim_plan`, `update_issue` (`fix_plan`) and `upsert_doc` (`tags`) are written
-> from the agreed tool names and the v10 contract. Check each against the published contract 3.0.0
-> input schemas, and fix this page where they differ.
-
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
 named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
 (CHECKs, views, triggers) are enforced by Kumiai's Postgres instead.
@@ -418,7 +413,8 @@ Then, for each one:
 propose_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002"}
 ```
 
-`CONFLICT` when the project is not `draft`. Re-read it and move on.
+`CONFLICT` when the project is not `draft`, or is not fully written (no requirement, a requirement
+without a plan, or a plan without a capability). Re-read it and move on.
 
 ### 4.4 Approve
 
@@ -442,7 +438,9 @@ approve_project {"workspace": "<ws>", "actor": "user", "key": "PROJ-002",
 event `approved`. `CONFLICT` when the project is not `proposed`. After a requirement stop, the
 requirement issues the user just answered are closed in 4.12 with `fix_ref` `user approved`.
 
-`shape` is optional here. When you leave it out, set it with 4.6 before the first claim.
+`approved_by` defaults to `actor`, and `shape` (`single`, `parallel` or `workflow`) defaults to
+`single`. `update_project` refuses `status` `approved`: approval is only this call. It also refuses a
+move back to `proposed` from `approved` or `in-progress`: that is only `stop_project` (4.5).
 
 ### 4.5 Stop on a wrong requirement
 
@@ -459,7 +457,8 @@ stop_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
               "severity": "major", "found_by": "developer-svelte"}
 ```
 
-`CONFLICT` when the project is not `approved` or `in-progress`. The user reads the issue in 4.4.
+`CONFLICT` when the project is not `approved` or `in-progress`. It returns `{project, issue}`. The
+user reads the issue in 4.4. `severity` defaults to `major` and `found_by` to `actor`.
 
 ### 4.6 Shape of a run
 
