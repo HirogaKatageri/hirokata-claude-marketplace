@@ -16,6 +16,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.1.0] - 2026-12-05
+
+The Kumiai backend returns, on top of version 11. `backend: kumiai` now runs every v11 skill against
+the Kumiai MCP server (contract 3.0.0) instead of the local tursodb board. `backend: local` is
+unchanged.
+
+### Added
+- **`backend: kumiai`** for guild 11. Check-in, shift, brief, dashboard, new-goal, release, qa,
+  review-lenses and comprehensive-review each get a Kumiai path; the warehouse skill routes to it.
+- `skills/warehouse/references/kumiai.md`, rewritten for schema 11 and contract 3.0.0: the tool
+  prefixes, the workspace rule, the version check (`whoami`, contract 3.x), status words, errors
+  and one recipe per v11 step. New tools `propose_project`, `approve_project` and `stop_project`;
+  builders call `claim_plan`, `log_plan` and `finish_plan` themselves.
+- `skills/check-in/references/board-kumiai.md`: every board write and read of check-in and shift as
+  a tool call, under the same headings as `board-sql.md`.
+- A Kumiai header and a tool table in `skills/check-in/references/dispatch-prompts.md`, and an
+  "On Kumiai" block in each agent. The agents that touch the board get the three Kumiai tool
+  prefixes in their `tools`.
+- `.mcp.json` ships the `kumiai` server, so signing in with `/mcp` is enough.
+- `skills/dashboard/scripts/dashboard-kumiai.py` prints the same keys as `dashboard.sql`.
+
+### Changed
+- `backend: kumiai` no longer stops check-in, shift, brief, dashboard, new-goal, release or qa.
+- A Kumiai workspace of guild 10 is not converted: start a new workspace, or `import_guild` a
+  version 11 file into an empty one. Contract 3.x is required; 2.x and 1.x are refused.
+
+---
+
 ## [11.0.0] - 2026-12-05
 
 A breaking redesign. No backward compatibility with version 10 or earlier. Migration note:
