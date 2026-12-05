@@ -2,7 +2,7 @@
 name: qa-tester
 model: sonnet
 color: yellow
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill", "mcp__kumiai__*"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [qa-execution, test-authoring, e2e]
 serial: true
 skills:
@@ -56,9 +56,26 @@ P=PLAN-NNN                  # your plan id, from your prompt
 ```
 
 **Backend.** Read `backend:` in `.guild/config.yaml` — absent means `local`, and the dispatch prompt
-names it too. Every SQL block in this file is the local path. **Version 11 supports `local` only.**
-On `backend: kumiai`, report FAILED and say the Kumiai backend does not support guild 11 yet —
-never open a Kumiai workspace.
+names it too. Every SQL block in this file is the local path. On `backend: kumiai` there is no SQL
+and no hex: skip `tursodb`, `DB`, `PRAGMA` and every `printf ... | tursodb` line. Load
+`guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6), use the tool prefix and workspace
+your prompt names, pass `actor` `qa-tester` on every write, and write free text as plain strings. The
+server numbers keys, so read them from the result. A `VALIDATION` or `CONFLICT` is a refusal to
+report, never to work around. If no Kumiai tool is available to you, end with `FAILED — no Kumiai
+tool connected`, and never open `.guild/guild.db`. What each step becomes:
+
+- read your plan, the coverage row and the open issues: `get {type: "plan", key}`, `get {type:
+  "coverage", key}`, `read_view v_open_issues`, and `list plan_log` for your plan
+- start and finish your own plan: `claim_plan {plan}`, `log_plan {plan,
+  entry}`, `finish_plan {plan, entry}`. These are the only status moves you make
+- file a defect: `create_issue {source: "qa", severity, project, requirement, plan, found_by:
+  "qa-tester", file, line, title, body}`. `project` is required and is the project of your plan
+- the fix plan and the re-verify plan for each issue: `create_plan {requirement, kind: "fix" | "build",
+  title, body, files, priority, capabilities: [{capability: "..."}]}`, then `add_plan_dependency {plan: <re-verify>,
+  depends_on: <fix>}`
+- stamp an area you really drove: `upsert_coverage {id, last_inspected_at: "<now>"}`, and the spec
+  path with `upsert_coverage {id, spec_path}`. A patch keeps every field you leave out
+- never call `update_issue`, `update_project`, `update_requirement` or `update_plan`
 
 One addition specific to your writes: a repro block is full of code, URLs and quoted output, so
 encode it the same careful way — `h=$(printf '%s' "$v" | xxd -p | tr -d '\n')`, then

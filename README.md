@@ -113,7 +113,7 @@ goal -> project manager -> projects and requirements   (with you)
      -> an independent reviewer -> the librarian documents it
 ```
 
-**Version 11 is a breaking change.** It does not read version 10 boards: check-in archives the old board and starts a new one. What was removed and what replaced it is in [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md). The Kumiai backend is not part of version 11 and returns in 11.1. The free schema check is `plugins/guild/evals/board/schema-check.sh`.
+**Version 11 is a breaking change.** It does not read version 10 boards: check-in archives the old board and starts a new one. What was removed and what replaced it is in [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md). The Kumiai backend returns in 11.1 and follows the version 11 model. The free schema check is `plugins/guild/evals/board/schema-check.sh`.
 
 ### Setting Up
 

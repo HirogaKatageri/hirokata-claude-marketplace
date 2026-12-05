@@ -10,7 +10,7 @@ description: >
   bug", "qa issue", "coverage area", "coverage row", "regression manifest", "qa session
   log".
 version: 6.0.0
-allowed-tools: Bash(tursodb *), mcp__kumiai__*
+allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
 
 # QA Artifacts — What Is a Row, What Is Prose
@@ -25,7 +25,8 @@ does not change. Only where it lands.
 page — an issue title, a repro, a coverage note — crosses as `CAST(x'<hex>' AS TEXT)`, because a
 repro step ending in `;` at end of line tears the statement in half.
 
-**Version 11 supports the `local` backend only** (`.guild/config.yaml`; absent means `local`).
+**Backend.** `backend:` in `.guild/config.yaml`, absent means `local`, and the SQL on this page is
+the local path. On `backend: kumiai` use **On Kumiai** at the end of the two row sections below.
 
 | Output | Lives in | Written by |
 |--------|----------|------------|
@@ -159,6 +160,22 @@ SELECT id, severity, status, found_by, fix_plan_id, title FROM v_open_issues WHE
 
 ---
 
+**On Kumiai**, a defect is one call, `source` `qa`, always with its `project` (the QA project of the
+plan you are running). `project` is required and `requirement` and `plan` must sit under it:
+
+```text
+create_issue {"workspace": "<ws>", "actor": "qa-tester", "source": "qa", "severity": "major",
+              "project": "PROJ-009", "requirement": "REQ-031", "plan": "PLAN-050",
+              "found_by": "qa-tester", "file": "src/routes/checkout/+page.svelte", "line": 18,
+              "title": "<title>", "body": "<what happened, the repro, expected against actual>"}
+read_view {"workspace": "<ws>", "view": "v_open_issues", "where": {"source": "qa"}}
+```
+
+The orchestrator moves it, with `update_issue {key, expect_status, status, fix_plan}`
+(`guild:qa` **On Kumiai**). A QA agent never calls `update_issue`.
+
+---
+
 ## Quality areas are rows — the `coverage` table
 
 The `coverage` table is the **risk map and the coverage matrix**, which is why neither is a
@@ -214,6 +231,24 @@ in one place. Do not re-derive them. **`days_since` is NULL for an area never in
 is not "0 days ago"; render it as `never`, not as a number.
 
 ---
+
+**On Kumiai**, the same rows are `upsert_coverage`, a patch where omitted fields keep their value, so
+the "pass the values you want kept" warning does not apply. `last_inspected_at` still moves alone,
+once per area actually exercised:
+
+```text
+upsert_coverage {"workspace": "<ws>", "actor": "qa-strategist", "id": "checkout",
+                 "area": "Checkout flow", "risk": "high",
+                 "spec_path": "e2e/checkout/place-order.spec.ts", "notes": "<why>"}
+upsert_coverage {"workspace": "<ws>", "actor": "qa-tester", "id": "checkout",
+                 "last_inspected_at": "<now>"}
+list      {"workspace": "<ws>", "type": "coverage", "order_by": [{"col": "id"}]}
+read_view {"workspace": "<ws>", "view": "v_coverage_due"}
+```
+
+`days_since` is `null` for an area never inspected: render it as `never`. Inspections, when a pass
+records them: `create_inspection`, `update_inspection`, `set_inspection_verdict`
+(`guild:warehouse` → `references/kumiai.md` 4.15).
 
 ## The four prose artifacts
 

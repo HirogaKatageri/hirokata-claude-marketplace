@@ -40,12 +40,14 @@ shift except where it says **check-in only**.
 ```
 
 **Load `guild:warehouse` first.** It has the connection steps, the hex rule for free text and
-the view catalog. There is no guild command line: `tursodb` is the tool and you write the SQL.
+the view catalog. There is no guild command line: on `backend: local`, `tursodb` is the tool and
+you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **Backend** below.
 
 **References — load when you reach the step that needs them:**
 
 - `references/dispatch-prompts.md` — the exact prompt for every agent you spawn
 - `references/board-sql.md` — the exact writes: ids, approval, shape, stops, issues, reviews
+- `references/board-kumiai.md` — the same writes as tool calls, on `backend: kumiai`
 
 ## The rules underneath everything
 
@@ -85,15 +87,61 @@ tursodb -q -m list .guild/guild.db < /tmp/guild-q.sql
 
 Free text always crosses as `CAST(x'<hex>' AS TEXT)`.
 
-**Backend.** Read `backend:` from `.guild/config.yaml`. **Version 11 supports `local` only.**
-If it says `backend: kumiai`, stop and say: "The Kumiai backend does not support guild 11
-yet. Check-in works on a local board until it does."
+**Backend.** Read `backend:` from `.guild/config.yaml`. Absent means `local`, unless the file has
+a `kumiai:` block: then it is not `local`, so stop and ask the user which backend the board uses.
+Any value other than `local` and `kumiai` is a stop that names the value.
+
+- **`local`** — the board is `.guild/guild.db`, and every block of SQL in this skill runs as
+  written.
+- **`kumiai`** — the board is a Kumiai workspace, served by the `kumiai` MCP server. **There is no
+  SQL.** Load `references/board-kumiai.md` and the warehouse's `references/kumiai.md` (sections
+  0.1 to 0.6 for the three tool prefixes, the workspace, the status words and the errors). Every
+  block of SQL in this skill has a call of the same name in `board-kumiai.md`: each SQL read is a
+  view or a `list`, and each guarded `UPDATE` is a tool call with `expect_status`. Follow every
+  step of this skill unchanged and make its reads and writes with those calls. Never open
+  `.guild/guild.db`, and never fall back to `tursodb` when a Kumiai tool is missing: stop and say so,
+  because a local write lands on a board nobody else reads.
+
+The prefix of a Kumiai tool depends on how the server is connected: `mcp__plugin_guild_kumiai__`
+(shipped with the plugin), `mcp__kumiai__` (added with `claude mcp add --scope project`) or
+`mcp__claude_ai_kumiai__` (the claude.ai connector). Other text in this skill names a tool bare.
+When no tool of any of the three prefixes exists, stop, say that no Kumiai tool is connected, and
+show this line with `<url>` from `kumiai.url` in the config (default `https://kumiai.hirokata.dev`):
+
+```
+claude mcp add --scope project --transport http kumiai <url>/mcp
+```
+
+The plugin ships a `kumiai` server, so signing in with `/mcp` is usually enough.
+
+On Kumiai a builder claims, logs and finishes its own plans with `claim_plan`, `log_plan` and
+`finish_plan`, and the builder does not file the `requirement` issue itself: it reports the
+requirement and you call `stop_project` (Step 4.5).
 
 ---
 
 ## Step 1 — Set up and report
 
 ### 1.1 The board
+
+**On `backend: kumiai`** there is no file to create and no schema to apply. Run these in order and
+stop at the first failure (recipes in the warehouse's `references/kumiai.md`, sections 0.1 and
+0.6):
+
+a. A Kumiai tool is connected (**Backend** above), else stop with the `claude mcp add` line.
+b. `whoami {}`: `contract` must start with `3.`. Any other major, or an unreadable value, stops
+   with "this guild plugin needs Kumiai contract 3.x and the server reports {contract}". An
+   `UNAUTHENTICATED` stops with "authenticate in `/mcp`".
+c. **No `.guild/config.yaml`, check-in only:** `AskUserQuestion` which backend holds the board
+   (**local** or **kumiai**). For `kumiai` call `list_workspaces`, let the user pick one (or
+   create one with `create_workspace`, named by the user), then write the config with `backend:
+   kumiai`, `kumiai:` `url` and `workspace`, and the `.gitignore` below minus the `guild.db`
+   lines. Never write a workspace id the user did not pick. A shift never sets up a board.
+d. **A config exists:** the `kumiai.workspace` id is the one `list_workspaces` holds. A workspace
+   that holds guild 10 data (a plan with its own approval) is not converted: check-in asks the
+   user to start a new workspace, a shift stops and reports it.
+
+Then go to 1.2. Everything below in 1.1 is for `backend: local`.
 
 **No `.guild/config.yaml`** — a first check-in:
 

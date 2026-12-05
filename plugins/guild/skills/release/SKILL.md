@@ -8,7 +8,7 @@ description: >
   projects on the board, and creates an annotated git tag. Does not push.
 version: 6.0.0
 user-invocable: true
-allowed-tools: Bash(tursodb *), Bash(git *), mcp__kumiai__*
+allowed-tools: Bash(tursodb *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
 
 # Guild Release — stamp the changelog and tag a version
@@ -27,8 +27,9 @@ DB=.guild/guild.db
 ```
 
 **Backend.** `backend:` in `.guild/config.yaml` — absent means `local`, and the SQL below is the
-local path. **Version 11 supports `local` only.** On `backend: kumiai`, stop and say: "The Kumiai
-backend does not support guild 11 yet. A release works on a local board until it does."
+local path. On `backend: kumiai` there is no SQL: load `guild:warehouse` → `references/kumiai.md`
+(sections 0.1 to 0.6), check `whoami` (`contract` starts with `3.`), and use the calls of **On
+Kumiai** at the end of this page. The changelog and git steps are the same on both backends.
 
 ## Arguments
 
@@ -233,6 +234,22 @@ scope with their titles, the CHANGELOG transformation, and the git actions that 
 every warning from the pre-release gate. **Write no file, run no git command, and make no board
 write.** The step-2, step-3 and step-4 queries are all reads and are safe to run; step 6's upsert
 is not, and must not run.
+
+## On Kumiai
+
+Use one tool prefix and the `kumiai.workspace` of the config. Writes take `actor` `orchestrator`.
+
+| Step | Call |
+|---|---|
+| 2, what is in scope | `read_view v_project_progress` where `status` is `done`, and `get_state {}` (every row; keep the keys that start with `release:`) A project whose id is in the `projects` array of any release value is out of scope |
+| 3, the gate | `read_view v_project_progress where {"id": [<ids>]}`, `read_view v_open_issues where {"project_id": [<ids>]}`, `read_view v_plans_stuck` (then keep the plans of the included projects through `get requirement`) |
+| 4, an existing version | `get_state {"key": "release:<version>"}`: a row means the version was already cut |
+| 6, record the release | `fingerprint {}` first and keep it, then `set_state {"actor": "orchestrator", "key": "release:v1.2.0", "value": "{\"released\":\"2026-12-05\",\"projects\":[\"PROJ-007\",\"PROJ-008\"]}"}` (an upsert), then `record_event {"actor": "orchestrator", "verb": "released", "subject_type": "project", "subject_id": "PROJ-007", "payload": {"version": "v1.2.0"}}` once per project so the team's feed shows it |
+| 9, verify | `fingerprint {}` again, and `check_invariants {"process": "release"}`: the two fingerprints differ only by the one `guild_state` row and the events of Step 6, and `ok` is true |
+
+`record_event` is not idempotent: after a timeout, read the events for the project first. A
+release still never changes a status and never deletes anything. Under `--dry-run`, make none of
+the writes. Flatten a title before it goes into the changelog, as above.
 
 ## Rules
 

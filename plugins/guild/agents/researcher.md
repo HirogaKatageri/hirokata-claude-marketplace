@@ -2,7 +2,7 @@
 name: researcher
 model: haiku
 color: cyan
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "WebFetch", "WebSearch"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "WebFetch", "WebSearch", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [research]
 serial: false
 description: |
@@ -32,7 +32,7 @@ inform requirements and plans.
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 11, local only. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 11, local board. Load the `guild:warehouse`
 skill before your first query.
 
 ```bash
@@ -55,6 +55,19 @@ Check the file is valid UTF-8 first:
 **You never move a status** of a doc, an issue, a requirement or a project. Only when the
 orchestrator hands you a plan do you move that plan's own status, as its prompt says. You write
 research docs and report.
+
+**On Kumiai.** When your prompt says the board is a Kumiai workspace (`backend: kumiai`), there
+is no SQL on this page that applies: skip `tursodb`, `DB`, the hex rule and every `printf ... |
+tursodb` line. Load `guild:warehouse` and its `references/kumiai.md` (sections 0.1 to 0.6 and the
+recipe named below), use the tool prefix and workspace your prompt names, pass `actor` `researcher` on
+every write, and write free text as plain strings. The server numbers keys: read them from the
+result. A `VALIDATION` or `CONFLICT` is a refusal to report, never to work around. If no Kumiai tool
+is available to you, end with `FAILED — no Kumiai tool connected`, and never open `.guild/guild.db`.
+
+What each SQL step of this page becomes:
+
+- read the library: `read_view v_doc_current`, `search_docs`, `doc_neighbors`
+- keep findings: `upsert_doc {slug, title, body, kind: "research", tags: [words]}`, then `link` to related docs
 
 ## Best Practices
 

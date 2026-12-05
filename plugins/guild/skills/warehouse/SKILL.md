@@ -1,8 +1,9 @@
 ---
 name: warehouse
 description: >
-  The guild's warehouse: how to read and write guild data with SQL against the
-  local tursodb board. Load this before touching anything in the guild database:
+  The guild's warehouse: how to read and write guild data, with SQL against the
+  local tursodb board by default, or with the Kumiai MCP tools when the project's
+  .guild/config.yaml says `backend: kumiai`. Load this before touching anything in the guild database:
   goals, projects, requirements, plans, plan capabilities, plan dependencies,
   issues, work logs, project approval, coverage, or the event feed. Also load it
   for the LIBRARY: documentation, decisions and ADRs, how a doc relates to
@@ -11,11 +12,11 @@ description: >
   itself lives in the agent files, and this skill says where. Trigger phrases
   include "guild board", "guild brief", "approve a project", "file an issue",
   "log work", "plan ready", "the roster", "match an agent", "guild.db",
-  "tursodb", "warehouse", "guild database", "guild SQL", "write a doc", "the
+  "tursodb", "kumiai", "warehouse", "guild database", "guild SQL", "write a doc", "the
   library", "decision record", "ADR", "link a doc", "tag a doc", "supersede a
   decision", "doc neighbors".
 version: 2.0.0
-allowed-tools: Bash(tursodb *)
+allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
 
 # The warehouse
@@ -28,10 +29,14 @@ backend=$(awk '/^backend:/ {print $2}' .guild/config.yaml 2>/dev/null); echo "${
 
 - **`local`, or no `backend:` line** — everything below applies. `tursodb` is the tool and you
   write SQL.
-- **`kumiai`** — not supported in version 11. Stop and say so. Never fall back to `tursodb` in a
-  kumiai project, because a write to the wrong board is a write nobody else will read. The
-  kumiai backend returns in version 11.1. `references/kumiai.md` is still here, but it describes
-  the older contract and does not apply to version 11.
+- **`kumiai`** — the board is a Kumiai workspace, served as tools. **Load
+  `references/kumiai.md` and follow it instead of everything below** (the local connection steps,
+  the hex rule, the SQL). It says which tool prefix to use, how the workspace is found in
+  `.guild/config.yaml`, how the version is checked (contract 3.x), and has one recipe per
+  operation. Never fall back to `tursodb` in a kumiai project, because a write to the wrong board
+  is a write nobody else will read. If no Kumiai tool is connected, stop and say so.
+- **Any other value, or a `kumiai:` block with no `backend:` line** — stop and ask the user which
+  backend the board uses. Never read it as `local`.
 
 The roster is the agent files. The database does not store it.
 
@@ -134,8 +139,10 @@ per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
   failing, stopping, review), the daily reads, §4 the whole library (write, tag, link,
   supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
   in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
-- **`references/kumiai.md`** — the older kumiai contract. It does not apply to version 11, where
-  the kumiai backend is not supported. Do not load it for a version 11 board.
+- **`references/kumiai.md`** — the Kumiai backend, contract 3.0.0: the same board as tools. Load it
+  when `backend: kumiai`, and only then. It maps each local operation to a call (its section 2) and
+  has a recipe for each (its section 4). `queries.md`, `schema.md` and `tursodb-gotchas.md` still
+  say what each rule is and why, and the rules are the same on Kumiai.
 - **`references/tursodb-gotchas.md`** — the traps, each reproduced against the real binary: the
   statement splitter, invalid UTF-8, `-m list` forgery, no `WITH RECURSIVE`, no FTS5, `LIKE`
   escaping, output-channel injection, non-atomic scripts, and the local-vs-cloud engine split.

@@ -1,812 +1,795 @@
-# The warehouse on Kumiai — the same board, served as tools
+# The warehouse on Kumiai: the same board, served as tools
 
-Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: local`, or no
-`backend:` line at all, nothing here applies — read `queries.md` and write SQL.
+Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: local`, or with no
+`backend:` line and no `kumiai:` block (or no config file), nothing here applies: read `queries.md`
+and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local board (section 0.1).
 
-Kumiai serves **the whole warehouse** — every table, every `v_*` view and the event feed — as
-typed MCP tools on a server named `kumiai`, against the contract in
-`kumiaikata/docs/guild-contract.md` (**1.0.0**). The model is unchanged: the same goal → project →
-requirement → plan → task hierarchy, the same graph, the same two gates, the same vocabularies, the
-same views. **What changes is the door.** You call a tool instead of writing a statement, and the
-rules the engine enforced locally — the CHECKs, the views, the event-writing triggers — are
-enforced by Kumiai's Postgres instead.
+This guide serves **guild schema 11** and speaks **Kumiai contract 3.0.0** (`docs/guild-contract.md`
+in the kumiaikata repository, not in this plugin). The model is the v11 model: goal, project, requirement, plan. The user approves a
+**project** once. A plan has no approval of its own. Builders move the status of their own plans.
 
-This page is organised exactly like `queries.md`: **§N here is §N there.** Each recipe names the
-local statement it replaces and gives the call. Read the local section for *why* a recipe has the
-shape it has — the reasoning did not change, only the syntax did, and it is not repeated here.
+Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
+named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
+(CHECKs, views, triggers) are enforced by Kumiai's Postgres instead.
 
-Tool names below are written bare (`create_task`); the callable name is `mcp__kumiai__create_task`.
+This guide mirrors `queries.md` by operation, not by section number. Section 2 maps each local
+operation to its Kumiai call. Never read "section N here" as "section N there".
+
+This guide is one file on purpose: its section numbers are fixed and other files cite them.
+
+Tools are written by bare name (`create_plan`). The callable prefix depends on how the server is
+connected: section 0.1 lists the three prefixes.
+
+The tools of 3.0.0: `whoami`, `list_workspaces`, `create_workspace`, `rename_workspace`,
+`get_state`, `set_state`, `create_goal`, `update_goal`, `create_project`, `update_project`,
+`propose_project`, `approve_project`, `stop_project`, `delete_goal`, `delete_goals`,
+`delete_project`, `delete_projects`, `create_requirement`, `update_requirement`, `create_plan`,
+`update_plan`, `claim_plan`, `finish_plan`, `log_plan`, `set_plan_capabilities`,
+`add_plan_dependency`, `remove_plan_dependency`, `create_issue`, `update_issue`, `upsert_coverage`,
+`create_inspection`, `update_inspection`, `set_inspection_verdict`, `upsert_doc`, `link`, `unlink`,
+`supersede_doc`, `doc_neighbors`, `record_event`, `read_view`, `get`, `list`, `search`,
+`search_docs`, `fingerprint`, `check_invariants`, `import_guild`. The board and card tools of
+Kumiai's own web app are on the same server and are never used by the guild.
 
 ---
 
-## 0. The kumiai preamble
+## 0. Preamble
 
-### Which backend, and which workspace
+### 0.1 Which backend and which workspace
 
 ```bash
-backend=$(awk '/^backend:/ {print $2}' .guild/config.yaml 2>/dev/null); backend=${backend:-local}
-workspace=$(awk '/^kumiai:/ {k=1; next} k && /^[^ #]/ {k=0} k && /workspace:/ {print $2}' .guild/config.yaml)
+cfg=.guild/config.yaml
+backend=local; workspace=
+if [ -e "$cfg" ]; then
+  # Key line only: skip lines whose first non-blank character is #, accept indentation and no space
+  # after the colon, strip the carriage return, a trailing comment and the quotes.
+  line=$(awk '{ sub(/\r$/, "") } /^[ \t]*#/ { next }
+    /^[ \t]*backend[ \t]*:/ { v = $0; sub(/^[^:]*:/, "", v)
+      sub(/(^|[ \t]+)#.*$/, "", v); gsub(/^[ \t]+|[ \t]+$/, "", v); gsub(/["\047]/, "", v)
+      print "found " v; exit }' "$cfg") || { echo "STOP: $cfg exists and cannot be read"; exit 1; }
+  workspace=$(awk '{ sub(/\r$/, "") } /^[ \t]*#/ { next }
+    /^kumiai[ \t]*:/ { k = 1; next } k && /^[^ \t]/ { k = 0 }
+    k && /^[ \t]*workspace[ \t]*:/ { v = $0; sub(/^[^:]*:/, "", v)
+      sub(/(^|[ \t]+)#.*$/, "", v); gsub(/^[ \t]+|[ \t]+$/, "", v); gsub(/["\047]/, "", v)
+      print v; exit }' "$cfg") || { echo "STOP: $cfg exists and cannot be read"; exit 1; }
+  case "$line" in
+    "found local")  backend=local ;;
+    "found kumiai") backend=kumiai ;;
+    "") if grep -q '^kumiai[[:space:]]*:' "$cfg"; then
+          echo "STOP: $cfg has a kumiai: block but no backend: line"; exit 1; fi ;;
+    *)  echo "STOP: backend is '${line#found }', not local or kumiai"; exit 1 ;;
+  esac
+  if [ "$backend" = kumiai ]; then
+    case "$workspace" in
+      ""|*[[:space:]]*) echo "STOP: kumiai.workspace in $cfg is empty or has more than one word"; exit 1 ;;
+    esac
+  fi
+fi
 ```
 
-`backend` absent means `local`. **Never guess a workspace id** — it is the one value that decides
-whose board you are writing, and it comes from `config.yaml` and nowhere else.
+The rules the lines above carry:
 
-If no `mcp__kumiai__*` tool is available in your session, **stop and say so**. Do not fall back to
-`tursodb`: a local write in a kumiai project lands on a board nobody else reads, and the two
-boards then disagree with nothing to reconcile them. The fix is the user's — `claude mcp add
---scope project --transport http kumiai <url>/mcp`, then authenticate in `/mcp`.
+- **A missing file, or a file with no `backend:` line and no `kumiai:` block, means `local`.** Only
+  then does nothing of this page apply.
+- **A file that exists and cannot be read is a stop.** Do not hide the read error (no
+  `2>/dev/null`): a board chosen by a failed read is a board chosen by guessing.
+- **The value is compared as written, case-sensitively.** `local` and `kumiai` are the only two
+  words. Any other value (`Kumiai`, `cloud`, an empty value) is a stop that names the value.
+- **A `kumiai:` block with no `backend:` line is a stop that asks the user** which backend the
+  project uses. It never falls through to the local board.
+- **`backend: kumiai` with an empty `kumiai.workspace`, or one with more than one word, is a stop**
+  that tells the user to fix `.guild/config.yaml`.
 
-### The rules that replace the seven
+The workspace id is the one value that decides whose board you write, and it comes from
+`.guild/config.yaml` `kumiai.workspace` and nowhere else. Never guess it.
 
-| Local rule (`SKILL.md`) | On Kumiai |
+Every call takes `workspace`, except `whoami`, `list_workspaces` and `create_workspace`.
+
+How the server is connected decides the name you call:
+
+| Connection | Callable name |
 |---|---|
-| 1. Free text crosses as hex | **Gone.** Every value is a plain JSON string. Pass a requirement body with its code blocks, `;` and `|` exactly as written — the splitter that rule existed for is not in the path. |
-| 2. SQL never passes through a `%` layer | **Gone.** There is no SQL to mangle. |
-| 3. `PRAGMA foreign_keys = ON` | **Gone.** Postgres enforces references on every call. |
-| 4. Never parse `-m list` positionally | **Gone.** Results are JSON rows. Read fields by name. |
-| 5. Read the view, do not re-derive the rule | **Unchanged, and stronger.** Every `v_*` view is `read_view` with `view: "v_…"`. There is no way to write your own join, which is the point. |
-| 6. A failing statement does not stop the script | **Inverted. One tool call is one transaction.** A composite call (`create_task`, `instantiate_graph`, `resolve_gate`, `supersede_doc`) lands whole or not at all. There is no half-written script to read back. |
-| 7. Errors print on stdout | Errors are MCP tool errors (`isError: true`) whose text is JSON `{"code","message"}`. **Read the code**, never retry blind (below). |
+| the guild plugin's `.mcp.json`, server `kumiai` | `mcp__plugin_guild_kumiai__<tool>` |
+| `claude mcp add --scope project kumiai ...` | `mcp__kumiai__<tool>` |
+| the claude.ai connector | `mcp__claude_ai_kumiai__<tool>` |
 
-**`actor` replaces `UPDATE guild_state SET value = … WHERE key = 'actor'`.** Every write takes
-`actor` — your own member name (`orchestrator`, `strategist`, `developer-svelte`, `user` for the
-guild master's own word). Kumiai records it *and* the authenticated user on every event, so the
-feed still says who; it is still a label you set honestly, not a permission. **Only
-`orchestrator` (and `user`, at a gate) is ever the actor of a status move** — any tool that moves
-a `status`, an `approval` or a `disposition`. A member creates rows and reports outcomes; the
-skill that spawned it makes the move (§2).
+The guide uses the bare name. If none of the three prefixes has a tool in your session, **stop and
+say so**. Do not fall back to `tursodb`: a local write in a kumiai project lands on a board nobody
+else reads, and the two boards then disagree. The fix is the user's: install the plugin and sign in
+with `/mcp`, or add the server at project scope and sign in.
 
-**Keys, not internal ids.** Every guild-shaped row keeps its guild key — `GOAL-001`, `PROJ-001`,
-`REQ-001`, `PLAN-001`, `TASK-001`, `BUG-001`, `INSP-001`; nodes keep `REQ-001/implement.TASK-011`;
-docs keep their `slug`; coverage keeps its text `id`. Foreign-key columns (`task_id`,
-`requirement_id`, …) hold and filter by keys too. **The server derives the next key on create**,
-so §1's `MAX(n)+1` expression has no equivalent — read the key off the result, exactly as you read
-`RETURNING id` locally.
+**One prefix for the whole run: the first one you find.** Use it for every call of the run and do
+not mix prefixes. The first one found is not enough when two prefixes have tools (for example the
+plugin and a project-scope server): then choose by the workspace. Call `whoami` and
+`list_workspaces` on each prefix (neither takes `workspace`). `whoami` names the team, and
+`list_workspaces` lists the workspaces of that team. Use the prefix whose `list_workspaces` holds the
+configured workspace id. **Stop when none holds it, and when more than one holds it**, and name the
+prefixes you found, so the user can remove the one that does not belong.
 
-**Every result is the full row after the write** — the equivalent of `RETURNING *`. "Did it land"
-is answered by the result, and `NOT_FOUND` replaces "zero rows back".
+### 0.2 The rules that replace the local ones
 
-**Every `update_*` and `upsert_*` is a patch.** An omitted field keeps its value; `null` clears a
-nullable one. So the local "pass back every column you want kept" warning about `DO UPDATE SET`
-does not apply — send only what you mean to change.
+| Local rule (the heading `Seven rules that are always true` of the warehouse `SKILL.md`) | On Kumiai |
+|---|---|
+| Free text crosses as hex | **Gone.** Every value is a plain JSON string. Pass a plan body with its code blocks, `;` and `\|` as written. |
+| The SQL itself must not pass through a `%`-interpreting layer | **Gone.** There is no SQL to mangle. |
+| `PRAGMA foreign_keys = ON;` at the top of every writing script | **Gone.** Postgres enforces references on every call; a missing parent is `NOT_FOUND`. |
+| Never parse `-m list` output positionally | **Gone.** Results are JSON. Read fields by name. |
+| Read the view, do not re-derive the rule | **Unchanged.** Every `v_*` view is `read_view` with `view: "v_..."`. |
+| A failing statement does not stop the script, and `COMMIT` still commits | **Inverted.** One call is one transaction: it lands whole or not at all. |
+| Errors print on stdout, not stderr | Errors are MCP tool errors whose text is JSON `{"code", "message"}`. Read the code (0.4). |
 
-### Reading: `read_view`, `get`, `list`
+What the rules above mean in practice:
 
-```json
-read_view {"workspace": "<ws>", "view": "v_open_bounties",
-           "where": {"requirement_id": "REQ-007"},
+- **`actor` on every write.** It replaces `UPDATE guild_state SET value = ... WHERE key = 'actor'`.
+  Use your member name (`orchestrator`, `strategist`, `developer-svelte`, `user`). Kumiai records it
+  and the signed-in user on each event. It is an honest label, not a permission, at most 64
+  characters. A builder that claims or finishes its own plan writes with its own name, so the
+  `claimed_by` of the plan and the actor of the events agree.
+- **Keys are generated by the server.** `GOAL-001`, `PROJ-001`, `REQ-001`, `PLAN-001`,
+  `ISSUE-001` and `INSP-001` are numbered per workspace on create, zero-padded to three. A doc uses
+  its `slug`, and coverage uses its text `id`. Read the key off the result of the create call. Tools
+  accept and return keys, also in foreign-key fields.
+- **Free text is a plain JSON string.** No hex, no escaping for `;`.
+- **One call is one transaction.** A composite call (`create_plan`, `supersede_doc`,
+  `stop_project`) lands whole or not at all.
+- **A lost response is not a failed write.** After a timeout or `INTERNAL` on a create, you hold no
+  key. Find the row with `list` by its parent and title before you try again. Never retry a create
+  blind: it makes a second row.
+- **Unknown arguments are refused.** An argument a tool does not take is `VALIDATION`, never
+  dropped.
+- **Patch semantics.** Every `update_*` and `upsert_*` keeps the fields you leave out. `null` clears
+  a nullable field.
+- **Timestamps** are ISO-8601 UTC strings that end in `Z`.
+
+### 0.3 Reading: read_view, get, list
+
+```text
+read_view {"workspace": "<ws>", "view": "v_plans_ready",
+           "where": {"project_id": "PROJ-002"},
            "order_by": [{"col": "priority", "dir": "asc"}, {"col": "id", "dir": "asc"}],
-           "limit": 200}
-get       {"workspace": "<ws>", "type": "task", "key": "TASK-011"}
-list      {"workspace": "<ws>", "type": "work_log", "where": {"task_id": "TASK-011"},
+           "limit": 200, "offset": 0}
+get       {"workspace": "<ws>", "type": "plan", "key": "PLAN-004"}
+list      {"workspace": "<ws>", "type": "plan_log", "where": {"plan_id": "PLAN-004"},
            "order_by": [{"col": "ts", "dir": "asc"}, {"col": "id", "dir": "asc"}]}
 ```
 
-- **`where`** maps a column to a scalar (equality), an array (`IN`), or `{"op": …, "value": …}`
-  with `op` ∈ `=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `is_null`, `not_null`. Conditions are
-  ANDed. Columns are the view's or table's own guild column names. So the local `status <> 'done'`
-  is `{"status": {"op": "<>", "value": "done"}}`, `ts >= '…'` is `{"ts": {"op": ">=", "value":
-  "…"}}` (timestamps compare as instants), and `agent IS NULL` is `{"agent": {"op": "is_null"}}`.
-- **`like`** takes the SQL pattern — `%`, `_`, `\` to escape — and is case-sensitive on ASCII.
-  Escape free text yourself before it becomes a pattern, as locally.
-- **Paging.** `limit` is at most 500 (default 200); the result carries `next_offset`. When it is
-  not `null` there is more — call again with `offset: next_offset` until it is. **A read that
-  stopped at the first page is not the whole answer**, and nothing in the result will say so if
-  you do not look at `next_offset`.
-- `get` takes `type` ∈ `goal, project, requirement, plan, task, bug, coverage, inspection, doc,
-  review_finding, graph_node, gate`. **A `task` comes back with its `capabilities` and
-  `depends_on`**, which replaces two local joins.
-- `list` reads base tables: everything `get` takes, plus `work_log, task_dependency,
-  task_capability, graph_edge, graph_deviation, knowledge_edge, doc_revision, event,
-  inspection_coverage, guild_state`. `graph_edge` and `gate` carry `requirement_id`.
-- Integer flags come back as the schema stores them: `concurrent`, `task_capability.required`
-  and friends are `0`/`1`, exactly as `schema.sql`. The one exception is `get task`'s
-  `capabilities`, whose `required` is `true`/`false`.
+- **`read_view`** reads one `v_*` view by `view` name. **`list`** reads a base table by `type`.
+  **`get`** reads one row by `type` and `key`. A plan from `get` also carries `capabilities` (plain
+  words) and `depends_on` (plan keys). A project from `get` also carries `depends_on` (project
+  keys).
+- **`where`** maps a column to a scalar (equals), an array (`IN`), or `{"op": ..., "value": ...}`
+  with `op` one of `=`, `<>`, `<`, `<=`, `>`, `>=`, `like`, `is_null`, `not_null`. Conditions are
+  ANDed. **To match an empty value, write `is_null`** (or `not_null`). A `null` value inside a
+  condition is `VALIDATION`. The local `status <> 'done'` is
+  `{"status": {"op": "<>", "value": "done"}}`.
+- **`order_by`** is a list of `{"col", "dir"}` with `dir` `asc` (default) or `desc`.
+- **Paging.** `limit` is at most 500 (default 200). A page comes back as
+  `{"rows": [...], "next_offset": n | null}`. While `next_offset` is not `null`, call again with
+  `offset: next_offset`. A read that stopped at the first page is not the whole answer, and nothing
+  in the result says so unless you look at `next_offset`.
+- A single-row write and `get` return the row itself. On the keyed tables the guild key is repeated
+  as `key`.
+- Integer flags come back as the schema stores them (`0` or `1`).
 
-### What each call returns — read the field, not the whole result
+### 0.4 Errors and guarded moves
 
-Every result is a JSON **object**. A list of rows is always under a name, never bare:
-
-| call | result |
-|---|---|
-| `read_view`, `list`, `search_docs` | `{"rows": [...], "next_offset": n \| null}` |
-| `get_state` | `{"rows": [{"key", "value"}]}` — `[]` under `rows` when the key is not set |
-| `get`, and every single-row write | the row itself (`key` repeats the guild key; `kumiai_id` is internal) |
-| `list_workspaces` | `{"workspaces": [...]}` — each `{id, name, isDefault, …}` |
-| `claim_task` | `{"task": <task> \| null}` — `null` is "nothing claimable" |
-| `instantiate_graph` | `{"nodes", "edges", "gates", "deviations"}` — the requirement's whole graph |
-| `resolve_gate` | `{"gate", "node", "plan"}` — `plan` is `null` when no plan is linked (`gate-repairs`) |
-| `supersede_doc` | `{"new", "old", "edge"}` |
-| `doc_neighbors` | `{"type", "id", "rows": [{direction, rel, other_type, other_id, other_title, …}]}` |
-| `check_invariants` | `{"ok", "failures", "checked", "skipped"}` (§6) |
-| `fingerprint` | `{"tables": {<table>: {count, max_key, digest}}, "events": {count, max_id}}` |
-
-### Errors
-
-| code | means | do |
+| Code | Means | The caller does |
 |---|---|---|
-| `NOT_FOUND` | the key, slug or endpoint is not there | the local "zero rows back". Report it; never create the parent to make it pass |
-| `VALIDATION` | a CHECK, an enum, an unknown `where` column | your input is wrong. Fix the word, do not widen it |
-| `CONFLICT` | an `expect_status` that did not match, or a uniqueness conflict | **somebody moved it first** — the local zero-row guard. Information, not a fault: re-read, then decide |
-| `FORBIDDEN` | the workspace is not your team's | stop. The config points at the wrong board |
-| `UNAUTHENTICATED` | the token is missing or expired | stop and ask the user to re-authenticate in `/mcp` |
-| `INTERNAL` | the server failed; the message carries nothing | `get` the row before you retry, as for a timeout |
+| `NOT_FOUND` | the key, slug or parent is not there | report it; never create the parent to make the call pass |
+| `VALIDATION` | a check, an enum, an unknown `where` column, an argument the tool does not take, or a rule of the schema (a plan that starts in a project that is not approved, a reviewer who built a plan in the project) | your input is wrong: fix the word, do not widen it. A schema rule is a refusal, not a fault: report it |
+| `CONFLICT` | an `expect_status` that did not match, or a uniqueness clash | nothing was written. Somebody moved it first: re-read the row, then decide. Information, not a fault |
+| `FORBIDDEN` | the workspace is not your team's | stop: the config points at the wrong board |
+| `UNAUTHENTICATED` | the sign-in is missing or expired | stop and ask the user to log in with `/mcp` |
+| `INTERNAL` | the server failed and the message carries nothing | look for the result before you retry (0.2). For an update, `get` the row. For a create, `list` by parent and title |
 
-**An argument the tool does not take is `VALIDATION`**, never silently ignored — so a misspelled
-`expect_status` cannot turn a guarded move into an overwrite. Spell arguments as this page does.
+A guarded move is one call: put the status you expect in `expect_status` and the new one in
+`status`. This replaces the local `UPDATE ... WHERE id = '...' AND status = '...'`, where zero rows
+changed meant somebody was first. Here `CONFLICT` means the same. `propose_project` and
+`approve_project` guard themselves: they only accept a `draft` and a `proposed` project.
 
-**Never retry a write you did not see fail.** One call is one transaction, so a timeout is
-ambiguous: `get` the row and look before calling again.
+### 0.5 Status words and priority
 
-### Guarded moves — `expect_status`
+- **Goals, requirements, plans and inspections:** `open`, `in-progress`, `done`. Kumiai stores
+  `todo` for `open`; the tools and views show `open`, and `update_plan` also accepts `todo`.
+- **Projects:** `draft`, `proposed`, `approved`, `in-progress`, `done`. The web app of Kumiai also
+  has `backlog`, `todo` and `blocked` for projects. On the guild surface `backlog` and `todo` read
+  `draft` and `blocked` reads `in-progress`. A project made in the web app therefore shows up as
+  a draft. Move it with the tools below like any other.
+- **Issues:** `open`, `in-progress`, `done`, `wontfix`, stored as they are.
+- **Who moves a status.**
+  - A **builder** moves its own plans: `claim_plan`, `log_plan`, `finish_plan`. Nobody else
+    claims or finishes a plan for it, so a crashed run resumes from the board.
+  - The **orchestrator** moves everything else: `propose_project`, the `shape` of a project, the
+    review and documentation marks, issues, goals and requirements. In a check-in the **user**
+    approves (`approve_project` with `approved_by` `user`). In a shift the orchestrator approves
+    under the shift's rules and signs it `orchestrator`.
+  - This is a convention the checks look for afterwards (`check_invariants`), not a server guard,
+    except the two refusals of the schema: a plan cannot leave `open` unless its project is
+    approved or in progress, and a reviewer cannot be a builder of a plan in the project.
+- **Priority.** Priority is 1 (highest) to 5 (lowest) on goals, projects, requirements and plans, stored exactly as written. An issue has no priority: it has a `severity`.
 
-Local status moves are guarded in the statement (`… WHERE id = 'TASK-001' AND status = 'todo'`).
-On Kumiai the guard is a parameter: every status-moving tool takes `expect_status` (one status or
-an array), and a mismatch is `CONFLICT` with nothing written. **Always pass it** wherever the local
-recipe guards — the guard is what makes "somebody already moved it" an answer instead of a
-silent overwrite.
+### 0.6 Version check
 
-### Version check — once per session, by whoever opens it
+The first skill of a session calls `whoami` once, before any other Kumiai call. It takes no
+`workspace` and no `actor`.
 
-```json
+```text
 whoami {}
-→ {"user": {...}, "team": {...}, "contract": "1.0.0"}
 ```
 
-**Refuse a different major version.** A 2.x server has changed a tool's meaning, and a guild
-that calls it with 1.x arguments writes plausible, wrong rows.
+```json
+{"user": {"id": "...", "email": "...", "name": "..."},
+ "team": {"id": "...", "name": "..."},
+ "contract": "3.0.0"}
+```
+
+Read `contract` as three numbers, dropping any suffix after the patch number (`3.1.0-rc.1` reads
+3, 1, 0), and compare as numbers, never as text.
+
+| Major | What to do | What to tell the user |
+|---|---|---|
+| 3 | Continue. A minor above 0 may add tools: this guide names none of them, so do not call one. | nothing |
+| 2 or 1 | Stop. | "The Kumiai server speaks contract `<contract>`, the older model where a plan needs its own approval (and, before 2, tasks). This plugin speaks guild 11, where the user approves a project. Upgrade the server." |
+| 4 or higher | Stop. | "The Kumiai server speaks contract `<contract>`, which is newer than this plugin understands. Update the guild plugin." |
+| unreadable | Stop. | "The Kumiai server returned a contract version I cannot read (`<contract>`)." |
+
+- `whoami` fails with `UNAUTHENTICATED`: stop and ask the user to log in with `/mcp`.
+- No Kumiai tool under any of the three prefixes: stop and say so (0.1). Never fall back to
+  `tursodb`.
+- A Kumiai board that holds data of guild 10 (plans with their own approval) is not converted. The
+  user starts a new workspace, or imports a v11 file with `import_guild` into an empty one.
 
 ---
 
-## 1. Creating things
+## 1. Kumiai names against local names
 
-### The id pattern
+| Local table | `type` of `get` and `list` | Key | Notes |
+|---|---|---|---|
+| `goal` | `goal` | `GOAL-001` | has `success_criteria` |
+| `project` | `project` | `PROJ-001` | statuses of 0.5; `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`; `depends_on` |
+| `requirement` | `requirement` | `REQ-001` | `project` required |
+| `plan` | `plan` | `PLAN-001` | `kind` is `build` or `fix`; no approval, no agent pin |
+| `plan_capability` | `plan_capability` | `(plan, capability)` | a plain word, every one is required |
+| `plan_dependency` | `plan_dependency` | `(plan, depends_on)` | |
+| `project_dependency` | `project_dependency` | `(project, depends_on)` | written through `depends_on` of `create_project` and `update_project` |
+| `plan_log` | `plan_log` | integer `id` | append only |
+| `issue` | `issue` | `ISSUE-001` | `project` required; `source` adds `requirement` |
+| `coverage` | `coverage` | text `id` | |
+| `inspection`, `inspection_coverage` | `inspection`, `inspection_coverage` | `INSP-001` | |
+| `doc`, `doc_tag`, `doc_revision` | `doc`, `doc_tag`, `doc_revision` | `slug` | `project`, `author`, tags |
+| `doc_edge` | `knowledge_edge` | `(rel, from, to)` | Kumiai's edge may name more than docs; the guild links docs only |
+| `event` | `event` | integer `id` | |
+| `guild_state` | `guild_state` | `key` | |
 
-**Not needed.** The server generates `PREFIX-NNN`, zero-padded to three, unique per workspace —
-the same shape `queries.md` §1 derives by hand. The referential check that the local `FROM parent
-WHERE parent.id = …` performs is the server's: a missing parent is `NOT_FOUND` and nothing is
-written.
+Foreign-key columns (`project_id`, `requirement_id`, `plan_id`, `fix_plan_id`, ...) hold and filter
+by guild keys.
 
-### Goal, project
+---
 
-```json
-create_goal    {"workspace": "<ws>", "actor": "orchestrator",
-                "title": "Self-serve onboarding", "priority": 2}
-→ {"key": "GOAL-001", ...}
+## 2. Operation map
 
-create_project {"workspace": "<ws>", "actor": "orchestrator", "goal": "GOAL-001",
-                "title": "Account creation", "priority": 3,
-                "concurrent": false, "isolation": "shared"}
-→ {"key": "PROJ-001", "ordinal": 1, ...}
+| Local operation | Kumiai call | Who | Recipe |
+|---|---|---|---|
+| `INSERT INTO goal` | `create_goal` | project-manager, with the orchestrator writing | 4.1 |
+| `INSERT INTO project` (status `draft`) | `create_project` | project-manager | 4.2 |
+| a draft that is fully written moves to `proposed` | `propose_project` | orchestrator | 4.3 |
+| the user approves a project | `approve_project` | user (check-in), orchestrator (shift) | 4.4 |
+| a requirement is wrong, the run stops | `stop_project` | orchestrator | 4.5 |
+| choose how a run is staffed | `update_project` with `shape` | orchestrator | 4.6 |
+| `INSERT INTO requirement` | `create_requirement` | project-manager | 4.7 |
+| `INSERT INTO plan` with capabilities and dependencies | `create_plan` | strategist | 4.8 |
+| claim a plan | `claim_plan` | the builder | 4.9 |
+| log a plan | `log_plan` | the builder | 4.9 |
+| finish a plan | `finish_plan` | the builder | 4.9 |
+| retry a failed plan | `create_issue` (execution), later `update_plan` | orchestrator | 4.10 |
+| file an issue | `create_issue` | reviewer through the orchestrator, builder, qa-tester, user | 4.11 |
+| link a fix plan and close an issue | `create_plan` (fix), `update_issue` | orchestrator | 4.12 |
+| record the review | `update_project` with `reviewed_by`, `reviewed_at`, `review_rounds` | orchestrator | 4.13 |
+| record the documentation | `update_project` with `documented_at` | orchestrator | 4.14 |
+| `INSERT OR REPLACE INTO coverage`, inspections | `upsert_coverage`, `create_inspection`, `update_inspection`, `set_inspection_verdict` | qa-strategist, qa-tester | 4.15 |
+| write a doc with tags | `upsert_doc` | librarian | 4.16 |
+| link and unlink docs | `link`, `unlink` | librarian | 4.17 |
+| supersede a doc | `supersede_doc` | orchestrator | 4.18 |
+| `INSERT INTO event` by hand | `record_event` | orchestrator | 4.19 |
+| the last check-in mark | `get_state`, `set_state` | orchestrator | 4.20 |
+| shift events | `record_event` | orchestrator | 4.21 |
+| the daily reads | `read_view`, `list`, `get`, `search` | everyone | 4.22 |
+| the invariants of `docs/expectations.md` | `check_invariants`, `fingerprint` | validate, release | 4.23 |
+
+---
+
+## 3. Reference
+
+### 3.1 Status roll-up
+
+Kumiai rolls status up by trigger, and writes an event for each move, like the local board. Never
+write these moves by hand.
+
+| When | Then |
+|---|---|
+| a plan goes `in-progress` | its requirement goes `in-progress`; its project goes from `approved` to `in-progress`; the goal goes from `open` to `in-progress` |
+| the last plan of a requirement goes `done` | the requirement goes `done` |
+| the last requirement of a project goes `done` | the project goes `done` |
+| (never) | a goal does not close by itself. `v_goals_complete` lists the goals for a person to rule on |
+
+A plan cannot leave `open` unless its project is `approved` or `in-progress`. `claim_plan` checks
+that, and also that the plan is `open` and every plan it depends on is `done`. Any failed check is a
+`CONFLICT` and nothing is written.
+
+### 3.2 plan_log
+
+Append-only notes from the agent running a plan: `{id, plan_id, ts, agent, entry}`. This log is how
+an interrupted run resumes. Read it with `list`, type `plan_log`, ordered by `ts` then `id`.
+
+### 3.3 issue
+
+```text
+source    review      the project review found it
+          execution   a plan failed while running; the plan stays in-progress and shows in v_plans_stuck
+          discovered  an agent found it outside its plan; the plan is NOT stuck
+          requirement a builder found a requirement wrong; the project goes back to proposed
+          qa          a QA pass found it
+          user        the user reported it
+severity  critical, major, minor, nit
+status    open, in-progress, done, wontfix
 ```
 
-Leave `ordinal` out to get "next in this goal", the local `COUNT(*)+1`. The defaults above are the
-sequential, shared-tree project. The three local `UPDATE project` recipes are one call each:
+Rules the server enforces: `project` is required; an `execution` issue names its `plan`; a
+`requirement` issue names its `requirement`; a `done` issue has a `fix_plan` or a `fix_ref` that is
+not blank (for a requirement issue, `fix_ref` is `user approved`); a requirement or plan named by an
+issue must sit under the issue's project.
+
+### 3.4 Views
+
+`read_view` takes these names. Statuses read in the guild's words. Every row carries the same
+columns as the local view of the same name.
+
+| Group | Views |
+|---|---|
+| define | `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
+| approve | `v_projects_proposed` (`stop_issues` above 0 means a builder stopped the run) |
+| execute | `v_projects_ready`, `v_plans_ready`, `v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_plan_waits`, `v_unfinished_deps` |
+| after the work | `v_projects_to_review`, `v_projects_to_document`, `v_goals_complete` |
+| progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
+| records | `v_open_issues`, `v_issues_without_fix`, `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`, `v_coverage_due` |
+| library | `v_doc_current`, `v_doc_neighbors`, `v_doc_related`, `v_doc_tags` |
+| feed | `v_recent_activity`, `v_brief` |
+
+Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
+
+Gone in v11 (do not read them): `v_plans_pending_approval`, and every view of
+contract 1.x that named tasks, the graph, gates, findings or bugs.
+
+`v_plans_ready` is the dispatch set: open plans of an approved or running project with nothing
+holding them (their own dependencies and their project's dependencies are done).
+
+---
+
+## 4. Recipes
+
+Every recipe shows the call and what comes back. `<ws>` is the workspace of 0.1. Calls that write
+carry an `actor`.
+
+### 4.1 Goal
 
 ```json
-update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-003", "concurrent": true}
-update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-004", "ordinal": null}
-update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-003",
-                "isolation": "worktree", "worktree_path": ".worktrees/PROJ-003"}
+create_goal {"workspace": "<ws>", "actor": "orchestrator",
+             "title": "Build a CMS system",
+             "body": "Why it matters and who it is for.",
+             "success_criteria": "Editors can publish without a developer.",
+             "priority": 2}
 ```
 
-Both worktree columns go in **one** call for the same reason they go in one statement locally:
-a `shared` project may not carry a path, and the CHECK is enforced server-side.
+Returns the row with its `key`. `success_criteria` is never empty. A goal closes only by a person's
+decision: `update_goal {key, status: "done", expect_status: "in-progress"}`, usually after
+`v_goals_complete` lists it.
 
-Kumiai stores guild priority on its own four-step scale (`urgent=1 … low=4`): **a project written
-with priority 5 reads back as 4.** That is the contract, not a fault.
+### 4.2 Project
 
 ```json
-read_view {"workspace": "<ws>", "view": "v_projects_runnable"}
-read_view {"workspace": "<ws>", "view": "v_projects_runnable", "where": {"goal_id": "GOAL-001"}}
+create_project {"workspace": "<ws>", "actor": "project-manager", "goal": "GOAL-001",
+                "title": "Implement user registration",
+                "body": "What this piece is, in one paragraph.",
+                "priority": 3, "depends_on": ["PROJ-001"]}
 ```
 
-### Requirement
+A new project is `draft`. `depends_on` lists projects that must be `done` first, and is optional (a loop or a self link is refused).
+Change a draft with `update_project {key, expect_status: "draft", ...}`. `update_project` also
+takes `depends_on`: the list replaces the old one, and leaving it out keeps it. A project in any status other than `draft` is never
+rewritten by the project manager: its requirements and plans are what the user approved.
+
+### 4.3 Propose
+
+Read the drafts that are fully written (a requirement, a plan under every requirement, a capability
+on every plan):
 
 ```json
-create_requirement {"workspace": "<ws>", "actor": "project-manager",
-                    "title": "Session-backed authentication",
-                    "body": "# Session-backed authentication\n\n## Summary\n…",
-                    "project": "PROJ-001", "priority": 1}
-→ {"key": "REQ-007", "status": "todo", ...}
+read_view {"workspace": "<ws>", "view": "v_projects_to_propose"}
 ```
 
-`project: null` (or leaving it out) is unaffiliated work — it still belongs to the workspace.
-Attaching or detaching later is `update_requirement {"key": "REQ-007", "project": "PROJ-002"}`
-or `"project": null`.
-
-### Plan
+Then, for each one:
 
 ```json
-create_plan {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-007",
-             "title": "Session-backed authentication — implementation plan",
-             "body": "# … Implementation Plan\n…"}
-→ {"key": "PLAN-004", "status": "todo", "approval": "pending", ...}
+propose_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002"}
 ```
 
-`task: "TASK-014"` makes it a plan written *for* one ticket — the test-planner's test plan.
+`CONFLICT` when the project is not `draft`, or is not fully written (no requirement, a requirement
+without a plan, or a plan without a capability). Re-read it and move on.
 
-Status and approval still move separately, because they still answer different questions. **Both
-are the orchestrator's**: the strategist reports `plan PLAN-004 written`, and
-`guild:new-requirement` marks it:
+### 4.4 Approve
+
+The user's one decision. Read what is waiting:
 
 ```json
-update_plan {"workspace": "<ws>", "actor": "orchestrator", "key": "PLAN-004", "status": "done",
-             "expect_status": ["todo", "in-progress"]}
+read_view {"workspace": "<ws>", "view": "v_projects_proposed"}
 ```
 
-**Approving or rejecting the requirement's plan is `resolve_gate`** (§4), which in one transaction
-sets the gate, moves the node, and gives the plan its `approval`, `approved_by` (`decided_by`,
-default `'user'`) and `approved_at` — and, on reject, sends it back to `status = 'in-progress'`.
-That is the local three-write approval, plus the reject's status move, collapsed into one call.
-Pass `plan: "PLAN-004"` to link the plan to the gate in the same call (its `gate_node_id` is set to
-the node); without it, the plan already linked to that node is the one approved.
+Show each project with its requirements and plans (read them with `list`), and its `stop_issues`.
+When `stop_issues` is above 0, show those issues first: the user is answering them by approving.
+On the user's yes, **in a check-in**:
 
-A plan with no gate behind it (a small change approved in conversation) is approved directly:
+```json
+approve_project {"workspace": "<ws>", "actor": "user", "key": "PROJ-002",
+                 "approved_by": "user", "shape": "single"}
+```
+
+**In a shift**, only when the shift skill's rules allow it, `actor` and `approved_by` are
+`orchestrator`. The call sets `status` `approved`, `approved_by` and `approved_at`, and writes the
+event `approved`. `CONFLICT` when the project is not `proposed`. After a requirement stop, the
+requirement issues the user just answered are closed in 4.12 with `fix_ref` `user approved`.
+
+`approved_by` defaults to `actor`, and `shape` (`single`, `parallel` or `workflow`) defaults to
+`single`. `update_project` refuses `status` `approved`: approval is only this call. It also refuses a
+move back to `proposed` from `approved` or `in-progress`: that is only `stop_project` (4.5).
+
+### 4.5 Stop on a wrong requirement
+
+A builder that finds a requirement wrong writes no code that depends on it and reports it to the
+orchestrator with the requirement key and what is wrong. The orchestrator then makes one call. It
+resets every plan of the project that is `in-progress` to `open` (done plans stay done, and a reset
+clears the claim, start and finish times), files an issue with `source` `requirement`, moves the
+project back to `proposed`, and writes the event `stopped`. All of it lands or none of it does:
+
+```json
+stop_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
+              "requirement": "REQ-004", "title": "REQ-004 asks for a field the API does not have",
+              "body": "What is wrong, what the builder saw, what would fix it.",
+              "severity": "major", "found_by": "developer-svelte"}
+```
+
+`CONFLICT` when the project is not `approved` or `in-progress`. It returns `{project, issue}`. The
+user reads the issue in 4.4. `severity` defaults to `major` and `found_by` to `actor`.
+
+### 4.6 Shape of a run
+
+The orchestrator picks `single` (default), `parallel` (at most 4 builders, separate files) or
+`workflow` (large) when it starts a project, and records it:
+
+```json
+update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
+                "shape": "parallel"}
+```
+
+### 4.7 Requirement
+
+```json
+create_requirement {"workspace": "<ws>", "actor": "project-manager", "project": "PROJ-002",
+                    "title": "Users can register with an email",
+                    "body": "The requirement, with acceptance criteria.", "priority": 2}
+```
+
+`project` is required. `update_requirement` takes `expect_status`. A requirement is never deleted:
+a wrong one is rewritten while its project is `draft`, or stops the run (4.5).
+
+### 4.8 Plan
+
+```json
+create_plan {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-004",
+             "title": "Add the registration route",
+             "body": "# Add the registration route\n\n## Goal\n...\n## Approach\n...\n## Steps\n1. [ ] ...\n\n## Verify\n...\n",
+             "kind": "build", "files": ["src/routes/register/+page.svelte"], "priority": 2,
+             "capabilities": [{"capability": "svelte"}, {"capability": "sveltekit"}], "depends_on": ["PLAN-003"]}
+```
+
+The plan, its capabilities and its dependencies land in one transaction. `kind` is `build` or
+`fix`. `capabilities` is a list of `{"capability": word}` objects, a word being lowercase letters, digits and `-` and starting with a letter, all required, matched
+for equality against the `capabilities:` of an agent file. There is no `agent` and no approval.
+The plan starts `open` and runs when its project is approved. `set_plan_capabilities` replaces the
+set (`{plan, capabilities: [{capability}]}`); `add_plan_dependency {plan, depends_on}` and `remove_plan_dependency {plan, depends_on}` change one edge. A strategist changes a plan
+only while its project is `draft`.
+
+### 4.9 Claim, log, finish: the builder's own calls
+
+```json
+claim_plan {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004"}
+log_plan   {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004",
+            "entry": "Step 2 done: route added, test written."}
+finish_plan {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004",
+             "entry": "Done. Tests pass."}
+```
+
+`claim_plan` moves an open, ready plan in an approved or running project to `in-progress` and sets
+`claimed_by` (the `agent` field, which defaults to `actor`) and `started_at`. `CONFLICT` when the plan is not open, a dependency is not done, or
+the project is not approved: nothing is written, and the builder stops and reports. `finish_plan`
+moves it to `done`, sets `finished_at` and appends the optional `entry` to the log. Log every step
+as it ends: the log is how a run resumes. To resume, read the log (3.2) and `claim_plan` is not
+called again for a plan that is already `in-progress` and claimed by you.
+
+A builder never moves a project, a requirement or an issue.
+
+### 4.10 A failed plan, and a retry
+
+A plan that fails stays `in-progress`. The orchestrator files an execution issue:
+
+```json
+create_issue {"workspace": "<ws>", "actor": "orchestrator", "source": "execution",
+              "project": "PROJ-002", "requirement": "REQ-004", "plan": "PLAN-004",
+              "severity": "major", "found_by": "developer-svelte",
+              "title": "PLAN-004 failed: the route test hangs",
+              "body": "What happened, the last log line, what was tried."}
+```
+
+`v_plans_stuck` lists it. When the cause is fixed, retry: close the issue (4.12), then put the plan
+back to open and let a builder claim it again:
 
 ```json
 update_plan {"workspace": "<ws>", "actor": "orchestrator", "key": "PLAN-004",
-             "approval": "approved", "approved_by": "user"}
+             "expect_status": "in-progress", "status": "open"}
 ```
 
-Who is still waiting on a person:
+### 4.11 Issues by source
+
+One call per issue. `project` is always required, and `requirement` and `plan` must sit under it.
 
 ```json
-read_view {"workspace": "<ws>", "view": "v_plans_pending_approval"}
+create_issue {"workspace": "<ws>", "actor": "orchestrator", "source": "review",
+              "project": "PROJ-002", "requirement": "REQ-004", "severity": "major",
+              "found_by": "reviewer", "file": "src/routes/register/+page.server.ts", "line": 42,
+              "title": "Password is logged on failure", "body": "Why it is wrong and how to see it."}
 ```
 
-### Task, with its capabilities and dependencies
+- **review**: the reviewer returns findings and writes nothing. The orchestrator files each as an
+  issue with `actor` `orchestrator` and `found_by` the reviewer's name.
+- **execution**: 4.10.
+- **discovered**: a builder files it itself, outside its plan's scope, with `source` `discovered`.
+  The plan is not stuck.
+- **requirement**: only `stop_project` (4.5) writes this source.
+- **qa**: the qa-tester files it with `source` `qa`, the project the area belongs to, and `found_by`
+  its own name.
+- **user**: `source` `user`, `found_by` `user`.
 
-**One call, atomic** — the local INSERT plus both `task_capability` inserts plus the dependency:
+### 4.12 Fix plans, and closing an issue
+
+A fix plan is a plan of kind `fix` under a requirement of the issue's project. Fix plans run
+without a new approval. Create it, then link the issue:
 
 ```json
-create_task {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-007",
-             "plan": "PLAN-004", "title": "Auth service",
-             "objective": "## Objective\n…", "body": "",
-             "files": ["src/lib/auth.ts", "src/routes/login/+page.server.ts"],
-             "parallel_group": "wave-1", "node_key": "implement", "priority": 2,
-             "capabilities": [{"capability": "implement", "required": true},
-                              {"capability": "frontend",  "required": true},
-                              {"capability": "svelte",    "required": false},
-                              {"capability": "sveltekit", "required": false}],
-             "depends_on": []}
-→ {"key": "TASK-011", "capabilities": [...], "depends_on": [], ...}
+create_plan  {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-004",
+              "title": "Stop logging the password", "kind": "fix", "body": "...",
+              "capabilities": [{"capability": "svelte"}]}
+update_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
+              "expect_status": "open", "status": "in-progress", "fix_plan": "PLAN-012"}
 ```
 
-`files` is a JSON array, `[]` for a ticket that owns no bounded file set. Leave `agent` out to let
-the dispatcher match; set it only to **pin**. Later changes:
+When the fix plan is done, close the issue:
 
 ```json
-add_task_dependency    {"workspace": "<ws>", "actor": "strategist", "task": "TASK-012", "depends_on": "TASK-011"}
-remove_task_dependency {"workspace": "<ws>", "actor": "strategist", "task": "TASK-012", "depends_on": "TASK-011"}
-set_task_capabilities  {"workspace": "<ws>", "actor": "strategist", "task": "TASK-012",
-                        "capabilities": [{"capability": "test-authoring", "required": true}]}
-update_task            {"workspace": "<ws>", "actor": "orchestrator", "key": "TASK-012",
-                        "title": "Retitled by the guild master"}
+update_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
+              "expect_status": "in-progress", "status": "done"}
 ```
 
-`set_task_capabilities` **replaces** the set — pass every row you want to keep. It is the one
-write that is not a patch.
+A `done` issue needs its `fix_plan` or a non-blank `fix_ref` (a commit, a pull request, a release,
+or `user approved`). `wontfix` needs no reference. `v_issues_without_fix` lists open issues that
+still need a fix plan (not the requirement ones). Whether a project that is already `done` takes a
+fix plan in place (and how it moves) is decided by the check-in and shift skills, which follow
+the v11 local rule; the tools only refuse a plan that starts in a project that is not approved or
+in progress.
 
-**The capability check is still not a tool call.** The vocabulary is the agent files in both
-backends, so `roster.py --covers implement,frontend` is the check, exactly as in `queries.md`.
+### 4.13 Record the review
 
-### Bug
+After the reviewer's findings are filed as issues, the orchestrator records the review in one call.
+The reviewer must not have built a plan in this project (the server refuses it as `VALIDATION`, and
+`v_review_conflicts` must stay empty):
 
 ```json
-file_bug {"workspace": "<ws>", "actor": "qa-tester",
-          "title": "Checkout accepts quantity 0 and places an order for nothing",
-          "repro": "1. Add any item…\nExpected: …\nActual: …",
-          "body": "Area: Checkout · Mission: MISSION-checkout …",
-          "severity": "major", "requirement": "REQ-003", "found_by": "qa-tester"}
-→ {"key": "BUG-014", "status": "open", ...}
+update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
+                "reviewed_by": "reviewer", "reviewed_at": "2026-12-05T10:30:00Z",
+                "review_rounds": 1}
 ```
 
-`found_by` defaults to the actor; set it honestly. No `nit` — a bug is not a nit, and the server
-rejects one.
+`review_rounds` counts reviews that finished. After fix plans run, the orchestrator reviews once
+more (a different or fresh reviewer, never a builder), records `review_rounds` 2, and what is left
+goes to the user. Take the time from the `generated_at` fact of `v_brief`.
 
-### Doc — upsert into the library
+### 4.14 Record the documentation
+
+The librarian writes docs (4.16) and reports. The orchestrator then marks the project:
 
 ```json
-upsert_doc {"workspace": "<ws>", "actor": "strategist", "slug": "adr-session-store",
-            "title": "Sessions live in Redis", "body": "## Context\n…",
-            "kind": "decision", "area": "auth", "source": "strategist"}
+update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
+                "documented_at": "2026-12-05T11:10:00Z"}
 ```
 
-The server snapshots the previous body into `doc_revision`, which is what `trg_doc_revised` does
-locally. A new doc defaults to `kind = 'reference'` and `status = 'current'`; on a rewrite every
-omitted field keeps its value. **Leave `status` out of a rewrite** — the local upsert leaves it out
-of `DO UPDATE` because a lifecycle is moved by supersession, never by re-saving a page, and the
-patch semantics keep that true as long as you do not send it. Validate the slug against a closed
-alphabet before you send it, for the same reason as locally — a slug is a key somebody retypes.
+The server refuses a `documented_at` on a project that was not reviewed.
 
-### Linking — the referential check is now the server's
-
-```json
-link {"workspace": "<ws>", "actor": "strategist", "rel": "decides",
-      "from": {"type": "doc", "id": "adr-session-store"},
-      "to":   {"type": "requirement", "id": "REQ-004"},
-      "note": "Chosen at gate-plan for REQ-004"}
-```
-
-**Both ends must exist, or the call is `NOT_FOUND`** — the check the local
-`INSERT … SELECT … FROM <target>` shape does by hand. `link` is idempotent on its tuple, so
-re-linking is harmless. The rel/type pairings are still enforced (`VALIDATION`). `unlink` with the
-same `rel, from, to` is the one removal the library performs, and only while retiring a decision.
-
-### Superseding a decision — the member writes the page, the orchestrator makes one call
-
-The member that made the new decision (strategist, librarian) writes **the new page only**, with
-`upsert_doc`, and reports `doc adr-session-store-v2 supersedes adr-session-store` with its reason
-— it never calls `supersede_doc`, because that call moves the old doc's status. The skill that
-spawned it then retires the old one:
-
-```json
-upsert_doc    {"workspace": "<ws>", "actor": "strategist", "slug": "adr-session-store-v2",
-               "title": "Sessions move to Postgres", "body": "## Context\n…",
-               "kind": "decision", "area": "auth", "source": "strategist"}
-supersede_doc {"workspace": "<ws>", "actor": "orchestrator", "old_slug": "adr-session-store",
-               "new": {"slug": "adr-session-store-v2"},
-               "note": "Redis was a second store to operate for one feature"}
-```
-
-`new` without `title` and `body` names a doc that already exists: the server leaves it exactly as
-the member wrote it and, in one transaction, adds the `supersedes` edge new → old and sets the old
-doc's `status = 'superseded'` — the local steps 2 and 3. `NOT_FOUND` means the reported slug was
-never written; stop and say so. (Give `title` and `body` and the same call also writes the new doc
-— for a supersession the orchestrator decides itself.) **The old row still stays**, and
-`v_decision_log` still lists it with `superseded_by`.
-
-### Reading the graph — one hop, still
-
-```json
-doc_neighbors {"workspace": "<ws>", "type": "doc", "id": "adr-session-store"}
-doc_neighbors {"workspace": "<ws>", "type": "requirement", "id": "REQ-004", "rel": "decides"}
-read_view     {"workspace": "<ws>", "view": "v_doc_neighbors", "where": {"slug": "adr-session-store"}}
-read_view     {"workspace": "<ws>", "view": "v_decision_log"}
-list          {"workspace": "<ws>", "type": "doc_revision", "where": {"slug": "refund-rules"},
-               "order_by": [{"col": "replaced_at", "dir": "desc"}]}
-```
-
-`doc_neighbors` also starts from a work row (`type: "requirement"`), which the local view cannot
-do without a second query. **A supersession chain is still one call per hop**, looped and capped
-by you — the contract has no traversal either:
-
-```text
-slug = "adr-session-store"; seen = {}; n = 0
-while slug and n < 20:
-    if slug in seen: report "cycle at <slug>"; stop
-    seen += slug; n += 1
-    rows = list {"type": "knowledge_edge",
-                 "where": {"rel": "supersedes", "to_type": "doc", "to_id": slug}, "limit": 1}.rows
-    slug = rows[0].from_id if rows else None
-```
-
-### The two drift reads
-
-```json
-read_view {"workspace": "<ws>", "view": "v_doc_stale"}
-read_view {"workspace": "<ws>", "view": "v_undocumented_work"}
-read_view {"workspace": "<ws>", "view": "v_doc_current", "where": {"edges": 0}}
-```
-
-`v_knowledge_dangling` must still be empty; `check_invariants` runs it as G10.
-
-### Searching the library
-
-```json
-search_docs {"workspace": "<ws>", "query": "fail()", "kind": "business", "limit": 20}
-```
-
-Case-insensitive and **literal** — `%`, `_` and `\` are characters, not wildcards, so the local
-escaping dance is the server's. **Still refuse an empty query.** Filter by `kind` (and by `area`
-with `read_view v_doc_current`) before you search when you know what you want.
-
----
-
-## 2. Moving something through status
-
-**Every call in this section is the orchestrator's — on every subject, no exceptions**: tasks,
-nodes, gates, requirements, projects, goals, and also plans (`update_plan`), bugs (`update_bug`),
-docs (`supersede_doc`), inspections (`update_inspection`) and finding dispositions
-(`update_finding`). A member reports the outcome; the orchestrator moves it.
-
-```json
-set_task_status {"workspace": "<ws>", "actor": "orchestrator", "key": "TASK-001",
-                 "status": "in-progress", "expect_status": "todo", "claimed_by": "developer-svelte"}
-set_task_status {"workspace": "<ws>", "actor": "orchestrator", "key": "TASK-001",
-                 "status": "done", "expect_status": "in-progress"}
-update_requirement {"workspace": "<ws>", "actor": "orchestrator", "key": "REQ-001",
-                    "status": "done", "expect_status": ["todo", "in-progress"]}
-```
-
-`CONFLICT` is the local zero-rows answer: somebody already moved it. `updated_at` and the `event`
-row are the server's. **Do not pass `reason` on a dispatch move** — it is written to `work_log`,
-and check-in's recovery triage reads "this ticket has log entries" as "an agent started it".
-
-**`claimed_by` is who took the ticket; `actor` is who moved it.** When the orchestrator dispatches
-a member, pass the member as `claimed_by` and yourself as `actor`, so the claim names the member
-and the `moved` event names the orchestrator — exactly the local split, where the UPDATE sets
-`claimed_by = 'developer'` while `guild_state.actor` is `orchestrator`. (`claim_task {key,
-claimant}` is the same claim for the cursor path.) **Never call a status tool with the member as
-`actor`**: the move would be attributed to the member, which is the breach §7's C.b assertion
-exists to catch. `claimed_by: null` clears the claim and its `claimed_at` — the shift retry's
-`claimed_by = NULL, claimed_at = NULL`.
-
-Before closing a requirement:
-
-```json
-read_view {"workspace": "<ws>", "view": "v_requirement_progress", "where": {"id": "REQ-001"}}
-```
-
-### Failing a task, and the waiver
-
-```json
-set_task_status {"workspace": "<ws>", "actor": "orchestrator", "key": "TASK-002", "status": "failed"}
-log_work        {"workspace": "<ws>", "actor": "test-writer",  "task": "TASK-002",
-                 "entry": "Integration suite cannot reach the test database: …"}
-log_work        {"workspace": "<ws>", "actor": "orchestrator", "task": "TASK-002",
-                 "entry": "Skipped by user — the migration is being rewritten in REQ-012"}
-read_view       {"workspace": "<ws>", "view": "v_failed_tasks"}
-```
-
-The waiver is still a prefix: the entry must **begin** exactly `Skipped by user`. `log_work`'s
-`agent` is the actor.
-
-### Logging work, filing and dispositioning a finding
-
-```json
-log_work    {"workspace": "<ws>", "actor": "developer-svelte", "task": "TASK-001",
-             "entry": "Implemented the session store in src/lib/session.ts"}
-
-add_finding {"workspace": "<ws>", "actor": "reviewer-security", "task": "TASK-001",
-             "severity": "major", "summary": "Unsigned callback token accepted",
-             "detail": "consume() trusts the token's payload before verifying …",
-             "file": "src/lib/auth.ts", "line": 42}
-→ {"id": 7, "disposition": "open", "reviewer": "reviewer-security", ...}
-
-update_finding {"workspace": "<ws>", "actor": "orchestrator", "id": 7,
-                "disposition": "fixing", "fix_task": "TASK-011"}
-update_finding {"workspace": "<ws>", "actor": "orchestrator", "id": 7,
-                "disposition": "fixed", "fix_ref": "9f2c1ab"}
-```
-
-`reviewer` is the actor — a finding's author is still the most important fact about it. A
-finding's `id` is a number, not a key.
-
----
-
-## 3. The daily reads
-
-Every local `SELECT … FROM v_…` is one `read_view`. None mutates anything.
-
-| Local | Kumiai |
-|---|---|
-| `SELECT fact, value FROM v_brief` | `read_view {"view": "v_brief"}` |
-| `SELECT … FROM v_board` | `read_view {"view": "v_board"}` |
-| `… v_board WHERE section_no = 4 ORDER BY id DESC LIMIT 20` | `read_view {"view": "v_board", "where": {"section_no": 4}, "order_by": [{"col": "id", "dir": "desc"}], "limit": 20}` |
-| `v_requirement_progress`, `v_goal_progress` | `read_view` each |
-| `v_requirement_progress WHERE status <> 'done'` | `read_view {"view": "v_requirement_progress", "where": {"status": {"op": "<>", "value": "done"}}}` |
-| `v_open_bounties ORDER BY priority, id` | `read_view {"view": "v_open_bounties", "order_by": [{"col": "priority", "dir": "asc"}, {"col": "id", "dir": "asc"}]}` |
-| `SELECT * FROM v_next_task` | `read_view {"view": "v_next_task"}` |
-| `v_blocked_tasks ORDER BY id` | `read_view {"view": "v_blocked_tasks", "order_by": [{"col": "id", "dir": "asc"}]}` |
-| `v_batch WHERE task_id = 'TASK-003'` | `read_view {"view": "v_batch", "where": {"task_id": "TASK-003"}}` |
-| `v_in_flight`, `v_open_findings`, `v_open_bugs`, `v_coverage_due` | `read_view` each |
-
-The local `replace(… char(10) …)` flattening has no equivalent and needs none — a JSON string
-cannot forge a row. **Flatten a title yourself only where it becomes structure**: a changelog
-bullet, a heading, a commit message.
-
-`v_next_task` returning nothing still means "nothing to do", not "finished".
-
-### What moved since the last check-in
-
-```json
-get_state {"workspace": "<ws>", "key": "last-checkin"}
-→ {"rows": [{"key": "last-checkin", "value": "2026-10-17T18:02:11Z"}]}   // "null" = never
-
-read_view {"workspace": "<ws>", "view": "v_recent_activity",
-           "where": {"ts": {"op": ">=", "value": "2026-10-17T18:02:11Z"}},
-           "order_by": [{"col": "ts", "dir": "desc"}], "limit": 50}
-```
-
-When the value is `"null"` the guild has never checked in: leave the `where` out. A non-null
-`next_offset` means the window holds more than 50 moves — say "50+", not "50".
-
-Then stamp the check-in, last, once you have reported:
-
-```json
-set_state {"workspace": "<ws>", "actor": "orchestrator", "key": "last-checkin",
-           "value": "2026-10-18T09:00:00Z"}
-```
-
-The value is the current UTC time you generated, ISO-8601 with a `Z`.
-
----
-
-## 4. The execution graph
-
-### Instantiate a requirement from a template
-
-**One call, atomic** — every node, every edge, both gate rows and any deviations. The local
-template script's `BEGIN … COMMIT` that is not actually atomic becomes a transaction that is.
-The template (`templates/standard.md` §1, `maintenance.md` §2) is still the authoritative node
-list; this example is `standard` with two implement tickets.
-
-**Preflight first, as its own call** — the server does not refuse a second instantiation any more
-than tursodb does:
-
-```json
-list {"workspace": "<ws>", "type": "graph_node", "where": {"requirement_id": "REQ-007"}, "limit": 1}
-// expect "rows": [] — anything else means the graph exists: adopt it and deviate
-```
-
-A node's id is `<REQ>/<node_key>`, or `<REQ>/<node_key>.<suffix>` for a fanned node; `node_key`
-is stored bare (`implement`), exactly as the local template stores it. An edge names its ends as
-`node_key` or `node_key.suffix`.
-
-```json
-instantiate_graph {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-007",
-  "nodes": [
-    {"node_key": "gate-plan", "kind": "gate",
-     "gate": {"kind": "approve", "prompt": "Plan for REQ-007 is ready for review. Approve implementation?"}},
-    {"node_key": "implement", "suffix": "TASK-011", "kind": "work", "task": "TASK-011", "parallel_group": "wave-1"},
-    {"node_key": "implement", "suffix": "TASK-012", "kind": "work", "task": "TASK-012", "parallel_group": "wave-1"},
-    {"node_key": "test-plan",  "kind": "work"},
-    {"node_key": "test-write", "kind": "work"},
-    {"node_key": "review", "suffix": "reviewer-security",       "kind": "work", "task": "TASK-015", "parallel_group": "review"},
-    {"node_key": "review", "suffix": "reviewer-architecture",   "kind": "work", "parallel_group": "review"},
-    {"node_key": "review", "suffix": "reviewer-business-logic", "kind": "work", "parallel_group": "review"},
-    {"node_key": "review", "suffix": "reviewer-edge-case",      "kind": "work", "parallel_group": "review"},
-    {"node_key": "gate-repairs", "kind": "gate",
-     "gate": {"kind": "select-findings", "prompt": "Findings and bugs from REQ-007 — approve which get repaired."}},
-    {"node_key": "repair",   "kind": "work"},
-    {"node_key": "document", "kind": "work"}
-  ],
-  "edges": [
-    {"from": "gate-plan", "to": "implement.TASK-011"},
-    {"from": "gate-plan", "to": "implement.TASK-012"},
-    {"from": "implement.TASK-011", "to": "test-plan"},
-    {"from": "implement.TASK-012", "to": "test-plan"},
-    {"from": "test-plan",  "to": "test-write"},
-    {"from": "test-write", "to": "review.reviewer-security"},
-    {"from": "test-write", "to": "review.reviewer-architecture"},
-    {"from": "test-write", "to": "review.reviewer-business-logic"},
-    {"from": "test-write", "to": "review.reviewer-edge-case"},
-    {"from": "review.reviewer-security",       "to": "gate-repairs"},
-    {"from": "review.reviewer-architecture",   "to": "gate-repairs"},
-    {"from": "review.reviewer-business-logic", "to": "gate-repairs"},
-    {"from": "review.reviewer-edge-case",      "to": "gate-repairs"},
-    {"from": "gate-repairs", "to": "repair"},
-    {"from": "repair", "to": "document"}
-  ],
-  "deviations": []}
-```
-
-That is N + 10 = 12 nodes, 2N + 11 = 15 edges and 2 gates, the same arithmetic as locally. The
-prompts are plain strings — the em dash and the `?` need no hex. **Edges still point backwards in
-declaration order**; it is still the only cycle protection there is.
-
-**An assurance skip's reason goes in the same call; the skip itself does not.** Add the reason to
-`deviations` — `{"kind": "drop-node", "node_key": "test-write", "reason": "Verification is
-`checks`: the plan's Assurance table names three manual checks and no test"}` — and leave every
-node's `status` out, so it is created `pending`. The strategist reports
-`skip REQ-007/test-write — deviation recorded`, and `guild:new-requirement` makes the move as
-`orchestrator`:
-
-```json
-set_node_status {"workspace": "<ws>", "actor": "orchestrator", "node": "REQ-007/test-write",
-                 "status": "skipped", "expect_status": "pending"}
-```
-
-A node created at `skipped` would have no `node-moved` event (G7 `no-moved-event`), and the
-strategist moving it would be §7 C.b. The node and its edges stay; the counts do not change.
-
-Then record which template built it, because no column on the node says so:
-
-```json
-set_state {"workspace": "<ws>", "actor": "strategist", "key": "graph-template:REQ-007", "value": "standard"}
-```
-
-Fanning a node out later — an implement ticket added after the graph was built gets its own
-node **and both of its edges**, in, from `gate-plan`, and out, to `test-plan`, so the barrier
-still waits for it and the `N + 10` / `2N + 11` arithmetic still holds with the new N:
-
-```json
-add_graph_node      {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-007",
-                     "node_key": "implement", "suffix": "TASK-013", "kind": "work",
-                     "task": "TASK-013", "parallel_group": "wave-1"}
-add_graph_edge      {"workspace": "<ws>", "actor": "strategist",
-                     "from": "REQ-007/gate-plan", "to": "REQ-007/implement.TASK-013"}
-add_graph_edge      {"workspace": "<ws>", "actor": "strategist",
-                     "from": "REQ-007/implement.TASK-013", "to": "REQ-007/test-plan"}
-```
-
-Only `implement` fans out per ticket. **`test-write` and `repair` are anchors and never fan out**
-— their tickets run underneath the one node (bind it with `set_node_status {task}`), and
-`check_invariants` reports a second `repair` node as `tail-repair-fanned-out`. A later
-deviation:
-
-```json
-add_graph_deviation {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-007",
-                     "kind": "add-node", "node_key": "research",
-                     "reason": "The payments provider's webhook API is undocumented in the repo"}
-```
-
-An empty `reason` is still rejected.
-
-### Find what is ready
-
-```json
-read_view {"workspace": "<ws>", "view": "v_ready_nodes", "where": {"requirement_id": "REQ-007"},
-           "order_by": [{"col": "node_key", "dir": "asc"}, {"col": "parallel_group", "dir": "asc"},
-                        {"col": "id", "dir": "asc"}]}
-read_view {"workspace": "<ws>", "view": "v_ready_nodes",
-           "where": {"kind": "work", "gate_status": {"op": "is_null"}}}
-read_view {"workspace": "<ws>", "view": "v_gates_pending"}
-```
-
-Reading a requirement's graph back (`templates/standard.md` §7):
-
-```json
-list {"workspace": "<ws>", "type": "graph_node",      "where": {"requirement_id": "REQ-007"}, "order_by": [{"col": "id", "dir": "asc"}]}
-list {"workspace": "<ws>", "type": "graph_edge",      "where": {"requirement_id": "REQ-007"}}
-list {"workspace": "<ws>", "type": "gate",            "where": {"requirement_id": "REQ-007"}}
-list {"workspace": "<ws>", "type": "graph_deviation", "where": {"requirement_id": "REQ-007"}}
-```
-
-The template's §8 validation queries run server-side as `check_invariants {"process":
-"new-requirement", "requirement": "REQ-007"}` (§6 of this page).
-
-### Run a node
-
-```json
-set_node_status {"workspace": "<ws>", "actor": "orchestrator",
-                 "node": "REQ-007/implement.TASK-011", "status": "running",
-                 "expect_status": ["pending", "ready"], "task": "TASK-011"}
-set_node_status {"workspace": "<ws>", "actor": "orchestrator",
-                 "node": "REQ-007/implement.TASK-011", "status": "done", "expect_status": "running"}
-```
-
-`task` binds the ticket when the node is unbound — the local `SET task_id = …`. `skipped` is still
-the graph's `waived`.
-
-### Resolve a gate — one call
-
-```json
-read_view    {"workspace": "<ws>", "view": "v_ready_nodes", "where": {"id": "REQ-007/gate-repairs"}}
-// must return the row — approving a gate whose predecessors are not done unblocks repairs early
-resolve_gate {"workspace": "<ws>", "actor": "orchestrator", "node": "REQ-007/gate-repairs",
-              "status": "approved", "decision": "Repair 1, 2 and BUG-004. Leave the rest."}
-```
-
-Atomic: the gate's status, decision and `decided_at`; the node (`done` on approve, **`skipped` on
-reject**, the guild's spelling); and the linked plan's approval (§1). **The local "two writes,
-always" is one call here**, and that is the whole improvement — a gate approved with its node left
-behind cannot happen. `decided_by` defaults to `'user'`, which is what a gate is: the guild
-master's word, recorded by the orchestrator.
-
----
-
-## 5. The roster — not in this database, in either backend
-
-**Identical in both modes.** The roster is the agent files and `roster.py` reads them; nothing
-about it is on Kumiai, nothing is synced to it, and no tool exists for it — deliberately.
-
-The ticket's half of the match, which locally is a `group_concat` over `task_capability`:
-
-```json
-get {"workspace": "<ws>", "type": "task", "key": "TASK-001"}
-→ {"agent": null, "capabilities": [{"capability": "implement", "required": true},
-                                   {"capability": "svelte",    "required": true},
-                                   {"capability": "frontend",  "required": false}], ...}
-```
-
-`agent` set is the pin. The `required: true` words are `--covers implement,svelte`; the
-`required: false` words rank. **No output from `--covers`** is a roster gap, and marking it is
-still a deliberate write. The local guard has two halves — still `todo`, and no pin — and the
-`get` above already answered the second:
-
-```json
-set_task_status {"workspace": "<ws>", "actor": "orchestrator", "key": "TASK-014",
-                 "status": "blocked", "expect_status": "todo"}
-```
-
----
-
-## 6. Quality and maintenance
+### 4.15 Coverage and inspection
 
 ```json
 upsert_coverage {"workspace": "<ws>", "actor": "qa-strategist", "id": "checkout-flow",
-                 "area": "Checkout flow", "risk": "high",
-                 "spec_path": "e2e/checkout.spec.ts", "notes": "Money moves here …"}
-
-create_inspection {"workspace": "<ws>", "actor": "qa-strategist", "scope": "whole product",
-                   "trigger": "manual", "coverage": ["checkout-flow", "auth", "cart-persistence"]}
-→ {"key": "INSP-001", ...}
-
-update_inspection      {"workspace": "<ws>", "actor": "orchestrator", "key": "INSP-001",
-                        "status": "in-progress", "started_at": "2026-10-18T09:00:00Z"}
+                 "area": "Checkout", "risk": "high", "spec_path": "e2e/checkout.spec.ts"}
+create_inspection {"workspace": "<ws>", "actor": "qa-tester", "scope": "checkout",
+                   "trigger": "manual", "coverage": ["checkout-flow"]}
+update_inspection {"workspace": "<ws>", "actor": "qa-tester", "key": "INSP-001",
+                   "expect_status": "open", "status": "in-progress",
+                   "started_at": "2026-12-05T10:00:00Z"}
 set_inspection_verdict {"workspace": "<ws>", "actor": "qa-tester", "inspection": "INSP-001",
                         "coverage": "checkout-flow", "verdict": "issues"}
 ```
 
-`create_inspection`'s `coverage` is the local `inspection_coverage` seeding — pass the ids from
-`list {"type": "coverage"}` when the inspection covers every area. `verdict: "not-reached"` is
-still the honest answer for an area the inspection ran out of road before.
+`risk` is `high`, `medium` or `low`; a verdict is `pass`, `issues` or `not-reached`. Defects a pass
+finds are issues with `source` `qa` (4.11). `last_inspected_at` is set through `upsert_coverage`
+when a pass ends.
 
-`upsert_coverage` needs `area` only to create a row; on an existing one it is a patch. Stamp
-`last_inspected_at` **only when the area was actually inspected**, in a call of its own, so a
-re-saved risk or note can never make a stale area read as fresh:
+### 4.16 Doc write
 
 ```json
-upsert_coverage {"workspace": "<ws>", "actor": "qa-tester", "id": "checkout-flow",
-                 "last_inspected_at": "2026-10-18T09:42:00Z"}
+upsert_doc {"workspace": "<ws>", "actor": "librarian", "slug": "user-registration-flow",
+            "title": "User registration flow", "body": "How it works now.",
+            "kind": "technical", "status": "current", "project": "PROJ-002",
+            "author": "librarian", "tags": ["auth", "registration"]}
 ```
 
-### Validation runs on the server
+A new doc defaults to `kind` `reference` and `status` `current`. On update, omitted fields keep
+their value and the previous body is saved as a revision. `tags` replaces the doc's tag set: send
+the whole set. A tag is lowercase letters, digits and `-`. Read the vocabulary first with
+`read_view v_doc_tags` and reuse words. `kind` is `business`, `technical`, `decision`, `research`,
+`runbook` or `reference`; `status` is `draft`, `current`, `superseded` or `rejected`.
 
-`docs/expectations.md`'s assertions are SQL against `guild.db`. On Kumiai they run **server-side**,
-against the same rules, from one call:
+### 4.17 Edges: link and unlink
 
 ```json
-check_invariants {"workspace": "<ws>"}                          // §3, the eleven globals
-check_invariants {"workspace": "<ws>", "process": "check-in"}   // §3 + that process's section
-check_invariants {"workspace": "<ws>", "process": "new-requirement", "requirement": "REQ-007"}
-→ {"ok": false,
-   "failures": [{"id": "G5", "description": "ticket routing",
-                 "rows": [["no-pin-no-capabilities", "TASK-010", "todo"]]}],
-   "checked": ["G1", "G2", …, "4.f"],
-   "skipped": [{"id": "P4.b", "reason": "the roster is the agent files — roster.py, not SQL"}, …]}
+link   {"workspace": "<ws>", "actor": "librarian", "rel": "refines",
+        "from": {"type": "doc", "id": "user-registration-flow"},
+        "to": {"type": "doc", "id": "auth-overview"}, "note": "narrower topic"}
+unlink {"workspace": "<ws>", "actor": "librarian", "rel": "refines",
+        "from": {"type": "doc", "id": "user-registration-flow"},
+        "to": {"type": "doc", "id": "auth-overview"}}
 ```
 
-`rows` are the offending rows the assertion would have printed — `[breach, row_id, detail]`.
-Report them verbatim, as `guild:validate` does locally. `requirement` scopes a per-requirement
-section (§4's `REQ-NNN`) and is **required** with `process: "new-requirement"` (`VALIDATION`
-without it). Run `new-requirement` where that skill ends — after the graph, **before** `gate-plan`
-is resolved: §4.a asserts nothing has moved yet. A failure marked `"advisory": true` (§9.c,
-released over an open task) is reported and does not make `ok` false — it is the pre-release
-gate's warning, not a stop. `checked` lists what ran; `skipped` names every assertion that stays
-local (the roster, git, the dashboard file, the before/after comparisons) with the reason.
+`rel` is `relates-to`, `refines`, `depends-on`, `supersedes` or `contradicts`. Both ends must exist
+(`NOT_FOUND` otherwise), and a repeat is harmless. Find what to link to with `read_view`
+`v_doc_related` (shared tags) and `doc_neighbors {type: "doc", id, rel?}` (one hop, both
+directions). There is no traversal: loop in the caller and cap it.
 
-Release §9.a's before/after comparison is `fingerprint {"workspace": "<ws>"}` — call it before the
-release writes and after, and the only difference permitted is the one `guild_state` row (plus,
-on Kumiai, the `released` event the release records).
+### 4.18 Supersede a doc
+
+```json
+supersede_doc {"workspace": "<ws>", "actor": "orchestrator", "old_slug": "auth-v1",
+               "new": {"slug": "auth-v2"}, "note": "replaced after PROJ-002"}
+```
+
+One call writes the `supersedes` edge from the new doc to the old one and sets the old doc
+`superseded`. When the librarian already wrote `auth-v2`, omit `title` and `body` and the doc is left
+as written. To create the new doc in the same call, give `title` and `body` together.
+
+### 4.19 Event record
+
+```json
+record_event {"workspace": "<ws>", "actor": "orchestrator", "verb": "released",
+              "subject_type": "project", "subject_id": "PROJ-002",
+              "payload": {"version": "v1.2.0"}}
+```
+
+Triggers write the events of ordinary moves: `created`, `moved`, `approved`, `stopped`, `claimed`,
+`logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`, `inspected`. Only write by hand
+what no move writes (`released`, the shift verbs of 4.21). `record_event` is not idempotent: after
+a timeout, read `event` for the verb and subject before you write again.
+
+### 4.20 Last check-in state
+
+Read at the start, write last:
+
+```json
+get_state {"workspace": "<ws>", "key": "last-checkin"}
+set_state {"workspace": "<ws>", "actor": "orchestrator", "key": "last-checkin",
+           "value": "2026-12-05T18:42:10Z"}
+```
+
+`get_state` returns `{"rows": [{key, value}]}`. No row, or the text `null`, or a value that is not an
+ISO-8601 time, means no last check-in: read everything. **A mark later than the server clock** (the
+`generated_at` fact of `v_brief`) is refused: report it, read as for no mark, and do not write over
+it without the user's word. Write the mark last, once the summary is reported, and record nothing
+after it. The `actor` key of `set_state` writes nothing: attribution is per call. A release is
+recorded under `release:<version>` as a string that holds JSON.
+
+### 4.21 Shift events
+
+A shift writes three events by hand, with `actor` `orchestrator`, `subject_type` `shift`:
+`started`, `resumed`, `ended`. An open shift is a `started` event with no `ended` event of the same
+`subject_id`. Never start a second one:
+
+```json
+read   list {"workspace": "<ws>", "type": "event",
+             "where": {"subject_type": "shift", "verb": ["started", "ended"]},
+             "order_by": [{"col": "id", "dir": "desc"}]}
+write  record_event {"workspace": "<ws>", "actor": "orchestrator", "verb": "started",
+                     "subject_type": "shift", "subject_id": "shift-2026-12-05T18:00:00Z",
+                     "payload": {"budget": "4h"}}
+```
+
+Page to the end (0.3) before you decide none is open. Pair rows by `subject_id`.
+
+### 4.22 Daily reads
+
+| Question | Call |
+|---|---|
+| the numbers | `read_view v_brief` (facts: `generated_at`, `actor`, counts of goals, projects, plans, issues, docs) |
+| goals with no project | `read_view v_goals_without_projects` |
+| drafts that wait for a requirement or a plan | `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities` |
+| drafts ready to propose | `v_projects_to_propose` |
+| waiting for the user | `v_projects_proposed` |
+| what to build now | `v_projects_ready`, then `v_plans_ready` |
+| waiting, running, stuck | `v_plans_blocked`, `v_plans_running`, `v_plans_stuck` |
+| to review, to document | `v_projects_to_review`, `v_projects_to_document` |
+| goals for a person to close | `v_goals_complete` |
+| progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
+| open issues | `v_open_issues`, `v_issues_without_fix` |
+| what moved since the last check-in | `list event` with `{"ts": {"op": ">", "value": "<mark>"}}`, or `v_recent_activity` |
+| search goals and projects | `search {query}` |
+| search docs | `search_docs {query, kind?}` |
+| one row | `get {type, key}` |
+
+Page every read to the end (0.3). A requirement's text is `get {type: "requirement", key}`. A plan's
+body, capabilities and dependencies are `get {type: "plan", key}`.
+
+### 4.23 Invariants and the fingerprint
+
+```json
+check_invariants {"workspace": "<ws>"}
+check_invariants {"workspace": "<ws>", "process": "check-in"}
+fingerprint      {"workspace": "<ws>"}
+```
+
+`check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
+`process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
+ids, then `S1` to `S5`), `brief` (`B2`), `dashboard` (the globals only), `qa` (`Q1`) or `release`
+(`Q2`). Any other `process` is `VALIDATION`. It
+returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
+the assertions the server cannot run: `G2.version`, `G4.bad-timestamp` and `G11.id-gap` always, `S.clean-tree`
+and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing is advisory: `ok` is false
+when any failure exists. `fingerprint` returns a count, a highest key and a digest per table, and the event
+count: take one before and one after a step that must not change the board, and compare whole
+entries.
 
 ---
 
-## 7. Things not to do
+## 5. Things not to do, and known limits
 
-Everything in `queries.md` §7 still holds. On Kumiai specifically:
+### 5.1 Never do
 
-- **Do not `record_event` to stand in for a write.** Every mutating tool writes its own event, as
-  the triggers do. `record_event` is for the guild's explicit events only — the shift's
-  `started`/`ended` and a release — and a hand-written `moved` is a forged feed.
-- **There is no delete tool, and do not look for one.** The only two removals are `unlink` (a
-  doc → doc edge while retiring a decision) and `remove_task_dependency`. Work is retired by status.
-- **Do not open `.guild/guild.db` in a kumiai project**, even to read. If one exists it is a
-  different board, and an answer read from it is an answer about the wrong guild.
-- **Do not call a status-moving tool with a member as `actor`** — `set_task_status`,
-  `set_node_status`, `resolve_gate`, `update_plan {status|approval}`, `update_bug {status}`,
-  `supersede_doc`, `update_inspection {status}`, `update_finding {disposition}`, or a
-  `status` on `update_requirement` / `update_project` / `update_goal`. `check_invariants
-  {process: "check-in"}` reports each one as `status-moved-by-non-orchestrator`. Report the
-  outcome; the orchestrator moves it.
-- **Do not move a status without `expect_status`** where the local recipe guards it. An unguarded
-  move is an overwrite of whatever somebody else just did.
-- **Do not stop at the first page.** A non-null `next_offset` is more rows, and a count or a
-  "nothing left" taken from page one is a wrong answer that looks right.
+- Never open `.guild/guild.db` or run `tursodb` on a Kumiai project.
+- Never guess `workspace`. It comes from `.guild/config.yaml` and nowhere else.
+- Never mix tool prefixes in one run (0.1).
+- Never approve a project for the user, and never write `approved_by` `user` unless the user said
+  yes in this session.
+- Never claim, log or finish a plan for another agent, and never move a project, requirement or
+  issue from a builder.
+- Never let a reviewer record a review of a project it built a plan in.
+- Never retry a create blind after a timeout (0.2).
+- Never widen a word the server refused. Fix the input.
+- Never move a status that roll-up moves (3.1).
+- Never delete work. The delete tools of goals and projects are for direction rows only, and are
+  never called by a skill without the user's word. Requirements, plans and issues are retired by
+  status.
 
----
+### 5.2 Known limits
 
-## Known limits
-
-What the contract still does not do, and what to do about it:
-
-- **No traversal.** `doc_neighbors` and every graph read are one hop, as locally. Loop and cap in
-  the caller (§1).
-- **Not everything in `docs/expectations.md` is about the board.** §6 checks the built
-  `dashboard.html` and §11.f checks git; those run locally, as written, in both backends.
-- **Fixtures do not load into Kumiai.** `guild:validate --fixture` seeds a scratch `tursodb` file
-  in both backends.
-- **Priority 5 reads back as 4** on projects (§1).
+- **One transaction per call.** A recipe that needs two calls (4.12 creates a plan then links the
+  issue) can stop between them. Re-read both rows and
+  finish the second call. Do not repeat the first.
+- **The server does not enforce who moves a status.** `check_invariants` finds a breach afterwards.
+- **A project made in the Kumiai web app** reads `draft` or `in-progress` on the guild surface
+  (0.5), may have no goal success criteria set by the guild, and the web app may show the same
+  project in its own words.
+- **A guild 10 workspace is not converted.** Start a new workspace, or import a v11 file
+  (`import_guild`, `schema_version` 11, into an empty workspace).

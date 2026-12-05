@@ -1,116 +1,272 @@
 #!/usr/bin/env python3
 """Assemble the dashboard's data island from Kumiai rows.
 
-The kumiai twin of dashboard.sql. Reads one JSON file per dashboard key from a directory --
-each file is the raw `rows` array a read_view / list call returned, saved as-is -- and prints
-ONE escaped JSON document with exactly the keys and field names dashboard.sql produces, so the
-page renders identically on either backend.
+The Kumiai twin of dashboard.sql. It reads saved JSON files from one directory and prints ONE line
+of JSON with the same keys and the same field names as dashboard.sql, so the page renders the same
+on either backend:
 
-    python3 dashboard-kumiai.py /tmp/guild-dash > /tmp/guild-data.json
+    python3 -I dashboard-kumiai.py /tmp/guild-dash > /tmp/guild-data.json
 
-A missing file is an empty list, never null (expectations §6.c). `<`, `>` and `&` are escaped
-as \\u003c, \\u003e, \\u0026 here, before the value can reach the page -- the same escape the
-SQL does inside the engine.
+Each file is the `rows` array of a read_view or list call, saved as it came back (a bare list, or
+the whole result object with a `rows` list, both work). A missing file is an empty list, never null.
+A file that is not valid JSON, or not a list of row objects, stops the build: nothing is printed on
+stdout and the exit code is not zero, because an empty island would pass the `<` check and show a
+board that lost a key. `<`, `>` and `&` are escaped as \\u003c, \\u003e and \\u0026 before the text
+leaves this script, the same escape dashboard.sql does inside the engine. Standard library only.
+Where a column is absent the field is "" (or 0 for a number).
+
+KEYS (the same order and field names as dashboard.sql, which the skill's Step 2 compares)
+  brief: fact value
+  goals: id status priority projects projects_done criteria title
+  goals_complete: id title
+  projects: id goal status priority shape approved_by approved_at reviewed_by reviewed_at rounds
+            documented reqs reqs_done open_issues after_done stops ready depends_on title
+  requirements: id project status priority plans plans_done title
+  plans: id req project kind status priority by started finished needs wait stuck depends_on title
+  issues: id project req plan source severity status by fix fix_ref file line created title body
+  coverage: id area risk spec last notes
+  coverage_due: id due since
+  docs: slug project title kind status author tags edges created updated
+  links: from rel to note by
+  undocumented: id goal reviewed open_issues title
+  activity: ts actor verb type subject title phrase
+
+FILES READ (name.json in the directory, with the Kumiai call that makes each)
+  brief                 read_view v_brief
+  goals                 read_view v_goal_progress
+  goals_complete        read_view v_goals_complete
+  projects              read_view v_project_progress
+  project_rows          list project              (approval, review and documentation columns)
+  projects_ready        read_view v_projects_ready
+  project_dependency    list project_dependency
+  requirements          read_view v_requirement_progress
+  plans                 list plan
+  plan_capability       list plan_capability
+  plan_dependency       list plan_dependency
+  plan_waits            read_view v_plan_waits    (or plans_blocked.json, read_view v_plans_blocked)
+  plans_stuck           read_view v_plans_stuck
+  issues                list issue
+  coverage              list coverage
+  coverage_due          read_view v_coverage_due
+  docs                  read_view v_doc_current
+  links                 list knowledge_edge       (only doc to doc rows are used)
+  undocumented          read_view v_projects_to_document
+  activity              read_view v_recent_activity, limit 200
+
+NOTES
+  A project's stops are the open or in-progress `requirement` issues of issues.json. Plans are
+  ordered by priority then id, issues by open first, severity, then id, as dashboard.sql orders
+  them. A key the page does not know is never added: the island has the keys above and no others.
 """
 import json
 import os
 import sys
 
+SEVERITY_RANK = {"critical": 1, "major": 2, "minor": 3}
+OPEN = ("open", "in-progress")
 
-def s(v):
-    return "" if v is None else v
+
+def fail(message):
+    sys.exit("dashboard-kumiai: " + message)
 
 
-# key -> (source file, {output field: source column or callable})
-SHAPES = {
-    "brief": {"fact": "fact", "value": "value"},
-    "goals": {"id": "id", "status": "status", "priority": "priority",
-              "projects": "projects_total", "projects_done": "projects_done",
-              "runnable": "projects_runnable", "runnable_ids": "runnable_project_ids",
-              "done": "requirements_done", "total": "requirements_total", "title": "title"},
-    "projects": {"id": "id", "goal": "goal_id", "ordinal": "ordinal", "status": "status",
-                 "priority": "priority", "concurrent": "concurrent", "isolation": "isolation",
-                 "worktree": "worktree_path", "runnable": "runnable",
-                 "reqs": "requirements_total", "reqs_done": "requirements_done",
-                 "open": "tasks_open", "blocked": "tasks_blocked", "title": "title"},
-    "requirements": {"id": "id", "project": lambda r: s(r.get("project_id")),
-                     "status": "status", "priority": "priority", "total": "tasks_total",
-                     "done": "tasks_done", "open": "tasks_open", "blocked": "tasks_blocked",
-                     "failed": "tasks_failed", "title": "title"},
-    "tasks": {"section": "section", "n": "section_no", "id": "id", "status": "status",
-              "who": "who", "req": "requirement_id", "priority": "priority", "title": "title"},
-    "blocked": {"id": "id", "reason": "reason"},
-    "approvals": {"id": "id", "req": "requirement_id", "status": "status",
-                  "gate": "gate_node_id", "title": "title"},
-    "nodes": {"id": "id", "req": "requirement_id", "key": "node_key", "kind": "kind",
-              "status": "status", "task": lambda r: s(r.get("task_id")),
-              "group": lambda r: s(r.get("parallel_group"))},
-    "edges": {"from": "from_node", "to": "to_node"},
-    "gates": {"node": "node_id", "kind": "kind", "status": "status", "prompt": "prompt",
-              "decision": lambda r: s(r.get("decision")),
-              "decided": lambda r: s(r.get("decided_at"))},
-    "bugs": {"id": "id", "severity": "severity", "status": "status", "by": "found_by",
-             "req": lambda r: s(r.get("requirement_id")),
-             "fix": lambda r: s(r.get("fix_task_id")), "created": "created_at", "title": "title"},
-    "findings": {"id": "id", "task": "task_id", "reviewer": "reviewer", "severity": "severity",
-                 "disposition": "disposition", "file": lambda r: s(r.get("file")),
-                 "line": lambda r: r.get("line") or 0,
-                 "fix": lambda r: s(r.get("fix_task_id")), "created": "created_at",
-                 "summary": "summary", "detail": lambda r: s(r.get("detail"))},
-    "coverage": {"id": "id", "area": "area", "risk": "risk",
-                 "spec": lambda r: s(r.get("spec_path")),
-                 "last": lambda r: s(r.get("last_inspected_at")),
-                 "notes": lambda r: s(r.get("notes"))},
-    "docs": {"slug": "slug", "title": "title", "kind": "kind", "status": "status",
-             "area": "area", "source": "source", "created": "created_at",
-             "updated": "updated_at", "revisions": "revisions", "edges": "edges"},
-    "decisions": {"slug": "slug", "title": "title", "status": "status", "area": "area",
-                  "created": "created_at", "supersedes": "supersedes",
-                  "superseded_by": "superseded_by", "governs": "governs",
-                  "revisions": "revisions"},
-    "links": {"rel": "rel", "from_type": "from_type", "from": "from_id", "to_type": "to_type",
-              "to": "to_id", "note": "note", "by": "created_by"},
-    "docs_stale": {"slug": "slug", "title": "title", "kind": "kind", "rel": "rel",
-                   "subject_type": "subject_type", "subject": "subject_id",
-                   "doc_updated": "doc_updated_at", "subject_moved": "subject_moved_at"},
-    "undocumented": {"id": "id", "title": "title", "project": lambda r: s(r.get("project_id")),
-                     "finished": "finished_at", "tasks": "tasks_done"},
-    "activity": {"ts": "ts", "actor": "actor", "verb": "verb", "type": "subject_type",
-                 "subject": "subject_id", "title": "subject_title", "phrase": "phrase"},
+def text(row, column):
+    value = row.get(column)
+    return "" if value is None else value
+
+
+def number(row, column):
+    return row.get(column) or 0
+
+
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except json.JSONDecodeError as error:
+        fail("%s is not valid JSON (%s)" % (path, error))
+    except (OSError, UnicodeDecodeError) as error:
+        fail("%s cannot be read (%s)" % (path, error))
+
+
+class Rows:
+    """The saved files of one directory. A missing file is an empty list."""
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.cache = {}
+
+    def path(self, name):
+        return os.path.join(self.directory, name + ".json")
+
+    def exists(self, name):
+        return os.path.exists(self.path(name))
+
+    def get(self, name):
+        if name not in self.cache:
+            self.cache[name] = self.read(name)
+        return self.cache[name]
+
+    def read(self, name):
+        if not self.exists(name):
+            return []
+        data = load_json(self.path(name))
+        if isinstance(data, dict) and isinstance(data.get("rows"), list):
+            data = data["rows"]
+        if not isinstance(data, list) or not all(isinstance(row, dict) for row in data):
+            fail("%s must hold a list of row objects (or an object with a rows list)" % self.path(name))
+        return data
+
+
+def mapped(rows, fields):
+    """fields: output field -> function of the row."""
+    return [{name: pick(row) for name, pick in fields.items()} for row in rows]
+
+
+def column(name):
+    return lambda row: text(row, name)
+
+
+def count(name):
+    return lambda row: number(row, name)
+
+
+def joined(table, separator):
+    return lambda row: separator.join(table.get(row.get("id"), []))
+
+
+def grouped(rows, key, value):
+    table = {}
+    for row in rows:
+        table.setdefault(row.get(key), []).append(text(row, value))
+    return {k: sorted(v) for k, v in table.items()}
+
+
+def projects(files):
+    extra = {row.get("id"): row for row in files.get("project_rows")}
+    ready = {row.get("id") for row in files.get("projects_ready")}
+    stops = {}
+    for row in files.get("issues"):
+        if row.get("source") == "requirement" and row.get("status") in OPEN:
+            stops[row.get("project_id")] = stops.get(row.get("project_id"), 0) + 1
+    deps = grouped(files.get("project_dependency"), "project_id", "depends_on")
+
+    def field(name):
+        return lambda row: text(extra.get(row.get("id"), {}), name)
+
+    return mapped(files.get("projects"), {
+        "id": column("id"), "goal": column("goal_id"), "status": column("status"),
+        "priority": count("priority"), "shape": column("shape"),
+        "approved_by": field("approved_by"), "approved_at": field("approved_at"),
+        "reviewed_by": field("reviewed_by"), "reviewed_at": field("reviewed_at"),
+        "rounds": lambda row: number(extra.get(row.get("id"), {}), "review_rounds"),
+        "documented": field("documented_at"),
+        "reqs": count("requirements_total"), "reqs_done": count("requirements_done"),
+        "open_issues": count("open_issues"), "after_done": column("after_done"),
+        "stops": lambda row: stops.get(row.get("id"), 0),
+        "ready": lambda row: 1 if row.get("id") in ready else 0,
+        "depends_on": lambda row: " ".join(deps.get(row.get("id"), [])),
+        "title": column("title")})
+
+
+def plans(files):
+    project_of = {row.get("id"): text(row, "project_id") for row in files.get("requirements")}
+    needs = grouped(files.get("plan_capability"), "plan_id", "capability")
+    deps = grouped(files.get("plan_dependency"), "plan_id", "depends_on")
+    waits = files.get("plan_waits") or files.get("plans_blocked")
+    wait = {row.get("plan_id") or row.get("id"): text(row, "wait") for row in waits}
+    stuck = {}
+    for row in files.get("plans_stuck"):
+        stuck[row.get("id")] = stuck.get(row.get("id"), 0) + 1
+    ordered = sorted(files.get("plans"), key=lambda r: (number(r, "priority") or 3,
+                                                          text(r, "created_at"), text(r, "id")))
+    return mapped(ordered, {
+        "id": column("id"), "req": column("requirement_id"),
+        "project": lambda row: project_of.get(row.get("requirement_id"), ""),
+        "kind": column("kind"), "status": column("status"), "priority": count("priority"),
+        "by": column("claimed_by"), "started": column("started_at"),
+        "finished": column("finished_at"),
+        "needs": lambda row: "+".join(needs.get(row.get("id"), [])),
+        "wait": lambda row: wait.get(row.get("id"), ""),
+        "stuck": lambda row: stuck.get(row.get("id"), 0),
+        "depends_on": lambda row: " ".join(deps.get(row.get("id"), [])),
+        "title": column("title")})
+
+
+def issues(files):
+    def order(row):
+        return (0 if row.get("status") in OPEN else 1,
+                SEVERITY_RANK.get(row.get("severity"), 4), text(row, "created_at"), text(row, "id"))
+
+    return mapped(sorted(files.get("issues"), key=order), {
+        "id": column("id"), "project": column("project_id"), "req": column("requirement_id"),
+        "plan": column("plan_id"), "source": column("source"), "severity": column("severity"),
+        "status": column("status"), "by": column("found_by"), "fix": column("fix_plan_id"),
+        "fix_ref": column("fix_ref"), "file": column("file"), "line": count("line"),
+        "created": column("created_at"), "title": column("title"), "body": column("body")})
+
+
+def links(files):
+    rows = [row for row in files.get("links")
+            if row.get("from_type") == "doc" and row.get("to_type") == "doc"]
+    rows.sort(key=lambda r: (text(r, "from_id"), text(r, "rel"), text(r, "to_id")))
+    return mapped(rows, {"from": column("from_id"), "rel": column("rel"), "to": column("to_id"),
+                         "note": column("note"), "by": column("created_by")})
+
+
+def since(row):
+    value = row.get("days_since")
+    return -1 if value is None else value
+
+
+KEYS = {
+    "brief": lambda files: mapped(files.get("brief"),
+                                  {"fact": column("fact"), "value": column("value")}),
+    "goals": lambda files: mapped(files.get("goals"), {
+        "id": column("id"), "status": column("status"), "priority": count("priority"),
+        "projects": count("projects_total"), "projects_done": count("projects_done"),
+        "criteria": column("success_criteria"), "title": column("title")}),
+    "goals_complete": lambda files: mapped(files.get("goals_complete"),
+                                           {"id": column("id"), "title": column("title")}),
+    "projects": projects,
+    "requirements": lambda files: mapped(files.get("requirements"), {
+        "id": column("id"), "project": column("project_id"), "status": column("status"),
+        "priority": count("priority"), "plans": count("plans_total"),
+        "plans_done": count("plans_done"), "title": column("title")}),
+    "plans": plans,
+    "issues": issues,
+    "coverage": lambda files: mapped(sorted(files.get("coverage"), key=lambda r: text(r, "id")), {
+        "id": column("id"), "area": column("area"), "risk": column("risk"),
+        "spec": column("spec_path"), "last": column("last_inspected_at"),
+        "notes": column("notes")}),
+    "coverage_due": lambda files: mapped(files.get("coverage_due"), {
+        "id": column("id"), "due": count("interval_days"), "since": since}),
+    "docs": lambda files: mapped(files.get("docs"), {
+        "slug": column("slug"), "project": column("project_id"), "title": column("title"),
+        "kind": column("kind"), "status": column("status"), "author": column("author"),
+        "tags": column("tags"), "edges": count("edges"), "created": column("created_at"),
+        "updated": column("updated_at")}),
+    "links": links,
+    "undocumented": lambda files: mapped(files.get("undocumented"), {
+        "id": column("id"), "goal": column("goal_id"), "reviewed": column("reviewed_at"),
+        "open_issues": count("open_issues"), "title": column("title")}),
+    "activity": lambda files: mapped(files.get("activity")[:200], {
+        "ts": column("ts"), "actor": column("actor"), "verb": column("verb"),
+        "type": column("subject_type"), "subject": column("subject_id"),
+        "title": column("subject_title"), "phrase": column("phrase")}),
 }
-
-
-def rows_of(path):
-    """The rows in one saved file. A malformed file is a FAILED build, never an empty view:
-    an empty island would pass the `<` check and render a board that silently lost a key."""
-    if not os.path.exists(path):
-        return []
-    with open(path, encoding="utf-8") as f:
-        try:
-            data = json.load(f)
-        except json.JSONDecodeError as e:
-            sys.exit(f"dashboard-kumiai: {path} is not valid JSON ({e})")
-    if isinstance(data, dict):            # tolerate a saved {"rows": [...]} result
-        data = data.get("rows", [])
-    data = data or []
-    if not isinstance(data, list) or not all(isinstance(r, dict) for r in data):
-        sys.exit(f"dashboard-kumiai: {path} must hold a list of row objects")
-    return data
 
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit("usage: dashboard-kumiai.py <dir-of-row-files>")
-    d = sys.argv[1]
-    out = {}
-    for key, shape in SHAPES.items():
-        out[key] = [
-            {k: (src(r) if callable(src) else r.get(src)) for k, src in shape.items()}
-            for r in rows_of(os.path.join(d, key + ".json"))
-        ]
-    text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
-    text = text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
-    sys.stdout.write(text + "\n")
+        fail("usage: dashboard-kumiai.py <directory of saved row files>")
+    if not os.path.isdir(sys.argv[1]):
+        fail("%s is not a directory" % sys.argv[1])
+    files = Rows(sys.argv[1])
+    document = {key: build(files) for key, build in KEYS.items()}
+    line = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    line = line.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    sys.stdout.buffer.write((line + "\n").encode("utf-8"))
 
 
 if __name__ == "__main__":

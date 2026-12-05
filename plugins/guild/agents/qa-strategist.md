@@ -2,7 +2,7 @@
 name: qa-strategist
 model: sonnet
 color: green
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill", "mcp__kumiai__*"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
 capabilities: [qa-planning]
 serial: false
 skills:
@@ -49,9 +49,24 @@ P=PLAN-NNN                  # your plan id, from your prompt
 ```
 
 **Backend.** Read `backend:` in `.guild/config.yaml` — absent means `local`, and the dispatch prompt
-names it too. Every SQL block in this file is the local path. **Version 11 supports `local` only.**
-On `backend: kumiai`, report FAILED and say the Kumiai backend does not support guild 11 yet —
-never open a Kumiai workspace.
+names it too. Every SQL block in this file is the local path. On `backend: kumiai` there is no SQL
+and no hex: skip `tursodb`, `DB`, `PRAGMA` and every `printf ... | tursodb` line. Load
+`guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6), use the tool prefix and workspace
+your prompt names, pass `actor` `qa-strategist` on every write, and write free text as plain strings. The
+server numbers keys, so read them from the result. A `VALIDATION` or `CONFLICT` is a refusal to
+report, never to work around. If no Kumiai tool is available to you, end with `FAILED — no Kumiai
+tool connected`, and never open `.guild/guild.db`. What each step becomes:
+
+- read your plan, the requirement and the docs: `get`, `list`, `read_view v_doc_current`,
+  `read_view v_coverage_due`, `list coverage`
+- start and finish your own plan: `claim_plan {plan}`, `log_plan {plan,
+  entry}`, `finish_plan {plan, entry}`
+- the risk map: `upsert_coverage {id, area, risk, spec_path, notes}`, never `last_inspected_at`
+- the tester missions: one `create_plan {requirement, kind: "build", title, body, files, priority,
+  capabilities: [{capability: "qa-execution"}, {capability: "e2e"}]}` each, written while your own plan is still in progress,
+  then `add_plan_dependency {plan: <mission>, depends_on: <previous mission>}` to chain them
+- never call `update_issue`, `update_project`, `update_requirement`, `propose_project` or
+  `approve_project`
 
 **You move the status of your own plan only, as your prompt says, and nothing enforces that.**
 `UPDATE project SET status = …` is one statement any connection can run, and

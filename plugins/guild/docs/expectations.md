@@ -28,7 +28,12 @@ with several `UNION ALL` branches is one assertion with several breach names, ea
 Use them as a **contract** (before a skill is written, its section says what the board must look
 like when it ends) and as a **check** (run section 3 after every skill, then that skill's section).
 
-Version 11 is local only. Kumiai returns in 11.1, with its own copy of this file.
+On `backend: kumiai` there is no `guild.db` to point these at. Kumiai (contract 3.0.0) implements
+the same ids as `check_invariants`, running them in Postgres, so a change to an assertion here is a
+change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process
+`S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate`
+runs the ones that are files or git itself. Before and after comparisons use the
+`fingerprint` tool in place of the SQL fingerprint.
 
 ## 2. The section template
 

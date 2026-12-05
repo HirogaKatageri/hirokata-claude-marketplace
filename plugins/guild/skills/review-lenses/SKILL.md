@@ -87,6 +87,27 @@ q "SELECT json_object('id',id,'severity',severity,'file',file,'line',line,'title
      FROM v_open_issues WHERE project_id='PROJ-NNN';"
 ```
 
+**On Kumiai** (`backend: kumiai` in `.guild/config.yaml`), board mode reads with tools and never
+opens `.guild/guild.db`. Use the tool prefix and workspace your prompt names, and call only
+`get`, `list` and `read_view`:
+
+```text
+get  {"workspace": "<ws>", "type": "project", "key": "PROJ-NNN"}
+get  {"workspace": "<ws>", "type": "requirement", "key": "REQ-NNN"}
+list {"workspace": "<ws>", "type": "plan",
+      "where": {"requirement_id": ["REQ-NNN"], "status": "done"}}      kind, title, files
+get  {"workspace": "<ws>", "type": "plan", "key": "PLAN-NNN"}          the plan body
+list {"workspace": "<ws>", "type": "plan_log", "where": {"plan_id": "PLAN-NNN"},
+      "order_by": [{"col": "ts"}, {"col": "id"}]}
+list {"workspace": "<ws>", "type": "issue",
+      "where": {"project_id": "PROJ-NNN", "source": "requirement"}}    decisions, not findings
+read_view {"workspace": "<ws>", "view": "v_open_issues", "where": {"project_id": "PROJ-NNN"}}
+```
+
+Page every read to the end (`next_offset`). A tool that writes is never called: you report, and the
+orchestrator files. If no Kumiai tool is available to you, end with `FAILED — no Kumiai tool
+connected`.
+
 **Ad-hoc mode.** Read the commits or files you were given (`git diff <range>`,
 `git log <range>`). Do not open the board.
 

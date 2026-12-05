@@ -159,4 +159,5 @@ tries to break each rule. It is free and takes a second.
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
 and each refusal fires. Not established: nothing has run a real project through version 11 end to
 end. The model-driven evals in `evals/` cost money and have not been run for this release. The
-Kumiai backend is not part of 11.0 and returns in 11.1.
+Kumiai backend returns in 11.1 as a second door to the same board: the tools and contract 3.0.0
+enforce the same rules in Postgres, and the model-driven evals have not run against it.

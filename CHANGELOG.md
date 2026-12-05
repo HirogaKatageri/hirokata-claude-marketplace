@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Guild Plugin v11.1.0 — the Kumiai backend returns.** `backend: kumiai` runs every guild 11 skill
+  against the Kumiai server (contract 3.0.0): check-in, shift, brief, dashboard, new-goal, release
+  and qa. The plugin ships the `kumiai` MCP server. The user still approves a project once; builders
+  claim and finish their own plans with `claim_plan` and `finish_plan`; a wrong requirement stops
+  the run with `stop_project`. A Kumiai workspace of guild 10 is not converted. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v10.1.0 — `developer-rust` agent, six `guild:rust-*` reference skills and Rust `guild:best-practices` pages.** A senior Rust
   developer for backend services, command-line tools and internal tooling (never frontend), which
   writes its own tests and benchmarks and forbids `unsafe`. Its reference skills load on demand.

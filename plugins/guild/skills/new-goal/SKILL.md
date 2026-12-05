@@ -24,7 +24,8 @@ You turn what the user wants into the right row on the board, then hand over to
 under it (projects, requirements, plans) is check-in's job, so it is never written twice.
 
 **Load `guild:warehouse` first** for the connection steps and the hex rule. Every piece of
-free text crosses as `CAST(x'<hex>' AS TEXT)`.
+free text crosses as `CAST(x'<hex>' AS TEXT)`. On `backend: kumiai` there is no SQL and no hex:
+see **On Kumiai** at the end of Step 5.
 
 ## The three places new work can go
 
@@ -44,7 +45,8 @@ export PATH="$HOME/.turso:$PATH"
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
 - **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
-- **`backend: kumiai`** → stop. Guild 11 is local only for now.
+- **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the
+  Kumiai setup of `guild:check-in` Step 1.1 (`whoami` contract 3.x, then the workspace).
 
 ## Step 2 — Understand the request
 
@@ -70,6 +72,16 @@ SELECT p.id, p.goal_id, p.status, p.title FROM project p
 
 Offer at most four options. Do not offer a project under a goal that is `done`. A project that is
 `approved`, `in-progress` or `done` cannot take a requirement: the user approved it as it is.
+
+**On Kumiai**, each read of this step is a call, and the check for an old board is `whoami`
+(`contract` must start with `3.`):
+
+```text
+read_view {"workspace": "<ws>", "view": "v_goal_progress", "where": {"status": {"op": "<>", "value": "done"}}}
+list {"workspace": "<ws>", "type": "project", "where": {"status": {"op": "<>", "value": "done"}}}
+```
+
+`v_goal_progress` carries `success_criteria` and `title`.
 
 ## Step 3 — A new goal
 
@@ -103,6 +115,14 @@ RETURNING id, title;
 The actor is `user` because the goal is the user's decision. Set it back to `orchestrator`
 before handing over.
 
+**On Kumiai**, the same write is one call, and the server numbers the goal:
+
+```json
+create_goal {"workspace": "<ws>", "actor": "user", "title": "Build a CMS",
+             "body": "<the request, in the user's words>",
+             "success_criteria": "Editors can publish a page without a developer.", "priority": 3}
+```
+
 ## Step 4 — A new project under an open goal
 
 The project-manager writes it, so it is shaped like the goal's other projects and sized for one
@@ -124,6 +144,8 @@ the same agent, until it reports. Then read back what it wrote:
 SELECT id, title FROM project WHERE goal_id = '{GOAL-id}' ORDER BY created_at DESC;
 ```
 
+On Kumiai: `list {"type": "project", "where": {"goal_id": "{GOAL-id}"}, "order_by": [{"col": "id", "dir": "desc"}]}`.
+
 **A done goal.** If the user wants to add to a goal that is already `done`, write a new
 goal instead. A closed goal stays closed.
 
@@ -144,6 +166,8 @@ Relay questions the same way, then read back:
 SELECT id, title FROM requirement WHERE project_id = '{PROJ-id}' ORDER BY created_at DESC;
 ```
 
+On Kumiai: `list {"type": "requirement", "where": {"project_id": "{PROJ-id}"}, "order_by": [{"col": "id", "dir": "desc"}]}`.
+
 A `proposed` project that gains a requirement goes back to `draft`, so the strategist plans it
 and the user approves the whole project again:
 
@@ -151,8 +175,15 @@ and the user approves the whole project again:
 UPDATE project SET status = 'draft' WHERE id = '{PROJ-id}' AND status = 'proposed' RETURNING id, status;
 ```
 
+On Kumiai: `update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "{PROJ-id}",
+"expect_status": "proposed", "status": "draft"}`.
+
 **An approved, running or done project.** The user approved it as written, so do not add to it.
 Offer a **new project** under the same goal instead (Step 4).
+
+**On Kumiai** the project-manager is spawned with the *Shared header on Kumiai* of
+`references/dispatch-prompts.md` (in `guild:check-in`), so it writes with `create_project` and
+`create_requirement`, not SQL.
 
 ## Step 6 — Hand over
 
