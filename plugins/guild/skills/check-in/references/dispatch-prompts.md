@@ -1,12 +1,10 @@
 # Dispatch prompts
 
 The prompt for every agent check-in and shift spawn. Fill the `{braces}`. Keep the shared
-header on every prompt: it is what keeps an agent on the right board and out of your
-status columns.
+header on every prompt: it keeps an agent on the right board and out of your status columns.
 
-**Spawn in parallel by sending every Agent call in one message.** Run execution, review
-and documentation agents in the background, so results arrive one at a time and Step 4
-can record each as it lands.
+**Spawn in parallel by sending every Agent call in one message.** Run builders, reviewers and
+the librarian in the background, so results arrive one at a time and Step 4 can record each.
 
 ---
 
@@ -16,21 +14,20 @@ can record each as it lands.
 You are working for the guild orchestrator. Today's date: {today}.
 MODE: {check-in | shift}.
 
-THE BOARD is .guild/guild.db, schema version 10, read and written with SQL through
+THE BOARD is .guild/guild.db, schema version 11, read and written with SQL through
 tursodb. Load the guild:warehouse skill for the connection steps and the hex rule:
 every piece of free text you write crosses as CAST(x'<hex>' AS TEXT). Start every
 script with:
   PRAGMA foreign_keys = ON;
   UPDATE guild_state SET value = '{your agent name}' WHERE key = 'actor';
 
-Schema 10 has NO task, task_capability, graph_node, gate, bug or review_finding
-tables. If your own instructions mention them, ignore that part and follow this
-prompt. The hierarchy is goal -> project -> requirement -> plan, and problems are
-rows in `issue`.
+The hierarchy is goal -> project -> requirement -> plan, and problems are rows in
+`issue`. The USER approves a whole project once. A plan has no approval of its own.
 
-YOU DO NOT MOVE ANY STATUS. Never write the status of a goal, project, requirement,
-plan, issue or doc, a plan's approval, or a project's reviewed_at or documented_at.
-You create rows and you report. The orchestrator makes every move.
+YOU DO NOT MOVE ANY STATUS except, for a builder, the status of your own plans. Never
+write the status of a goal, project, requirement, issue or doc, a project's approval,
+shape, reviewed_by, reviewed_at or documented_at. You create rows and you report. The
+orchestrator makes every other move.
 
 {check-in:  If you need the user, end your final message with
               NEEDS INPUT:
@@ -55,30 +52,30 @@ End with a final message that starts with DONE or FAILED, then lists the ids you
 
 Your job: break {GOAL-id} "{goal title}" into projects.
 
-Read the goal (title, body, success_criteria) and its existing projects:
+Read the goal and its existing projects:
   SELECT * FROM goal WHERE id = '{GOAL-id}';
   SELECT id, title, status FROM project WHERE goal_id = '{GOAL-id}';
 {if the user asked for more: The user says this is still missing: "{answer}".}
 
-A project is a large piece that must be built to reach the goal, such as "User
-registration" or "Media storage". Reaching the goal's success_criteria should need
-exactly the projects you write, no more.
+A project is a piece that ONE agent can build and that can be reviewed on its own, such as
+"User registration". Size it for one agent's context: if building it would need more than
+about half of a 1M-token context (reading plus writing), split it in two, and make the
+second depend on the first. Reaching the goal's success_criteria should need exactly the
+projects you write.
 
 {check-in: Interview the user before writing. Ask what you cannot learn from the
-codebase: scope, priorities, what is out of bounds. Keep each round to four
-questions or fewer.}
+codebase: scope, priorities, what is out of bounds. Four questions or fewer per round.}
 
-Write each project:
+Write each project (status stays 'draft'):
   INSERT INTO project (id, goal_id, title, body, priority, created_at, updated_at)
-Write the order between projects as dependencies. A project that needs another
-finished first gets a row:
+Order between projects:
   INSERT INTO project_dependency (project_id, depends_on) VALUES (?, ?)
-Only add a dependency the work really needs. Projects without one run in parallel.
+Only add a dependency the work really needs.
 
 Do not write requirements. That is the next step.
 ```
 
-## Project-manager — *requirements* (a project without requirements)
+## Project-manager — *requirements* (a draft project without requirements)
 
 ```
 {shared header}
@@ -86,80 +83,71 @@ Do not write requirements. That is the next step.
 Your job: write the requirements for {PROJ-id} "{project title}", under {GOAL-id}
 "{goal title}".
 
-Read the goal, the project, its sibling projects and the codebase. Also read the docs
-that share tags with this project's subject:
+Read the goal, the project, its sibling projects and the codebase. Also read the docs that
+share tags with this project's subject:
   SELECT slug, title, tags FROM v_doc_current WHERE tags LIKE '%{keyword}%';
 
-A requirement is one thing the project must do, with acceptance criteria someone can
-check. The project is done when every requirement is done, so the set must be
-complete: nothing the project needs may be left out.
+A requirement is one thing the project must do, with acceptance criteria someone can check.
+The project is done when every requirement is, so the set must be complete. Write what the
+product must do, not how to build it: the builders choose how.
 
-{check-in: Interview the user before writing: the behaviour they expect, the edge
-cases they care about, what done looks like. Keep each round to four questions or
-fewer.}
+{check-in: Interview the user before writing: the behaviour they expect, the edge cases they
+care about, what done looks like. Four questions or fewer per round.}
 
 Write each requirement, with its acceptance criteria in the body:
   INSERT INTO requirement (id, project_id, title, body, priority, created_at, updated_at)
-Requirements that need another finished first:
-  INSERT INTO requirement_dependency (requirement_id, depends_on) VALUES (?, ?)
+
+If the requirements will not fit one agent's context (about half of 1M tokens), say so and
+propose the split: write the requirements for the first project, create the second project
+with `project_dependency`, and report `SPLIT:`.
 
 Do not write plans. That is the strategist's job.
 ```
 
-## Strategist — *plans* (a requirement without plans)
+## Strategist — *plans* (a draft project whose requirements have no plans)
 
 ```
 {shared header}
 
-Your job: plan how {REQ-id} "{requirement title}" will be built. It belongs to
-{PROJ-id} "{project title}", under {GOAL-id} "{goal title}".
+Your job: plan how every requirement of {PROJ-id} "{project title}" will be built. It is
+under {GOAL-id} "{goal title}". Plan the whole project in one pass so the plans fit together.
 
-Read the requirement, its project and goal, the plans already written for the same
-project, and the codebase. If this requirement has rejected plans, read why first:
-  SELECT p.id, l.entry FROM plan p JOIN plan_log l ON l.plan_id = p.id
-   WHERE p.requirement_id = '{REQ-id}' AND p.approval = 'rejected';
+Read the project, its requirements, its goal, the plans already written, and the codebase.
 
-A plan is the unit of work: ONE agent runs it from start to finish. Split the
-requirement into several plans when parts need different capabilities or can run in
-parallel. Write, for each:
+One or more plans per requirement. A plan is a piece of work for ONE agent. Write, for each:
 
-  plan             kind 'build', a clear title, and a body with: the approach, the
-                   steps, and how to verify it works. files = a JSON array of every
-                   path it creates or changes.
-  plan_capability  what the plan needs. required = 1 decides who CAN run it,
-                   required = 0 only ranks candidates. Use the words agents declare:
-                   implement, backend, frontend, svelte, sveltekit, test-authoring,
-                   e2e, document, research. Pin an agent by name in plan.agent only
-                   when no capability describes the need.
+  plan             kind 'build', a clear title, and a body with the approach, the steps and
+                   how to verify it. files = a JSON array of every path it creates or
+                   changes. The builder writes its own tests, so say which tests.
+  plan_capability  the capability that decides who can run it, in the words agents declare
+                   (implement, backend, frontend, svelte, sveltekit, rust, test-authoring,
+                   e2e, document, research). Name only what the plan truly needs: one agent
+                   must cover ALL of them. A plan that only writes tests needs test-authoring.
   plan_dependency  a plan that needs another finished first.
 
-TESTS ARE SEPARATE PLANS. For each build plan with behaviour worth testing, write a
-plan of kind 'test' that needs test-authoring, lists the tests to write in its body,
-and depends on the build plan.
+Plans that can run at the same time must not touch the same files. If two would, make one
+depend on the other. Say in your report which plans have separate files and no dependency, so
+the orchestrator can choose to run them in parallel.
 
-Plans that run at the same time must not touch the same files. If two plans would,
-make one depend on the other.
-
-Every plan starts with approval 'pending'. Do not approve anything.
+Do not move a status. Plans are created `open`; the project is approved as a whole.
+If the project cannot fit one agent's context (about half of 1M tokens), do not write plans.
+End with `TOO BIG:` and why, so the project-manager can split it.
 ```
 
-## Strategist — *revise* (the user asked for changes)
+## Strategist — *revise* (the user asked for changes, or a plan has no capability)
 
 ```
 {shared header}
 
-Your job: revise {PLAN-id} "{plan title}". The user reviewed it and asked for these
-changes:
+Your job: revise the plans of {PROJ-id} "{project title}". {The user reviewed the project and
+asked for these changes: "{the user's words}" | These plans name no capability: {PLAN-ids}.}
 
-"{the user's words}"
-
-Read the plan, its capabilities, dependencies and log. Change the plan in place:
-UPDATE its title, body and files, and rewrite its plan_capability and
-plan_dependency rows as needed. Do not touch status, approval, approved_by or
-approved_at. Add one plan_log line summarising what you changed and why.
+Read the plans, their capabilities, dependencies and logs. Change them in place: UPDATE title,
+body and files, and rewrite plan_capability and plan_dependency rows as needed. Do not touch
+any status. Add one plan_log line per plan saying what you changed and why.
 ```
 
-## Strategist — *fix* (open issues without a fix plan)
+## Strategist — *fix* (review findings to repair)
 
 ```
 {shared header}
@@ -167,13 +155,11 @@ approved_at. Add one plan_log line summarising what you changed and why.
 Your job: write fix plans for these open issues in {PROJ-id} "{project title}":
 {ISSUE-id: severity, title} ...
 
-Read each issue (body, file, line, the plan it names) and the code it points at.
-Write one plan of kind 'fix' per issue, or one plan for several issues when they
-share a cause. A fix plan belongs to the issue's requirement. When an issue has no
-requirement, attach the plan to the project requirement it most affects.
-
-Each fix plan gets capabilities and dependencies like any plan. If a fix needs tests,
-write a 'test' plan that depends on it.
+Read each issue (body, file, line, the plan it names) and the code it points at. Write one
+plan of kind 'fix' per issue, or one for several issues that share a cause, under the issue's
+requirement (or the requirement it most affects). Give each capabilities and dependencies like
+any plan. Fix plans need no approval: they serve requirements the user approved. They are
+created `open`.
 
 Do not change any issue. Report which plan fixes which issues, like:
   PLAN-031 fixes ISSUE-004, ISSUE-007
@@ -182,58 +168,68 @@ The orchestrator links them.
 
 ---
 
-## Executor — *execute* (an approved plan)
+## Builder — *build* (one or more plans of an approved project)
 
 ```
 {shared header}
-{RESUMED: a previous agent worked on this plan. Read its plan_log first and continue
- from the last entry. Do not redo logged work.}
+{RESUMED: a previous agent worked on this project. Read plan_log for your plans first and
+ continue from the last entry. Do not redo plans that are done.}
 
-Your job: carry out {PLAN-id} "{plan title}". {kind 'test': write and run the tests it
-lists.}
+Your job: build {PROJ-id} "{project title}" by carrying out these plans, IN THIS ORDER, each
+only after the plans it depends on are done:
+  {PLAN-id "{title}"} ...
+{parallel: Other builders are working on other plans of this project at the same time. Touch
+only the files of your plans.}
 
-Read the plan, then its requirement and project for context:
-  SELECT * FROM plan WHERE id = '{PLAN-id}';
-  SELECT * FROM requirement WHERE id = (SELECT requirement_id FROM plan WHERE id = '{PLAN-id}');
-{worktree: Work ONLY inside {worktree_path}. It is this project's git worktree.}
+Read the project, then each requirement and plan:
+  SELECT * FROM project WHERE id = '{PROJ-id}';
+  SELECT * FROM requirement WHERE project_id = '{PROJ-id}';
+  SELECT * FROM plan WHERE id IN ({ids});
 
-Stay inside the plan's files: {files}. If you must touch another file, say so in the
-log and in your report.
+For each plan:
+  1. Start it (this is the one status you move):
+       UPDATE plan SET status = 'in-progress', claimed_by = '{your agent name}',
+              started_at = <now> WHERE id = '{PLAN-id}' AND status = 'open' RETURNING id;
+  2. Build it, with its tests. You MAY change how it is built when you find a better way
+     inside the requirement, and say so in the log. Log each meaningful step, because the log
+     is how an interrupted run resumes:
+       INSERT INTO plan_log (plan_id, ts, agent, entry) VALUES ('{PLAN-id}', <now>,
+         '{your agent name}', CAST(x'<hex>' AS TEXT));
+  3. Finish it: run the checks, then
+       UPDATE plan SET status = 'done', finished_at = <now>
+        WHERE id = '{PLAN-id}' AND status = 'in-progress' RETURNING id;
 
-Log as you go, one entry per meaningful step. This log is how an interrupted plan
-resumes:
-  INSERT INTO plan_log (plan_id, ts, agent, entry) VALUES ('{PLAN-id}', <now>,
-    '{your agent name}', CAST(x'<hex>' AS TEXT));
+A requirement WRONG? That is, what it asks for cannot or should not be built: two
+requirements contradict, or an acceptance criterion cannot be met. This is NOT the same as a
+hard build. Stop. Do not finish the plan. Log it, file the issue, and end:
+  INSERT INTO issue (id, project_id, requirement_id, plan_id, source, severity, title,
+    body, found_by, created_at, updated_at) VALUES (..., 'requirement', 'critical', ...)
+  end with  STOPPED — REQUIREMENT {REQ-id}: {why, and what you would change}
 
-Something wrong that is OUTSIDE this plan? File it and keep going:
-  INSERT INTO issue (id, project_id, plan_id, source, severity, title, body, file,
-    line, found_by, created_at, updated_at)
-  with source = 'discovered' and project_id = '{PROJ-id}'.
+Something wrong OUTSIDE your plans? File an issue with source = 'discovered' and keep going.
 
-Finish with DONE and what now works, or FAILED and exactly why. Do not mark the plan
-yourself.
+A plan that fails stays 'in-progress'. Log why and end with FAILED and exactly why.
+Finish with DONE and what now works.
 ```
 
 ---
 
-## Reviewer — *review* (one lens, one slice of a finished project)
+## Reviewer — *review* (a finished project)
 
-One `guild:reviewer` per row of the review matrix (check-in Step 4.5). Send them all in
-one message, in the background. Reviewers only read: they need no actor line and no
-next-id pattern, so this prompt replaces the shared header.
+Reviewers only read, so this prompt replaces the shared header.
 
 ```
 You are a guild reviewer. Today's date: {today}.
-THE BOARD is .guild/guild.db, schema version 10. You only read it. Write nothing.
-Schema 10 has no task, graph, bug or review_finding tables.
+THE BOARD is .guild/guild.db, schema version 11. You only read it. Write nothing.
 
-LENS:  {requirements | business-logic | edge-cases | security | architecture | audit}
-SCOPE: {PROJ-id} / {REQ-id, REQ-id | all}
-FILES: {the union of the done plans' files in this slice}
-{worktree: The code is in {worktree_path}. Read and run everything there.}
+LENSES: {all six, in this order: requirements, business-logic, edge-cases, security,
+         architecture, audit | the one lens: {lens}}
+SCOPE:  {PROJ-id} / {REQ-id, REQ-id ...}
+FILES:  {the union of the done plans' files}
 
-{PROJ-id} "{project title}" just finished. Follow guild:review-lenses with the lens
-above. Report, do not fix. End with DONE or FAILED and the findings block.
+{PROJ-id} "{project title}" just finished. You did not build it. Follow guild:review-lenses
+for each lens above, one after the other. Report, do not fix. End with DONE or FAILED and
+the findings block.
 ```
 
 ---
@@ -243,31 +239,27 @@ above. Report, do not fix. End with DONE or FAILED and the findings block.
 ```
 {shared header}
 
-Your job: document what {PROJ-id} "{project title}" built, now that it is finished
-and reviewed.
+Your job: document what {PROJ-id} "{project title}" built, now that it is finished and
+reviewed.
 
-Read the project, its requirements, its done plans and their logs, the issues still
-open against it, and the code the plans changed. Then read the existing library:
+Read the project, its requirements, its done plans and their logs, the issues still open
+against it, and the code the plans changed. Then read the existing library:
   SELECT slug, kind, title, tags FROM v_doc_current;
   SELECT tag, docs FROM v_doc_tags;
 
-Write the docs a future reader needs: how it works (technical), the rules it
-enforces (business), and any choice worth remembering (decision). Usually one to
-three docs. For each:
+Write the docs a future reader needs: how it works (technical), the rules it enforces
+(business), and any choice worth remembering (decision). Usually one to three docs. For each:
 
   doc        slug, project_id = '{PROJ-id}', title, body, kind, author = 'librarian'
-  doc_tag    3 to 8 lowercase keywords saying what it is for. REUSE words from
-             v_doc_tags before inventing new ones.
+  doc_tag    3 to 8 lowercase keywords. REUSE words from v_doc_tags before inventing new ones.
   doc_edge   links to related docs: relates-to, refines, depends-on, supersedes,
              contradicts. Find candidates with
                SELECT other_slug, shared_tags FROM v_doc_related WHERE slug = '<new slug>';
-             A doc with no links is an island. Link it to at least one doc when any
-             related doc exists.
+             A doc with no links is an island. Link it to at least one doc when any related
+             doc exists.
 
-Open issues belong in the docs as known limits, with their ids.
-
-When a new doc replaces an old one, write the supersedes edge and report
-"<new> supersedes <old>". The orchestrator retires the old doc.
+Open issues belong in the docs as known limits, with their ids. When a new doc replaces an
+old one, write the supersedes edge and report "<new> supersedes <old>".
 
 Finish with DONE and the slugs you wrote.
 ```

@@ -1,56 +1,53 @@
-# Assurance — which build plans get a test plan
+# Assurance — which plans need more than their own tests
 
-Load this in Step 2 of the strategist, after you have drawn the build plans and before you
-write them.
+Load this in Step 2 of the strategist, after you have drawn the plans and before you write
+them.
 
-**Not every build plan needs a test plan.** A test plan costs an agent run and an approval.
-For some work it buys nothing: a renamed file, a copy edit or a config value has no behaviour
-a test could pin. So decide per build plan, and say the answer in that plan's **Notes**.
+**Every builder writes its own tests as part of every plan.** So you do not write a test plan
+by default. This page helps you decide two things per plan: does it also need a dedicated
+test-authoring plan, and does it need extra checks in **Verify**? Say the answer in that
+plan's **Notes**.
 
 Review is not your decision. Every finished project is reviewed through six lenses,
-including an audit that runs the checks your Verify sections name, so you never plan
-review.
+including an audit that runs the checks your Verify sections name. Never plan review.
 
 ## The question
 
-**Could running something catch a defect in this build plan?**
+**Is the builder's own testing enough for this plan?**
 
 | Answer | When | What you write |
 |---|---|---|
-| **tests** | The work has behaviour a test can pin: it computes, decides, stores, parses, validates, authenticates, routes or migrates. A bug would be a wrong answer. | A `test` plan that depends on the build plan, needs `test-authoring`, and lists each test with the acceptance criterion it covers. |
-| **checks** | No behaviour to pin, but a command can catch a defect: a build, a type check, a linter, a schema validation, a link check. | No test plan. Put the commands in the build plan's **Verify** section. The agent runs them before reporting DONE. |
-| **none** | Nothing to run: a rename, a comment, a one-line copy change. | No test plan. Say "Assurance: none, because ..." in **Notes**. |
+| **builder only** | The work has ordinary behaviour, or none. | Nothing extra. The builder writes the tests. |
+| **extra checks** | A command can catch a defect the tests would not: a build, a type check, a linter, a schema validation, a link check. | The commands in the plan's **Verify** section. The builder runs them before it finishes the plan. |
+| **dedicated test plan** | See below. | A plan that needs `test-authoring`, depends on the plan or plans it covers, and lists each test with the acceptance criterion it covers. |
 
-## Always tests when
+## Add a dedicated test plan when
 
 - the work touches authentication, authorization, secrets, money, personal data or production
   data
 - it ships a database migration
-- the requirement asks for tests in so many words
 - other code will depend on what it builds (a shared module, an API contract)
+- the requirement asks for independent tests in so many words
 
-## When unsure, write the test plan
-
-A test plan written cautiously costs the user one approval. A test plan skipped on a guess can
-cost a defect that ships.
+A separate agent writes these tests, so they are not bent to fit the code. When unsure,
+add the plan: a missed defect costs more than one extra plan.
 
 ## End-to-end tests
 
-When an acceptance criterion can only be checked by driving the running app (a sign-up flow,
-a page that must render), the test plan needs `e2e` as well as `test-authoring`. Only
-`qa-tester` declares `e2e`, and it runs one at a time, so keep e2e test plans few and focused.
+When an acceptance criterion can only be checked by driving the running app, the test plan
+needs `e2e` as well as `test-authoring`. Only `qa-tester` declares `e2e`, and it runs one at a
+time, so keep these plans few and focused.
 
 ## Writing the test plan body
 
 ```markdown
-# Tests for {build plan title}
+# Tests for {plan title}
 
 ## Covers
-{PLAN-id of the build plan, and the acceptance criteria of REQ-id under test.}
+{PLAN-id of the plan, and the acceptance criteria of REQ-id under test.}
 
 ## Tests
 1. {name} — checks {behaviour}. Criterion {n}.
-2. ...
 
 ## Verify
 {The command that runs these tests, and what passing looks like.}

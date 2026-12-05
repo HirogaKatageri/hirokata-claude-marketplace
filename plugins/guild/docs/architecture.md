@@ -1,284 +1,162 @@
 # Guild — Architecture
 
-**Status:** current
-**Companion to:** [`expectations.md`](./expectations.md) (the spec), [`../schema.sql`](../schema.sql) (the tool)
-**Background:** [`v5-design.md`](./v5-design.md) records how the data model and its rules were reasoned out
+**Status:** current (version 11)
+**Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
+[`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (what changed)
 
 ---
 
 ## 1. The schema is the tool
 
-`tursodb` already executes SQL, so the plugin does not ship a program that executes SQL for it.
-It ships a schema and a body of knowledge:
+`tursodb` already runs SQL, so the plugin ships a schema and a body of knowledge, not a program.
+The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
+forgets a step still cannot break a rule that the engine holds.
 
-> Templates, tables, how to access things should be in markdown, part of the skills, as knowledge.
-> We're giving our guild members the tool to access the library or guild warehouse, and a general
-> guide on how to access it. It's up to them to decide how best to update and retrieve the
-> information.
->
-> — the guild master
+## 2. Why version 11 looks the way it does
 
-That is only sound if the rules live in the engine rather than in a wrapper, which is what §3
-is about.
+Models now hold 1M tokens of context. The older flow (goal, project, requirements, plans, an
+approval on every plan, one agent per small plan) added handoffs, overhead and many approvals.
+Version 11 gives agents bigger pieces and moves approval to one point:
 
-## 2. The warehouse
-
-The metaphor is the point. The board is a **warehouse** the guild shares. `tursodb` is the key every
-member already holds. `skills/warehouse/` is the guide posted at the door: what is stored where, how
-to ask for it, and which shelves have rules attached.
-
-A member is not handed a menu of permitted operations. It is handed a key and a map, and it decides
-what to fetch and how. What keeps that from becoming chaos is that the shelves themselves enforce
-their own rules — which is the next section.
-
-```
-skills/warehouse/
-├── SKILL.md                        # which backend, connect, the rules that are always true
-└── references/
-    ├── schema.md                   # what each table is FOR; enforced vs. conventional
-    ├── queries.md                  # the canonical verified queries — copy, don't improvise
-    ├── kumiai.md                   # the same operations as Kumiai tool calls, § for §
-    ├── tursodb-gotchas.md          # the engine's sharp edges
-    └── templates/                  # the execution templates, as knowledge
-        ├── standard.md
-        └── maintenance.md
-```
-
-## 2a. Two backends, one warehouse
-
-`backend:` in `.guild/config.yaml` picks where the warehouse lives. **Absent means `local`**, so
-every guild that existed before the line did is unaffected.
-
-| | `local` (default) | `kumiai` |
+| Step | Who | Output |
 |---|---|---|
-| The board | `.guild/guild.db`, through `tursodb` | a Kumiai workspace, through the `kumiai` MCP server |
-| A member's door | SQL, from `references/queries.md` | typed tools, from `references/kumiai.md` |
-| The rules | CHECKs, views and triggers in `schema.sql` | the same, ported to Kumiai's Postgres (full parity with schema v9.3) |
-| Who can see it | this machine | the team, and the Kumiai UI |
-| Validation | `docs/expectations.md`'s SQL, run by `guild:validate` | the same document, run server-side by `check_invariants` |
-| The roster | the agent files | the agent files |
+| Define | project manager, **with the user** | goal, projects, requirements. A project that would pass about half of 1M tokens is split in two |
+| Plan | strategist | one or more plans per requirement, each naming a capability |
+| **Approve** | **the user, once, per project** | requirements and plans together |
+| Build | one agent by default; parallel on separate files; a workflow for a large project | code, tests, `plan_log` |
+| Review | a fresh `reviewer` who built nothing | findings, filed as issues |
+| Fix | the same flow, no new approval, once | `fix` plans, then one more review |
+| Document | librarian | tagged, linked docs |
 
-**The design did not change; the door did.** The guild's argument is that rules belong in the
-engine, not in a wrapper a member can forget to call — and on Kumiai they still are: the CHECKs,
-the views and the event-writing triggers are Postgres's now, and a tool is a door to them, not a
-second rule. Three guarantees get *stronger* through that door: free text is plain JSON, so the
-splitter and the hex rule are gone; **one call is one transaction**, so a composite write such as
-instantiating a graph or resolving a gate cannot half-land; and `link` checks both ends of a
-knowledge edge, so a dangling edge cannot be written. The guard survives intact: a status move
-takes `expect_status`, and a mismatch is `CONFLICT` with nothing written — the same "somebody
-already moved it" the local `UPDATE … WHERE status = 'todo'` answers with zero rows.
+**The orchestrator chooses the shape** (`project.shape`):
 
-**The contract is the seam.** `kumiaikata/docs/guild-contract.md` (1.0.0) is the one spec both
-sides implement, and `whoami` reports its version so a guild refuses a server whose major
-version differs. The contract was written to the guild's prose — operator filters and paging,
-the status guard, an on-behalf-of claim, a gate reject that skips rather than fails, a fingerprint
-for the release check — so `references/kumiai.md` calls tools rather than working around them,
-and its short *Known limits* list is what remains.
+- `single` — always, unless a row below applies.
+- `parallel` — at least two plans have no file in common and no dependency between them. At most
+  four builders.
+- `workflow` — more than 12 plans or 4 capability groups, and only after the user agrees. A shift
+  uses `parallel` instead.
 
-**The MCP server is the user's, not the plugin's.** It is added per project with `claude mcp add
---scope project`, never shipped in the plugin's own `.mcp.json`: a plugin-bundled server would
-prompt every local-mode user to authenticate against a service they never chose. Every agent and
-skill that already pre-approved `tursodb` is granted `mcp__kumiai__*`, which is inert until a
-server named exactly `kumiai` is connected.
+Agents are picked by capability: a plan names what it needs, an agent is eligible when its
+frontmatter declares **all** of it, and the one with the fewest to spare wins. The roster is the
+agent files, not the database.
 
-## 3. What the database enforces
+**Changes during the build.** A builder may change *how* it builds inside an approved requirement.
+If a requirement itself is wrong, it files an issue with `source = 'requirement'` and stops. The
+orchestrator resets running plans to `open`, moves the project to `proposed`, and the user
+decides again. Plans already `done` stay done.
 
-`schema.sql` is 23 tables, 30 views and 44 triggers, at `schema_version = 9`.
+## 3. The model
 
-**CHECK constraints are the vocabularies.** Every status and enum column carries its word list. A
-value outside it is rejected by the engine, on every connection, from every member, forever. An
-unpoliced status column is one where a typo makes a task vanish from every view at once, which is
-why every one of them is checked.
+```
+goal ─< project ─< requirement ─< plan ─< plan_log
+         │  └─ project_dependency          └─ plan_capability, plan_dependency
+         └─< issue (also tied to a requirement or plan)
+         └─< doc ─ doc_tag, doc_edge, doc_revision
+```
 
-*The price is real:* SQLite cannot `ALTER` a CHECK in place. Widening a vocabulary means rebuilding
-the table (create / copy / drop / rename, `foreign_keys` off for the swap). **Adding a word is a
-migration.** Choose words you can live with.
+- **goal** — `open`, `in-progress`, `done`. Closed only by a person.
+- **project** — `draft`, `proposed`, `approved`, `in-progress`, `done`. Carries `approved_by`,
+  `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`.
+- **requirement** — `open`, `in-progress`, `done`, with acceptance criteria in the body.
+- **plan** — kind `build` or `fix`; `open`, `in-progress`, `done`; `files` is a JSON array.
+- **issue** — source `review`, `execution`, `discovered`, `requirement`, `qa` or `user`.
+- **coverage, inspection** — the QA areas and passes. Unchanged.
+- **event** — written by triggers. The record of everything, including `approved` and `stopped`.
 
-**Views are the derived rules.** This is the load-bearing one. The cursor rule, the review gate, node
-readiness, the board and the brief each have exactly **one** definition, in `schema.sql`. A member
-SELECTs from `v_next_task` rather than writing its own idea of "next", so two members cannot get two
-answers to one question — and both look right when they disagree, which is what makes divergence
-expensive.
+Status rolls up by trigger: a plan starting starts its requirement, then its approved project and
+goal. The last plan done closes its requirement, and the last requirement done closes the project.
 
-**Triggers are the record.** Every meaningful mutation writes an `event` row and stamps `updated_at`
-without anyone remembering to. There is no journal; `event` is the record, and it lives in the same
-database as everything else, which is why `guild.db` is the durable board rather than derived state
-that can be rebuilt.
+## 4. What the database enforces
 
-**A member can forget to call a command. A member cannot bypass a trigger or a CHECK.** That is the
-whole argument for putting the rules in the engine.
+CHECK constraints are the vocabularies. A value outside a word list is refused on every
+connection. Widening one means rebuilding the table, so words are chosen to last.
 
-## 4. What is convention, not guarantee
+**Views are the derived rules**, each with one definition:
+`v_projects_to_propose`, `v_projects_proposed`, `v_projects_ready`, `v_plans_ready`,
+`v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_projects_to_review`,
+`v_projects_to_document`, `v_goals_complete`, `v_issues_without_fix`, the progress views and
+`v_brief`. Three must always be empty: `v_issue_mismatch`, `v_review_conflicts`,
+`v_plans_out_of_turn`.
 
-The honest half. Nothing enforces these — they are documented in the `schema.sql` header, in
-`README.md`, and here, and nowhere else.
+**Triggers** write the event record, stamp `updated_at`, roll status up, and **refuse** two writes:
 
-1. **"The orchestrator owns every status transition."** SQL has no identity. Any connection can run
-   any `UPDATE`. `guild_state.actor` is a courtesy label a member sets on itself; the triggers copy
-   it into `event.actor` verbatim. It is not authentication — **a lying actor produces a lying
-   feed.** This is the single biggest thing the engine cannot hold.
-2. **"A requirement may not close over a blocked task."** `v_requirement_progress.tasks_open` is the
-   query that tells you. Closing anyway is one `UPDATE` away.
-3. **"A `failed` task is adjudicated when it is waived."** The waiver is a *prefix* on a work-log
-   line, matched with `LIKE`. A marker, not a column. A stray log line can look like one.
-4. **"Concurrently dispatched tickets touch disjoint files."** `task.files` is a JSON array. The
-   disjointness across a `parallel_group` is an assertion by the strategist; nothing checks it.
-5. **"A ticket's capabilities name something a real agent declares."** The vocabulary is the agent
-   files, so no SQL check can reach it at all — an unknown capability inserts fine and matches
-   nobody. The dispatcher makes it speak by writing the ticket `blocked`; skip that write and the
-   gap is silent.
-6. **"A gate is decided by a human."** `gate.status` is a column. Anyone can write it.
-7. **The graph is not acyclic by construction.** `graph_edge` accepts any pair, and a cycle makes
-   `v_ready_nodes` return nothing for the whole loop — a silent stall, not an error. With no
-   `WITH RECURSIVE` there is no way to detect one in SQL, so this is a review duty.
-8. **Timestamps are UTC by convention.** The triggers use UTC. Hand-written values are whatever was
-   written.
-9. **"Every `knowledge_edge` points at something that exists."** Its endpoints are polymorphic, so
-   there is no foreign key on either end and **G1 cannot cover them**. The write-time shape stops
-   you *creating* a dangling edge; nothing stops you creating one by deleting the other end later.
-   **G10** is the assertion that stands in. Nothing in the guild deletes at all (**G11**), so a
-   dangling edge means somebody wrote raw SQL.
-10. **"A document describes the code as it is now."** Nothing can know that. `v_doc_stale` is the
-    honest approximation — a page whose subject has an `event` newer than the page — and it is a
-    *signal*, never an invariant. A stale page is not a breach.
+- a plan leaving `open` unless its project is `approved` or `in-progress`
+- `project.reviewed_by` naming an agent that appears in `plan.claimed_by` for that project
 
-Where this document or any skill says a rule holds, check which list it is on.
+An approved, started or finished project must carry `approved_by` and `approved_at` (a CHECK),
+and a review must name its reviewer (a CHECK).
 
-**These ten are exactly what `docs/expectations.md` asserts.** A rule the engine enforces needs
-no assertion — a bad status word is rejected by a CHECK on every connection, forever, and spending
-an expectation on it buys nothing. The ten above are the ones nothing enforces at all, so each is
-carried instead by a SQL assertion with a stated expected result: G6 catches the requirement closed
-over an open task, G5 the capability outside the vocabulary, G4 the gate approved without the node
-moved, G7 the mutation that wrote around the triggers. Items 1 and 7 — the lying actor and the long
-cycle — cannot be asserted by anyone in SQL, and both are named as such rather than papered over.
+## 5. What is convention, not guarantee
 
-## 5. Engine constraints
+| Convention | Why nothing enforces it | What catches it |
+|---|---|---|
+| Only the orchestrator moves a project, requirement or issue status. A builder moves only its own plans. | SQL has no identity. `guild_state.actor` is a label. | the event feed names the actor |
+| Plans run together have separate files | `files` is a promise the strategist and orchestrator make | the shift's collision stop |
+| No dependency cycles | tursodb has no `WITH RECURSIVE` | `v_plans_blocked` shows the stall |
+| Capability spelling | a misspelling inserts fine | `v_projects_to_propose` waits for a capability, and the roster check |
+| The approval is the user's | `approved_by` is a column anyone can write | check-in only writes `user` after the user's answer |
+| The reviewer is independent in fact | the name is what is checked | the trigger, and a fresh agent per review |
+| A project fits one agent | it is a size judgment | the project manager and strategist (`TOO BIG`) |
 
-Verified against tursodb 0.7.2. Each of these shaped the schema.
+## 6. Engine notes (tursodb)
 
-- **No `WITH RECURSIVE`.** Readiness and dependency logic join **direct** predecessors only — one
-  hop — and propagate as work completes. Never write a traversal.
-- **No FTS5.** Text search is `LIKE`, with `%` and `_` escaped by the caller. This is also why the
-  library filters on `kind` and `area` before it searches at all — a column lookup beats a scan,
-  and "what are the business rules for billing" never needed a text search.
-- **No `lag`/`lead`/`ntile`/`percent_rank`/`cume_dist`.** Ranking is an `ORDER BY`; the rank is the
-  row's position, assigned by the reader (see `v_open_bounties`).
-- **STRICT** accepts only INT, INTEGER, REAL, TEXT, BLOB, ANY. Every column is TEXT or INTEGER.
-- **Working:** STRICT, RETURNING, ON CONFLICT DO UPDATE, printf(), plain CTEs, WAL, foreign_keys,
-  JSON functions, CHECK, VIEW, TRIGGER, `UPDATE OF <col>` triggers, `group_concat(col, sep)`, a
-  `LEFT JOIN` onto a view, a correlated `NOT EXISTS` against a view built from `UNION ALL`, and
-  `AFTER DELETE` triggers.
-- **No polymorphic foreign key**, which is not a tursodb limitation but a SQLite one: `REFERENCES`
-  names a table at declaration time. `knowledge_edge` endpoints may be a doc, a requirement, a task
-  or a bug, so the constraint is replaced by a write-time shape
-  (`INSERT … SELECT … FROM <target> WHERE id = …`, where a missing endpoint yields zero rows) and by
-  `v_knowledge_dangling`, asserted as global invariant **G10**. The rel/type *pairings* are still
-  real CHECKs — `supersedes` between two non-docs is refused.
+No `WITH RECURSIVE`, no FTS5. STRICT tables accept `INTEGER` and `TEXT`. The stdin splitter ends a
+statement at a `;` that ends a line, even inside a string, so free text crosses as
+`CAST(x'<hex>' AS TEXT)`. `PRAGMA foreign_keys` is per connection. Details:
+`skills/warehouse/references/tursodb-gotchas.md`.
 
-**The statement splitter.** tursodb ends a statement at a `;` that terminates a line — *even inside
-an open string literal*. Requirement bodies quote code, so free text must cross as
-`CAST(x'<hex>' AS TEXT)`, which is always one line. The hex must be valid UTF-8 (tursodb substitutes
-U+FFFD for invalid bytes; sqlite3 preserves them). `schema.sql` itself contains no `;` inside a
-string literal or at the end of a comment line, for exactly this reason — **preserve that property
-when editing it.**
-
-**Reading back.** `-m list` output is pipe-separated with no quoting, and free text contains pipes
-*and newlines* — a newline forges a whole row. Ask for `json_object(...)`, or select one column.
-
-## 6. Applying the schema
+## 7. Applying the schema
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
-tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"
+tursodb .guild/guild.db < schema.sql
 ```
 
-Idempotent, and **this is how a rule change reaches a live board.** Tables are `IF NOT EXISTS`, so
-data survives. Views and triggers are dropped and recreated on every run — they hold no data, so
-re-applying the file is the upgrade path for a corrected view or a new trigger. Seed rows are guarded
-by `WHERE NOT EXISTS`.
+Idempotent: tables are `IF NOT EXISTS`, views and triggers are dropped and recreated, seed rows are
+guarded. **Version 11 is a fresh start.** A board below version 11 is archived, never converted.
 
-One limit: `CREATE TABLE IF NOT EXISTS` sees an existing table and moves on. Applying this file over
-a board whose tables predate a CHECK constraint lands the views and triggers but **not** that
-constraint. A board that wants it rebuilds.
-
-## 7. File layout
+## 8. File layout
 
 ```
 plugins/guild/
-├── schema.sql              # THE TOOL — tables, CHECKs, views, triggers, and the rules in its header
-├── migrations/             # one-shot scripts for what CREATE TABLE IF NOT EXISTS cannot reach:
-│                           # renamed tables and new columns. Run in order, once each, then re-apply schema.sql
-├── agents/                 # 15 members; frontmatter (name, model, capabilities, serial) IS the roster
+├── schema.sql              # THE TOOL, with the rules in its header
+├── agents/                 # the roster. Frontmatter (name, model, capabilities, serial) IS the roster
 ├── skills/
-│   ├── warehouse/          # the guide to the board — every member loads this first
-│   ├── validate/           # runs docs/expectations.md against the live board
-│   ├── check-in/           # the orchestrator; references/ holds state-format & task-lifecycle
-│   ├── shift/              # the unattended loop
-│   ├── brief/ dashboard/
-│   ├── new-requirement/ qa/ qa-mindset/ qa-artifacts/
-│   ├── domain-software/    # the strategist's DOMAIN — what surveying means, what a ticket
-│   │                       # owns, how work routes, what a plan and a ticket carry, and what
-│   │                       # needs tests and review (the assurance assessment, Step 3.7).
-│   │                       # `domain:` in .guild/config.yaml picks one; absent means this.
-│   ├── release/ comprehensive-review/ verify-and-fix/ create-workflow/
-│   ├── best-practices/     # a router to testing and Svelte references, plus one craft page per
-│   │                       # agent (references/<agent>.md) that each agent file names by path
+│   ├── warehouse/          # the guide to the board. Every member loads this first
+│   ├── check-in/           # the orchestrator, with dispatch-prompts.md and board-sql.md
+│   ├── shift/  new-goal/  brief/  dashboard/  validate/
+│   ├── review-lenses/      # the reviewer's procedure and six lenses
+│   ├── qa*/  release/  comprehensive-review/  verify-and-fix/  create-workflow/
+│   ├── best-practices/     # craft pages, one per agent
 │   └── svelte-*/           # specialist reference skills
-└── docs/
-    ├── architecture.md           # this file
-    ├── expectations.md           # THE SPEC a member's work is checked against — SQL assertions
-    ├── expectations-fixtures.md  # the six known board states those assertions are run against
-    └── v5-design.md              # how the data model and its rules were reasoned out
+├── docs/                   # this file, expectations.md, expectations-fixtures.md, migration-v11.md
+└── evals/                  # trigger, behaviour and board checks; board/schema-check.sh is free
 ```
 
 The board, in a repository:
 
 ```
 .guild/
-├── config.yaml         # committed. version + backend + mode; env var NAMES only, never a credential
-├── guild.db            # gitignored. THE BOARD on `backend: local` — not derived, not rebuildable
-├── docs/               # evergreen researcher knowledge
-├── qa/                 # evergreen QA artifacts
-├── dashboard.html      # gitignored, regenerated wholesale
-└── templates/*.yaml    # optional per-repo override of the execution templates
+├── config.yaml     # committed: version and backend
+├── guild.db        # gitignored: THE BOARD. Not derived, not rebuildable
+└── dashboard.html  # gitignored, regenerated wholesale
 ```
 
-`guild.db` is gitignored because a binary file is a bad thing to merge — which means **the board is
-machine-local** unless the guild runs in cloud mode. What git carries is the human-readable residue:
-`config.yaml`, `docs/`, `qa/`, and the repo's `CHANGELOG.md`.
+`guild.db` is gitignored because a binary file is a bad thing to merge, so the board is
+machine-local. What git carries is `config.yaml`, the docs and the repository's `CHANGELOG.md`.
 
-## 8. Validation: not testing code, validating behavior
+## 9. Validation
 
-**There is no code here to unit-test.** Every rule is a CHECK, a view, a trigger, or a paragraph a
-member is expected to read and act on. So the thing that can fail is not "the function returned the
-wrong value". It is:
+There is little code to unit-test: the rules are CHECKs, views, triggers and prose that members
+read. What fails is a member reading the process and doing something adjacent. So every
+expectation in `expectations.md` is a SQL assertion that returns zero rows when the board is
+healthy and the offending rows when not, and `guild:validate` runs them.
+`evals/board/schema-check.sh` walks one project through its whole life on a scratch board and
+tries to break each rule. It is free and takes a second.
 
-> An AI member read the schema and the process, understood some of it, and did something *adjacent*
-> to what was needed.
+## 10. Status
 
-`docs/expectations.md` is the specification that catches that. It asks one question — **did the
-member understand the schema and the process, and do what was needed?** — and because the data model
-is a database, it never answers in prose. Every expectation is a **SQL assertion with a stated
-expected result**, written to return zero rows when healthy and the offending rows when not, so a
-failure names its own cause. `docs/expectations-fixtures.md` supplies the six known board states
-those assertions run against, because an assertion against an unknown state answers differently
-every time. `guild:validate` runs them; each process skill closes by running its own section.
-
-This proves a board is coherent after an agent touched it. It leaves the largest questions open on
-purpose — whether a plan is any good, whether the code was actually written, whether a human
-genuinely decided a gate, who really wrote a row. Each section names those under *Cannot be
-asserted* rather than faking a proxy check, because a weak assertion converts an open question into
-a green check.
-
-## 9. Status
-
-Established: `schema.sql` applies cleanly and idempotently; the engine constraints in §5 are observed
-failures rather than guesses; every assertion in `expectations.md` and every fixture in
-`expectations-fixtures.md` was executed against a real tursodb 0.7.2 database, confirmed to pass on a
-healthy board and — for the invariants — confirmed to *fire* on an injected breach.
-
-Not established: **nothing has exercised the guild end to end.** The expectations have never been run
-against the output of a real member doing real work; they have only been run against fixtures written
-alongside them, which is a weaker thing and shares an author with what it checks. The conventions in
-§4 are precisely what gets violated quietly, and a real requirement is what will say whether these
-assertions catch it.
+Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
+and each refusal fires. Not established: nothing has run a real project through version 11 end to
+end. The model-driven evals in `evals/` cost money and have not been run for this release. The
+Kumiai backend is not part of 11.0 and returns in 11.1.

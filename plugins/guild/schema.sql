@@ -1,5 +1,5 @@
 -- =====================================================================================
--- guild — THE SCHEMA IS THE TOOL                                   (schema version 10)
+-- guild — THE SCHEMA IS THE TOOL                                   (schema version 11)
 -- =====================================================================================
 --
 -- APPLY IT
@@ -11,77 +11,88 @@
 -- triggers are DROPPED AND RECREATED every time, so re-applying the file is how a rule
 -- changes. Seed rows are guarded by `WHERE NOT EXISTS`.
 --
--- VERSION 10 IS A FRESH START. It is not a migration of version 9. The task, execution
--- graph, bug and review_finding tables are gone, and no script converts an old board.
--- A board reporting `SELECT version FROM schema_version` below 10 must be archived and a
--- new `.guild/guild.db` created from this file. Applying this file over an old board
--- leaves the old tables standing beside the new ones and is never what you want.
+-- VERSION 11 IS A FRESH START. It does not migrate version 10. Plan approval, plan pins,
+-- worktree isolation and the goal and requirement dependency tables are gone, and no script
+-- converts an old board. A board reporting `SELECT version FROM schema_version` below 11
+-- must be archived (rename it to `guild.v10.db`) and a new `.guild/guild.db` created from
+-- this file. Applying this file over an old board leaves old tables beside the new ones.
 --
 -- ------------------------------------------------------------------------------------
 -- THE MODEL, TOP TO BOTTOM
 --
---   goal         what the user wants to achieve. A concrete metric or a plain outcome,
---                such as "Build a CMS system". Its `success_criteria` says how to tell.
---   project      a large piece that must be built to reach the goal, such as "User
---                registration". A project is DONE when every one of its requirements is.
---   requirement  one thing the project must do. DONE when every plan under it is done.
---   plan         HOW part of a requirement is built, and the unit of work. A plan names
---                the capabilities it needs, and the orchestrator picks the agent whose
---                frontmatter covers them. A requirement may have several plans.
+--   goal         what the user wants to achieve. Its `success_criteria` says how to tell.
+--   project      a piece that one agent can build in its context. THE USER APPROVES A
+--                PROJECT ONCE, with its requirements and plans together.
+--   requirement  one thing the project must do, with acceptance criteria.
+--   plan         HOW part of a requirement is built. It names the capabilities it needs,
+--                and the orchestrator picks the agent whose frontmatter covers them.
 --
---   issue        a problem found by a project review, by a failed plan, by QA or by the
---                user. Always tied to a project. Reviews REPORT issues and fix nothing.
---   doc          what was built and why, written after a project's review. Docs carry
---                tags and link to each other as a graph.
+--   issue        a problem found by a review, a failed plan, QA or the user, or a
+--                requirement that turned out wrong. Always tied to a project.
+--   doc          what was built and why, written after a project's review.
 --
 -- ------------------------------------------------------------------------------------
--- STATUS — ONE VOCABULARY FOR ALL FOUR LEVELS
+-- STATUS
 --
---   open         not started
---   in-progress  started. For a plan, an agent is running it OR it failed and an
---                execution issue is open against it (see `v_plans_stuck`).
---   done         finished
+--   goal, requirement, plan:   open -> in-progress -> done
 --
--- A plan's APPROVAL is a separate column: pending -> approved | rejected. Status says
--- whether the work ran. Approval says whether anybody agreed it should.
+--   project:  draft        requirements or plans are still being written
+--             proposed     written, waiting for the user to approve it
+--             approved     the user said yes. It may be built.
+--             in-progress  a plan of it has started
+--             done         every requirement is done
+--
+-- Approval is a project status, plus `approved_by` and `approved_at`. A plan has no
+-- approval of its own: approving the project approves everything under it.
+--
+-- A REQUIREMENT STOP. When a builder finds that a requirement itself is wrong, it files an
+-- issue with `source = 'requirement'`, the orchestrator stops the run and moves the project
+-- back to `proposed`. `v_projects_proposed` shows it with the open stop issue. Plans that
+-- are done stay done.
 --
 -- Status ROLLS UP by trigger, so nobody has to remember to do it:
---   * a plan going `in-progress` moves its requirement, project and goal to
---     `in-progress` when they are still `open`
---   * the last plan of a requirement going `done` moves the requirement to `done`
+--   * a plan going `in-progress` moves its requirement, then its approved project and its
+--     goal, to `in-progress` when they are still waiting
 --   * the last requirement of a project going `done` moves the project to `done`
--- A GOAL NEVER CLOSES ITSELF. Whether the goal is met is a judgment against its
--- `success_criteria`, and more projects may still be needed. `v_goals_complete` lists
--- goals whose projects are all done, for a person to rule on.
+--   * the last plan of a requirement going `done` moves the requirement to `done`
+-- A GOAL NEVER CLOSES ITSELF. `v_goals_complete` lists goals whose projects are all done
+-- and documented, for a person to rule on.
 --
 -- ------------------------------------------------------------------------------------
--- DEPENDENCIES — `depends_on` AT EVERY LEVEL
+-- DEPENDENCIES
 --
--- Each level has its own dependency table, so both ends carry a real foreign key and a
--- link to something that does not exist is refused. Dependencies stay within one level:
--- a plan depends on plans, a project on projects.
---
--- A PLAN IS READY when it is approved and `open`, every plan it depends on is done, AND
--- every dependency of its requirement, its project and its goal is done. That last part
--- is what makes `depends_on` mean something above the plan level. `v_plans_ready` is the
--- one definition of it.
+-- `project_dependency` orders projects, such as the second half of a project that was too
+-- big for one agent. `plan_dependency` orders plans inside a project. A plan is READY when
+-- its project is approved or in progress, it is `open`, and every plan it depends on and
+-- every project its project depends on is done. `v_plans_ready` is the one definition.
 --
 -- ------------------------------------------------------------------------------------
+-- WHAT THE SCHEMA ENFORCES THAT IS NEW IN VERSION 11
+--
+--   * a plan cannot leave `open` unless its project is approved or in progress
+--   * a project cannot be approved, started or done without `approved_by` and `approved_at`
+--   * a reviewer cannot review a project it built a plan for (`reviewed_by` is checked
+--     against `plan.claimed_by`)
+--
 -- WHAT THIS FILE CANNOT ENFORCE
 --
---   1. WHO MOVES A STATUS. SQL has no identity. `guild_state.actor` is a label a member
---      sets on itself and the triggers copy into `event.actor`. It is not authentication.
+--   1. WHO MOVES A STATUS. SQL has no identity. `guild_state.actor` is a label. Only the
+--      orchestrator moves a project, requirement or issue status and approves in a shift.
+--      A BUILDER MOVES ONLY THE STATUS OF ITS OWN PLANS, so a crashed run resumes from the
+--      board.
 --   2. DEPENDENCY CYCLES. A self-dependency is refused, but A -> B -> A is not, because
 --      tursodb has no `WITH RECURSIVE`. A cycle stalls every plan in it silently.
---      `v_plans_blocked` shows the plans waiting, and spotting the loop is a review duty.
---   3. FILE DISJOINTNESS. `plan.files` lists what a plan touches. That two plans running
---      at once touch different files is the strategist's promise, and nothing checks it.
---   4. CAPABILITY SPELLING. The words a plan may ask for are whatever the agent files
---      declare. A misspelled capability inserts fine and matches nobody.
---   5. HUMAN APPROVAL. `plan.approval` is a column anyone can write. In a check-in the
---      user approves. In a shift the orchestrator approves and signs `approved_by`.
---   6. ISSUE CONSISTENCY. An issue's `plan_id` and `requirement_id` should sit under its
---      `project_id`. `v_issue_mismatch` lists any that do not.
+--      `v_plans_blocked` shows the plans waiting.
+--   3. FILE DISJOINTNESS. `plan.files` lists what a plan touches. That plans running at
+--      the same time touch different files is the orchestrator's check, and nothing here
+--      verifies it.
+--   4. CAPABILITY SPELLING. A misspelled capability inserts fine and matches nobody.
+--      `v_projects_to_propose` holds a project back until every plan has a capability,
+--      and the orchestrator checks the roster covers it.
+--   5. HUMAN APPROVAL. `approved_by` is a column anyone can write. In a check-in the user
+--      approves. In a shift the orchestrator approves and signs it.
+--   6. ISSUE CONSISTENCY. `v_issue_mismatch` lists issues whose requirement or plan is not
+--      under the issue's project.
 --
 -- ------------------------------------------------------------------------------------
 -- ENGINE NOTES — tursodb
@@ -123,7 +134,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) STRICT;
 
 INSERT INTO schema_version (id, version, applied_at)
-SELECT 1, 10, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+SELECT 1, 11, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 
 -- Seeded keys:
@@ -163,35 +174,46 @@ CREATE TABLE IF NOT EXISTS goal (
   updated_at       TEXT NOT NULL
 ) STRICT;
 
--- `isolation` decides where the project's plans run:
---   shared    in the repository's working tree, beside every other shared project
---   worktree  in their own git worktree at `worktree_path`, so no file collisions
--- Nothing here creates or checks the worktree. That is the orchestrator's job.
+-- A project is the unit of approval, of execution and of review.
 --
--- `reviewed_at` and `documented_at` mark the two steps that follow a project reaching
--- `done`: the review, which files issues, and the documentation, which writes docs.
--- `v_projects_to_review` and `v_projects_to_document` read them.
+--   status        draft -> proposed -> approved -> in-progress -> done (see the header)
+--   approved_by   'user' in a check-in, 'orchestrator' in a shift
+--   shape         how the run is staffed, set by the orchestrator when it starts:
+--                   single    one builder agent runs every plan. The default.
+--                   parallel  several builders, on plans with separate files
+--                   workflow  a dynamic workflow, for a large project
+--   reviewed_by   the reviewer's name. It is never an agent that built a plan here.
+--   review_rounds how many reviews have finished. Fixes after a review run without a new
+--                 approval and are reviewed once more, then what is left goes to the user.
+--   reviewed_at   and
+--   documented_at mark the two steps after `done`: the review, which files issues, and
+--                 the documentation, which writes docs.
 CREATE TABLE IF NOT EXISTS project (
   id            TEXT PRIMARY KEY,              -- PROJ-001
   goal_id       TEXT NOT NULL REFERENCES goal(id),
   title         TEXT NOT NULL,                 -- 'Implement user registration'
   body          TEXT NOT NULL DEFAULT '',
-  status        TEXT NOT NULL DEFAULT 'open'
-                CHECK (status IN ('open', 'in-progress', 'done')),
+  status        TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft', 'proposed', 'approved', 'in-progress', 'done')),
   priority      INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
-  isolation     TEXT NOT NULL DEFAULT 'shared'
-                CHECK (isolation IN ('shared', 'worktree')),
-  worktree_path TEXT,
+  approved_by   TEXT,
+  approved_at   TEXT,
+  shape         TEXT CHECK (shape IS NULL OR shape IN ('single', 'parallel', 'workflow')),
+  reviewed_by   TEXT,
   reviewed_at   TEXT,
+  review_rounds INTEGER NOT NULL DEFAULT 0 CHECK (review_rounds >= 0),
   documented_at TEXT,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL,
-  CHECK (isolation = 'worktree' OR worktree_path IS NULL),
+  -- approved, started and finished work carries who approved it and when
+  CHECK (status IN ('draft', 'proposed')
+         OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
+  -- a review names its reviewer
+  CHECK ((reviewed_at IS NULL) = (reviewed_by IS NULL)),
   CHECK (documented_at IS NULL OR reviewed_at IS NOT NULL)
 ) STRICT;
 
--- `project_id` is REQUIRED. Every requirement traces to a project and a goal, which is
--- what lets a shift approve a plan on its own.
+-- `project_id` is REQUIRED. Every requirement traces to a project and a goal.
 CREATE TABLE IF NOT EXISTS requirement (
   id          TEXT PRIMARY KEY,                -- REQ-001
   project_id  TEXT NOT NULL REFERENCES project(id),
@@ -205,65 +227,49 @@ CREATE TABLE IF NOT EXISTS requirement (
 ) STRICT;
 
 -- ---- plan ---------------------------------------------------------------------------
--- THE UNIT OF WORK. One agent runs one plan from start to finish.
+-- HOW part of a requirement is built. A builder runs one plan or many, in order.
 --
---   kind      build  writes or changes the product
---             test   writes and runs tests for a build plan. It depends on that plan.
---             fix    resolves one or more issues. Linked from `issue.fix_plan_id`.
---   approval  pending -> approved | rejected. Only an approved plan can run. A rejected
---             plan never runs, so any plan depending on it waits until the strategist
---             replaces it and the dependency is moved.
---   approved_by  'user' in a check-in, 'orchestrator' in a shift.
---   agent     an optional PIN: the `name` of a subagent. When set, the orchestrator
---             spawns that agent and skips capability matching.
---   files     a JSON array of the paths this plan touches.
+--   kind     build  writes or changes the product, tests included
+--            fix    resolves one or more issues. Linked from `issue.fix_plan_id`.
+--   files    a JSON array of the paths this plan touches
+--   claimed_by  the agent that actually ran it. A reviewer never appears here.
+--
+-- A plan has NO approval. It runs when its project is approved.
 --
 -- A FAILED PLAN STAYS `in-progress`. The orchestrator files an issue with
 -- `source = 'execution'` and this plan's id, and `v_plans_stuck` lists it. When that issue
--- is resolved the orchestrator either sets the plan back to `open` to run again, or to
--- `done` when the fix covered it.
+-- is resolved the orchestrator sets the plan back to `open` to run again, or to `done`
+-- when the fix covered it.
 CREATE TABLE IF NOT EXISTS plan (
   id             TEXT PRIMARY KEY,             -- PLAN-001
   requirement_id TEXT NOT NULL REFERENCES requirement(id),
   kind           TEXT NOT NULL DEFAULT 'build'
-                 CHECK (kind IN ('build', 'test', 'fix')),
+                 CHECK (kind IN ('build', 'fix')),
   title          TEXT NOT NULL,
   body           TEXT NOT NULL DEFAULT '',     -- the plan itself
   files          TEXT NOT NULL DEFAULT '[]'
                  CHECK (json_valid(files) AND json_type(files) = 'array'),
   status         TEXT NOT NULL DEFAULT 'open'
                  CHECK (status IN ('open', 'in-progress', 'done')),
-  approval       TEXT NOT NULL DEFAULT 'pending'
-                 CHECK (approval IN ('pending', 'approved', 'rejected')),
-  approved_by    TEXT,
-  approved_at    TEXT,
   priority       INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
-  agent          TEXT,
-  claimed_by     TEXT,                         -- the agent that actually ran it
+  claimed_by     TEXT,
   started_at     TEXT,
   finished_at    TEXT,
   created_at     TEXT NOT NULL,
-  updated_at     TEXT NOT NULL,
-  -- a decision carries who made it and when
-  CHECK (approval = 'pending' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
-  -- only an approved plan can have started
-  CHECK (status = 'open' OR approval = 'approved')
+  updated_at     TEXT NOT NULL
 ) STRICT;
 
 -- ---- plan_capability ----------------------------------------------------------------
 -- What a plan needs, matched for EQUALITY against `capabilities:` in agent frontmatter.
---   required = 1  the agent must declare it
---   required = 0  preferred. Ranks eligible agents and never excludes one.
--- Matching rule, applied by the orchestrator: pin first. Otherwise an agent is eligible
--- when it covers every required capability. Rank by most preferred covered, then fewest
--- declared capabilities (a specialist beats a generalist), then name.
+-- Every row is required. Matching rule, applied by the orchestrator: an agent is eligible
+-- when it covers EVERY capability of the plan. Rank by fewest declared capabilities (a
+-- specialist beats a generalist), then name.
 CREATE TABLE IF NOT EXISTS plan_capability (
   plan_id    TEXT NOT NULL REFERENCES plan(id) ON DELETE CASCADE,
   capability TEXT NOT NULL
              CHECK (length(capability) BETWEEN 1 AND 64
                     AND capability GLOB '[a-z]*'
                     AND NOT capability GLOB '*[^a-z0-9-]*'),
-  required   INTEGER NOT NULL DEFAULT 1 CHECK (required IN (0, 1)),
   PRIMARY KEY (plan_id, capability)
 ) STRICT;
 
@@ -273,25 +279,11 @@ CREATE TABLE IF NOT EXISTS plan_capability (
 -- =====================================================================================
 -- Read a row as "<id> depends on <depends_on>". Direct dependencies only.
 
-CREATE TABLE IF NOT EXISTS goal_dependency (
-  goal_id    TEXT NOT NULL REFERENCES goal(id) ON DELETE CASCADE,
-  depends_on TEXT NOT NULL REFERENCES goal(id) ON DELETE CASCADE,
-  PRIMARY KEY (goal_id, depends_on),
-  CHECK (goal_id <> depends_on)
-) STRICT;
-
 CREATE TABLE IF NOT EXISTS project_dependency (
   project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
   depends_on TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
   PRIMARY KEY (project_id, depends_on),
   CHECK (project_id <> depends_on)
-) STRICT;
-
-CREATE TABLE IF NOT EXISTS requirement_dependency (
-  requirement_id TEXT NOT NULL REFERENCES requirement(id) ON DELETE CASCADE,
-  depends_on     TEXT NOT NULL REFERENCES requirement(id) ON DELETE CASCADE,
-  PRIMARY KEY (requirement_id, depends_on),
-  CHECK (requirement_id <> depends_on)
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS plan_dependency (
@@ -306,7 +298,8 @@ CREATE TABLE IF NOT EXISTS plan_dependency (
 -- RECORDS — plan_log, issue
 -- =====================================================================================
 
--- Append-only notes from the agent running a plan. Send `entry` as hex.
+-- Append-only notes from the agent running a plan. Send `entry` as hex. This log is how
+-- an interrupted run resumes.
 CREATE TABLE IF NOT EXISTS plan_log (
   id      INTEGER PRIMARY KEY,
   plan_id TEXT NOT NULL REFERENCES plan(id),
@@ -318,26 +311,28 @@ CREATE TABLE IF NOT EXISTS plan_log (
 -- ---- issue --------------------------------------------------------------------------
 -- Every problem the guild knows about, from any source, ALWAYS tied to a project.
 --
---   source    review     the project review found it
---             execution  a plan failed while running. `plan_id` is that plan, and the
---                        plan shows in `v_plans_stuck` until the issue is resolved.
---             discovered an agent found it while running a plan, outside that plan's
---                        scope. `plan_id` says where it was found. The plan is NOT stuck.
---             qa         a QA pass found it
---             user       the user reported it
+--   source    review      the project review found it
+--             execution   a plan failed while running. `plan_id` is that plan, and the
+--                         plan shows in `v_plans_stuck` until the issue is resolved.
+--             discovered  an agent found it while running a plan, outside that plan's
+--                         scope. The plan is NOT stuck.
+--             requirement a builder found a requirement wrong. `requirement_id` names it.
+--                         The project goes back to `proposed` for the user.
+--             qa          a QA pass found it
+--             user        the user reported it
 --   status    open -> in-progress -> done, or wontfix
 --   fix_plan_id  the `fix` plan resolving it, when the fix is guild work
---   fix_ref      a commit, PR or release, when the fix happened outside the board
+--   fix_ref      a commit, PR or release, or 'user approved' for a requirement issue
 --
--- A review never fixes anything. It writes issues and stops. Turning an issue into a fix
--- plan is a decision for the next check-in or shift.
+-- A review never fixes anything. It writes issues and stops.
 CREATE TABLE IF NOT EXISTS issue (
   id             TEXT PRIMARY KEY,             -- ISSUE-001
   project_id     TEXT NOT NULL REFERENCES project(id),
   requirement_id TEXT REFERENCES requirement(id),
   plan_id        TEXT REFERENCES plan(id),
   source         TEXT NOT NULL
-                 CHECK (source IN ('review', 'execution', 'discovered', 'qa', 'user')),
+                 CHECK (source IN ('review', 'execution', 'discovered', 'requirement',
+                                   'qa', 'user')),
   severity       TEXT NOT NULL DEFAULT 'major'
                  CHECK (severity IN ('critical', 'major', 'minor', 'nit')),
   status         TEXT NOT NULL DEFAULT 'open'
@@ -353,6 +348,8 @@ CREATE TABLE IF NOT EXISTS issue (
   updated_at     TEXT NOT NULL,
   -- an execution failure always names the plan that failed
   CHECK (source <> 'execution' OR plan_id IS NOT NULL),
+  -- a requirement stop always names the requirement that is wrong
+  CHECK (source <> 'requirement' OR requirement_id IS NOT NULL),
   -- a fixed issue says where the fix is
   CHECK (status <> 'done' OR fix_plan_id IS NOT NULL OR length(trim(fix_ref)) > 0)
 ) STRICT;
@@ -361,7 +358,7 @@ CREATE TABLE IF NOT EXISTS issue (
 -- =====================================================================================
 -- QUALITY AREAS — coverage, inspection, inspection_coverage
 -- =====================================================================================
--- Unchanged from version 9. What the product is made of from a QA point of view, and
+-- Unchanged from version 10. What the product is made of from a QA point of view, and
 -- the passes that visit it. Defects a pass finds are `issue` rows with source 'qa'.
 
 CREATE TABLE IF NOT EXISTS coverage (
@@ -491,18 +488,14 @@ CREATE TABLE IF NOT EXISTS event (
   payload      TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(payload))
 ) STRICT;
 
-
 -- =====================================================================================
 -- INDEXES — optimization only. Every query is correct without them.
 -- =====================================================================================
 CREATE INDEX IF NOT EXISTS project_by_goal     ON project(goal_id, status);
 CREATE INDEX IF NOT EXISTS req_by_project      ON requirement(project_id, status);
 CREATE INDEX IF NOT EXISTS plan_by_req         ON plan(requirement_id, status);
-CREATE INDEX IF NOT EXISTS plan_by_state       ON plan(approval, status);
-CREATE INDEX IF NOT EXISTS plancap_by_cap      ON plan_capability(capability, required);
-CREATE INDEX IF NOT EXISTS goaldep_by_dep      ON goal_dependency(depends_on);
+CREATE INDEX IF NOT EXISTS plancap_by_cap      ON plan_capability(capability);
 CREATE INDEX IF NOT EXISTS projdep_by_dep      ON project_dependency(depends_on);
-CREATE INDEX IF NOT EXISTS reqdep_by_dep       ON requirement_dependency(depends_on);
 CREATE INDEX IF NOT EXISTS plandep_by_dep      ON plan_dependency(depends_on);
 CREATE INDEX IF NOT EXISTS planlog_by_plan     ON plan_log(plan_id, ts);
 CREATE INDEX IF NOT EXISTS issue_by_project    ON issue(project_id, status);
@@ -520,40 +513,35 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 --  V I E W S   —   T H E   G U I L D ' S   R U L E S
 -- =====================================================================================
 -- =====================================================================================
--- Read the view instead of rewriting its logic. Defined helpers first.
+-- Read the view instead of rewriting its logic.
 --
 -- INDEX OF VIEWS
---   blockers      v_unfinished_deps
---   the check-in  v_goals_without_projects · v_projects_without_requirements ·
---   flow, in      v_requirements_without_plans · v_plans_pending_approval ·
---   order         v_plans_ready · v_plans_blocked · v_plans_running · v_plans_stuck
+--   blockers      v_unfinished_deps · v_plan_waits
+--   define        v_goals_without_projects · v_projects_without_requirements ·
+--                 v_requirements_without_plans · v_plans_without_capabilities ·
+--                 v_projects_to_propose
+--   approve       v_projects_proposed
+--   execute       v_projects_ready · v_plans_ready · v_plans_blocked · v_plans_running ·
+--                 v_plans_stuck
 --   after work    v_projects_to_review · v_projects_to_document · v_goals_complete
 --   progress      v_goal_progress · v_project_progress · v_requirement_progress
---   records       v_open_issues · v_issue_mismatch · v_coverage_due
+--   records       v_open_issues · v_issues_without_fix · v_issue_mismatch ·
+--                 v_review_conflicts · v_plans_out_of_turn · v_coverage_due
 --   the library   v_doc_current · v_doc_neighbors · v_doc_related · v_doc_tags
 --   the feed      v_recent_activity · v_brief
 --
--- Old views from version 9 are dropped at the end of this section.
+-- Views that must ALWAYS be empty: v_issue_mismatch, v_review_conflicts,
+-- v_plans_out_of_turn.
 
 
 -- ------------------------------------------------------------------------------------
--- v_unfinished_deps — every dependency, at every level, that is not done yet
+-- v_unfinished_deps — every dependency, at both levels, that is not done yet
 -- ------------------------------------------------------------------------------------
--- One row per (level, waiting item, unfinished dependency). The building block for
--- readiness at all four levels.
 DROP VIEW IF EXISTS v_unfinished_deps;
 CREATE VIEW v_unfinished_deps AS
-SELECT 'goal' AS level, d.goal_id AS id, d.depends_on AS depends_on, g.status AS dep_status
-  FROM goal_dependency d JOIN goal g ON g.id = d.depends_on
- WHERE g.status <> 'done'
-UNION ALL
-SELECT 'project', d.project_id, d.depends_on, p.status
+SELECT 'project' AS level, d.project_id AS id, d.depends_on AS depends_on, p.status AS dep_status
   FROM project_dependency d JOIN project p ON p.id = d.depends_on
  WHERE p.status <> 'done'
-UNION ALL
-SELECT 'requirement', d.requirement_id, d.depends_on, r.status
-  FROM requirement_dependency d JOIN requirement r ON r.id = d.depends_on
- WHERE r.status <> 'done'
 UNION ALL
 SELECT 'plan', d.plan_id, d.depends_on, p.status
   FROM plan_dependency d JOIN plan p ON p.id = d.depends_on
@@ -561,10 +549,10 @@ SELECT 'plan', d.plan_id, d.depends_on, p.status
 
 
 -- ------------------------------------------------------------------------------------
--- v_plan_waits — for each open plan, the first reason it cannot run yet, if any
+-- v_plan_waits — for each plan, the first reason it cannot run yet, if any
 -- ------------------------------------------------------------------------------------
--- Checks the plan's own dependencies, then its requirement's, its project's and its
--- goal's. `wait` is NULL when nothing above the plan is holding it.
+-- Checks the plan's own dependencies, then its project's. `wait` is NULL when nothing is
+-- holding it. It does not look at approval: `v_plans_ready` does that.
 DROP VIEW IF EXISTS v_plan_waits;
 CREATE VIEW v_plan_waits AS
 SELECT pl.id AS plan_id,
@@ -574,17 +562,9 @@ SELECT pl.id AS plan_id,
            THEN 'plan-deps:' || (SELECT group_concat(u.depends_on, ',') FROM v_unfinished_deps u
                                   WHERE u.level = 'plan' AND u.id = pl.id)
          WHEN EXISTS (SELECT 1 FROM v_unfinished_deps u
-                       WHERE u.level = 'requirement' AND u.id = r.id)
-           THEN 'requirement-deps:' || (SELECT group_concat(u.depends_on, ',') FROM v_unfinished_deps u
-                                         WHERE u.level = 'requirement' AND u.id = r.id)
-         WHEN EXISTS (SELECT 1 FROM v_unfinished_deps u
                        WHERE u.level = 'project' AND u.id = p.id)
            THEN 'project-deps:' || (SELECT group_concat(u.depends_on, ',') FROM v_unfinished_deps u
                                      WHERE u.level = 'project' AND u.id = p.id)
-         WHEN EXISTS (SELECT 1 FROM v_unfinished_deps u
-                       WHERE u.level = 'goal' AND u.id = p.goal_id)
-           THEN 'goal-deps:' || (SELECT group_concat(u.depends_on, ',') FROM v_unfinished_deps u
-                                  WHERE u.level = 'goal' AND u.id = p.goal_id)
          ELSE NULL
        END AS wait
   FROM plan pl
@@ -593,10 +573,10 @@ SELECT pl.id AS plan_id,
 
 
 -- ------------------------------------------------------------------------------------
--- THE CHECK-IN FLOW — the questions the orchestrator asks, in the order it asks them
+-- DEFINE — what the project manager and the strategist still owe
 -- ------------------------------------------------------------------------------------
 
--- Open goals with no project yet. The project-manager writes their projects.
+-- Open goals with no project yet. The project manager writes their projects.
 DROP VIEW IF EXISTS v_goals_without_projects;
 CREATE VIEW v_goals_without_projects AS
 SELECT g.id, g.priority, g.title, g.success_criteria
@@ -605,73 +585,122 @@ SELECT g.id, g.priority, g.title, g.success_criteria
    AND NOT EXISTS (SELECT 1 FROM project p WHERE p.goal_id = g.id)
  ORDER BY g.priority, g.created_at, g.id;
 
--- Projects not yet done with no requirement. The project-manager writes them.
+-- Draft projects with no requirement. The project manager writes them, with the user.
 DROP VIEW IF EXISTS v_projects_without_requirements;
 CREATE VIEW v_projects_without_requirements AS
 SELECT p.id, p.goal_id, p.priority, p.title
   FROM project p
- WHERE p.status <> 'done'
+ WHERE p.status = 'draft'
    AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
  ORDER BY p.priority, p.created_at, p.id;
 
--- Requirements not yet done with no plan that could still finish them. A requirement
--- whose only plans were rejected is listed again, so the strategist writes a new one.
+-- Requirements of a draft project with no plan. The strategist writes them.
 DROP VIEW IF EXISTS v_requirements_without_plans;
 CREATE VIEW v_requirements_without_plans AS
 SELECT r.id, r.project_id, p.goal_id, r.priority, r.title
   FROM requirement r
   JOIN project p ON p.id = r.project_id
- WHERE r.status <> 'done'
-   AND NOT EXISTS (SELECT 1 FROM plan pl
-                    WHERE pl.requirement_id = r.id AND pl.approval <> 'rejected')
+ WHERE p.status = 'draft'
+   AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id)
  ORDER BY r.priority, r.created_at, r.id;
 
--- Plans waiting on a decision. `has_capabilities` is 0 when the plan names neither a pin
--- nor a capability, which means nobody could run it even once approved. A shift approves
--- only plans where it is 1.
-DROP VIEW IF EXISTS v_plans_pending_approval;
-CREATE VIEW v_plans_pending_approval AS
-SELECT pl.id, pl.requirement_id, r.project_id, p.goal_id, pl.kind, pl.priority,
-       CASE WHEN COALESCE(pl.agent, '') <> ''
-              OR EXISTS (SELECT 1 FROM plan_capability c WHERE c.plan_id = pl.id)
-            THEN 1 ELSE 0 END AS has_capabilities,
-       pl.created_at, pl.title
+-- Plans of a draft project that name no capability, so nobody could be picked to run them.
+DROP VIEW IF EXISTS v_plans_without_capabilities;
+CREATE VIEW v_plans_without_capabilities AS
+SELECT pl.id, pl.requirement_id, r.project_id, pl.title
   FROM plan pl
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
- WHERE pl.approval = 'pending'
+ WHERE p.status = 'draft'
+   AND NOT EXISTS (SELECT 1 FROM plan_capability c WHERE c.plan_id = pl.id)
  ORDER BY pl.priority, pl.created_at, pl.id;
 
--- THE DISPATCH SET. Approved, open, and nothing at any level holding it. Every row may
--- start now, in parallel, subject to the file-disjointness promise and project isolation.
--- `needs` lists the required capabilities for the orchestrator's match.
+-- Draft projects that are fully written: at least one requirement, a plan under every
+-- requirement and a capability on every plan. The orchestrator moves each to `proposed`.
+DROP VIEW IF EXISTS v_projects_to_propose;
+CREATE VIEW v_projects_to_propose AS
+SELECT p.id, p.goal_id, p.priority,
+       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements,
+       (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+         WHERE r.project_id = p.id) AS plans,
+       p.title
+  FROM project p
+ WHERE p.status = 'draft'
+   AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
+   AND NOT EXISTS (SELECT 1 FROM v_requirements_without_plans w WHERE w.project_id = p.id)
+   AND NOT EXISTS (SELECT 1 FROM v_plans_without_capabilities w WHERE w.project_id = p.id)
+ ORDER BY p.priority, p.created_at, p.id;
+
+
+-- ------------------------------------------------------------------------------------
+-- APPROVE — the one decision the user makes
+-- ------------------------------------------------------------------------------------
+-- Projects waiting for the user. `stop_issues` counts open requirement issues: above 0
+-- means a builder stopped the run because a requirement was wrong, and the user must read
+-- those issues before approving again.
+DROP VIEW IF EXISTS v_projects_proposed;
+CREATE VIEW v_projects_proposed AS
+SELECT p.id, p.goal_id, p.priority,
+       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements,
+       (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+         WHERE r.project_id = p.id) AS plans,
+       (SELECT COUNT(*) FROM issue i
+         WHERE i.project_id = p.id AND i.source = 'requirement'
+           AND i.status IN ('open', 'in-progress')) AS stop_issues,
+       p.created_at, p.title
+  FROM project p
+ WHERE p.status = 'proposed'
+ ORDER BY p.priority, p.created_at, p.id;
+
+
+-- ------------------------------------------------------------------------------------
+-- EXECUTE
+-- ------------------------------------------------------------------------------------
+
+-- Approved or running projects whose own dependencies are done: the ones to build now.
+DROP VIEW IF EXISTS v_projects_ready;
+CREATE VIEW v_projects_ready AS
+SELECT p.id, p.goal_id, p.priority, p.status, COALESCE(p.shape, '-') AS shape,
+       (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+         WHERE r.project_id = p.id AND pl.status = 'open')        AS plans_open,
+       (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+         WHERE r.project_id = p.id AND pl.status = 'in-progress') AS plans_running,
+       (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+         WHERE r.project_id = p.id AND pl.status = 'done')        AS plans_done,
+       p.title
+  FROM project p
+ WHERE p.status IN ('approved', 'in-progress')
+   AND NOT EXISTS (SELECT 1 FROM v_unfinished_deps u WHERE u.level = 'project' AND u.id = p.id)
+ ORDER BY p.priority, p.created_at, p.id;
+
+-- THE DISPATCH SET. Open plans of an approved or running project with nothing holding
+-- them. `needs` lists the capabilities for the orchestrator's agent match. Whether several
+-- of these may run at once is the orchestrator's file check against `files`.
 DROP VIEW IF EXISTS v_plans_ready;
 CREATE VIEW v_plans_ready AS
 SELECT pl.id, pl.requirement_id, r.project_id, p.goal_id, pl.kind, pl.priority,
-       COALESCE(NULLIF(pl.agent, ''), '-') AS agent,
        COALESCE((SELECT group_concat(c.capability, '+')
                    FROM (SELECT capability FROM plan_capability
-                          WHERE plan_id = pl.id AND required = 1
-                          ORDER BY capability) c), '-') AS needs,
-       p.isolation, COALESCE(p.worktree_path, '') AS worktree_path,
+                          WHERE plan_id = pl.id ORDER BY capability) c), '-') AS needs,
        pl.files, pl.title
   FROM plan pl
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
   JOIN v_plan_waits w ON w.plan_id = pl.id
- WHERE pl.approval = 'approved'
+ WHERE p.status IN ('approved', 'in-progress')
    AND pl.status = 'open'
    AND w.wait IS NULL
  ORDER BY pl.priority, pl.created_at, pl.id;
 
--- Approved, open plans that are waiting, and on what.
+-- Open plans of an approved or running project that are waiting, and on what.
 DROP VIEW IF EXISTS v_plans_blocked;
 CREATE VIEW v_plans_blocked AS
 SELECT pl.id, pl.requirement_id, r.project_id, w.wait, pl.title
   FROM plan pl
   JOIN requirement r ON r.id = pl.requirement_id
+  JOIN project p     ON p.id = r.project_id
   JOIN v_plan_waits w ON w.plan_id = pl.id
- WHERE pl.approval = 'approved'
+ WHERE p.status IN ('approved', 'in-progress')
    AND pl.status = 'open'
    AND w.wait IS NOT NULL
  ORDER BY pl.priority, pl.created_at, pl.id;
@@ -708,16 +737,17 @@ SELECT pl.id, pl.requirement_id, i.id AS issue_id, i.severity, i.status AS issue
 -- AFTER THE WORK — review, documentation, goal sign-off
 -- ------------------------------------------------------------------------------------
 
--- Done projects nobody has reviewed. The review files issues and sets `reviewed_at`.
+-- Done projects nobody has reviewed. The review files issues and sets `reviewed_at` and
+-- `reviewed_by`. `review_rounds` says whether this is the first review or the re-review.
 DROP VIEW IF EXISTS v_projects_to_review;
 CREATE VIEW v_projects_to_review AS
-SELECT p.id, p.goal_id, p.priority, p.updated_at AS done_at, p.title
+SELECT p.id, p.goal_id, p.priority, p.review_rounds, p.updated_at AS done_at, p.title
   FROM project p
  WHERE p.status = 'done' AND p.reviewed_at IS NULL
  ORDER BY p.priority, p.updated_at, p.id;
 
--- Reviewed projects nobody has documented. The librarian writes docs and sets
--- `documented_at`. `open_issues` rides along so the docs can name what is still wrong.
+-- Reviewed projects nobody has documented. The librarian writes docs and the orchestrator
+-- sets `documented_at`. `open_issues` rides along so the docs can name what is still wrong.
 DROP VIEW IF EXISTS v_projects_to_document;
 CREATE VIEW v_projects_to_document AS
 SELECT p.id, p.goal_id, p.priority, p.reviewed_at,
@@ -750,17 +780,16 @@ CREATE VIEW v_requirement_progress AS
 SELECT r.id, r.project_id, r.status, r.priority,
        COUNT(pl.id) AS plans_total,
        COALESCE(SUM(CASE WHEN pl.status = 'done' THEN 1 ELSE 0 END), 0) AS plans_done,
-       COALESCE(SUM(CASE WHEN pl.approval = 'pending' THEN 1 ELSE 0 END), 0) AS plans_pending,
        r.title
   FROM requirement r
-  LEFT JOIN plan pl ON pl.requirement_id = r.id AND pl.approval <> 'rejected'
+  LEFT JOIN plan pl ON pl.requirement_id = r.id
  GROUP BY r.id, r.project_id, r.status, r.priority, r.title
  ORDER BY CASE r.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 ELSE 3 END,
           r.priority, r.created_at, r.id;
 
 DROP VIEW IF EXISTS v_project_progress;
 CREATE VIEW v_project_progress AS
-SELECT p.id, p.goal_id, p.status, p.priority, p.isolation,
+SELECT p.id, p.goal_id, p.status, p.priority, COALESCE(p.shape, '-') AS shape,
        (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements_total,
        (SELECT COUNT(*) FROM requirement r
          WHERE r.project_id = p.id AND r.status = 'done')            AS requirements_done,
@@ -771,7 +800,8 @@ SELECT p.id, p.goal_id, p.status, p.priority, p.isolation,
             ELSE '-' END                                              AS after_done,
        p.title
   FROM project p
- ORDER BY CASE p.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 ELSE 3 END,
+ ORDER BY CASE p.status WHEN 'in-progress' THEN 1 WHEN 'approved' THEN 2
+                        WHEN 'proposed' THEN 3 WHEN 'draft' THEN 4 ELSE 5 END,
           p.priority, p.created_at, p.id;
 
 DROP VIEW IF EXISTS v_goal_progress;
@@ -798,6 +828,16 @@ SELECT i.id, i.project_id, i.requirement_id, i.plan_id, i.source, i.severity,
  WHERE i.status IN ('open', 'in-progress')
  ORDER BY severity_rank, i.created_at, i.id;
 
+-- Open issues that need a fix plan. A requirement issue is not one: the user answers it
+-- by approving the project again.
+DROP VIEW IF EXISTS v_issues_without_fix;
+CREATE VIEW v_issues_without_fix AS
+SELECT i.id, i.project_id, i.requirement_id, i.source, i.severity, i.title
+  FROM issue i
+ WHERE i.status = 'open' AND i.fix_plan_id IS NULL AND i.source <> 'requirement'
+ ORDER BY CASE i.severity WHEN 'critical' THEN 1 WHEN 'major' THEN 2
+                          WHEN 'minor' THEN 3 ELSE 4 END, i.created_at, i.id;
+
 -- Issues whose requirement or plan is not under the issue's project. Must be empty.
 DROP VIEW IF EXISTS v_issue_mismatch;
 CREATE VIEW v_issue_mismatch AS
@@ -810,6 +850,28 @@ SELECT i.id, i.project_id,
   LEFT JOIN requirement pr  ON pr.id = pl.requirement_id
  WHERE (i.requirement_id IS NOT NULL AND r.project_id  <> i.project_id)
     OR (i.plan_id        IS NOT NULL AND pr.project_id <> i.project_id);
+
+-- Projects reviewed by an agent that built a plan in them. Must be empty. The trigger
+-- `trg_project_reviewer_independent` refuses to write one.
+DROP VIEW IF EXISTS v_review_conflicts;
+CREATE VIEW v_review_conflicts AS
+SELECT p.id AS project_id, p.reviewed_by, pl.id AS plan_id
+  FROM project p
+  JOIN requirement r ON r.project_id = p.id
+  JOIN plan pl       ON pl.requirement_id = r.id
+ WHERE p.reviewed_by IS NOT NULL AND pl.claimed_by = p.reviewed_by;
+
+-- Plans that moved while their project could not be building: any plan past `open` in a
+-- draft project, or running in a proposed one. Must be empty. A requirement stop resets
+-- running plans to `open` before it moves the project back to `proposed`.
+DROP VIEW IF EXISTS v_plans_out_of_turn;
+CREATE VIEW v_plans_out_of_turn AS
+SELECT pl.id AS plan_id, r.project_id, p.status AS project_status, pl.status AS plan_status
+  FROM plan pl
+  JOIN requirement r ON r.id = pl.requirement_id
+  JOIN project p     ON p.id = r.project_id
+ WHERE (p.status = 'draft'    AND pl.status <> 'open')
+    OR (p.status = 'proposed' AND pl.status = 'in-progress');
 
 -- Quality areas past their interval: high 14 days, medium 30, low 90.
 DROP VIEW IF EXISTS v_coverage_due;
@@ -879,6 +941,7 @@ SELECT t.tag, COUNT(*) AS docs
  ORDER BY docs DESC, t.tag;
 
 
+
 -- ------------------------------------------------------------------------------------
 -- THE FEED AND THE BRIEF
 -- ------------------------------------------------------------------------------------
@@ -904,6 +967,7 @@ SELECT e.id, e.ts, e.actor, e.verb, e.subject_type, e.subject_id,
   FROM event e
  ORDER BY e.ts DESC, e.id DESC;
 
+
 --   SELECT fact, value FROM v_brief
 DROP VIEW IF EXISTS v_brief;
 CREATE VIEW v_brief AS
@@ -914,51 +978,36 @@ UNION ALL SELECT  4, 'goals_open',                CAST((SELECT COUNT(*) FROM goa
 UNION ALL SELECT  5, 'goals_without_projects',    CAST((SELECT COUNT(*) FROM v_goals_without_projects) AS TEXT)
 UNION ALL SELECT  6, 'goals_complete',            CAST((SELECT COUNT(*) FROM v_goals_complete) AS TEXT)
 UNION ALL SELECT  7, 'projects_open',             CAST((SELECT COUNT(*) FROM project WHERE status <> 'done') AS TEXT)
-UNION ALL SELECT  8, 'projects_without_requirements', CAST((SELECT COUNT(*) FROM v_projects_without_requirements) AS TEXT)
-UNION ALL SELECT  9, 'projects_to_review',        CAST((SELECT COUNT(*) FROM v_projects_to_review) AS TEXT)
-UNION ALL SELECT 10, 'projects_to_document',      CAST((SELECT COUNT(*) FROM v_projects_to_document) AS TEXT)
-UNION ALL SELECT 11, 'requirements_open',         CAST((SELECT COUNT(*) FROM requirement WHERE status <> 'done') AS TEXT)
-UNION ALL SELECT 12, 'requirements_without_plans', CAST((SELECT COUNT(*) FROM v_requirements_without_plans) AS TEXT)
-UNION ALL SELECT 13, 'plans_pending_approval',    CAST((SELECT COUNT(*) FROM v_plans_pending_approval) AS TEXT)
-UNION ALL SELECT 14, 'plans_ready',               CAST((SELECT COUNT(*) FROM v_plans_ready) AS TEXT)
-UNION ALL SELECT 15, 'plans_blocked',             CAST((SELECT COUNT(*) FROM v_plans_blocked) AS TEXT)
-UNION ALL SELECT 16, 'plans_running',             CAST((SELECT COUNT(*) FROM v_plans_running) AS TEXT)
-UNION ALL SELECT 17, 'plans_stuck',               CAST((SELECT COUNT(*) FROM v_plans_stuck) AS TEXT)
-UNION ALL SELECT 18, 'plans_done',                CAST((SELECT COUNT(*) FROM plan WHERE status = 'done') AS TEXT)
-UNION ALL SELECT 19, 'issues_open',               CAST((SELECT COUNT(*) FROM v_open_issues) AS TEXT)
-UNION ALL SELECT 20, 'issues_critical',           CAST((SELECT COUNT(*) FROM v_open_issues WHERE severity = 'critical') AS TEXT)
-UNION ALL SELECT 21, 'coverage_due',              CAST((SELECT COUNT(*) FROM v_coverage_due) AS TEXT)
-UNION ALL SELECT 22, 'docs_current',              CAST((SELECT COUNT(*) FROM v_doc_current) AS TEXT)
-UNION ALL SELECT 23, 'events_since_checkin',
+UNION ALL SELECT  8, 'projects_draft',            CAST((SELECT COUNT(*) FROM project WHERE status = 'draft') AS TEXT)
+UNION ALL SELECT  9, 'projects_to_propose',       CAST((SELECT COUNT(*) FROM v_projects_to_propose) AS TEXT)
+UNION ALL SELECT 10, 'projects_proposed',         CAST((SELECT COUNT(*) FROM v_projects_proposed) AS TEXT)
+UNION ALL SELECT 11, 'projects_stopped',          CAST((SELECT COUNT(*) FROM v_projects_proposed WHERE stop_issues > 0) AS TEXT)
+UNION ALL SELECT 12, 'projects_ready',            CAST((SELECT COUNT(*) FROM v_projects_ready) AS TEXT)
+UNION ALL SELECT 13, 'projects_to_review',        CAST((SELECT COUNT(*) FROM v_projects_to_review) AS TEXT)
+UNION ALL SELECT 14, 'projects_to_document',      CAST((SELECT COUNT(*) FROM v_projects_to_document) AS TEXT)
+UNION ALL SELECT 15, 'requirements_open',         CAST((SELECT COUNT(*) FROM requirement WHERE status <> 'done') AS TEXT)
+UNION ALL SELECT 16, 'requirements_without_plans', CAST((SELECT COUNT(*) FROM v_requirements_without_plans) AS TEXT)
+UNION ALL SELECT 17, 'plans_ready',               CAST((SELECT COUNT(*) FROM v_plans_ready) AS TEXT)
+UNION ALL SELECT 18, 'plans_blocked',             CAST((SELECT COUNT(*) FROM v_plans_blocked) AS TEXT)
+UNION ALL SELECT 19, 'plans_running',             CAST((SELECT COUNT(*) FROM v_plans_running) AS TEXT)
+UNION ALL SELECT 20, 'plans_stuck',               CAST((SELECT COUNT(*) FROM v_plans_stuck) AS TEXT)
+UNION ALL SELECT 21, 'plans_done',                CAST((SELECT COUNT(*) FROM plan WHERE status = 'done') AS TEXT)
+UNION ALL SELECT 22, 'issues_open',               CAST((SELECT COUNT(*) FROM v_open_issues) AS TEXT)
+UNION ALL SELECT 23, 'issues_critical',           CAST((SELECT COUNT(*) FROM v_open_issues WHERE severity = 'critical') AS TEXT)
+UNION ALL SELECT 24, 'issues_without_fix',        CAST((SELECT COUNT(*) FROM v_issues_without_fix) AS TEXT)
+UNION ALL SELECT 25, 'coverage_due',              CAST((SELECT COUNT(*) FROM v_coverage_due) AS TEXT)
+UNION ALL SELECT 26, 'docs_current',              CAST((SELECT COUNT(*) FROM v_doc_current) AS TEXT)
+UNION ALL SELECT 27, 'events_since_checkin',
   CAST((SELECT COUNT(*) FROM event
          WHERE ts >= COALESCE(NULLIF((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null'), '')) AS TEXT)
  ORDER BY ord;
 
 
 -- ------------------------------------------------------------------------------------
--- VERSION 9 VIEWS — dropped so a stray old view cannot answer with old rules
+-- VERSION 10 VIEWS — dropped so a stray old view cannot answer with old rules
 -- ------------------------------------------------------------------------------------
-DROP VIEW IF EXISTS v_task_who;
-DROP VIEW IF EXISTS v_task_deps;
-DROP VIEW IF EXISTS v_task_blockers;
-DROP VIEW IF EXISTS v_task_actionable;
-DROP VIEW IF EXISTS v_next_task;
-DROP VIEW IF EXISTS v_batch;
-DROP VIEW IF EXISTS v_open_bounties;
-DROP VIEW IF EXISTS v_blocked_tasks;
-DROP VIEW IF EXISTS v_ready_nodes;
-DROP VIEW IF EXISTS v_gates_pending;
-DROP VIEW IF EXISTS v_projects_runnable;
-DROP VIEW IF EXISTS v_board;
-DROP VIEW IF EXISTS v_in_flight;
-DROP VIEW IF EXISTS v_failed_tasks;
-DROP VIEW IF EXISTS v_open_findings;
-DROP VIEW IF EXISTS v_open_bugs;
-DROP VIEW IF EXISTS v_knowledge_ref;
-DROP VIEW IF EXISTS v_doc_stale;
-DROP VIEW IF EXISTS v_undocumented_work;
-DROP VIEW IF EXISTS v_decision_log;
-DROP VIEW IF EXISTS v_knowledge_dangling;
+DROP VIEW IF EXISTS v_plans_pending_approval;
+
 
 
 -- =====================================================================================
@@ -966,10 +1015,12 @@ DROP VIEW IF EXISTS v_knowledge_dangling;
 --  T R I G G E R S   —   T H E   R E C O R D   A N D   T H E   R O L L - U P
 -- =====================================================================================
 -- =====================================================================================
--- Three jobs:
+-- Four jobs:
 --   1. every meaningful change writes an `event` row
 --   2. `updated_at` is stamped when a row changes and the writer did not set it
 --   3. plan status ROLLS UP to requirement, project and goal (see the header)
+--   4. two rules are refused outright: a plan starting in a project that is not approved,
+--      and a reviewer reviewing a project it built
 --
 -- The touch triggers cannot recurse: their own UPDATE changes `updated_at`, so the
 -- `WHEN new.updated_at IS old.updated_at` guard is false on re-entry. The roll-up
@@ -1016,8 +1067,17 @@ BEGIN
   INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
   VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
           COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
-          'created', 'project', new.id,
-          json_object('goal_id', new.goal_id, 'isolation', new.isolation));
+          'created', 'project', new.id, json_object('goal_id', new.goal_id));
+END;
+
+-- A reviewer never reviews what it built. Refused, not just reported.
+DROP TRIGGER IF EXISTS trg_project_reviewer_independent;
+CREATE TRIGGER trg_project_reviewer_independent BEFORE UPDATE OF reviewed_by ON project
+WHEN new.reviewed_by IS NOT NULL
+ AND EXISTS (SELECT 1 FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+              WHERE r.project_id = new.id AND pl.claimed_by = new.reviewed_by)
+BEGIN
+  SELECT RAISE(ABORT, 'the reviewer built a plan in this project');
 END;
 
 -- roll-up: a project starting starts its goal
@@ -1026,6 +1086,21 @@ CREATE TRIGGER trg_project_starts_goal AFTER UPDATE OF status ON project
 WHEN new.status = 'in-progress'
 BEGIN
   UPDATE goal SET status = 'in-progress' WHERE id = new.goal_id AND status = 'open';
+END;
+
+-- A run stopped because a requirement was wrong: approved or running, back to proposed.
+DROP TRIGGER IF EXISTS trg_project_stopped;
+CREATE TRIGGER trg_project_stopped AFTER UPDATE OF status ON project
+WHEN new.status = 'proposed' AND old.status IN ('approved', 'in-progress')
+BEGIN
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+          'stopped', 'project', new.id,
+          json_object('from', old.status,
+                      'stop_issues', (SELECT COUNT(*) FROM issue
+                                       WHERE project_id = new.id AND source = 'requirement'
+                                         AND status IN ('open', 'in-progress'))));
 END;
 
 DROP TRIGGER IF EXISTS trg_project_moved;
@@ -1039,6 +1114,22 @@ BEGIN
           json_object('from', old.status, 'to', new.status, 'goal_id', new.goal_id));
 END;
 
+-- Approval is the project event a person (or, in a shift, the orchestrator) is behind.
+-- The approver is the actor.
+DROP TRIGGER IF EXISTS trg_project_approved;
+CREATE TRIGGER trg_project_approved AFTER UPDATE OF approved_at ON project
+WHEN new.approved_at IS NOT NULL AND new.approved_at IS NOT old.approved_at
+BEGIN
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+          COALESCE(NULLIF(new.approved_by, ''),
+                   (SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+          'approved', 'project', new.id,
+          json_object('requirements', (SELECT COUNT(*) FROM requirement WHERE project_id = new.id),
+                      'plans', (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
+                                 WHERE r.project_id = new.id)));
+END;
+
 DROP TRIGGER IF EXISTS trg_project_reviewed;
 CREATE TRIGGER trg_project_reviewed AFTER UPDATE OF reviewed_at ON project
 WHEN old.reviewed_at IS NULL AND new.reviewed_at IS NOT NULL
@@ -1047,7 +1138,8 @@ BEGIN
   VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
           COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
           'reviewed', 'project', new.id,
-          json_object('issues_open', (SELECT COUNT(*) FROM issue
+          json_object('reviewer', new.reviewed_by,
+                      'issues_open', (SELECT COUNT(*) FROM issue
                                        WHERE project_id = new.id
                                          AND status IN ('open', 'in-progress'))));
 END;
@@ -1081,12 +1173,12 @@ BEGIN
           'created', 'requirement', new.id, json_object('project_id', new.project_id));
 END;
 
--- roll-up: a requirement starting starts its project
+-- roll-up: a requirement starting starts its approved project
 DROP TRIGGER IF EXISTS trg_requirement_starts_project;
 CREATE TRIGGER trg_requirement_starts_project AFTER UPDATE OF status ON requirement
 WHEN new.status = 'in-progress'
 BEGIN
-  UPDATE project SET status = 'in-progress' WHERE id = new.project_id AND status = 'open';
+  UPDATE project SET status = 'in-progress' WHERE id = new.project_id AND status = 'approved';
 END;
 
 -- roll-up: the last requirement of a project finishing finishes the project
@@ -1095,7 +1187,7 @@ CREATE TRIGGER trg_requirement_finishes_project AFTER UPDATE OF status ON requir
 WHEN new.status = 'done'
 BEGIN
   UPDATE project SET status = 'done'
-   WHERE id = new.project_id AND status <> 'done'
+   WHERE id = new.project_id AND status IN ('approved', 'in-progress')
      AND NOT EXISTS (SELECT 1 FROM requirement r
                       WHERE r.project_id = new.project_id AND r.status <> 'done');
 END;
@@ -1130,6 +1222,17 @@ BEGIN
           json_object('requirement_id', new.requirement_id, 'kind', new.kind));
 END;
 
+-- A plan cannot start before its project is approved. Refused, not just reported.
+DROP TRIGGER IF EXISTS trg_plan_needs_approved_project;
+CREATE TRIGGER trg_plan_needs_approved_project BEFORE UPDATE OF status ON plan
+WHEN old.status = 'open' AND new.status <> 'open'
+ AND NOT EXISTS (SELECT 1 FROM requirement r JOIN project p ON p.id = r.project_id
+                  WHERE r.id = new.requirement_id
+                    AND p.status IN ('approved', 'in-progress'))
+BEGIN
+  SELECT RAISE(ABORT, 'the project of this plan is not approved');
+END;
+
 -- roll-up: a plan starting starts its requirement
 DROP TRIGGER IF EXISTS trg_plan_starts_requirement;
 CREATE TRIGGER trg_plan_starts_requirement AFTER UPDATE OF status ON plan
@@ -1139,8 +1242,7 @@ BEGIN
    WHERE id = new.requirement_id AND status = 'open';
 END;
 
--- roll-up: the last live plan of a requirement finishing finishes the requirement.
--- Rejected plans never run, so they do not count against it.
+-- roll-up: the last plan of a requirement finishing finishes the requirement
 DROP TRIGGER IF EXISTS trg_plan_finishes_requirement;
 CREATE TRIGGER trg_plan_finishes_requirement AFTER UPDATE OF status ON plan
 WHEN new.status = 'done'
@@ -1148,8 +1250,7 @@ BEGIN
   UPDATE requirement SET status = 'done'
    WHERE id = new.requirement_id AND status <> 'done'
      AND NOT EXISTS (SELECT 1 FROM plan p
-                      WHERE p.requirement_id = new.requirement_id
-                        AND p.approval <> 'rejected' AND p.status <> 'done');
+                      WHERE p.requirement_id = new.requirement_id AND p.status <> 'done');
 END;
 
 DROP TRIGGER IF EXISTS trg_plan_moved;
@@ -1161,22 +1262,7 @@ BEGIN
           COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
           'moved', 'plan', new.id,
           json_object('from', old.status, 'to', new.status,
-                      'agent', COALESCE(new.claimed_by, new.agent),
-                      'requirement_id', new.requirement_id));
-END;
-
--- Approval is the plan event a person (or, in a shift, the orchestrator) is behind.
--- The decider is the actor, and the verb is the decision.
-DROP TRIGGER IF EXISTS trg_plan_decided;
-CREATE TRIGGER trg_plan_decided AFTER UPDATE OF approval ON plan
-WHEN old.approval IS NOT new.approval AND new.approval <> 'pending'
-BEGIN
-  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
-  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
-          COALESCE(NULLIF(new.approved_by, ''),
-                   (SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
-          new.approval, 'plan', new.id,
-          json_object('from', old.approval, 'to', new.approval,
+                      'agent', new.claimed_by,
                       'requirement_id', new.requirement_id));
 END;
 
@@ -1205,7 +1291,6 @@ BEGIN
   INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
   VALUES (new.ts, new.agent, 'logged', 'plan', new.plan_id, json_object('entry', new.entry));
 END;
-
 
 -- ---- issue --------------------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_issue_created;
@@ -1236,7 +1321,6 @@ WHEN new.updated_at IS old.updated_at
 BEGIN
   UPDATE issue SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = new.id;
 END;
-
 
 -- ---- coverage and inspection --------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_coverage_inspected;
@@ -1333,12 +1417,9 @@ BEGIN
 END;
 
 
--- ---- version 9 triggers -------------------------------------------------------------
--- Dropped so an old trigger cannot fire against a table this version no longer has.
-DROP TRIGGER IF EXISTS trg_plan_approved;
-DROP TRIGGER IF EXISTS trg_edge_linked;
-DROP TRIGGER IF EXISTS trg_edge_unlinked;
-DROP TRIGGER IF EXISTS trg_doc_updated;
+-- ---- version 10 triggers ------------------------------------------------------------
+-- Dropped so an old trigger cannot fire against a column this version no longer has.
+DROP TRIGGER IF EXISTS trg_plan_decided;
 
 
 -- =====================================================================================

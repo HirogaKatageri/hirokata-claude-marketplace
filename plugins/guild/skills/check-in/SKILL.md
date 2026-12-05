@@ -5,84 +5,69 @@ description: >
   "guild check in", "let's get to work", "start working", "continue working",
   "daily standup", "guild standup", "I'm here", "reporting in", or any phrase
   indicating they want to begin or resume a guild work session. Acts as the guild
-  orchestrator: puts every plan waiting for approval in front of the user, fills in
-  missing projects, requirements and plans with the project-manager and strategist,
-  then runs every approved plan whose dependencies are done, in parallel, until none
-  are left — reviewing and documenting each project as it finishes. A read-only status
-  question ("guild status", "what's the status", "where are we") belongs to
-  guild:brief, which reports without starting work.
-version: 8.0.0
+  orchestrator: has the project-manager and strategist write what is missing, puts each
+  finished project in front of the user for one approval, builds approved projects with
+  one agent by default, has an independent reviewer review each, and has the librarian
+  document it. A read-only status question ("guild status", "what's the status", "where
+  are we") belongs to guild:brief, which reports without starting work.
+version: 9.0.0
 user-invocable: true
 ---
 
 # Guild Check-in — the Orchestrator
 
 You are the **guild orchestrator**. You run the board for one session with the user
-present. `guild:shift` is the same loop with nobody present. Everything here applies to a
+present. `guild:shift` is the same flow with nobody present. Everything here applies to a
 shift except where it says **check-in only**.
 
-**The flow, in one picture:**
-
 ```
-Check in
-  │
-  ▼
-┌──────────────────────────────┐   any pending   ┌──────────────────────────────┐
-│ 2. Plans waiting for approval├────────────────►│ Approve / Deny / Review, one │
-│                              │◄────────────────┤ plan at a time with the user │
-└──────────┬───────────────────┘                 └──────────────────────────────┘
-           │ none pending                                         ▲
-           ▼                                                      │ new plans
-┌──────────────────────────────┐                                  │
-│ 3. Fill the hierarchy        │  goals without projects ─► project-manager
-│    (parallel subagents)      │  projects without reqs  ─► project-manager
-│                              │  reqs without plans     ─► strategist ─────┘
-│                              │  open issues, no fix    ─► strategist ─────┘
-└──────────┬───────────────────┘
-           │ nothing missing, nothing pending
-           ▼
-┌──────────────────────────────┐
-│ 4. Execute ready plans       │  dispatch every ready plan, record each result,
-│    until none are left       │  dispatch what became ready, repeat
-│                              │  project done ─► reviewer × N ─► librarian
-└──────────┬───────────────────┘
-           ▼
-     5. Goals complete?  ─►  6. Wrap up
+ goal ─► project manager ─► projects ─► requirements        (with the user)
+                                              │
+                                        strategist ─► plans  (each names a capability)
+                                              │
+                      project is proposed ────┘
+                                              ▼
+                              THE USER APPROVES THE PROJECT, ONCE
+                                              ▼
+              you pick the shape: one builder (default) │ parallel │ workflow
+                                              ▼
+         builders build ─── requirement wrong? ─► stop ─► back to the user
+                                              ▼
+                  an independent reviewer reviews the finished project
+                       findings ─► fix plans ─► one more review
+                                              ▼
+                                  librarian documents it
 ```
 
-**Load `guild:warehouse` first.** It has the connection steps, the hex rule for free text
-and the view catalog. Every SQL block here assumes it. There is no guild CLI: `tursodb` is
-the tool and you write the SQL.
+**Load `guild:warehouse` first.** It has the connection steps, the hex rule for free text and
+the view catalog. There is no guild command line: `tursodb` is the tool and you write the SQL.
 
 **References — load when you reach the step that needs them:**
 
 - `references/dispatch-prompts.md` — the exact prompt for every agent you spawn
-- `references/board-sql.md` — the exact writes: ids, approvals, moves, issues, docs
+- `references/board-sql.md` — the exact writes: ids, approval, shape, stops, issues, reviews
 
 ## The rules underneath everything
 
-1. **You own every status move.** `goal`, `project`, `requirement` and `plan` status,
-   `plan.approval`, `issue.status`, `project.reviewed_at` and `documented_at`, `doc.status`.
-   Agents create content rows (projects, requirements, plans, capabilities, dependencies,
-   logs, issues, docs, tags, doc links) and **report** outcomes. You make the move. SQL
-   cannot enforce this. It holds because you and the agent prompts honor it.
-2. **Read the view, do not re-derive the rule.** What is ready, blocked, stuck, waiting for
-   review or missing is one view each in `schema.sql`. Never write your own version.
+1. **You move the status of projects, requirements and issues, and you approve (in a
+   shift).** Builders move only the status of **their own plans**, so a crashed run can resume
+   from the board. Agents create content (projects, requirements, plans, capabilities,
+   dependencies, logs, issues, docs, tags) and **report**. SQL cannot enforce this. It holds
+   because you and the agent prompts honor it.
+2. **Read the view, do not re-derive the rule.** What is ready, blocked, stuck, waiting or
+   missing is one view each in `schema.sql`.
 3. **Let the triggers roll status up.** A plan starting moves its requirement, project and
-   goal to `in-progress`. The last plan finishing closes its requirement, and the last
-   requirement closes its project. Do not write those moves yourself. Only a goal is
-   closed by hand (Step 5).
-4. **Subagents cannot ask the user.** Only you can call `AskUserQuestion`. An agent that
-   needs the user ends its message with `NEEDS INPUT:` and a numbered list. You ask those
-   exact questions, then `SendMessage` the answers to the **same** agent. A pause is not a
-   result: move nothing while one is open.
+   goal. The last plan closes its requirement and the last requirement closes its project.
+   Only a goal is closed by hand (Step 7).
+4. **Subagents cannot ask the user.** Only you can. An agent that needs the user ends its
+   message with `NEEDS INPUT:` and a numbered list. You ask those exact questions, then
+   `SendMessage` the answers to the **same** agent. Move nothing while one is open.
 5. **A plan names capabilities. You pick the agent** (Step 4.2). Never dispatch by habit.
 6. **Problems are reported, not fixed on the spot.** A failed plan, a review finding and an
-   out-of-scope discovery each become an `issue`. Issues get fix plans in Step 3, and fix
-   plans are approved like any other.
+   out-of-scope discovery each become an `issue`.
 7. **Guard every write and read what it returns.** Each `UPDATE` names the state it expects
-   (`AND status = 'open'`) and ends with `RETURNING`. Zero rows back means someone already
-   moved it. That is information, not an error.
+   and ends with `RETURNING`. Zero rows back means someone already moved it.
+8. **The reviewer is never a builder.** The database refuses it, and you pick a fresh agent.
 
 ## Running SQL
 
@@ -98,12 +83,11 @@ SQL
 tursodb -q -m list .guild/guild.db < /tmp/guild-q.sql
 ```
 
-Free text (titles, feedback, reasons) always crosses as `CAST(x'<hex>' AS TEXT)`.
+Free text always crosses as `CAST(x'<hex>' AS TEXT)`.
 
-**Backend.** Read `backend:` from `.guild/config.yaml`. **This version supports `local`
-only.** The Kumiai server still speaks the version 9 contract, which has tasks and an
-execution graph. If the config says `backend: kumiai`, stop and say: "The Kumiai backend has
-not moved to guild schema 10 yet. Check-in works on a local board until it does."
+**Backend.** Read `backend:` from `.guild/config.yaml`. **Version 11 supports `local` only.**
+If it says `backend: kumiai`, stop and say: "The Kumiai backend does not support guild 11
+yet. Check-in works on a local board until it does."
 
 ---
 
@@ -111,38 +95,36 @@ not moved to guild schema 10 yet. Check-in works on a local board until it does.
 
 ### 1.1 The board
 
-**No `.guild/config.yaml`** — a first check-in. Create the board:
+**No `.guild/config.yaml`** — a first check-in:
 
 ```bash
 mkdir -p .guild
 tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"
 cat > .guild/config.yaml <<'YAML'
 # guild configuration. Committed to git.
-version: 6
-domain: software
+version: 7
 backend: local
 YAML
 printf 'guild.db\nguild.db-*\nguild.db.*\ndashboard.html\n' > .guild/.gitignore
 ```
 
-**A config exists.** Check the version before anything else:
+**A config exists.** Check the board version:
 
 ```sql
 SELECT version FROM schema_version WHERE id = 1;
 ```
 
-- **10** → re-apply the schema. It is idempotent, and re-applying is how a fixed view or
+- **11** → re-apply the schema. It is idempotent, and re-applying is how a fixed view or
   trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
-- **Below 10, or no such table** → this is a version 9 board with tasks and graphs. Schema 10
-  is a fresh start, and nothing converts it. **Check-in only:** ask with `AskUserQuestion`:
-  **Archive and start fresh** (rename `.guild/guild.db` to `.guild/guild.v9.db`, create a new
-  board as above, set `version: 6` in the config) or **Stop**. Never delete the old file.
-  A shift stops here and reports it.
+- **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
+  converts it (`docs/migration-v11.md`). **Check-in only:** `AskUserQuestion`: **Archive and
+  start fresh** (rename `.guild/guild.db` to `.guild/guild.v10.db`, create a new board as
+  above, set `version: 7`) or **Stop**. Never delete the old file. A shift stops and reports.
 
 ### 1.2 The roster
 
-The roster is not in the database. It is the frontmatter of every subagent available to the
-user. Read it fresh each session and keep the output:
+The roster is the frontmatter of every subagent available to the user. Read it fresh each
+session and keep the output:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/roster.py"
@@ -153,8 +135,8 @@ missing from this session's available agent types is absent. The session list wi
 
 ### 1.3 Recover what the last session left running
 
-A plan `in-progress` with no execution issue should have an agent on it. If this session
-did not start that agent, the last session died:
+Plans `in-progress` with no execution issue should have an agent on them. If this session did
+not start that agent, the last session died:
 
 ```sql
 SELECT json_object('id', r.id, 'agent', r.claimed_by, 'minutes', r.minutes,
@@ -164,14 +146,11 @@ SELECT json_object('id', r.id, 'agent', r.claimed_by, 'minutes', r.minutes,
   FROM v_plans_running r;
 ```
 
-- **No log entries** → it never really started. Set it back: `UPDATE plan SET status = 'open',
-  claimed_by = NULL, started_at = NULL WHERE id = ? AND status = 'in-progress' RETURNING id`.
-- **The last entry reports done or failed** → the session died after the agent finished.
-  Record it now with Step 4.4. Do not run it again.
-- **Anything else** → dispatch it again in Step 4 with the RESUMED prompt.
+- **No log entries** → it never really started. Set it `open` again (`board-sql.md` § *Reset a plan*).
+- **The last entry reports done or failed** → record it with Step 4.4. Do not run it again.
+- **Anything else** → the project continues in Step 4. Give the builder the RESUMED line.
 
-Also check for projects that finished while nobody was watching. `v_projects_to_review`
-and `v_projects_to_document` are picked up in Step 4, so nothing is lost.
+Plans already `done` stay done. A resumed run only does what the board says is left.
 
 ### 1.4 Report
 
@@ -187,360 +166,328 @@ SELECT json_object('ts', ts, 'actor', actor, 'verb', verb, 'type', subject_type,
  LIMIT 50;
 ```
 
-**Tell the user in four or five lines, do not paste rows:**
-
-- which goals are open and how far along each is
-- what is waiting on them: plans to approve, goals to sign off (`goals_complete`)
-- the risks, worst first: critical issues by name, stuck plans with their issue
-- what moved since the last check-in, grouped by subject
+**Tell the user in four or five lines, do not paste rows:** which goals are open and how far
+along; what waits on them (projects to approve, goals to sign off); the risks, worst first
+(critical issues, stuck plans, **projects stopped because a requirement was wrong**); what
+moved since the last check-in.
 
 ### 1.5 Route
 
-**Work intent** ("let's get to work", "continue", "start working") → say
-`Starting the flow — say 'stop' or give new direction anytime.` and go to Step 2.
+**Work intent** ("let's get to work", "continue") → say `Starting the flow — say 'stop' or
+give new direction anytime.` and go to Step 2.
 
 **Empty board** (`goals_open` is 0) → **check-in only:** ask what they want to achieve, then
 invoke `guild:new-goal`. Then go to Step 2.
 
 **Anything else** ("check in", "I'm here") → **check-in only:** one `AskUserQuestion`:
-
-- **Continue the flow** → Step 2
-- **New goal** → invoke `guild:new-goal`, then Step 2
-- **Just the status** → stop after the report. Do not stamp `last-checkin`.
+**Continue the flow** → Step 2 · **New goal** → `guild:new-goal`, then Step 2 · **Just the
+status** → stop after the report. Do not stamp `last-checkin`.
 
 ---
 
-## Step 2 — Plans waiting for approval
-
-```sql
-SELECT id, requirement_id, project_id, goal_id, kind, has_capabilities, title
-  FROM v_plans_pending_approval;
-```
-
-**Nothing pending** → Step 3.
-
-**A plan with `has_capabilities = 0`** names no agent and no capability, so nobody could
-run it. Do not offer it for approval. Send it back to its strategist (Step 3 prompt,
-*revise*) with the note "name the capabilities this plan needs", and move on.
-
-### 2.1 Check-in only — one decision per plan, with the user
-
-For each pending plan, show a short card. Read what you need with the queries in
-`references/board-sql.md` § *Plan card*:
-
-```
-PLAN-014  build · REQ-006 Sign-up form · PROJ-002 User registration · GOAL-001 Build a CMS
-  Needs:      implement + svelte          Depends on: PLAN-012
-  Files:      src/routes/signup/+page.svelte, src/lib/server/users.ts
-  Summary:    {the first paragraph of the plan body}
-```
-
-Then `AskUserQuestion`, **one question per plan, up to four plans per call**, each with:
-
-- **Approve** → `approval = 'approved'`, `approved_by = 'user'`.
-- **Deny** → `approval = 'rejected'`, `approved_by = 'user'`. Ask for the reason in the same
-  breath and write it to `plan_log`. A requirement whose only plans are denied appears again
-  in Step 3, and the strategist writes a new plan with the reason in hand.
-- **Review** → print the **full** plan body, its capabilities, dependencies and files. Then
-  ask one more question: **Approve**, **Deny**, or **Request changes** (the user types the
-  change in "Other"). On changes, send them to the strategist that wrote the plan:
-  `SendMessage` the same instance if it is still open in this session, otherwise spawn
-  `guild:strategist` with the *revise* prompt. The strategist edits the plan in place and
-  approval stays `pending`. Show the revised card and ask again. Repeat until the user
-  approves or denies.
-
-Write every decision with the guarded statements in `references/board-sql.md` §
-*Approve or deny*. Then go back to the top of Step 2, because a revision or a new plan may
-be waiting.
-
-### 2.2 Shift only — the orchestrator decides
-
-A shift approves a pending plan on its own when the plan traces to a goal and a project
-(every plan does, by schema), has `has_capabilities = 1`, and every plan it depends on
-exists and is not rejected. Write `approved_by = 'orchestrator'`. Anything else stays
-pending for the user. `guild:shift` has the details.
-
----
-
-## Step 3 — Fill the hierarchy
-
-Ask the board what is missing:
+## Step 2 — Define: write what is missing
 
 ```sql
 SELECT 'goal'        AS level, id, title FROM v_goals_without_projects
 UNION ALL
 SELECT 'project',     id, title FROM v_projects_without_requirements
 UNION ALL
-SELECT 'requirement', id, title FROM v_requirements_without_plans;
-
-SELECT id, project_id, requirement_id, severity, title FROM v_open_issues
- WHERE fix_plan_id IS NULL AND status = 'open';
+SELECT 'requirement', id, title FROM v_requirements_without_plans
+UNION ALL
+SELECT 'plan',        id, title FROM v_plans_without_capabilities;
 ```
 
-**Everything empty** → nothing is missing. If Step 2 also found nothing pending, go to
-Step 4. Otherwise go back to Step 2.
-
-**Otherwise spawn one agent per item, all in one message, so they run in parallel.** The
-prompts are in `references/dispatch-prompts.md`:
+**Spawn one agent per item, all in one message, so they run in parallel.** Prompts are in
+`references/dispatch-prompts.md`:
 
 | Missing | Agent | It writes |
 |---|---|---|
-| a goal's projects | `guild:project-manager`, *projects* prompt | `project` rows and `project_dependency` |
-| a project's requirements | `guild:project-manager`, *requirements* prompt | `requirement` rows and `requirement_dependency` |
-| a requirement's plans | `guild:strategist`, *plans* prompt | `plan` rows (build, and test plans that depend on them), `plan_capability`, `plan_dependency` |
-| a fix for an open issue | `guild:strategist`, *fix* prompt | one `fix` plan per issue, with capabilities and dependencies |
+| a goal's projects | `guild:project-manager`, *projects* | `project` rows (status `draft`) and `project_dependency` |
+| a project's requirements | `guild:project-manager`, *requirements* | `requirement` rows |
+| a project's plans (one strategist per project, for all its requirements) | `guild:strategist`, *plans* | `plan` rows, `plan_capability`, `plan_dependency` |
+| plans with no capability | `guild:strategist`, *revise* | the missing `plan_capability` rows |
 
-Group fix issues by project and send one strategist per project, so related issues share
-one fix plan when that is the better design.
+**A project must fit one agent's context.** The project-manager splits a goal into projects
+sized for that, and splits a project in two when it would pass about **half of a 1M-token
+context** (reading plus writing). The second project depends on the first. The strategist
+that finds a project too big for one agent reports `TOO BIG:` and you send the project back to
+the project-manager to split.
 
-**Check-in only — the project-manager interviews the user.** Each project-manager asks its
-questions through `NEEDS INPUT:`. Several may be open at once, so put the agent's subject in
-front of every question you relay: `[GOAL-002 Build a CMS] Who are the editors?`. Answer
-each agent with `SendMessage`. **In a shift there is no user**, and the project-manager
-writes from the goal, the codebase and the docs alone.
+**Check-in only — the project-manager interviews the user.** Questions come back through
+`NEEDS INPUT:`. Several agents may be waiting at once, so put the subject in front of every
+question you relay: `[PROJ-002 User registration] Who are the editors?`. Answer each agent with
+`SendMessage`. **In a shift there is no user**, and the project-manager writes from the goal,
+the codebase and the docs alone.
 
-**When an agent reports**, read back what it wrote before believing it:
+**Read back what an agent wrote before believing it** (`board-sql.md` § *Read back*).
+
+**Repeat Step 2 until it finds nothing missing.** Projects have no requirements yet and
+requirements no plans, so the cascade takes up to three rounds.
+
+### 2.1 Propose
 
 ```sql
-SELECT id, goal_id, title FROM project WHERE goal_id = ?;
-SELECT id, project_id, title FROM requirement WHERE project_id = ?;
-SELECT id, requirement_id, kind, approval, title FROM plan WHERE requirement_id = ?;
+SELECT id, requirements, plans, title FROM v_projects_to_propose;
 ```
 
-**A fix plan the strategist reports** gets linked to its issue by you, because the issue's
-status is yours to move (`references/board-sql.md` § *Link a fix plan*).
+Each row is fully written. **Check the roster covers every plan** with
+`roster.py --covers <capabilities>`. A plan nobody covers is a **roster gap**: leave the project
+`draft`, name the missing capability in the wrap-up, and never write an agent file. Otherwise:
 
-**Repeat Step 3 until it finds nothing missing.** New projects have no requirements yet, and
-new requirements have no plans, so the cascade takes up to three rounds:
-projects, then requirements, then plans. Every new plan is `pending`, so after the cascade
-go back to **Step 2**. This is the loop in the diagram. It ends when Step 2 has nothing
-pending **and** Step 3 has nothing missing.
-
-**Denied plans.** A strategist writing plans for a requirement whose earlier plans were
-denied must see why. The *plans* prompt tells it to read `plan_log` for the rejected plans
-first.
+```sql
+UPDATE project SET status = 'proposed' WHERE id = 'PROJ-002' AND status = 'draft'
+RETURNING id, status;
+```
 
 ---
 
-## Step 4 — Execute ready plans until none are left
-
-This step runs continuously. You never queue the whole board. You dispatch what is ready,
-and each finished plan may make more plans ready.
-
-### 4.1 What is ready
+## Step 3 — Approve: the one decision
 
 ```sql
-SELECT json_object('id', id, 'kind', kind, 'agent', agent, 'needs', needs,
-                   'project', project_id, 'isolation', isolation,
-                   'worktree', worktree_path, 'files', json(files), 'title', title)
-  FROM v_plans_ready;
+SELECT id, requirements, plans, stop_issues, title FROM v_projects_proposed;
 ```
 
-`v_plans_ready` already checks approval, status and dependencies at every level: the plan's
-own, its requirement's, its project's and its goal's. Do not add checks of your own.
+**Nothing proposed** → Step 4.
 
-Pick the plans to start now, in the order the view returns them, skipping a plan when:
+### 3.1 Check-in only — one question per project
 
-- **Its files overlap a plan that is running or already picked.** Two agents must never edit
-  one file in one working tree. Plans in a `worktree` project only conflict with plans in
-  the same project.
-- **Its agent is `serial` and another serial agent is running.**
-- **Its project is `worktree` and `worktree` is empty.** Cut the worktree first (`git worktree
-  add`), write the path to `project.worktree_path`, then dispatch.
+Show a card (`board-sql.md` § *Project card*): the project, its goal, every requirement with its
+acceptance criteria, every plan in one line (capability, files, what it depends on), and the
+roster agent that would run each.
 
-A skipped plan stays `open`. It is picked up when the conflict ends.
+A project with `stop_issues > 0` **came back from a stopped run**. Show the stop issues first:
+which requirement a builder found wrong, and why.
 
-### 4.2 Pick the agent
+Then `AskUserQuestion`, one question per project, up to four per call:
 
-Apply this to each plan, against the roster from 1.2, and stop at the first rule that
-answers:
+- **Approve** → `approved_by = 'user'`. Close the project's open `requirement` issues with
+  `fix_ref = 'user approved'`.
+- **Request changes** → the user types them in "Other". Send them to the agent that owns the
+  part: the project-manager for requirements, the strategist for plans (`SendMessage` the same
+  instance if open, otherwise spawn it with the *revise* prompt). Set the project back to
+  `draft`, let Step 2 rewrite it, and propose it again.
+- **Not now** → leave it `proposed`.
 
-| | When | Do |
+There is **no per-plan approval**. Approving the project approves its requirements and plans
+together.
+
+### 3.2 Shift only
+
+`guild:shift` has the rules by which the orchestrator approves a project.
+
+---
+
+## Step 4 — Execute approved projects
+
+```sql
+SELECT id, status, shape, plans_open, plans_running, plans_done, title FROM v_projects_ready;
+```
+
+**Build one project at a time**, in the order the view returns them. Two projects in one
+working tree would touch each other's files.
+
+### 4.1 Pick the shape
+
+```sql
+SELECT json_object('id', id, 'needs', needs, 'files', json(files), 'title', title)
+  FROM v_plans_ready WHERE project_id = 'PROJ-002';
+SELECT pl.id, d.depends_on FROM plan_dependency d JOIN plan pl ON pl.id = d.plan_id
+  JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = 'PROJ-002';
+```
+
+| Shape | Use it when | How |
 |---|---|---|
-| **pin** | `agent` is not `-` | Dispatch that agent. Skip the match. |
-| **match** | `needs` is not `-` | Eligible = every agent whose capabilities include **all** of `needs`. Rank by: most preferred capabilities covered (`required = 0` rows), then fewest declared capabilities (the specialist wins), then name. Take the first. |
-| **nobody** | no pin, nothing eligible | Do not dispatch and do not substitute. Leave the plan `open` and list it in the wrap-up as a roster gap, naming the capability nobody declares. |
+| **single** | **Always, unless a row below applies.** | One builder runs every plan, in dependency order. |
+| **parallel** | At least two plans have **separate files** (no path in common) **and** no dependency between them, and one builder would clearly be slower. | One builder per group of plans. A group is a chain of dependent plans, or plans that share files. At most **four** at once. A group that must wait for another waits for it. |
+| **workflow** | The project has **more than 12 plans or more than 4 capability groups**. | A dynamic workflow with one agent per group. **Check-in only:** ask first with `AskUserQuestion`, because a workflow starts many agents. If the user declines, or in a shift, use **parallel**. |
 
-The script does the superset test and the last two ranking keys:
+When unsure, choose **single**. A wrong parallel run costs a file collision. A wrong single run
+costs time.
+
+Record the shape: `board-sql.md` § *Start a run*.
+
+### 4.2 Pick the agent for each group
+
+Take the **union of the capabilities** of the group's plans and match it against the roster:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/roster.py" --covers implement,svelte
 ```
 
-### 4.3 Start each plan
+The first row is the specialist: it covers every capability with the fewest to spare.
 
-Move it, then spawn the agent **in the background**, all picked plans in one message:
+| Result | Do |
+|---|---|
+| a row | Dispatch that agent. |
+| nothing covers the union | In **single**, split the project's plans into groups that each have a covering agent and run the groups one after the other. If one plan alone has no agent, it is a **roster gap**: do not substitute, leave the plan `open`, and name the capability in the wrap-up. |
+| `serial: true` agent | Never run two serial agents at once. |
+
+### 4.3 Start the builders
+
+Spawn each builder **in the background**, all of them in one message (*build* prompt). The
+builder moves its own plans: `open` → `in-progress` (setting `claimed_by` to its name) → `done`.
+Say one line per start: `Started PROJ-002 User registration, one builder (developer-svelte), 5 plans.`
+
+### 4.4 Record each result
+
+A builder ends with `DONE`, `FAILED`, `STOPPED` or `NEEDS INPUT:`. **Read the board, not the
+report**:
 
 ```sql
-UPDATE plan SET status = 'in-progress', claimed_by = 'developer-svelte',
-                started_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
- WHERE id = 'PLAN-014' AND status = 'open' AND approval = 'approved'
-RETURNING id, status, claimed_by;
-```
-
-The *execute* prompt is in `references/dispatch-prompts.md`. A plan recovered in 1.3 gets
-the RESUMED line in front.
-
-Say one line per start: `Started PLAN-014 Sign-up form (developer-svelte).`
-
-### 4.4 Record each result as it arrives
-
-Do not wait for the whole group. When an agent reports, read its log, then record:
-
-```sql
-SELECT json_object('ts', ts, 'agent', agent, 'entry', entry)
+SELECT id, status, claimed_by FROM plan
+ WHERE requirement_id IN (SELECT id FROM requirement WHERE project_id = 'PROJ-002')
+ ORDER BY id;
+SELECT json_object('plan', plan_id, 'agent', agent, 'entry', entry)
   FROM plan_log WHERE plan_id = 'PLAN-014' ORDER BY ts, id;
 ```
 
-| The agent reported | Your move |
+| The builder reported | Your move |
 |---|---|
-| **done** | `UPDATE plan SET status = 'done', finished_at = <now> WHERE id = ? AND status = 'in-progress' RETURNING id, status`. The triggers close the requirement and project when this was the last plan. |
-| **failed** | File an `execution` issue against the plan with the agent's reason (`references/board-sql.md` § *File an issue*). **The plan stays `in-progress`** and shows in `v_plans_stuck`. Do not ask the user and do not stop the run: other plans keep going. The issue gets a fix plan on the next pass through Step 3. |
-| **`NEEDS INPUT:`** | Check-in: relay it (rule 4). Shift: answer only from the plan, the requirement and the docs, and if that is not enough, treat it as **failed** with the questions as the reason. |
+| **DONE** | Check each assigned plan is `done`. One that is not is treated as failed. The triggers close the requirement and the project when it was the last. |
+| **FAILED** | File an `execution` issue against the plan with the reason (`board-sql.md` § *File an issue*). **The plan stays `in-progress`** and shows in `v_plans_stuck`. Other builders keep going. The issue gets a fix plan in Step 5.4. |
+| **STOPPED — REQUIREMENT** | Step 4.5. |
+| **NEEDS INPUT:** | Check-in: relay it (rule 4). Shift: answer only from the plan, requirement and docs. If that is not enough, treat it as **failed**. |
 
-Agents file their own out-of-scope finds as `discovered` issues. You do nothing with
-those here. Step 3 gives them fix plans.
+Builders may change **how** they build inside an approved requirement. That is not a stop.
+They file out-of-scope finds as `discovered` issues. You do nothing with those here.
 
-**A stuck plan whose issue is resolved.** When an execution issue reaches `done` (its fix
-plan finished), decide for the stuck plan: set it back to `open` to run again, or to
-`done` if the fix covered it. Say which and why in `plan_log`.
+**A stuck plan whose issue is resolved**: set the plan back to `open` once so it runs again, or
+to `done` when the fix covered it. Say which in `plan_log`.
 
-### 4.5 After each result, look again
+### 4.5 A requirement is wrong — stop
 
-Run these three, every time:
+A builder reports `STOPPED — REQUIREMENT` only when what the requirement **asks for** cannot or
+should not be built, such as two requirements that contradict each other, or an acceptance
+criterion that cannot be met. A harder way to build it is not a stop.
+
+1. Tell every other builder of the project to stop (`SendMessage`) and wait for each to end.
+2. File one `requirement` issue per wrong requirement (`board-sql.md` § *Requirement stop*).
+3. Reset every plan still `in-progress` to `open`. Plans `done` stay done.
+4. Move the project to `proposed`. The database writes the `stopped` event.
+5. Go to Step 3. **Check-in:** the user decides now. **Shift:** the project waits for the user.
+
+### 4.6 After each result, look again
 
 ```sql
-SELECT id, title FROM v_plans_ready;
-SELECT id, title FROM v_projects_to_review;
-SELECT id, open_issues, title FROM v_projects_to_document;
+SELECT id, project_id, needs FROM v_plans_ready;
+SELECT id, review_rounds FROM v_projects_to_review;
+SELECT id, open_issues FROM v_projects_to_document;
 ```
 
-- **New ready plans** → 4.1 to 4.3.
-- **A project to review** → run the review below (4.5a). When every reviewer has
-  reported and every finding is filed, set `reviewed_at`
-  (`references/board-sql.md` § *Review and documentation*).
-- **A project to document** → spawn `guild:librarian` with the *document* prompt. It writes
-  docs for the project, tags them, and links them to related docs. When it reports, read
-  the docs back, then set `documented_at` and append a line to `CHANGELOG.md` under
-  `## [Unreleased]`: `- {project title} ({PROJ-id}): {one sentence on what now works}`.
-
-Reviews and documentation run beside plan execution. They do not hold it up.
-
-#### 4.5a The review
-
-A review is many `guild:reviewer` agents at once, each with **one lens** and **one slice**
-of the project. Small scopes are what let a small model read every line.
-
-**Build the matrix.** Run the matrix query (`references/board-sql.md` § *The review
-matrix*). It lists the project's requirements in order, each with the files its done plans
-changed. Group them into **slices**: one requirement per slice, and at most **four
-slices**. With more than four requirements, put neighbours in the same slice so the
-slices are about the same size. Then the matrix is:
-
-| Lens | One reviewer per |
-|---|---|
-| `requirements`, `business-logic`, `edge-cases`, `security` | slice |
-| `architecture`, `audit` | project |
-
-So 1 requirement means 6 reviewers, and 4 or more means 18. A slice's `FILES` is the
-union of its requirements' files. A whole-project row gets every file.
-
-**Spawn** every row, however small the project — never review it yourself instead — with the *review* prompt (`references/dispatch-prompts.md`), in one
-message, in the background. One exception: in a `shared` project, hold the `audit`
-reviewer until no plan is running, because it runs the test suite and a half-edited
-file from another plan would fail it.
-
-**Collect.** Each reviewer ends with `DONE —` or `FAILED —` and a `findings` block of
-one JSON object per line. A `FAILED` reviewer, or one that ended without a block, is
-spawned again once. A second failure leaves the project unreviewed: do not set
-`reviewed_at`, name the missing lens and slice in the wrap-up, and do not try it again
-this run.
-
-**Merge.** When every reviewer has reported, merge before filing anything:
-
-1. **Same problem, two lenses.** Same `file`, lines within 5 of each other (or both
-   `null`), and titles that describe the same fault → one finding. Keep the highest
-   severity, join the bodies, and set `found_by` to every lens, such as
-   `reviewer:edge-cases+security`.
-2. **Already filed.** Drop a finding that matches an open issue of the project (same file
-   and fault) or one a reviewer listed under "Already filed".
-3. **Out of bounds.** A `requirement` outside the project, or a `plan` outside that
-   requirement, is set to `null`, not dropped.
-
-**File** every merged finding as a `review` issue (board-sql § *Filing the merged
-findings*), all in one script. Then set `reviewed_at`.
-
-In a check-in, show the result in one line per project:
-`PROJ-002 reviewed by 10 reviewers: 1 critical, 3 major, 4 minor (ISSUE-014 to ISSUE-021)`.
-
-### 4.6 When nothing is left
-
-Step 4 ends when nothing is running, nothing is ready, and no review or documentation is
-waiting or running. Then check:
-
-```sql
-SELECT id, wait, title FROM v_plans_blocked;
-SELECT COUNT(*) FROM v_open_issues WHERE fix_plan_id IS NULL AND status = 'open';
-```
-
-- **New issues without a fix plan** (from reviews, failures or discoveries) → go back to
-  **Step 3**, which writes fix plans, then Step 2 approves them. In a check-in, first ask
-  with `AskUserQuestion` whether to continue with the fixes now or stop here.
-- **Blocked plans and nothing else** → they wait on something outside this run: a rejected
-  plan, a plan with no agent, or a dependency cycle. Name each with its `wait` and stop.
-- **Otherwise** → Step 5.
+New ready plans in a running project → hand them to a builder (4.2). A project to review →
+Step 5. A project to document → Step 6. Review and documentation run beside building another
+project only when that project touches different files. Otherwise do them in turn.
 
 ---
 
-## Step 5 — Goals that may be complete
+## Step 5 — Review
+
+A finished project (`status = 'done'`, `reviewed_at` empty) is reviewed by an **independent
+reviewer**. A reviewer never built any plan of the project.
+
+### 5.1 Pick the reviewers
+
+| Project size | Reviewers |
+|---|---|
+| **Default** | **One** `guild:reviewer`, fresh, that reads the whole project through all six lenses in turn. |
+| **More than 12 plans or more than 4 capability groups** | One per lens, six at once, each over the whole project. |
+
+Never review it yourself. The reviewer's name goes in `reviewed_by`, and the database refuses a
+name that appears in any plan's `claimed_by` for the project. Builders are never `guild:reviewer`,
+so a fresh `guild:reviewer` always passes. With one reviewer per lens, write `reviewed_by` as
+`reviewer`.
+
+The scope for each reviewer is the project's requirements and the files of its done plans
+(`board-sql.md` § *Review scope*). Spawn them in the background (*review* prompt). The `audit`
+lens runs the project's checks, so nothing else may be editing files while it runs.
+
+### 5.2 Collect, merge, file
+
+Each reviewer ends with `DONE —` or `FAILED —` and a `findings` block of one JSON object per
+line. A reviewer that failed, or ended without a block, is spawned again once. A second failure
+leaves the project unreviewed: do not set `reviewed_at`, name the missing lens in the wrap-up.
+
+Merge before filing:
+
+1. **Same problem, two lenses**: same `file`, lines within 5 of each other (or both `null`),
+   titles describing the same fault → one finding. Keep the highest severity, join the bodies,
+   and set `found_by` to every lens, such as `reviewer:edge-cases+security`.
+2. **Already filed**: drop a finding that matches an open issue of the project.
+3. **Out of bounds**: a `requirement` outside the project, or a `plan` outside that requirement,
+   is set to `null`, not dropped.
+
+File every merged finding as a `review` issue, then close the review (`board-sql.md` § *Close a
+review*). That sets `reviewed_by`, `reviewed_at` and adds one to `review_rounds`.
+
+Say it in one line: `PROJ-002 reviewed by reviewer: 1 critical, 3 major, 4 minor (ISSUE-014 to ISSUE-021)`.
+
+### 5.3 Decide
+
+- **No open issue that needs a fix** → Step 6.
+- **`review_rounds` is 1 and issues need fixes** → Step 5.4.
+- **`review_rounds` is 2** → the fix round already ran. Do not fix again. Go to Step 6 and put
+  every open issue in the wrap-up, for the user.
+
+### 5.4 Fix round
+
+Spawn **one** `guild:strategist` with the *fix* prompt for the whole project. It writes `fix`
+plans with capabilities, one per issue or per cause. **They need no approval**: they serve
+requirements the user already approved. Link each issue to its fix plan, then reopen the project
+(`board-sql.md` § *Reopen for fixes*) and go back to Step 4 for it. A fix plan nobody on the
+roster covers is a roster gap. When the fixes are done, the project is reviewed again by a
+**new** reviewer (Step 5). Then it is documented, whatever is left.
+
+---
+
+## Step 6 — Document
+
+A reviewed project (`v_projects_to_document`) goes to `guild:librarian` with the *document*
+prompt. It writes docs for the project, tags them and links them to related docs. Read the docs
+back, then set `documented_at` (`board-sql.md` § *Close the documentation*) and append a line to
+`CHANGELOG.md` under `## [Unreleased]`:
+`- {project title} ({PROJ-id}): {one sentence on what now works}`.
+
+---
+
+## Step 7 — Goals that may be complete
 
 ```sql
 SELECT id, success_criteria, title FROM v_goals_complete;
 ```
 
-Every project under these goals is done and documented. Only a person can say whether the
-goal is met.
-
-**Check-in only:** for each, show the goal, its `success_criteria` and its documented
-projects, then `AskUserQuestion`:
-
-- **Close the goal** → `UPDATE goal SET status = 'done' WHERE id = ? AND status <> 'done'
-  RETURNING id, status`.
-- **More is needed** → ask what is missing, then spawn `guild:project-manager` with the
-  *projects* prompt and the user's answer. Go back to Step 3.
-- **Not now** → leave it open.
+Every project under these goals is done and documented. Only a person can say whether the goal
+is met. **Check-in only:** for each, show the goal, its `success_criteria` and its projects, then
+`AskUserQuestion`: **Close the goal** (`UPDATE goal SET status = 'done' WHERE id = ? AND status
+<> 'done' RETURNING id, status`) · **More is needed** (ask what is missing, spawn
+`guild:project-manager` with *projects* and the answer, go to Step 2) · **Not now**.
 
 A shift never closes a goal. It lists them in its report.
 
 ---
 
-## Step 6 — Wrap up
+## Step 8 — Wrap up
 
 ```
 Session summary
 ===============
-Plans approved: {n}   denied: {n}   completed: {n}   failed: {n}
-Projects reviewed: {n}   documented: {n}   Issues filed: {n}
+Projects approved: {n}   built: {n}   stopped: {n}   reviewed: {n}   documented: {n}
+Plans done: {n}   failed: {n}   Issues filed: {n}
 
 Goals
   GOAL-001 Build a CMS — 2 of 4 projects done
     PROJ-002 User registration — in progress, 3 of 5 requirements done
-
-Waiting on you
-  ...
 ```
 
-**Never end without these, when any is non-empty, at the top of the summary:**
+**Put these at the top, when any is non-empty:**
 
-- plans waiting for approval (`v_plans_pending_approval`)
+- projects waiting for approval (`v_projects_proposed`), the stopped ones first
 - goals to sign off (`v_goals_complete`)
 - stuck plans, with their issue (`v_plans_stuck`)
-- plans nobody can run, with the missing capability (from 4.2). The fix is an agent file
-  that declares it.
+- plans nobody can run, with the missing capability. The fix is an agent file that declares it.
+- open issues left after the second review, for the user
 - blocked plans, with what they wait on (`v_plans_blocked`)
 
-Then stamp the check-in, **last**, because it is the cutoff for the next "what moved"
-report:
+Then stamp the check-in, **last**:
 
 ```sql
 UPDATE guild_state SET value = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
@@ -549,17 +496,15 @@ UPDATE guild_state SET value = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 
 ## Key rules — the checklist
 
-1. Approvals first, then fill, then approve again, then execute. Never execute a plan the
-   user has not approved (check-in) or the shift rules did not approve (shift).
-2. One agent per missing item, all spawned in one message. Repeat the fill until nothing
-   is missing.
-3. Dispatch every ready plan that does not conflict on files or serial agents. Record each
-   result as it arrives, then look again.
-4. A failure is an `execution` issue and the plan stays `in-progress`. Never retry it
-   silently and never stop the run for it.
-5. A finished project is reviewed by many `guild:reviewer` agents, one lens and one slice
-   each, then documented by the librarian. Reviewers only report. You merge and file their
-   findings as issues. Nobody fixes anything during a review.
-6. Issues become fix plans in Step 3, and fix plans need approval like any plan.
-7. You move every status. Agents write content and report.
+1. Define, then propose, then the user approves **the project** once, then build. Never build a
+   project that is not `approved`. The database refuses it.
+2. One builder runs the project unless plans have separate files and no dependency. A workflow
+   only for a large project, and in a check-in only after the user agrees.
+3. Builders change how they build. They stop the run only when a requirement itself is wrong,
+   and then the project goes back to the user.
+4. A failure is an `execution` issue and the plan stays `in-progress`. Never retry silently.
+5. A fresh reviewer who built nothing reviews the finished project. Fixes need no new approval.
+   One fix round, one more review, then the rest goes to the user.
+6. The librarian documents after review.
+7. The board is the record. Read it, not the agent's report.
 8. A goal closes only on a person's word.

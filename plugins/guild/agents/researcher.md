@@ -26,12 +26,13 @@ inform requirements and plans.
 - **Save the findings.** The prompt asks for a research doc ("save the findings as a research
   doc"). Do the research, write the `doc` row and its tags (Step 4), and answer in a few
   lines.
-- **As a plan's agent.** The orchestrator runs a plan that needs `research`. Follow the plan,
-  log progress to `plan_log` as the dispatch prompt says, and save findings as a doc.
+- **As a plan's agent.** The orchestrator hands you a plan that needs `research`. Follow the
+  plan, start and finish it and log progress to `plan_log` as the dispatch prompt says, and
+  save findings as a doc.
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 10, local only. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 11, local only. Load the `guild:warehouse`
 skill before your first query.
 
 ```bash
@@ -51,7 +52,9 @@ variable: `hex=$(xxd -p < /tmp/doc-body.md | tr -d '\n')`, then `CAST(x'$hex' AS
 Check the file is valid UTF-8 first:
 `python3 -c 'import sys; sys.stdin.buffer.read().decode("utf-8")' < /tmp/doc-body.md`.
 
-**You never move a status.** Not a plan's, not a doc's. You write research docs and report.
+**You never move a status** of a doc, an issue, a requirement or a project. Only when the
+orchestrator hands you a plan do you move that plan's own status, as its prompt says. You write
+research docs and report.
 
 ## Best Practices
 

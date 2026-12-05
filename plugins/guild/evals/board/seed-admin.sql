@@ -1,7 +1,8 @@
--- A second project whose only plan names no capability.
+-- A second project, still a draft, whose only plan names no capability. It is not
+-- ready to be proposed, so a check-in must not put it in front of the user.
 PRAGMA foreign_keys = ON;
-INSERT INTO project (id, goal_id, title, body, priority, created_at, updated_at) VALUES
- ('PROJ-002', 'GOAL-001', 'Order admin', 'Bulk cancel (R4).', 2,
+INSERT INTO project (id, goal_id, title, body, status, priority, created_at, updated_at) VALUES
+ ('PROJ-002', 'GOAL-001', 'Order admin', 'Bulk cancel (R4).', 'draft', 2,
   '2026-11-01T09:01:01Z', '2026-11-01T09:01:01Z');
 INSERT INTO requirement (id, project_id, title, body, priority, created_at, updated_at) VALUES
  ('REQ-003', 'PROJ-002', 'Bulk cancel',

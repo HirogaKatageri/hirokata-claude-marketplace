@@ -35,7 +35,7 @@ Apply the hybrid oracle rule from `guild:qa-mindset`. In terms of what you produ
 - **Agrees with the oracle, or no oracle but clearly sane** → author a passing
   Playwright spec that locks it as the regression baseline.
 - **Contradicts the spec, or fails a what-if sanity check** → do not assert it as
-  correct. File a bug (the bug-filing step of `agents/qa-tester.md`). Optionally
+  correct. File an issue (the issue-filing step of `agents/qa-tester.md`). Optionally
   commit a `test.fixme`/skipped spec that documents the *intended* behavior, so the
   gap is tracked and turns green once fixed.
 - **Ambiguous and no oracle** → you cannot call `AskUserQuestion` directly; you are
@@ -43,7 +43,7 @@ Apply the hybrid oracle rule from `guild:qa-mindset`. In terms of what you produ
   `NEEDS INPUT:` block (e.g. "1. Submitting an empty email silently succeeds — is
   that correct?") and stop; the orchestrator relays it to the user and resumes you
   with the answer. Record the answer in your session log so it becomes the oracle
-  and is never re-asked. Then assert or file a bug per the answer.
+  and is never re-asked. Then assert or file an issue per the answer.
 
 Never silently characterize suspect behavior as "expected" — that bakes bugs into
 the regression suite.

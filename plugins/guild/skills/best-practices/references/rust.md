@@ -1,6 +1,6 @@
 # Rust — Best Practices
 
-The project's own conventions and the approved plan take precedence over everything on this page.
+The project's own conventions and the approved plans take precedence over everything on this page.
 
 Cross-cutting rules for Rust backend services, command-line tools and internal tooling: public API shape, lints and formatting, workspace layout, dependencies, performance and outdated patterns. This page holds the core rules and the senior review checklist. The sibling pages listed in section 7 hold the detail.
 

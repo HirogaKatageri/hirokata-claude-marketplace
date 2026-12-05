@@ -11,7 +11,7 @@ Reviews a set of changes with many `guild:reviewer` agents at once, each with on
 and one slice of the changes, then merges their findings into one report. It reads and
 reports. It never fixes code and never writes to the guild board.
 
-A finished guild project is reviewed by check-in itself (`guild:check-in` Step 4.5a),
+A finished guild project is reviewed by check-in itself (`guild:check-in` Step 5),
 which files the findings as issues. This skill is the on-demand version for "am I ready?"
 
 ## Step 1 — The scope

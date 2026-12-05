@@ -21,7 +21,6 @@ Rules:
 - **Never run anything that deploys, publishes, migrates a real database or pushes.**
   Skip it and say so.
 - Give each command at most 10 minutes. A hang is a finding.
-- A worktree project runs inside its `worktree_path`.
 
 A failing check is a finding. Quote the first lines of the error in the body and name the
 command. Work out which plan's files it points at when you can.

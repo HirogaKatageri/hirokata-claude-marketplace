@@ -51,7 +51,7 @@ deciding what counts as "correct". The guild uses the **hybrid** rule:
 - **Lock current behavior** as the regression baseline *when* it agrees with an
   oracle (spec/ticket/user) or is clearly sane.
 - **Flag, don't assert** when current behavior contradicts the oracle or fails a
-  what-if sanity check — file a bug instead of encoding the bug as "expected".
+  what-if sanity check — file an issue instead of encoding the bug as "expected".
 - **Ask the user** when behavior is ambiguous and no oracle exists; record the
   answer so it becomes the oracle.
 
@@ -63,9 +63,7 @@ characterization while refusing to canonize defects.
 
 1. Internal specs — the requirement rows and the `doc` library on the board
    (`SELECT id, title FROM requirement`; `SELECT body FROM requirement WHERE id = 'REQ-NNN'`;
-   `SELECT slug, title FROM doc`). Load `guild:warehouse` for how to read them safely — on
-   `backend: kumiai` the same reads are `list requirement`, `get requirement` and
-   `read_view v_doc_current`
+   `SELECT slug, title FROM doc`). Load `guild:warehouse` for how to read them safely
 2. External board — Linear / Jira / etc. via an MCP connector, *if configured*
 3. Code + the running app — inferred intent
 4. The user — for what stays ambiguous. You can't call `AskUserQuestion` yourself

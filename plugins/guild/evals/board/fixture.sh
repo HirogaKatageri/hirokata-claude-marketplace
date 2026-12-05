@@ -54,8 +54,7 @@ printf '# Changelog\n\n## [Unreleased]\n' > CHANGELOG.md
 tursodb .guild/guild.db < "$PLUGIN/schema.sql" > /dev/null
 cat > .guild/config.yaml <<'YAML'
 # guild configuration. Committed to git.
-version: 6
-domain: software
+version: 7
 backend: local
 YAML
 printf 'guild.db\nguild.db-*\nguild.db.*\ndashboard.html\n' > .guild/.gitignore

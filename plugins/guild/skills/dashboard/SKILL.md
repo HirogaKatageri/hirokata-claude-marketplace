@@ -7,7 +7,7 @@ description: >
   view", "the activity feed", or wants to see the guild's state as a page rather than as
   text. Queries the warehouse and writes the self-contained .guild/dashboard.html, then
   opens it — and can optionally publish it as a shareable Artifact link.
-version: 6.1.0
+version: 7.0.0
 user-invocable: true
 ---
 
@@ -17,8 +17,8 @@ Read-only. You build a file; you change no state. **There is no generator script
 the warehouse and write the page yourself. Load `guild:warehouse` for the connection ritual.
 
 Two rules make this page safe, and they are not style preferences. **The board holds text the
-guild master and four kinds of agent typed** — requirement titles, bug reports, review
-findings, work logs — and a page that executes a requirement title is a real security defect.
+user and several kinds of agent typed** — requirement titles, issues, plan titles, docs —
+and a page that executes a requirement title is a real security defect.
 Read them before you write a line:
 
 1. **The data crosses as a JSON island with `<`, `>` and `&` escaped**, because `</script>` is
@@ -36,6 +36,10 @@ If it is missing, say this and stop:
 ```
 No guild board found. Run /guild:check-in to initialize and start your first work session.
 ```
+
+Version 11 supports the local board only, so `scripts/dashboard-kumiai.py` does not apply.
+If `.guild/config.yaml` says `backend: kumiai`, say "The Kumiai backend does not support
+guild 11 yet" and stop.
 
 ## Step 2 — get the data, as one escaped JSON document
 
@@ -62,51 +66,8 @@ Zero means no value in the board can close the `<script>` element that will hold
 not zero, **stop** — the escape did not run, and building the page anyway is the defect this
 step exists to prevent.
 
-### On kumiai — the same document, assembled from tool rows
-
-When `.guild/config.yaml` says `backend: kumiai` there is no SQL to run, so the document is built
-from tool calls and **the escape moves into a script** rather than the engine. The page itself —
-Step 3 onwards — does not change by one byte, because the script emits exactly the keys and field
-names `dashboard.sql` does.
-
-1. Make an empty scratch directory, e.g. `D=$(mktemp -d)`.
-2. Make one read per key and save the returned `rows` array, untouched, as `$D/<key>.json`
-   (`guild:warehouse` → `references/kumiai.md` §0 for the call shape):
-
-   | key | call |
-   |---|---|
-   | `brief` | `read_view v_brief` |
-   | `goals` | `read_view v_goal_progress`, `order_by` priority, id |
-   | `projects` · `requirements` · `tasks` · `blocked` · `approvals` | `read_view` on `v_project_progress`, `v_requirement_progress`, `v_board`, `v_blocked_tasks`, `v_plans_pending_approval` |
-   | `nodes` | `list graph_node`, `order_by` requirement_id, id |
-   | `edges` | `list graph_edge`, `order_by` from_node, to_node |
-   | `gates` | `list gate`, `order_by` node_id |
-   | `bugs` · `findings` · `coverage` | `list` on `bug`, `review_finding`, `coverage`, `order_by` id |
-   | `docs` · `decisions` · `docs_stale` · `undocumented` | `read_view` on `v_doc_current`, `v_decision_log`, `v_doc_stale`, `v_undocumented_work` |
-   | `links` | `list knowledge_edge`, `order_by` id |
-   | `activity` | `read_view v_recent_activity`, `order_by` ts desc, `limit` 200 |
-
-   Write each file with the Write tool, not through a shell `echo` — board text is untrusted
-   and must not pass through a shell. A key you could not read is a missing file, and the
-   script renders it `[]`. **Page every key except `activity`** — `limit: 500`, then `offset:
-   next_offset` until it is `null`, concatenating the rows into the one file. A key saved from its
-   first page alone is a board that silently lost rows.
-3. Assemble and escape:
-
-   ```bash
-   python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard-kumiai.py" "$D" \
-     > /tmp/guild-data.json || echo "BUILD FAILED"
-   grep -c '<' /tmp/guild-data.json      # must be 0, exactly as on local
-   ```
-
-   **A non-zero exit or an empty file is a failed build — stop.** The script refuses a file
-   that is not a list of rows rather than rendering it as an empty view, and an empty island
-   passes the `<` check while showing a board with nothing on it.
-
-Then Step 3, unchanged.
-
-The board holds no wall clock: `json_object` carries only stored timestamps, so the same state
-produces the same bytes and the file diffs cleanly if the user commits it. Every "3 days ago"
+The data carries stored timestamps, plus the `generated_at` fact from `v_brief`. No other wall
+clock goes in, so the same state produces nearly the same bytes. Every "3 days ago"
 is computed in the browser at view time.
 
 ## Step 3 — write the page
@@ -169,40 +130,31 @@ Nothing printed is the passing result.
   `fetch`, no network of any kind — it works offline and from `file://`.
 - **Theme-aware and readable at a glance.** Severity and status carry colour; nothing depends on
   colour alone.
-- **Nine views**, switched client-side:
+- **Eight views**, switched client-side. The keys are in `scripts/dashboard.sql`:
 
   | View | Answers | From |
   |------|---------|------|
-  | **Roadmap** | goals → projects → requirements, with live progress. A project shows whether it is **runnable** and, when `isolation` is `worktree`, the checkout its tasks run in; sibling projects that are runnable at the same time render side by side rather than as a queue | `goals`, `projects`, `requirements` |
-  | **Board** | tasks by section, coloured by priority, blocked ones tagged with their reason | `tasks`, `blocked` |
-  | **Graph** | each requirement's execution graph, node status and the gates — plus the plans still waiting on a human, including any with no gate node behind them | `nodes`, `edges`, `gates`, `approvals` |
-  | **Bugs** | open defects by severity, linked to their fix tasks | `bugs` |
-  | **Findings** | what reviewers flagged and whether it was ever fixed — grouped by severity, unresolved first, filterable to the resolved | `findings` |
-  | **Coverage** | quality areas by risk, and how long since anyone looked | `coverage` |
-  | **Decisions** | the ADR log, newest first — what this project chose, what each one replaced and what replaced it, and which work it governs. A superseded decision renders struck through rather than hidden: the chain **is** the content | `decisions` |
-  | **Library** | every current page by `kind` and `area`, with its revision and edge counts; stale pages flagged with the subject that moved, and finished requirements nobody documented listed beside them | `docs`, `links`, `docs_stale`, `undocumented` |
+  | **Goals** | each open goal with its `success_criteria`, project progress, and its projects listed under it. A goal in `goals_complete` is flagged for a person to close | `goals`, `goals_complete`, `projects` |
+  | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
+  | **Requirements** | each requirement with its project, status and plan progress | `requirements`, `projects` |
+  | **Plans** | plans grouped by project and requirement, with `kind`, status, builder (`by`), capabilities (`needs`), what each waits on (`wait`, `depends_on`) and how long a running one has run. A plan with `stuck` above 0 is failed: show its issue | `plans`, `issues` |
+  | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in | `issues` |
+  | **Library** | current docs by `kind`, with tags and edge counts, and the projects reviewed but not yet documented | `docs`, `links`, `undocumented` |
   | **Activity** | the event feed, newest first | `activity` |
+  | **Coverage** | quality areas by risk and how long since anyone looked, with the overdue ones marked | `coverage`, `coverage_due` |
 
-- **Every summary tile is a link to the view behind it.** `Open findings` lands on Findings,
-  `Open bugs` on Bugs, `In flight` and `Todo` on Board. A number the reader cannot click through
-  to a list of names is the failure this page exists to fix.
-- **An area with no `last` is "never inspected", not "0 days ago".** Rendering it as fresh lies
-  about the state of the product.
-- **Draw the decision chain, not just the list.** A `decision` row carries `supersedes` and
-  `superseded_by` as space-separated slugs, which is enough to render each chain in order with
-  no layout engine — the same way the graph view renders predecessors. The reason this view
-  exists is that "we tried X, then moved to Y, for this reason" is the single hardest thing to
-  recover from a repository, and it is one `json` field away here.
-- **`links` carries every edge, including the ones into the work.** That is what lets the
-  Library view answer "what governs REQ-004" by filtering client-side, with no second query.
-- **A stale page is a warning, never an error.** Amber, not red — nothing is broken, a page just
-  needs re-reading. Red is for defects.
-- **Roster gaps belong on the Board view, next to the blocked tasks they explain** — the two are
-  one story.
-
-The graph view does not need a layout engine: nodes grouped by requirement, in id order, each
-showing its status and its predecessors from `edges`, reads perfectly well as a list. Draw
-something fancier only if the user asks.
+- **Every summary tile is a link to the view behind it.** `Proposed` lands on Projects,
+  `Open issues` on Issues, `Plans running` and `Plans stuck` on Plans. A number the reader
+  cannot click through to a list of names is the failure this page exists to fix.
+- **A project is approved once.** Show approval on the project, never on its plans: a plan
+  has no approval and no pin in version 11.
+- **An area with no `last` is "never inspected", not "0 days ago".** Rendering it as fresh
+  lies about the state of the product. The same holds for `since = -1` in `coverage_due`.
+- **Stopped and stuck are warnings in the foreground.** Red is for `critical` issues and
+  failed plans. Amber is for a stopped project and for overdue coverage. Nothing depends on
+  colour alone: always print the word.
+- **Plans have a readable order without a graph.** Show each plan's `depends_on` ids. No
+  layout engine is needed.
 
 ## Step 4 — open it
 
@@ -213,13 +165,13 @@ open .guild/dashboard.html 2>/dev/null || xdg-open .guild/dashboard.html 2>/dev/
 
 **A failure to open is not a failure to build.** On a headless box the file is still there —
 report the path and move on. Point the user at whichever view answers what they actually asked;
-if they said "the roadmap", say the page opened on it rather than reciting all seven.
+if they said "the roadmap", say the page opened on Goals rather than reciting all eight.
 
 ## Step 5 — offer the shareable link, do not take it
 
 The local file is the mechanism. Publishing it as an Artifact is a **convenience, and it is
-never automatic** — the page carries the project's real requirement titles, task bodies, bug
-reports and activity history, and a link is a different disclosure decision from a file on the
+never automatic** — the page carries the project's real requirement titles, plan titles, issues
+and activity history, and a link is a different disclosure decision from a file on the
 user's own disk.
 
 So: build the file, report the path, and then offer once —
@@ -230,17 +182,24 @@ Publish **only** if they say yes: read the generated file, publish it with the A
 passing that path, and hand back the URL. Do not publish on your own initiative, do not publish
 "so it's ready", and do not re-publish on a later rebuild unless asked again.
 
-## Step 6 — verify against §6
+## Step 6 — check the file
 
-Run `guild:validate dashboard`. §6 of `docs/expectations.md` asserts over the **artifact**,
-not the board: §6.a–§6.b are the escape and the `</script>` closer count, §6.c that every
-view key is present and empty means `[]` rather than `null`, §6.d that no banned sink and no
-external request survived. Three of those are security, not cosmetics. **Report any failure
-with its rows and do not open a page that failed one.**
+Three checks, all on the built file. **Report any failure and do not open a page that failed
+one.** The first two are security, not cosmetics.
+
+```bash
+grep -c '<' /tmp/guild-data.json                 # 0: the island cannot close the script
+grep -n 'innerHTML\|outerHTML\|insertAdjacentHTML\|document\.write\|eval(\|new Function' .guild/dashboard.html   # prints nothing
+python3 -I -c "import json,sys; d=json.load(open('/tmp/guild-data.json')); \
+print([k for k,v in d.items() if v is None])"   # prints []: an empty section is [], never null
+```
+
+Also confirm the page makes no network request: no `http://`, `https://`, `fetch(` or
+`XMLHttpRequest` outside text the board supplied.
 
 ## Rules
 
-- **Read-only.** Every statement is a `SELECT` (kumiai: only `read_view` and `list`). Never
+- **Read-only.** Every statement is a `SELECT`. Never
   `UPDATE`, `INSERT` or `DELETE` from here, never stamp `last-checkin`, and never open the
   database with anything but `tursodb`.
 - **The escape and the `textContent` rule are the two non-negotiables.** Board text is
@@ -251,7 +210,7 @@ with its rows and do not open a page that failed one.**
   `href`. The island is the only door, which is what makes one escape sufficient.
 - **`.guild/dashboard.html` is rewritten wholesale** on every build. Never hand-edit it; the
   next build discards the edit.
-- **Read the view, do not re-derive the rule.** Board sections, blocked reasons, goal progress
+- **Read the view, do not re-derive the rule.** Ready, stuck and waiting plans, proposed projects, progress
   and the standup counts each have exactly one definition, and it is a view. Recomputing one in
   JavaScript gives the guild two answers to one question.
 - **Do not narrate the numbers.** The page shows them. If the user wants a spoken summary, that

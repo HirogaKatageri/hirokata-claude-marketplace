@@ -1,6 +1,6 @@
 {
   "name": "hirokata",
-  "version": "10.1.0",
+  "version": "11.0.0",
   "owner": {
     "name": "Gian Patrick Quintana",
     "email": "gian.quintana@hirokata.dev"
@@ -35,8 +35,8 @@
     {
       "name": "guild",
       "source": "./plugins/guild",
-      "version": "10.1.0",
-      "description": "Agent orchestration on a local SQL board (tursodb, or a shared Kumiai workspace). Work is a goal, its projects, their requirements and the plans that build them. Each plan names the capabilities it needs, and the roster — the capabilities: frontmatter of the agent files — picks the agent that runs it. Nothing runs until a plan is approved: in a check-in the user approves every plan (approve, deny, or send it back for review); in a shift the orchestrator approves on its own, works on its own branch and stops when it needs the user. A finished project is reviewed by one reviewer agent spawned per lens and slice (requirements, business logic, edge cases, security, architecture, and an audit that runs the project's checks), the findings become issues that get fix plans, and the project is documented into a tagged, linked library. The rules live in the schema: CHECK constraints, views and triggers that record every change. Say 'check in' to start a work session, or 'work a shift' to leave it running.",
+      "version": "11.0.0",
+      "description": "Agent orchestration on a local SQL board (tursodb). Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans that each name a capability, and you approve the whole project once, not every plan. One agent builds the project by default, several only on plans with separate files, and a dynamic workflow only for large projects. If a requirement turns out wrong the work stops and the project returns to you. An independent reviewer who built nothing reviews the finished project, and the librarian documents it into a tagged, linked library. The rules live in the schema: CHECK constraints, views and triggers that record every change. Say 'check in' to start a work session, or 'work a shift' to leave it running.",
       "author": {
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
@@ -49,10 +49,9 @@
         "board",
         "schema",
         "sql",
-        "execution-graph",
-        "gates",
         "unattended",
         "requirements",
+        "project-approval",
         "review",
         "turso",
         "sqlite",

@@ -3,21 +3,21 @@ name: release
 description: >
   This skill should be used when the user asks to "cut a release", "release the
   guild", "ship it", "create a release", "tag a version", "publish a release",
-  "guild release", or wants to finalize completed requirements into a versioned
+  "guild release", or wants to finalize completed projects into a versioned
   release. Renames CHANGELOG Unreleased to a version, records the released
-  requirements on the board, and creates an annotated git tag. Does not push.
-version: 5.1.0
+  projects on the board, and creates an annotated git tag. Does not push.
+version: 6.0.0
 user-invocable: true
 allowed-tools: Bash(tursodb *), Bash(git *), mcp__kumiai__*
 ---
 
 # Guild Release — stamp the changelog and tag a version
 
-Finalize completed guild requirements into a versioned release: stamp `CHANGELOG.md`'s
+Finalize completed guild projects into a versioned release: stamp `CHANGELOG.md`'s
 Unreleased section with a version, record the release on the board, and create an annotated
 git tag.
 
-Status is a **column**. There are no status directories, no ticket files, and no per-requirement
+Status is a **column**. There are no status directories, no plan files, and no per-project
 snapshot — a release copies nothing and moves nothing; the board and `CHANGELOG.md` are the whole
 record. Load `guild:warehouse` before the first query.
 
@@ -27,15 +27,14 @@ DB=.guild/guild.db
 ```
 
 **Backend.** `backend:` in `.guild/config.yaml` — absent means `local`, and the SQL below is the
-local path. On `kumiai` every board read and write is a tool call against `workspace` from the
-config, with `actor: "orchestrator"` (`guild:warehouse` → `references/kumiai.md`); each step
-names its call. The CHANGELOG and git steps are identical in both.
+local path. **Version 11 supports `local` only.** On `backend: kumiai`, stop and say: "The Kumiai
+backend does not support guild 11 yet. A release works on a local board until it does."
 
 ## Arguments
 
 - `--dry-run` — print the full plan, write nothing, run no git command
-- `--only REQ-NNN[,REQ-MMM]` — release only the named requirements (default: every `done`
-  requirement not already recorded in a previous release)
+- `--only PROJ-NNN[,PROJ-MMM]` — release only the named projects (default: every `done`
+  project not already recorded in a previous release)
 
 ## Step 1 — preconditions
 
@@ -60,75 +59,76 @@ A release is **recorded on the board**, in `guild_state` under `release:<version
 already shipped" is a query rather than a directory scan:
 
 ```sql
-SELECT r.id, r.title
-  FROM requirement r
- WHERE r.status = 'done'
-   AND NOT EXISTS (SELECT 1 FROM guild_state gs, json_each(gs.value, '$.requirements') j
-                    WHERE gs.key LIKE 'release:%' AND json_valid(gs.value) AND j.value = r.id)
- ORDER BY r.id;
+SELECT p.id, p.title
+  FROM project p
+ WHERE p.status = 'done'
+   AND NOT EXISTS (SELECT 1 FROM guild_state gs, json_each(gs.value, '$.projects') j
+                    WHERE gs.key LIKE 'release:%' AND json_valid(gs.value) AND j.value = p.id)
+ ORDER BY p.id;
 ```
 
-On `kumiai`: `list {type: "requirement", where: {status: "done"}}`, then `list {type:
-"guild_state", where: {key: {op: "like", value: "release:%"}}}` — each value is the same JSON, so a
-requirement already in some release's `requirements` array is out of scope. Page both until
-`next_offset` is `null`.
+A project already in some release's `projects` array is out of scope.
 
 With `--only`, use exactly the named ids instead — and verify each is `done` before including it.
 
-Empty set → stop with `No completed requirements to release since the last release.`
+Empty set → stop with `No completed projects to release since the last release.`
 
-**Exclude the standing QA umbrella.** It is `in-progress` forever by design, so the query above
-already skips it; do not add it by hand under `--only`.
+A QA pass project (`guild:qa`) is a project like any other: once it is `done` it is in scope.
+Leave it out with `--only` when it is not worth a changelog line.
 
 ## Step 3 — the pre-release gate
 
-For every requirement in scope, one query answers the whole gate:
+For every project in scope, one query answers the whole gate:
 
 ```sql
-SELECT id, status, tasks_total, tasks_done, tasks_open, tasks_blocked, tasks_failed,
+SELECT id, status, requirements_total, requirements_done, open_issues, after_done,
        replace(replace(title, char(10), ' '), '|', '!') AS title
-  FROM v_requirement_progress
- WHERE id IN ('REQ-007','REQ-008');
+  FROM v_project_progress
+ WHERE id IN ('PROJ-007','PROJ-008');
 ```
 
-(kumiai: `read_view {view: "v_requirement_progress", where: {id: ["REQ-007","REQ-008"]}}`, and
-`v_failed_tasks` the same way with `where: {requirement_id: [...]}`.)
+**Warn, never block.** Three different warnings, and the difference matters:
 
-**Warn, never block.** Two different warnings, and the difference matters:
-
-- `tasks_failed > 0` — a human already ruled on these. Distinguish the waived ones, because a
-  waiver is a decision and a bare failure is not:
+- `open_issues > 0` — problems the guild knows about and has not fixed. After the second review
+  they went to the user, so tell the user which they are. Worst first:
 
   ```sql
-  SELECT id, waived, replace(replace(COALESCE(reason,'-'), char(10),' '), '|','!') AS reason, title
-    FROM v_failed_tasks WHERE requirement_id IN ('REQ-007');
+  SELECT id, project_id, severity, source, status,
+         replace(replace(title, char(10),' '), '|','!') AS title
+    FROM v_open_issues WHERE project_id IN ('PROJ-007','PROJ-008');
   ```
   ```
-  These tasks for included requirements failed:
-    TASK-013: {title}  (waived by you)
-    TASK-021: {title}  (failed, not waived — {reason})
+  These issues in included projects are still open:
+    ISSUE-013 (critical, review): {title}
+    ISSUE-021 (major, qa, fix in progress): {title}
   The release will note them. Continue? (yes / no)
   ```
 
-- `tasks_open > 0` — still `todo`, `in-progress`, **or `blocked`**. A blocked one is the loud
-  case: it means nobody on the roster could take it, so the requirement is shipping work
-  nobody ever attempted. Name it as such:
+- `after_done` is not `documented`. `-` is the loud case: the project is `done` but **was never
+  reviewed**, so nobody independent has said it works. `reviewed` means it was reviewed but not
+  documented, so the library has no page for what is shipping. Name each as such:
 
   ```
-  These tasks for included requirements are not done:
-    TASK-030: {title} (todo)
-    TASK-031: {title} (BLOCKED — no eligible agent)
-  They stay on the board after release. Continue? (yes / no)
+  These projects in the release are not yet documented:
+    PROJ-008: {title} (reviewed, not documented)
+    PROJ-009: {title} (NOT REVIEWED)
+  Continue? (yes / no)
+  ```
+
+- A plan of an included project that is still stuck. It shows in `v_plans_stuck`:
+
+  ```sql
+  SELECT id, issue_id, issue_title, title FROM v_plans_stuck
+   WHERE requirement_id IN (SELECT id FROM requirement WHERE project_id IN ('PROJ-007','PROJ-008'));
   ```
 
 ## Step 4 — the version
 
 1. Find the latest semver tag (`vX.Y.Z`). None → suggest `v0.1.0`.
-2. Show current version, the requirements in scope with their titles, and ask `What version?`
+2. Show current version, the projects in scope with their titles, and ask `What version?`
 3. Validate against `v\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?`. Re-prompt on invalid.
 4. Reject a version whose tag already exists, **and** one already present as a
-   `release:<version>` key on the board — either means this version was already cut
-   (kumiai: `get_state {key: "release:<version>"}` returns a row).
+   `release:<version>` key on the board — either means this version was already cut.
 
 ## Step 5 — CHANGELOG.md
 
@@ -143,9 +143,9 @@ Then transform it:
 
 1. Capture everything under `## [Unreleased]` up to the next `## ` heading or EOF —
    `UNRELEASED_BODY`.
-2. With `--only`, keep only the bullets referencing the included REQ ids; move the rest back
+2. With `--only`, keep only the bullets referencing the included PROJ ids; move the rest back
    under `## [Unreleased]`.
-3. For each in-scope requirement not already mentioned, append `- REQ-NNN: {title}`. Flatten the
+3. For each in-scope project not already mentioned, append `- {title} (PROJ-NNN)`. Flatten the
    title first (`replace(replace(title, char(10),' '), '|','!')`) — **a newline inside a title
    would forge a changelog bullet, or worse, a heading.**
 4. Replace the heading block with a fresh empty `## [Unreleased]`, then
@@ -162,32 +162,17 @@ UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
 INSERT INTO guild_state (key, value)
 VALUES ('release:v1.2.0',
         json_object('released', date('now'),
-                    'requirements', json_array('REQ-007','REQ-008')))
+                    'projects', json_array('PROJ-007','PROJ-008')))
 ON CONFLICT(key) DO UPDATE SET value = excluded.value
 RETURNING key, value;
 ```
 
-On `kumiai`, call `fingerprint {workspace}` first and keep the result (Step 9 compares it), then
-write the record — the same key and the same JSON value — and one explicit event so the feed says
-a release happened, since Kumiai's feed is what the team reads in its UI:
-
-```json
-set_state    {"workspace": "<ws>", "actor": "orchestrator", "key": "release:v1.2.0",
-              "value": "{\"released\":\"2026-10-18\",\"requirements\":[\"REQ-007\",\"REQ-008\"]}"}
-record_event {"workspace": "<ws>", "actor": "orchestrator", "verb": "released",
-              "subject_type": "release", "subject_id": "v1.2.0",
-              "payload": {"requirements": ["REQ-007", "REQ-008"]}}
-```
-
-`value` is a string holding JSON, exactly as the local column is TEXT holding JSON. `set_state`
-is an upsert, so re-running after a failed hook is still safe. **These are the only two writes**
-— no `update_requirement`, no status move.
-
-**A release never changes a requirement's status and never deletes a row.** `done` requirements
-cost nothing on the board — `v_next_task` only ever looks at open tasks — and deleting them would
-orphan every work log, finding and event that explains how the release was built. Nor is there
-anywhere to hand that job off to: **nothing in the guild deletes records** (G11), so a board that
-reads as crowded is one to narrow with `guild:brief` and priorities, not one to empty.
+**A release never changes a project's status and never deletes a row.** `done` projects cost
+nothing on the board — `v_plans_ready` only ever looks at plans of approved or running projects —
+and deleting them would orphan every plan log, issue and event that explains how the release was
+built. Nor is there anywhere to hand that job off to: **nothing in the guild deletes records**, so
+a board that reads as crowded is one to narrow with `guild:brief` and priorities, not one to
+empty.
 
 ## Step 7 — commit and tag
 
@@ -196,8 +181,8 @@ git add CHANGELOG.md
 git commit -m "$(cat <<'EOF'
 chore(release): {version}
 
-Release {N} requirement(s):
-{one bullet per REQ}
+Release {N} project(s):
+{one bullet per PROJ}
 EOF
 )"
 git tag -a {version} -m "$(cat <<'EOF'
@@ -222,9 +207,9 @@ Released {version}
 
 Changelog: CHANGELOG.md (new [{version}] section)
 Board:     guild_state['release:{version}'] records what shipped
-  {N} requirement(s) — plans, tasks, work logs, findings and bugs stay on the board
+  {N} project(s) — requirements, plans, plan logs and issues stay on the board
 
-  Released requirements stay on the live board as `done`. Nothing was deleted.
+  Released projects stay on the live board as `done`. Nothing was deleted.
 
 Git:
   Commit {short-hash}: chore(release): {version}
@@ -234,20 +219,16 @@ Not pushed. Push with:
   git push && git push --tags
 ```
 
-## Step 9 — verify against §9
+## Step 9 — verify
 
-Run `guild:validate release` (kumiai: `check_invariants {process: "release"}`, and §9.a is
-`fingerprint {workspace}` taken before Step 6 and again after it — the only differences permitted
-are the one `guild_state` row and the one `released` event). §9 of
-`docs/expectations.md` follows from one sentence — a
-release *records*, it does not retire: §9.a fingerprints the board before and after and the
-**only** difference permitted is the one `guild_state` row, §9.b that the release record is
-well-formed and no requirement was released twice or released while not done. **Report every
-failure with its rows.** Under `--dry-run`, §9.a's diff must be empty.
+Run `guild:validate release`. It follows from one sentence — a release *records*, it does not
+retire. The board before and after must differ by **only** the one `guild_state` row, the release
+record must be well-formed, and no project may be released twice or released while not `done`.
+**Report every failure with its rows.** Under `--dry-run` the board must not differ at all.
 
 ## Dry-run mode
 
-With `--dry-run`, run steps 1–5 to build the plan and print it: the version, the requirements in
+With `--dry-run`, run steps 1–5 to build the plan and print it: the version, the projects in
 scope with their titles, the CHANGELOG transformation, and the git actions that would run — plus
 every warning from the pre-release gate. **Write no file, run no git command, and make no board
 write.** The step-2, step-3 and step-4 queries are all reads and are safe to run; step 6's upsert
@@ -257,7 +238,7 @@ is not, and must not run.
 
 - **Never push** — the user decides when to publish a tag.
 - **Never skip hooks** — no `--no-verify`.
-- **Never delete or restatus a released requirement.** A release records; it does not retire.
+- **Never delete or restatus a released project.** A release records; it does not retire.
 - **`-m list`, always** (local). The default `pretty` output mode truncates long values with an ellipsis,
   and a truncated title is a lie that outlives the release.
 - **Flatten free text before it becomes structure.** A newline in a title forges a changelog
@@ -267,7 +248,7 @@ is not, and must not run.
   content.
 - **IDs are derived, never counters** — nothing is reset at a release.
 - **CHANGELOG.md lives at repo root**, not inside `.guild/`.
-- **`doc`, `doc_revision`, `knowledge_edge`, `coverage`, `.guild/docs/` and `.guild/qa/` are
-  evergreen** — a release never touches them. Plans, tasks, work logs, findings and bugs stay on
-  the board; a release names requirements and decision slugs, it does not copy their contents.
+- **`doc`, `doc_tag`, `doc_edge`, `doc_revision`, `coverage`, `.guild/docs/` and `.guild/qa/` are
+  evergreen** — a release never touches them. Requirements, plans, plan logs and issues stay on
+  the board; a release names projects, it does not copy their contents.
 - **One commit, one tag**, both created in step 7.

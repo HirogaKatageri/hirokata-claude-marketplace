@@ -6,9 +6,10 @@ description: >
   requirement", "I need a feature", "queue a feature", "add to the guild", or wants to
   add new work to the guild board. Works out where the request belongs — a new goal
   with its success criteria, a new project under an open goal, or a new requirement
-  under an open project — writes it with the user, and hands over to guild:check-in,
-  which fills in the rest and puts every plan in front of the user for approval.
-version: 1.0.0
+  under a project still being defined — writes it with the user, and hands over to
+  guild:check-in, which fills in the rest and puts each finished project in front of the
+  user for one approval.
+version: 2.0.0
 user-invocable: true
 arguments:
   - name: request
@@ -31,7 +32,7 @@ free text crosses as `CAST(x'<hex>' AS TEXT)`.
 |---|---|---|
 | a new outcome | "Build a CMS" | a **goal**, with success criteria |
 | a large piece of an open goal | "The CMS also needs a media library" | a **project** under that goal |
-| one more thing an open project must do | "Sign-up should also accept Google accounts" | a **requirement** under that project |
+| one more thing a project not yet approved must do | "Sign-up should also accept Google accounts" | a **requirement** under that project |
 
 ## Step 1 — The board
 
@@ -41,9 +42,9 @@ export PATH="$HOME/.turso:$PATH"
 ```
 
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
-- **Version below 10** → stop and say: "This is a version 9 board. Run `/guild:check-in`
+- **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
-- **`backend: kumiai`** → stop. Schema 10 is local only for now.
+- **`backend: kumiai`** → stop. Guild 11 is local only for now.
 
 ## Step 2 — Understand the request
 
@@ -53,7 +54,7 @@ read what is open:
 ```sql
 SELECT id, title, success_criteria FROM goal WHERE status <> 'done'
  ORDER BY priority, created_at;
-SELECT p.id, p.goal_id, p.title FROM project p
+SELECT p.id, p.goal_id, p.status, p.title FROM project p
  WHERE p.status <> 'done' ORDER BY p.priority, p.created_at;
 ```
 
@@ -64,9 +65,11 @@ SELECT p.id, p.goal_id, p.title FROM project p
 
 - **New goal** → Step 3
 - **New project under {GOAL-id} {title}** → Step 4 (one option per goal it could fit)
-- **New requirement under {PROJ-id} {title}** → Step 5 (one option per project it could fit)
+- **New requirement under {PROJ-id} {title}** → Step 5 (one option per project it could fit, only
+  projects that are `draft` or `proposed`)
 
-Offer at most four options. Do not offer a project under a goal that is `done`.
+Offer at most four options. Do not offer a project under a goal that is `done`. A project that is
+`approved`, `in-progress` or `done` cannot take a requirement: the user approved it as it is.
 
 ## Step 3 — A new goal
 
@@ -80,8 +83,6 @@ done.
    let them pick one or write their own in "Other". Never leave it vague: "works well" is
    not a criterion.
 3. **Priority**, only if other goals are open: higher, same or lower than them (1 to 5).
-4. **Depends on**, only if other goals are open: does this goal need another one finished
-   first? Most do not. Ask only when the request hints at it.
 
 Write it:
 
@@ -97,9 +98,6 @@ SELECT 'GOAL-' || printf('%03d',
        strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
   FROM goal
 RETURNING id, title;
-
--- only if it depends on another goal
-INSERT INTO goal_dependency (goal_id, depends_on) VALUES ('GOAL-004', 'GOAL-002');
 ```
 
 The actor is `user` because the goal is the user's decision. Set it back to `orchestrator`
@@ -107,7 +105,8 @@ before handing over.
 
 ## Step 4 — A new project under an open goal
 
-The project-manager writes it, so it is shaped like the goal's other projects. Spawn
+The project-manager writes it, so it is shaped like the goal's other projects and sized for one
+agent. Spawn
 `guild:project-manager` with the *projects* prompt from
 `guild:check-in` → `references/dispatch-prompts.md`, in **check-in** mode, and add:
 
@@ -128,10 +127,10 @@ SELECT id, title FROM project WHERE goal_id = '{GOAL-id}' ORDER BY created_at DE
 **A done goal.** If the user wants to add to a goal that is already `done`, write a new
 goal instead. A closed goal stays closed.
 
-## Step 5 — A new requirement under an open project
+## Step 5 — A new requirement under a project not yet approved
 
-Spawn `guild:project-manager` with the *requirements* prompt, in **check-in** mode, and
-add:
+Only for a `draft` or `proposed` project. Spawn `guild:project-manager` with the *requirements*
+prompt, in **check-in** mode, and add:
 
 ```
 The user wants this added to {PROJ-id}: "{the request, in their words}".
@@ -145,10 +144,15 @@ Relay questions the same way, then read back:
 SELECT id, title FROM requirement WHERE project_id = '{PROJ-id}' ORDER BY created_at DESC;
 ```
 
-**A done project.** A project closes when its last requirement does. A new requirement under
-a `done` project leaves the project `done` while new work sits inside it, and its review is
-already over. So for a done project, offer a **new project** under the same goal instead
-(Step 4).
+A `proposed` project that gains a requirement goes back to `draft`, so the strategist plans it
+and the user approves the whole project again:
+
+```sql
+UPDATE project SET status = 'draft' WHERE id = '{PROJ-id}' AND status = 'proposed' RETURNING id, status;
+```
+
+**An approved, running or done project.** The user approved it as written, so do not add to it.
+Offer a **new project** under the same goal instead (Step 4).
 
 ## Step 6 — Hand over
 
@@ -160,8 +164,8 @@ Added GOAL-004 "Build a CMS" — done when editors can publish a page without a 
 
 Then one `AskUserQuestion`:
 
-- **Plan it now** → invoke `guild:check-in`. It finds the new row in Step 3 (projects,
-  requirements, then plans) and brings every plan to you for approval.
+- **Plan it now** → invoke `guild:check-in`. It finds the new row in Step 2 (projects,
+  requirements, then plans) and brings each finished project to you for one approval.
 - **Later** → stop. The next check-in or shift picks it up.
 
 ## Rules
@@ -169,5 +173,6 @@ Then one `AskUserQuestion`:
 1. Write one thing: a goal, a project or a requirement. Never plans. Never statuses.
 2. A goal always has success criteria the user agreed to.
 3. Ask the user to place the request. Never guess silently.
-4. Never add work under something that is `done`. Offer a new project or goal instead.
+4. Never add work under a project that is approved, running or done. Offer a new project or
+   goal instead.
 5. Hand over to check-in. Do not copy its steps here.

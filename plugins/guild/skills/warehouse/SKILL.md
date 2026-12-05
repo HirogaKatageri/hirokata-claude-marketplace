@@ -1,24 +1,21 @@
 ---
 name: warehouse
 description: >
-  The guild's warehouse — how to read and write guild data: SQL against the
-  local tursodb board by default, or the Kumiai MCP tools when the project's
-  .guild/config.yaml says `backend: kumiai`. Load this
-  before touching anything in the guild database: tasks, requirements, plans,
-  goals, projects, bugs, review findings, work logs, coverage, the execution
-  graph, gates, ticket capabilities, or the event feed. Also load it for the
-  LIBRARY — documentation, decisions and ADRs, how a page relates to the work it
-  describes, what superseded what, and which pages went stale. Also for the
-  board, the brief, bounties, "what's next", "what moved", roster gaps, or a
-  capability match — the roster itself lives in the agent files, and this skill
-  says where. Trigger phrases include "guild board", "guild brief", "next task",
-  "claim a task", "open bounties", "file a bug", "log work", "review finding",
-  "ready nodes", "resolve a gate", "the roster", "match an agent", "guild.db",
-  "tursodb", "kumiai", "warehouse", "guild database", "guild SQL", "write a doc",
-  "the library", "knowledge graph", "decision record", "ADR", "link a doc",
-  "supersede a decision", "stale docs", "undocumented work".
-version: 1.2.0
-allowed-tools: Bash(tursodb *), mcp__kumiai__*
+  The guild's warehouse: how to read and write guild data with SQL against the
+  local tursodb board. Load this before touching anything in the guild database:
+  goals, projects, requirements, plans, plan capabilities, plan dependencies,
+  issues, work logs, project approval, coverage, or the event feed. Also load it
+  for the LIBRARY: documentation, decisions and ADRs, how a doc relates to
+  another, what superseded what, and tags. Also for the board, the brief,
+  "what's next", "what moved", roster gaps, or a capability match. The roster
+  itself lives in the agent files, and this skill says where. Trigger phrases
+  include "guild board", "guild brief", "approve a project", "file an issue",
+  "log work", "plan ready", "the roster", "match an agent", "guild.db",
+  "tursodb", "warehouse", "guild database", "guild SQL", "write a doc", "the
+  library", "decision record", "ADR", "link a doc", "tag a doc", "supersede a
+  decision", "doc neighbors".
+version: 2.0.0
+allowed-tools: Bash(tursodb *)
 ---
 
 # The warehouse
@@ -29,23 +26,20 @@ allowed-tools: Bash(tursodb *), mcp__kumiai__*
 backend=$(awk '/^backend:/ {print $2}' .guild/config.yaml 2>/dev/null); echo "${backend:-local}"
 ```
 
-- **`local`, or no `backend:` line** — everything below this section applies, unchanged.
-  `tursodb` is the tool and you write SQL.
-- **`kumiai`** — the same board is served by the `kumiai` MCP server as typed tools
-  (`mcp__kumiai__*`). **Load `references/kumiai.md` instead of `queries.md`**: *Connect* and
-  the seven rules below are about a SQL engine you are not talking to, and the half that still
-  matters — read the view, keys not counters, nothing is deleted — is restated there with the
-  tool calls. *The library is a graph* below applies to both backends.
-  If no `mcp__kumiai__*` tool is available, stop and say so; never fall back to `tursodb` in a
-  kumiai project, because a write to the wrong board is a write nobody else will ever read.
+- **`local`, or no `backend:` line** — everything below applies. `tursodb` is the tool and you
+  write SQL.
+- **`kumiai`** — not supported in version 11. Stop and say so. Never fall back to `tursodb` in a
+  kumiai project, because a write to the wrong board is a write nobody else will read. The
+  kumiai backend returns in version 11.1. `references/kumiai.md` is still here, but it describes
+  the older contract and does not apply to version 11.
 
-The roster is the agent files in **both** backends. Neither one stores it.
+The roster is the agent files. The database does not store it.
 
 ## Local — `tursodb`
 
-`tursodb` is the tool. There is no guild CLI — you write SQL. The schema carries the
-guild's rules as CHECK constraints, views and triggers, so the way to be correct is to
-read what is already there rather than invent your own spelling of a rule.
+`tursodb` is the tool. There is no guild command: you write SQL. The schema carries the guild's
+rules as CHECK constraints, views and triggers, so read what is already there instead of
+inventing your own spelling of a rule.
 
 ## Connect
 
@@ -77,7 +71,7 @@ The schema lives at `${CLAUDE_PLUGIN_ROOT}/schema.sql`. Applying it is idempoten
    DATA; this protects the QUERY. Guild SQL is full of `printf('%03d', …)` and
    `strftime('%Y-%m-%dT%H:%M:%SZ','now')`, and a shell `printf` used to BUILD a statement
    eats those `%` sequences before SQLite sees them. The write then succeeds, exit code 0,
-   `RETURNING` prints a row, and the stored value is literally `TASK-%03d`. Put SQL in a
+   `RETURNING` prints a row, and the stored value is literally `PLAN-%03d`. Put SQL in a
    **quoted** heredoc (`<<'SQL'`) and use `printf` only for hex, where the format is a
    constant and the payload is the argument. See `references/tursodb-gotchas.md` §9a.
 3. **`PRAGMA foreign_keys = ON;` at the top of every writing script.** It is
@@ -86,13 +80,12 @@ The schema lives at `${CLAUDE_PLUGIN_ROOT}/schema.sql`. Applying it is idempoten
    and free text contains pipes *and newlines* — a newline forges a whole row. Either
    `json_object(...)`, or select exactly one column when you need a value byte-exact, or
    flatten in SQL before it leaves the engine.
-5. **Read the view, do not re-derive the rule.** `v_next_task`, `v_open_bounties`,
-   `v_task_actionable`, `v_ready_nodes`, `v_board`, `v_brief`, `v_doc_current`,
-   `v_doc_stale` and the rest each hold ONE
-   definition of a rule. Two members writing their own version of "which task is next"
-   gives the guild two answers to one question, and both look right. **The one rule with
-   no view is the agent match** — the roster is not in this database — and its single
-   definition is `guild:check-in` §3.3.
+5. **Read the view, do not re-derive the rule.** `v_brief`, `v_projects_proposed`,
+   `v_projects_ready`, `v_plans_ready`, `v_plans_blocked`, `v_plans_stuck`, `v_open_issues`,
+   `v_doc_current` and the rest each hold ONE definition of a rule. Two members writing their
+   own version of "which plan is next" gives the guild two answers to one question, and both
+   look right. **The one rule with no view is the agent match**, because the roster is not in
+   this database. Its single definition is `guild:check-in` Step 4.2.
 6. **A failing statement does not stop the script, and `COMMIT` still commits.** There is
    no `-bail`. Keep scripts to one logical change, put `RETURNING` on every mutation so
    "did it land" is answered by output, and do the referential check *inside* the write
@@ -102,53 +95,49 @@ The schema lives at `${CLAUDE_PLUGIN_ROOT}/schema.sql`. Applying it is idempoten
 
 Set your name once per script so the triggers attribute the events to you:
 `UPDATE guild_state SET value = 'developer-svelte' WHERE key = 'actor';`
-It is a label, not an identity — nothing authenticates it. **Only `orchestrator` ever moves a
-status** — any table, any status-like column. A member writes new rows and reports outcomes
-(`plan PLAN-003 written`, `BUG-004 re-verified fixed`, `doc adr-x-v2 supersedes adr-x`); the
-skill that spawned it makes the move (`references/queries.md` §2).
+It is a label, not an identity — nothing authenticates it. **A builder moves only the status of
+its own plans. The orchestrator moves every other status**: project, requirement, issue, doc,
+goal. The user approves a project, and the orchestrator writes `approved_by` and `approved_at`.
+A member writes new rows and reports outcomes (`plan PLAN-003 written`, `ISSUE-004 fixed`,
+`doc adr-x-v2 supersedes adr-x`). The skill that spawned it makes the move
+(`references/queries.md` §2).
 
 ## The library is a graph, not a pile
 
-`doc` rows are nodes, `knowledge_edge` rows are typed relations between them **and any other
-row on the board**, and `doc_revision` is the history a trigger writes for you. Three habits
-make it work, and skipping any of them turns it back into a pile:
+`doc` rows are nodes, `doc_edge` rows are typed links between two docs, `doc_tag` rows are
+keywords, and `doc_revision` is the history a trigger writes for you. Three habits make it work,
+and skipping any of them turns it back into a pile:
 
-1. **Tag the `kind`.** `business` / `technical` / `decision` / `research` / `runbook` /
-   `reference`. Every reader branches on it, and `reference` is what you pick when you have
-   not decided.
-2. **Link it to something.** A document with no edge is invisible to `v_doc_stale` (nothing
-   to compare against) and counts for nothing in `v_undocumented_work`. Find the orphans with
-   `SELECT slug FROM v_doc_current WHERE edges = 0`.
-3. **Supersede — never overwrite — a decision.** Write the new ADR as its own row and report
-   the supersession; the orchestrator adds the `supersedes` edge and moves the old one to
-   `superseded` (`references/queries.md` §1). The old one stays and `v_doc_current` hides it. Editing the old body to
-   say "we don't do this any more" destroys the only record of what was believed.
+1. **Pick the `kind`.** `business` / `technical` / `decision` / `research` / `runbook` /
+   `reference`. Every reader branches on it, and `reference` is what you pick when you have not
+   decided.
+2. **Tag it and link it.** Reuse words from `v_doc_tags`. The edge types are `relates-to`,
+   `refines`, `depends-on`, `supersedes` and `contradicts`. Find the orphans with
+   `SELECT slug FROM v_doc_current WHERE edges = 0`, and find link candidates with
+   `v_doc_related`.
+3. **Supersede, never overwrite, a decision.** Write the new doc as its own row and add a
+   `supersedes` edge to the old one. The orchestrator then moves the old doc to `superseded`
+   (`references/queries.md` §4). The old one stays and `v_doc_current` hides it. Editing the old
+   body to say "we don't do this any more" destroys the only record of what was believed.
 
-**There is no traversal.** `WITH RECURSIVE` is a parse error on tursodb, so a chain is one
-query per hop, looped in the caller and **capped** — unlike the execution graph, this one may
-legitimately contain a cycle.
+**There is no traversal.** `WITH RECURSIVE` is a parse error on tursodb, so a chain is one query
+per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
 
 ## References — load what the task needs
 
-- **`references/schema.md`** — what every table is FOR, how the tables relate, and which
-  rules the database enforces versus which are conventions you must honor yourself. Load
-  it when you are deciding *where a piece of information belongs*, or when you need to
-  know whether something is actually guaranteed.
-- **`references/queries.md`** — the canonical, verified queries: creating a requirement /
-  plan / task / bug with derived ids, moving something through status, the
-  daily reads (board, brief, bounties, what moved), the execution graph, and §5 on the
-  roster — which is where to find it, since it is not in SQL. **§1 also carries the whole
-  library**: writing a typed doc, linking it with the write-time check that stands in for
-  the missing foreign key, superseding a decision, walking the graph one hop at a time,
-  and the two drift reads. Load it when you are about to write SQL. Copy from it rather
-  than improvising.
-- **`references/kumiai.md`** — the kumiai backend: workspace and actor parameters, keys,
-  plain-JSON text, one call = one transaction, `read_view` for every view, the error codes, and
-  an operation map that gives the tool call for **every section of `queries.md`**, by the same
-  section number. Load it instead of `queries.md` and `tursodb-gotchas.md` when
-  `backend: kumiai`.
-- **`references/tursodb-gotchas.md`** — the traps, each reproduced against the real
-  binary: the statement splitter, invalid UTF-8, `-m list` forgery, no `WITH RECURSIVE`,
-  no FTS5, `LIKE` escaping, output-channel injection, non-atomic scripts, and the
-  local-vs-cloud engine split. Load it before writing any *shell* around the SQL, before
-  rendering guild data into a document or a board, or when something behaved strangely.
+- **`references/schema.md`** — what every table is FOR, how the tables relate, and which rules
+  the database enforces versus which are conventions you must honor yourself. Load it when you
+  are deciding *where a piece of information belongs*, or when you need to know whether
+  something is actually guaranteed.
+- **`references/queries.md`** — the canonical, verified queries: creating a goal, project,
+  requirement and plan with derived ids, moving something through status (approval, running,
+  failing, stopping, review), the daily reads, §4 the whole library (write, tag, link,
+  supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
+  in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
+- **`references/kumiai.md`** — the older kumiai contract. It does not apply to version 11, where
+  the kumiai backend is not supported. Do not load it for a version 11 board.
+- **`references/tursodb-gotchas.md`** — the traps, each reproduced against the real binary: the
+  statement splitter, invalid UTF-8, `-m list` forgery, no `WITH RECURSIVE`, no FTS5, `LIKE`
+  escaping, output-channel injection, non-atomic scripts, and the local-vs-cloud engine split.
+  Load it before writing any *shell* around the SQL, before rendering guild data into a document
+  or a board, or when something behaved strangely.

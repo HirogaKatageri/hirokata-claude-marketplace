@@ -14,21 +14,21 @@ Load this in Step 3 of the strategist, when the work needs a capability no agent
    ```
 
    No output means nobody covers that set.
-3. **Report the gap** in your final message, one line per missing word:
+3. **Report the gap** as a roster gap in your final message, one line per missing word:
 
    ```
    Roster gap: PLAN-021 needs "rust". No agent declares it.
      Suggest: an agent file declaring capabilities [implement, rust].
    ```
 
-That is all. The plan stays pending. In a check-in, the user decides at approval whether to
-add an agent, change the plan, or deny it. A shift will not approve a plan nobody can run, so
-it waits for the user.
+That is all. The plan stays as written, and the project stays `draft`. A project with a plan
+nobody can run is never proposed to the user. In a check-in the user decides whether to
+add an agent or change the plan. A shift waits for the user.
 
 ## What not to do
 
 - **Never write an agent file.** Adding a member to the guild is the user's decision.
-- **Never pin a near match** to get around the gap. A pin skips the capability check entirely.
+- **Never hand the plan to a near match** to get around the gap. Only an agent that covers every capability may run it.
 - **Never drop a required word** to make the match succeed. The gap is the information the
   user needs.
 

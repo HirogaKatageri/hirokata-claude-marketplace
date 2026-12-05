@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
 ### Changed (BREAKING)
+- **Guild Plugin v11.0.0 — one approval per project, one agent builds it (schema v11).** Models now
+  hold 1M tokens of context, so the guild gives agents bigger pieces. You approve a **project**
+  once, with its requirements and plans, instead of every plan. By default one agent builds the
+  whole project. Several agents run in parallel only on plans with separate files, and a dynamic
+  workflow is for large projects only. Builders may change how they build; if a requirement itself
+  is wrong, the work stops and the project returns to you. An independent reviewer (Sonnet, never
+  a builder, enforced by the database) reviews the finished project, one round of fixes follows
+  with no new approval, and the librarian documents it. The project manager splits a project that
+  is too big for one agent. Removed: plan approval, plan pins, test plans, worktree isolation,
+  goal and requirement dependencies, `guild:domain-software`, and the version 9 design docs,
+  migrations and templates. **No migration:** check-in archives a version 10 board and starts a new
+  one. The Kumiai backend is not part of 11.0 and returns in 11.1. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md).
 - **Guild Plugin v10.0.0 — the board is rebuilt around plans (schema v10).** Work is a goal, its
   projects, their requirements and the plans that build them. Tasks and the execution graph (graph
   nodes, edges and gates) are removed. Each plan names the capabilities it needs, and the roster
