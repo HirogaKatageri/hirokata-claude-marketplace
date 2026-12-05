@@ -5,12 +5,13 @@ description: >
   guild", "does this match expectations", "run the expectations", "validate the board",
   "check the invariants", "verify the board", "did that actually land", "check the board
   against expectations", or wants to know whether what a skill just did matches what was
-  required. Runs the SQL assertions in docs/expectations.md against the local board: the
-  global invariants by default, one process on request, or a fixture in a scratch board.
+  required. Runs the SQL assertions in docs/expectations.md against the local board (or asks
+  the Kumiai server to run them): the global invariants by default, one process on request, or
+  a fixture in a scratch board.
   Reports every failure with the offending rows.
 version: 2.0.0
 user-invocable: true
-allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *)
+allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
 
 # Validating the guild
@@ -19,8 +20,9 @@ allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *)
 short shell check) that prints **nothing when the board is healthy** and prints the offending
 rows when it is not. This skill runs them and reports what holds.
 
-Version 11 is local only. Kumiai returns in 11.1. If `.guild/config.yaml` says
-`backend: kumiai`, stop and say validation does not support it yet.
+If `.guild/config.yaml` says `backend: kumiai`, the assertions run on the server: go to **On
+Kumiai** at the end of this page, and never open `.guild/guild.db`. The rest of this page is the
+local board.
 
 **Read-only by default. Say so in the report.** Only `--fixture` writes, and only into a
 scratch file.
@@ -128,6 +130,31 @@ Not checked here: who moved a status, whether the user decided, whether the rost
 - **Read the breach name and say in one line what it means and what closes it.**
 - **End a passing run with what was not checked**: the *Cannot be asserted* list of the sections
   that ran. Green says the rules held, not that the work was good.
+
+## On Kumiai
+
+Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6 and 4.23). Call `whoami` once:
+`contract` must start with `3.`. Use one tool prefix and the workspace of `.guild/config.yaml`. It is
+read-only: the calls are `check_invariants` and `fingerprint`.
+
+| Invocation | Call |
+|---|---|
+| `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `qa`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name |
+| `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
+
+Read the answer by its fields: `ok` is false when a non-advisory failure exists; `failures` is a
+list of `{id, description, rows, advisory?}` and every `rows` entry is `[breach, row_id, detail]`,
+with an empty string for NULL, printed verbatim; `checked` lists the ids that ran; `skipped` lists
+the ids that stay local (the roster, git, files, before and after comparisons) with the reason.
+Run the `skipped` ids that are files or git yourself, from the project directory, and report the
+rest as not checked. The same reporting rules apply: name the target (the workspace), say it was
+read-only, print the rows, and end a passing run with what was not checked. A failure that the
+server marks `advisory` is a warning, not a failure.
+
+When a skill ran just before (a release, a shift), take `fingerprint` before it and again after,
+and compare the whole entries of every table: a table that changed when the process says it must
+not is a failure.
 
 ## Rules
 
