@@ -16,38 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
-
-### Added
-- **`guild:best-practices`** — a router skill for best-practice references, loaded when the user
-  asks for best or good practices, or what and why, for an area it covers. References:
-  `references/testing.md` (stack-agnostic unit and integration tests — what to test, structure, the
-  test-double boundary, data and isolation, suite speed, determinism, a finish checklist),
-  `references/svelte.md` (Svelte 5 / SvelteKit 3 state, performance, accessibility, SEO,
-  TypeScript, testing, error handling) and `references/svelte-deprecations.md`, plus one page per
-  agent. Defers to `guild:qa` for e2e passes.
-
-### Changed
-- **Agent practices moved out of the agent files.** Nine agents (`developer`, `developer-svelte`,
-  `librarian`, `project-manager`, `qa-strategist`, `qa-tester`, `researcher`, `strategist` and
-  `test-writer`) carried their craft inline: the implementation principles, the test-design rules,
-  the research method, the interview technique, the document-kind test, the plan-splitting rule.
-  That text now lives in `skills/best-practices/references/<agent>.md`, and each agent file has a
-  `Best Practices` section naming its page by `${CLAUDE_PLUGIN_ROOT}` path plus a pointer at each
-  place the text used to be. Board mechanics (SQL, reporting, relay protocols, the `files` rule,
-  `Do not`) stay in the agent files. The `reviewer` agent has no page: its procedure is
-  `guild:review-lenses`.
-  The two QA pages defer to `guild:qa-mindset` for the pillars, hybrid oracle and what-if catalog
-  instead of repeating them, and the `test-writer` page defers to `testing.md` on test doubles.
-- **`guild:svelte-best-practices` is now `guild:best-practices` → `references/svelte.md`.** The
-  v2.0.0 content moved unchanged, minus its frontmatter; the skill name no longer exists. The
-  deprecations log moved with it, from `svelte-best-practices/references/deprecations.md` to
-  `best-practices/references/svelte-deprecations.md`, and `svelte-core`, `svelte-advanced`,
-  `svelte-build-deploy` and `svelte-env-vars-check` link to the new path. `developer-svelte`
-  preloads `guild:best-practices` in its place and reads the Svelte reference before writing code.
-
----
-
 ## [11.0.0] - 2026-12-05
 
 A breaking redesign. No backward compatibility with version 10 or earlier. Migration note:
@@ -66,6 +34,7 @@ A breaking redesign. No backward compatibility with version 10 or earlier. Migra
   whole project through six lenses (one reviewer per lens only for a large project).
   `project.reviewed_by` is refused when it names a builder. One round of fix plans, with no new
   approval, then one more review.
+- `developer-rust` (added in 10.1.0) now follows the same build procedure as `developer`: it moves its own plans, writes tests as part of every plan and can stop on a wrong requirement.
 - The project manager sizes projects for one agent and splits one that would pass about half of a
   1M-token context. The strategist plans a whole project in one pass.
 - Shift: may approve a project under rules, never one that came back from a stop. Budget is in
@@ -87,6 +56,74 @@ A breaking redesign. No backward compatibility with version 10 or earlier. Migra
 - `docs/v5-design.md`, `migrations/006` to `009`, the warehouse `templates/`, and the version 9
   `docs/expectations.md`, rewritten for version 11.
 - The Kumiai backend is **not part of 11.0**. `backend: kumiai` stops check-in. It returns in 11.1.
+
+## [10.1.0] - 2026-12-04
+
+### Added
+- **Svelte migration and library pages in `guild:best-practices`.** `references/svelte-migrations.md`
+  shows before and after code for each deprecated pattern (Svelte 4 → 5, SvelteKit 2 → 3, the
+  codemods, behaviour changes with no compile error). Nine `references/lib-*.md` pages cover
+  shadcn-svelte, Bits UI, Tailwind CSS 4, Superforms, TanStack Query (v6), Drizzle ORM, Better Auth,
+  Vitest (5.x) and Playwright, each checked against the library's current docs and version and
+  citing its sources. `developer-svelte` reads the page for any of these libraries the project
+  uses. The skill is now 1.4.0; `svelte-core`, `svelte-advanced`, `svelte-build-deploy` and
+  `svelte-env-vars-check` get patch bumps for their new version lines.
+- **`guild:best-practices`** — a router skill for best-practice references, loaded when the user
+  asks for best or good practices, or what and why, for an area it covers. References:
+  `references/testing.md` (stack-agnostic unit and integration tests — what to test, structure, the
+  test-double boundary, data and isolation, suite speed, determinism, a finish checklist),
+  `references/svelte.md` (Svelte 5 / SvelteKit 3 state, performance, accessibility, SEO,
+  TypeScript, testing, error handling) and `references/svelte-deprecations.md`, plus one page per
+  agent. Defers to `guild:qa` for e2e passes.
+
+- **`developer-rust` agent: a senior Rust developer.** Builds backend services, command-line
+  tools and internal tooling; never frontend, including WebAssembly user interfaces for the
+  browser. Declares `implement`, `backend`, `rust` and `test-authoring`, so plans that prefer
+  `rust` route to it while plain backend plans still go to `developer`. Writes its own unit
+  tests, integration tests and benchmarks, and forbids `unsafe` code. Its craft lives in
+  `best-practices/references/developer-rust.md`, like the other agents.
+- **Six Rust reference skills, loaded on demand:** `rust-core`, `rust-async`, `rust-backend`,
+  `rust-cli`, `rust-testing` and `rust-observability`. Unlike the Svelte skills they are not
+  pre-loaded: the agent loads each one only when the plan touches its topic.
+- **`guild:best-practices` gains Rust references:** `references/rust.md` (with a senior review
+  checklist) and its sibling `rust-*.md` pages, including `rust-deprecations.md`. The skill is
+  now 1.5.0.
+- The strategist's capability table and `guild:domain-software` route Rust work with the
+  `rust` preferred word.
+
+### Changed
+- **Svelte references refreshed to Svelte 5.60.2, SvelteKit 3.5.0 and Vite 8.4.1 (checked 2026-12-04).**
+  Version lines in `developer-svelte` and the `svelte-*` skills, `references/svelte.md` and
+  `svelte-build-deploy/references/adapters.md` now state the current releases and a new fact:
+  SvelteKit 3 supports TypeScript `^6.0.0 || ^7.1.0`, so **TypeScript 7.0 is not supported**. The
+  adapters page follows adapter-cloudflare 9 (Workers only: Pages, `fallback` and `routes` are
+  gone; new `worker` option), adapter-auto 9 (builds for Workers), adapter-node 6.0.6 (`ORIGIN` is
+  read again when `paths.origin` is unset), adapter-netlify 7.1 (`nodeVersion`), adapter-vercel 7.0.5
+  and adapter-bun 1.0.3. `references/svelte.md` also covers the `experimental.customRenderer` flag
+  (5.59), the async `getAbortSignal()` rule (5.58.1) and `{@debug}` being deprecated (5.60.1), and its
+  Vitest example now awaits `render`, as Vitest 5 requires. `references/svelte-deprecations.md` gains
+  the `{@debug}` row, the Kit 3 behaviour changes that give no compile error, the Cloudflare and
+  adapter-auto changes, and resolves the `ORIGIN` question that was listed as unconfirmed.
+  Every refreshed page ends with a Sources list.
+- **Agent practices moved out of the agent files.** Nine agents (`developer`, `developer-svelte`,
+  `librarian`, `project-manager`, `qa-strategist`, `qa-tester`, `researcher`, `strategist` and
+  `test-writer`) carried their craft inline: the implementation principles, the test-design rules,
+  the research method, the interview technique, the document-kind test, the plan-splitting rule.
+  That text now lives in `skills/best-practices/references/<agent>.md`, and each agent file has a
+  `Best Practices` section naming its page by `${CLAUDE_PLUGIN_ROOT}` path plus a pointer at each
+  place the text used to be. Board mechanics (SQL, reporting, relay protocols, the `files` rule,
+  `Do not`) stay in the agent files. The `reviewer` agent has no page: its procedure is
+  `guild:review-lenses`.
+  The two QA pages defer to `guild:qa-mindset` for the pillars, hybrid oracle and what-if catalog
+  instead of repeating them, and the `test-writer` page defers to `testing.md` on test doubles.
+- **`guild:svelte-best-practices` is now `guild:best-practices` → `references/svelte.md`.** The
+  v2.0.0 content moved unchanged, minus its frontmatter; the skill name no longer exists. The
+  deprecations log moved with it, from `svelte-best-practices/references/deprecations.md` to
+  `best-practices/references/svelte-deprecations.md`, and `svelte-core`, `svelte-advanced`,
+  `svelte-build-deploy` and `svelte-env-vars-check` link to the new path. `developer-svelte`
+  preloads `guild:best-practices` in its place and reads the Svelte reference before writing code.
+
+---
 
 ## [10.0.0] - 2026-11-19
 

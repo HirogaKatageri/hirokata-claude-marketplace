@@ -4,19 +4,19 @@ Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.2** (needs Node 22.17+, Svelte 5.57.1+, Vite 8) and these adapter versions. Every adapter below needs `@sveltejs/kit` ^3.
+This file targets **SvelteKit 3.5** (needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-04 with `npm view`). Every adapter below needs `@sveltejs/kit` ^3.
 
 | Adapter | Version |
 |---|---|
-| `@sveltejs/adapter-auto` | 8.0.1 |
-| `@sveltejs/adapter-node` | 6.0.2 |
-| `@sveltejs/adapter-bun` | 1.0.1 (new) |
+| `@sveltejs/adapter-auto` | 9.0.0 |
+| `@sveltejs/adapter-node` | 6.0.6 |
+| `@sveltejs/adapter-bun` | 1.0.3 |
 | `@sveltejs/adapter-static` | 4.0.1 |
-| `@sveltejs/adapter-vercel` | 7.0.3 |
-| `@sveltejs/adapter-cloudflare` | 8.0.2 |
-| `@sveltejs/adapter-netlify` | 7.0.1 |
+| `@sveltejs/adapter-vercel` | 7.0.5 |
+| `@sveltejs/adapter-cloudflare` | 9.0.1 |
+| `@sveltejs/adapter-netlify` | 7.1.1 |
 
-Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
+Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8 and 9 need Kit 3), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
 
 ## Where the adapter goes
 
@@ -41,7 +41,7 @@ All examples below show only the `adapter(...)` call. It goes in `sveltekit({ ad
 
 ## `adapter-auto`
 
-The default from `sv create`. It detects Cloudflare, Netlify, Vercel, Azure Static Web Apps, AWS via SST, Google Cloud Run and Render (the last two use adapter-node). It takes **no options**. Pin a specific adapter for production so you can set options.
+The default from `sv create`. It detects Cloudflare Workers, Netlify, Vercel, Azure Static Web Apps, AWS via SST, Google Cloud Run and Render (the last two use adapter-node). Since adapter-auto 9 it builds for Cloudflare Workers, not Pages. It takes **no options**. Pin a specific adapter for production so you can set options.
 
 ## `adapter-node`
 
@@ -56,7 +56,7 @@ adapter({ out: 'build', precompress: true, envPrefix: '' });
 - Devdependencies are bundled into the output (with Rolldown). Packages in `dependencies` stay external, so install them on the server.
 - Common env vars: `PORT` (default 3000), `HOST` (default 0.0.0.0), `SOCKET_PATH`, `BODY_SIZE_LIMIT` (default 512K, `Infinity` disables), `SHUTDOWN_TIMEOUT` (default 30), `IDLE_TIMEOUT`, `KEEP_ALIVE_TIMEOUT`, `HEADERS_TIMEOUT`.
 - Behind a reverse proxy: set `PROTOCOL_HEADER`, `HOST_HEADER`, `PORT_HEADER`, `ADDRESS_HEADER` and `XFF_DEPTH` to match the proxy.
-- Public origin: prefer the `paths.origin` config option (new in Kit 3). It takes precedence over the `ORIGIN` env var.
+- Public origin: prefer the `paths.origin` config option (new in Kit 3). When it is not set, the `ORIGIN` env var is read at runtime (adapter-node 6.0.2+), so one build can serve an origin known only at startup.
 - Static files are served only for `GET` and `HEAD` (others get 405), with content-hash ETags. `precompress` defaults to `true`.
 - Graceful shutdown: `process.on('sveltekit:shutdown', async (reason) => { ... })`, where `reason` is `SIGINT`, `SIGTERM` or `IDLE`.
 - Custom server: `import { handler } from './build/handler.js'` and mount it in your own server. Only the header and body env vars apply there. In Kit 3, `getRequest` / `setResponse` from `@sveltejs/kit/node` are synchronous, and `@sveltejs/kit/node/polyfills` is removed.
@@ -108,7 +108,7 @@ adapter({
 ```js
 /** @type {import('@sveltejs/adapter-vercel').Config} */
 export const config = {
-  runtime: 'nodejs24.x', // 'nodejs22.x' | 'nodejs24.x' | 'nodejs26.x' | 'bun1.x' | 'bun1.4.x'
+  runtime: 'nodejs24.x', // Node versions such as 'nodejs22.x', 'nodejs24.x', 'nodejs26.x' (every version from 26 up is accepted), 'bun1.x' or 'bun1.4.x'
   regions: ['iad1'],
   memory: 1024,
   maxDuration: 30,
@@ -124,53 +124,46 @@ export const config = {
 
 ## `adapter-cloudflare`
 
-Targets Cloudflare Workers (with Static Assets) and Pages. Needs wrangler `^4.118.0`.
+Targets **Cloudflare Workers** with Static Assets. Cloudflare Pages output was removed in adapter-cloudflare 9. Needs wrangler `^4.162.0`.
 
 ```js
 import adapter from '@sveltejs/adapter-cloudflare';
 adapter({
-  config: undefined, // path to wrangler config
+  config: undefined, // path to a Wrangler config with another name than wrangler.jsonc / .json / .toml
   platformProxy: { configPath: undefined, environment: undefined, persist: undefined },
-  fallback: 'plaintext',
-  routes: { include: ['/*'], exclude: ['<all>'] }
+  worker: true // false = static assets only (sets assets.not_found_handling to "404-page" if unset)
 });
 ```
 
-`wrangler.jsonc` for Workers:
-
-```jsonc
-{
-  "name": "<any-name-you-want>",
-  "main": ".svelte-kit/cloudflare/_worker.js",
-  "compatibility_date": "<YYYY-MM-DD>",
-  "compatibility_flags": ["nodejs_als"], // or "nodejs_compat"
-  "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" }
-}
-```
-
-Test the build locally with wrangler 4: `wrangler dev .svelte-kit/cloudflare/_worker.js` (Workers) or `wrangler pages dev .svelte-kit/cloudflare` (Pages).
-
-- **Kit 3 change:** `event.platform.env`, `platform.ctx`, `platform.cf` and `platform.caches` are removed. Read bindings (KV, D1, R2) and `waitUntil` from `cloudflare:workers`, use `request.cf`, and use the global `caches`:
+- The Wrangler `main` setting is written automatically. The `fallback` and `routes` options are gone: use Wrangler's `assets.not_found_handling`, and delete `_routes.json`. `paths.assets` is rejected.
+- Deploy with `npx wrangler deploy` or Workers Builds. Test the build locally with wrangler 4: `wrangler dev`.
+- Env vars and bindings (KV, D1, R2) come from `cloudflare:workers`, not `event.platform`. Read bindings and `waitUntil` from there, use `request.cf`, and use the global `caches`:
 
 ```ts
 import { env, waitUntil } from 'cloudflare:workers';
 const row = await env.DB.prepare('SELECT 1').first();
 ```
 
-- Bindings are emulated in dev and preview, based on your wrangler config (tune with `platformProxy`). Generate binding types with `wrangler types`.
+- Bindings are emulated in dev and preview from your wrangler config (tune with `platformProxy`). Generate binding types with `wrangler types`. Durable Objects and Workflows (custom exported classes) are not supported in local emulation.
 - For plain environment variables, prefer SvelteKit's `$app/env/*` modules over `env` from `cloudflare:workers`.
-- There is no file system. Use `read` from `$app/server` instead of `fs`.
-- `adapter-cloudflare-workers` (Workers Sites) is deprecated. Use `adapter-cloudflare`.
+- There is no file system. Use `read` from `$app/server` instead of `fs`. `.txt`, `.html`, `.sql` and `.bin` imports go through Vite: add `?raw` for the contents or `?url` for a URL to pass to `read`.
+- `_headers` and `_redirects` in the project root apply to static assets only, not to responses rendered by SvelteKit.
+- To leave Pages: remove `pages_build_output_dir`, the adapter `routes` option and `_routes.json`, and replace `wrangler pages dev` / `wrangler pages deploy` with `wrangler dev` / `wrangler deploy`.
+- `adapter-cloudflare-workers` (Workers Sites) is deprecated. Use `adapter-cloudflare`: remove `main` and every `site` setting from the Wrangler config.
 - In a SvelteKit 2 project, bindings still come from `event.platform.env`.
 
 ## `adapter-netlify`
 
 ```js
 import adapter from '@sveltejs/adapter-netlify';
-adapter({ edge: false, split: false, publish: 'build' });
+adapter({ edge: false, nodeVersion: 'nodejs24.x', split: false, publish: 'build' });
 ```
 
 - Uses the Netlify Frameworks API. Needs Netlify CLI 17.31.0 or later.
 - The publish folder is now the adapter's `publish` option. It is no longer read from `netlify.toml`.
-- `edge: true` deploys to Netlify Edge Functions.
+- `edge: true` deploys to Netlify Edge Functions. `nodeVersion` (7.1.0+) sets the function's Node runtime, `'nodejs22.x'` or `'nodejs24.x'`; it cannot be combined with `edge: true`.
 - Netlify context is available as `event.platform?.context`.
+
+## Sources
+
+Checked 2026-12-04: [adapter changelogs](https://github.com/sveltejs/kit/tree/main/packages) (`packages/adapter-*/CHANGELOG.md`), [Cloudflare](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md), [Netlify](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/80-adapter-netlify.md), [Vercel](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/90-adapter-vercel.md) and [adapter-auto](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/30-adapter-auto.md) docs.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Guild Plugin v10.1.0 — `developer-rust` agent, six `guild:rust-*` reference skills and Rust `guild:best-practices` pages.** A senior Rust
+  developer for backend services, command-line tools and internal tooling (never frontend), which
+  writes its own tests and benchmarks and forbids `unsafe`. Its reference skills load on demand.
+  Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Changed (BREAKING)
 - **Guild Plugin v11.0.0 — one approval per project, one agent builds it (schema v11).** Models now
   hold 1M tokens of context, so the guild gives agents bigger pieces. You approve a **project**
@@ -63,6 +69,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   interview/skill changes, the 9.3.0 assurance assessment, the 9.4.0 Kumiai backend, the 9.5.0 Svelte refresh and the 10.0.0 plan board below, is in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
 ### Changed
+- **Guild Plugin v10.1.0 — Svelte references refreshed to Svelte 5.60.2 and SvelteKit 3.5.0.**
+  The Svelte developer's version lines, adapter page and deprecation log follow the 2026-12-04
+  releases (TypeScript 7.0 unsupported, adapter-cloudflare 9 is Workers only, adapter-auto 9). New
+  `guild:best-practices` pages show before and after code for each migration and cover shadcn-svelte,
+  Bits UI, Tailwind 4, Superforms, TanStack Query 6, Drizzle, Better Auth, Vitest 5 and Playwright,
+  each with its sources. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+- **Guild Plugin v10.1.0 — agent craft moves into `guild:best-practices`.** A new router skill holds
+  best-practice references (stack-agnostic testing, Svelte, Rust) and one craft page per agent;
+  each agent file keeps its board mechanics and points to its page. `guild:svelte-best-practices`
+  is folded into `guild:best-practices` → `references/svelte.md`, and that skill name no longer
+  exists. Versions: guild **10.0.0 → 10.1.0**; marketplace **10.0.0 → 10.1.0**. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v9.5.0 — the Svelte developer targets SvelteKit 3 and Svelte 5.57.** SvelteKit 3
   shipped on 2026-10-01 and the Svelte skills still taught SvelteKit 2. `developer-svelte` and the
   `svelte-*` skills were rewritten from the current official docs (config in `vite.config`, `#lib`,

@@ -2,7 +2,7 @@
 
 How the `developer-svelte` agent does its job well. The agent file (`agents/developer-svelte.md`) keeps the procedure — board reads and writes, reporting, what not to do. This page keeps the craft. The project's own conventions and the plan take precedence over anything here.
 
-The framework-level guidance (state strategy, performance, accessibility, SEO, TypeScript, testing, error handling) is in `svelte.md` in this directory; read it too. Deprecated and removed APIs are logged in `svelte-deprecations.md` in this directory.
+The framework-level guidance (state strategy, performance, accessibility, SEO, TypeScript, testing, error handling) is in `svelte.md` in this directory; read it too. Deprecated and removed APIs are logged in `svelte-deprecations.md` in this directory, with before and after code in `svelte-migrations.md`. When the project depends on shadcn-svelte, Bits UI, Tailwind, Superforms, TanStack Query, Drizzle, Better Auth, Vitest or Playwright, read that library's `lib-*.md` page in this directory before using the library.
 
 ## Explore the Codebase
 

@@ -180,7 +180,8 @@ The union of the capabilities column is the vocabulary. The guild's own agents d
 |---|---|
 | `implement` + `backend`, `frontend` | developer |
 | `implement` + `frontend`, `svelte`, `sveltekit` | developer-svelte |
-| `test-authoring` | test-writer, qa-tester |
+| `implement` + `backend`, `rust`, `test-authoring` | developer-rust |
+| `test-authoring` | test-writer, qa-tester, developer-rust |
 | `e2e` | qa-tester |
 | `document` | librarian |
 | `research` | researcher |
@@ -192,6 +193,13 @@ plan. Name the smallest set that is true of the work. A Svelte page needs `imple
 Because one agent runs the plans of a group, plans in the same project that name capabilities
 no single agent covers together are run by different agents. That is fine, and it is why you
 name capabilities per plan.
+
+Rust work (`.rs` files, `Cargo.toml`, a Cargo workspace) **prefers** `rust`: a Rust service
+requires `implement` + `backend`, a Rust command-line tool or internal tool requires only
+`implement`, and a plan that only writes tests for Rust code requires `test-authoring`. The
+Rust specialist writes its own tests, so a Rust build plan does not need a separate test plan
+unless the tests are large enough to plan on their own. Never route frontend work to it,
+including Rust compiled to WebAssembly for the browser: it does not declare `frontend`.
 
 **If no agent declares a word the work needs**, still write the plan with the true capability.
 Do not bend it to fit someone. Report the gap: `agents/references/strategist-recruiting.md`.

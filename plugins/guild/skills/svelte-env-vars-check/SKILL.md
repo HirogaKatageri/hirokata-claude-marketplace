@@ -7,7 +7,7 @@ description: >
   "svelte env check", "check src/env.ts", "migrate $env to $app/env", or any
   phrase asking to audit or validate SvelteKit environment variable usage
   patterns (SvelteKit 3 `src/env.ts` + `$app/env/*`, or SvelteKit 2 `$env/*`).
-version: 2.0.0
+version: 2.0.1
 user-invocable: true
 ---
 
@@ -19,7 +19,7 @@ correct pattern for the project's SvelteKit version.
 
 ## Supported Versions
 
-This skill targets **SvelteKit 3.2** (with Svelte 5.57) and still supports
+This skill targets **SvelteKit 3.5** (with Svelte 5.60) and still supports
 **SvelteKit 2** projects.
 
 **Step 0 — always do this first.** Read `package.json` and note the installed

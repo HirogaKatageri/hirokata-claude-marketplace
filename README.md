@@ -1,6 +1,6 @@
 # HiroKata Claude Code Plugin Marketplace
 
-A curated collection of Claude Code plugins for enhanced development workflows. **Version 10.0.0** — [View Changelog](CHANGELOG.md)
+A curated collection of Claude Code plugins for enhanced development workflows. **Version 11.0.0** — [View Changelog](CHANGELOG.md)
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
@@ -159,7 +159,7 @@ To leave it running while you are away, say **work a shift**. To only read the s
 |-------|------|
 | `guild:project-manager` | Writes goals, projects and requirements with you, and splits a project that is too big |
 | `guild:strategist` | Writes plans, each naming a capability |
-| `guild:developer`, `guild:developer-svelte` | Build projects, tests included |
+| `guild:developer`, `guild:developer-svelte`, `guild:developer-rust` | Build projects, tests included. The Rust one never builds frontend |
 | `guild:test-writer` | Unit and integration tests, for plans that need `test-authoring` |
 | `guild:reviewer` | Independent review of a finished project through six lenses |
 | `guild:librarian` | Documents a reviewed project |

@@ -122,6 +122,7 @@ wins. Adding an agent file that declares a capability is the whole of hiring.
 | `strategist` | plans, with capabilities | `planning`, `software-architecture` |
 | `developer` | builds backend or generic code, tests included | `implement`, `backend`, `frontend` |
 | `developer-svelte` | builds Svelte and SvelteKit code | `implement`, `frontend`, `svelte`, `sveltekit` |
+| `developer-rust` | builds Rust services, command-line tools and internal tooling, tests included. Never frontend | `implement`, `backend`, `rust`, `test-authoring` |
 | `test-writer` | unit and integration tests | `test-authoring` |
 | `reviewer` | reviews a finished project through six lenses | `review` |
 | `librarian` | documents a reviewed project | `document` |
@@ -151,7 +152,9 @@ wins. Adding an agent file that declares a capability is the whole of hiring.
 
 Agent-facing skills that specialists pre-load: `guild:qa-mindset`, `guild:qa-artifacts`,
 `guild:svelte-core`, `guild:svelte-build-deploy`, `guild:svelte-advanced`,
-`guild:svelte-env-vars-check`.
+`guild:svelte-env-vars-check`. The six `guild:rust-*` reference skills (`rust-core`,
+`rust-async`, `rust-backend`, `rust-cli`, `rust-testing`, `rust-observability`) are not
+pre-loaded: `developer-rust` loads each one only when its plans touch the topic.
 
 ---
 
