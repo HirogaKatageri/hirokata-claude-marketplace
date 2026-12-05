@@ -241,7 +241,7 @@ Use one tool prefix and the `kumiai.workspace` of the config. Writes take `actor
 
 | Step | Call |
 |---|---|
-| 2, what is in scope | `read_view v_project_progress` where `status` is `done`, and `list guild_state` where `key` `like` `release:%` (page to the end). A project whose id is in the `projects` array of any release value is out of scope |
+| 2, what is in scope | `read_view v_project_progress` where `status` is `done`, and `get_state {}` (every row; keep the keys that start with `release:`) A project whose id is in the `projects` array of any release value is out of scope |
 | 3, the gate | `read_view v_project_progress where {"id": [<ids>]}`, `read_view v_open_issues where {"project_id": [<ids>]}`, `read_view v_plans_stuck` (then keep the plans of the included projects through `get requirement`) |
 | 4, an existing version | `get_state {"key": "release:<version>"}`: a row means the version was already cut |
 | 6, record the release | `fingerprint {}` first and keep it, then `set_state {"actor": "orchestrator", "key": "release:v1.2.0", "value": "{\"released\":\"2026-12-05\",\"projects\":[\"PROJ-007\",\"PROJ-008\"]}"}` (an upsert), then `record_event {"actor": "orchestrator", "verb": "released", "subject_type": "project", "subject_id": "PROJ-007", "payload": {"version": "v1.2.0"}}` once per project so the team's feed shows it |

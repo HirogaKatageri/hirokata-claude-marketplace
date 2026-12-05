@@ -67,9 +67,9 @@ is available to you, end with `FAILED — no Kumiai tool connected`, and never o
 What each SQL step of this page becomes:
 
 - read the project, requirements and plans: `get` and `list` (`type` `project`, `requirement`, `plan`; a plan from `get` also has its `capabilities` and `depends_on`)
-- start a plan: `claim_plan {key, claimed_by}` (`CONFLICT` means it is not open, a dependency is not done, or the project is not approved: stop and report)
-- log a step: `log_plan {key, entry}`
-- finish a plan: `finish_plan {key, entry}`
+- start a plan: `claim_plan {plan}` (the builder is you: `agent` defaults to `actor`) (`CONFLICT` means it is not open, a dependency is not done, or the project is not approved: stop and report)
+- log a step: `log_plan {plan, entry}`
+- finish a plan: `finish_plan {plan, entry}`
 - a requirement is wrong: file nothing. Log it, leave the plan, and end with `STOPPED — REQUIREMENT {REQ-id}: {title}: {why}`. The orchestrator calls `stop_project`
 - something wrong outside your plans: `create_issue {source: "discovered", project, requirement, plan, severity, title, body, found_by}`
 - resume: `list plan_log` for your plan, oldest first

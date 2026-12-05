@@ -315,8 +315,8 @@ result and never compute `MAX(n) + 1`. A `CONFLICT` is the zero rows of a guarde
 | Step 4, the standing goal | `list {"type": "goal", "where": {"title": "Product quality"}}`, else `create_goal {title: "Product quality", body: "", success_criteria: "No open critical or major QA issue, and every area in coverage inspected within its interval", priority: 3}` |
 | Step 4, the project | `create_project {goal, title: "QA: {scope}", body, priority: 3}` (it stays `draft`) |
 | Step 4, the requirement | `create_requirement {project, title: "Product QA & E2E Regression", body: <umbrella-body.md>, priority: 3}` |
-| Step 5, the strategist plan | `create_plan {requirement, kind: "build", title, body, files: [], priority: 2, capabilities: ["qa-planning"]}` (one call writes the plan and its capability) |
-| flow 2, chain the missions | `add_plan_dependency {key: "PLAN-051", depends_on: "PLAN-050"}` |
+| Step 5, the strategist plan | `create_plan {requirement, kind: "build", title, body, files: [], priority: 2, capabilities: [{capability: "qa-planning"}]}` (one call writes the plan and its capability) |
+| flow 2, chain the missions | `add_plan_dependency {plan: "PLAN-051", depends_on: "PLAN-050"}` |
 | flow 3, link the fix plan | `update_issue {key: "ISSUE-014", expect_status: "open", status: "in-progress", fix_plan: "PLAN-050"}` |
 | flow 4, close a QA issue | `update_issue {key: "ISSUE-014", expect_status: "in-progress", status: "done"}` (after the re-verify report) |
 | after a pass | `read_view v_open_issues where {"source": "qa"}`, `read_view v_coverage_due`, `read_view v_brief` |

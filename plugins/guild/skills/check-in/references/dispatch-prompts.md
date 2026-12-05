@@ -68,11 +68,11 @@ every call. Page every read until next_offset is null.
 | `INSERT INTO project` | `create_project {goal, title, body, priority, depends_on}` (status stays `draft`) |
 | `INSERT INTO project_dependency` | the `depends_on` list of `create_project` or `update_project` |
 | `INSERT INTO requirement` | `create_requirement {project, title, body, priority}` |
-| `INSERT INTO plan`, `plan_capability`, `plan_dependency` | one `create_plan {requirement, kind, title, body, files, priority, capabilities: [words], depends_on: [plan keys]}` |
-| revise a plan in place | `update_plan {key, title, body, files}`, `set_plan_capabilities`, `add_plan_dependency`, `remove_plan_dependency`, and `log_plan` for the change line |
-| builder: start a plan | `claim_plan {key, claimed_by: '{your agent name}'}` |
-| builder: log a step | `log_plan {key, entry}` |
-| builder: finish a plan | `finish_plan {key, entry}` |
+| `INSERT INTO plan`, `plan_capability`, `plan_dependency` | one `create_plan {requirement, kind, title, body, files, priority, capabilities: [{capability: word}], depends_on: [plan keys]}` |
+| revise a plan in place | `update_plan {key, title, body, files}`, `set_plan_capabilities {plan, capabilities}`, `add_plan_dependency {plan, depends_on}`, `remove_plan_dependency {plan, depends_on}`, and `log_plan {plan, entry}` for the change line |
+| builder: start a plan | `claim_plan {plan}` (`agent` defaults to you) |
+| builder: log a step | `log_plan {plan, entry}` |
+| builder: finish a plan | `finish_plan {plan, entry}` |
 | builder: a requirement is wrong | **do not file the issue**. Log it, do not finish the plan, and end with `STOPPED — REQUIREMENT {REQ-id}: {title}: {why}`. The orchestrator calls `stop_project` |
 | builder: something wrong outside the plan | `create_issue {source: 'discovered', project, requirement?, plan?, severity, title, body, found_by}` |
 | librarian: `doc`, `doc_tag` | one `upsert_doc {slug, title, body, kind, project, author, tags: [words]}` (the list replaces the old tags) |

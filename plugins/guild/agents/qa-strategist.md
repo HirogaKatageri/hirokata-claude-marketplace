@@ -59,12 +59,12 @@ tool connected`, and never open `.guild/guild.db`. What each step becomes:
 
 - read your plan, the requirement and the docs: `get`, `list`, `read_view v_doc_current`,
   `read_view v_coverage_due`, `list coverage`
-- start and finish your own plan: `claim_plan {key, claimed_by: "qa-strategist"}`, `log_plan {key,
-  entry}`, `finish_plan {key, entry}`
+- start and finish your own plan: `claim_plan {plan}`, `log_plan {plan,
+  entry}`, `finish_plan {plan, entry}`
 - the risk map: `upsert_coverage {id, area, risk, spec_path, notes}`, never `last_inspected_at`
 - the tester missions: one `create_plan {requirement, kind: "build", title, body, files, priority,
-  capabilities: ["qa-execution", "e2e"]}` each, written while your own plan is still in progress,
-  then `add_plan_dependency {key: <mission>, depends_on: <previous mission>}` to chain them
+  capabilities: [{capability: "qa-execution"}, {capability: "e2e"}]}` each, written while your own plan is still in progress,
+  then `add_plan_dependency {plan: <mission>, depends_on: <previous mission>}` to chain them
 - never call `update_issue`, `update_project`, `update_requirement`, `propose_project` or
   `approve_project`
 

@@ -30,9 +30,9 @@ like when it ends) and as a **check** (run section 3 after every skill, then tha
 
 On `backend: kumiai` there is no `guild.db` to point these at. Kumiai (contract 3.0.0) implements
 the same ids as `check_invariants`, running them in Postgres, so a change to an assertion here is a
-change Kumiai has to mirror. Assertions that need the roster, git or a file (`C3.b`, `C3.c`, `S6`,
-`B1`, `B2`, `D1`, `D2` and the like) are reported by the server as `skipped`, with the reason, and
-`guild:validate` runs the ones that are files or git itself. Before and after comparisons use the
+change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process
+`S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate`
+runs the ones that are files or git itself. Before and after comparisons use the
 `fingerprint` tool in place of the SQL fingerprint.
 
 ## 2. The section template

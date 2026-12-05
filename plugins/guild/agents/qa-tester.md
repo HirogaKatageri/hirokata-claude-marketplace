@@ -66,12 +66,12 @@ tool connected`, and never open `.guild/guild.db`. What each step becomes:
 
 - read your plan, the coverage row and the open issues: `get {type: "plan", key}`, `get {type:
   "coverage", key}`, `read_view v_open_issues`, and `list plan_log` for your plan
-- start and finish your own plan: `claim_plan {key, claimed_by: "qa-tester"}`, `log_plan {key,
-  entry}`, `finish_plan {key, entry}`. These are the only status moves you make
+- start and finish your own plan: `claim_plan {plan}`, `log_plan {plan,
+  entry}`, `finish_plan {plan, entry}`. These are the only status moves you make
 - file a defect: `create_issue {source: "qa", severity, project, requirement, plan, found_by:
   "qa-tester", file, line, title, body}`. `project` is required and is the project of your plan
 - the fix plan and the re-verify plan for each issue: `create_plan {requirement, kind: "fix" | "build",
-  title, body, files, priority, capabilities: [...]}`, then `add_plan_dependency {key: <re-verify>,
+  title, body, files, priority, capabilities: [{capability: "..."}]}`, then `add_plan_dependency {plan: <re-verify>,
   depends_on: <fix>}`
 - stamp an area you really drove: `upsert_coverage {id, last_inspected_at: "<now>"}`, and the spec
   path with `upsert_coverage {id, spec_path}`. A patch keeps every field you leave out

@@ -70,8 +70,8 @@ is available to you, end with `FAILED — no Kumiai tool connected`, and never o
 What each SQL step of this page becomes:
 
 - read the project, requirements and existing plans: `get` and `list`; the library: `read_view v_doc_current`, `v_doc_tags`
-- write plans: one `create_plan {requirement, kind, title, body, files, priority, capabilities: [words], depends_on: [plan keys]}` per plan (the plan, its capabilities and its dependencies land together; every capability is required)
-- revise a plan in a draft project: `update_plan {key, title, body, files}`, `set_plan_capabilities`, `add_plan_dependency`, `remove_plan_dependency`, and `log_plan` for the line that says what changed
+- write plans: one `create_plan {requirement, kind, title, body, files, priority, capabilities: [{capability: word}], depends_on: [plan keys]}` per plan (the plan, its capabilities and its dependencies land together; every capability is required)
+- revise a plan in a draft project: `update_plan {key, title, body, files}`, `set_plan_capabilities {plan, capabilities}`, `add_plan_dependency {plan, depends_on}`, `remove_plan_dependency {plan, depends_on}`, and `log_plan {plan, entry}` for the line that says what changed
 - fix plans: `create_plan` with `kind` `fix`, and report which plan fixes which issue. The orchestrator links them
 - never move a status, and never call `propose_project`, `approve_project` or `update_issue`
 

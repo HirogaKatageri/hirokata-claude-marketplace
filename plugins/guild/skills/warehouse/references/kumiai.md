@@ -488,29 +488,28 @@ create_plan {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-004
              "title": "Add the registration route",
              "body": "# Add the registration route\n\n## Goal\n...\n## Approach\n...\n## Steps\n1. [ ] ...\n\n## Verify\n...\n",
              "kind": "build", "files": ["src/routes/register/+page.svelte"], "priority": 2,
-             "capabilities": ["svelte", "sveltekit"], "depends_on": ["PLAN-003"]}
+             "capabilities": [{"capability": "svelte"}, {"capability": "sveltekit"}], "depends_on": ["PLAN-003"]}
 ```
 
 The plan, its capabilities and its dependencies land in one transaction. `kind` is `build` or
-`fix`. `capabilities` are plain words (lowercase letters, digits and `-`), all required, matched
+`fix`. `capabilities` is a list of `{"capability": word}` objects, a word being lowercase letters, digits and `-` and starting with a letter, all required, matched
 for equality against the `capabilities:` of an agent file. There is no `agent` and no approval.
 The plan starts `open` and runs when its project is approved. `set_plan_capabilities` replaces the
-set; `add_plan_dependency` and `remove_plan_dependency` change one edge. A strategist changes a plan
+set (`{plan, capabilities: [{capability}]}`); `add_plan_dependency {plan, depends_on}` and `remove_plan_dependency {plan, depends_on}` change one edge. A strategist changes a plan
 only while its project is `draft`.
 
 ### 4.9 Claim, log, finish: the builder's own calls
 
 ```json
-claim_plan {"workspace": "<ws>", "actor": "developer-svelte", "key": "PLAN-004",
-            "claimed_by": "developer-svelte"}
-log_plan   {"workspace": "<ws>", "actor": "developer-svelte", "key": "PLAN-004",
+claim_plan {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004"}
+log_plan   {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004",
             "entry": "Step 2 done: route added, test written."}
-finish_plan {"workspace": "<ws>", "actor": "developer-svelte", "key": "PLAN-004",
+finish_plan {"workspace": "<ws>", "actor": "developer-svelte", "plan": "PLAN-004",
              "entry": "Done. Tests pass."}
 ```
 
 `claim_plan` moves an open, ready plan in an approved or running project to `in-progress` and sets
-`claimed_by` and `started_at`. `CONFLICT` when the plan is not open, a dependency is not done, or
+`claimed_by` (the `agent` field, which defaults to `actor`) and `started_at`. `CONFLICT` when the plan is not open, a dependency is not done, or
 the project is not approved: nothing is written, and the builder stops and reports. `finish_plan`
 moves it to `done`, sets `finished_at` and appends the optional `entry` to the log. Log every step
 as it ends: the log is how a run resumes. To resume, read the log (3.2) and `claim_plan` is not
@@ -567,7 +566,7 @@ without a new approval. Create it, then link the issue:
 ```json
 create_plan  {"workspace": "<ws>", "actor": "strategist", "requirement": "REQ-004",
               "title": "Stop logging the password", "kind": "fix", "body": "...",
-              "capabilities": ["svelte"]}
+              "capabilities": [{"capability": "svelte"}]}
 update_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
               "expect_status": "open", "status": "in-progress", "fix_plan": "PLAN-012"}
 ```
@@ -747,15 +746,18 @@ body, capabilities and dependencies are `get {type: "plan", key}`.
 
 ```json
 check_invariants {"workspace": "<ws>"}
-check_invariants {"workspace": "<ws>", "process": "approve", "requirement": null}
+check_invariants {"workspace": "<ws>", "process": "check-in"}
 fingerprint      {"workspace": "<ws>"}
 ```
 
-`check_invariants` runs the global assertions of `docs/expectations.md` and, with `process`, the
-postconditions of one process (a process that is per requirement requires `requirement`). It
-returns `{ok, failures: [{id, description, rows, advisory?}], checked, skipped}`; `skipped` names
-assertions that stay local (roster, git, files) with the reason. `ok` is false when a non-advisory
-failure exists. `fingerprint` returns a count, a highest key and a digest per table, and the event
+`check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
+`process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
+ids, then `S1` to `S5`), `brief` (`B2`), `dashboard` (the globals only), `qa` (`Q1`) or `release`
+(`Q2`). Any other `process` is `VALIDATION`. It
+returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
+the assertions the server cannot run: `G2.version`, `G4.bad-timestamp` and `G11.id-gap` always, `S.clean-tree`
+and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing is advisory: `ok` is false
+when any failure exists. `fingerprint` returns a count, a highest key and a digest per table, and the event
 count: take one before and one after a step that must not change the board, and compare whole
 entries.
 

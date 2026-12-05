@@ -143,14 +143,14 @@ read-only: the calls are `check_invariants` and `fingerprint`.
 | `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `qa`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
-Read the answer by its fields: `ok` is false when a non-advisory failure exists; `failures` is a
-list of `{id, description, rows, advisory?}` and every `rows` entry is `[breach, row_id, detail]`,
+Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);
+`failures` is a list of `{id, description, rows}` and every `rows` entry is `[breach, row_id, detail]`,
 with an empty string for NULL, printed verbatim; `checked` lists the ids that ran; `skipped` lists
-the ids that stay local (the roster, git, files, before and after comparisons) with the reason.
+the ids the server cannot run, each with a reason: `G2.version`, `G4.bad-timestamp` and `G11.id-gap`
+always, `S.clean-tree` and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`.
 Run the `skipped` ids that are files or git yourself, from the project directory, and report the
 rest as not checked. The same reporting rules apply: name the target (the workspace), say it was
-read-only, print the rows, and end a passing run with what was not checked. A failure that the
-server marks `advisory` is a warning, not a failure.
+read-only, print the rows, and end a passing run with what was not checked.
 
 When a skill ran just before (a release, a shift), take `fingerprint` before it and again after,
 and compare the whole entries of every table: a table that changed when the process says it must
