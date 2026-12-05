@@ -10,7 +10,7 @@ description: >
   qa-testers run the app and author Playwright specs while filing defects as issue rows.
 version: 6.0.0
 user-invocable: true
-allowed-tools: Bash(tursodb *), mcp__kumiai__*
+allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 arguments:
   - name: scope
     description: "What to QA — 'product' for a full pass, or a named area/flow (e.g. 'checkout')"
@@ -40,8 +40,9 @@ Three skills carry the detail; load what you need:
 - `guild:qa-artifacts` — which output is a row, which is prose, and the exact SQL for each
 
 **Backend.** `backend:` in `.guild/config.yaml` — absent means `local`, and every SQL block here
-is the local path. **Version 11 supports `local` only.** On `backend: kumiai`, stop and say: "The
-Kumiai backend does not support guild 11 yet. QA works on a local board until it does."
+is the local path. On `backend: kumiai` there is no SQL: load `guild:warehouse` →
+`references/kumiai.md` (sections 0.1 to 0.6) and use the calls of **On Kumiai** at the end of this
+page. Check `whoami` once: `contract` must start with `3.`.
 `.guild/qa/` and the committed specs are files.
 
 ## Step 1 — is there a guild
@@ -301,6 +302,28 @@ SELECT id, claimed_by, minutes FROM v_plans_running WHERE claimed_by = 'qa-teste
 
 Any row back means wait. Also check that only areas actually exercised were stamped. Report every
 failure with its rows.
+
+## On Kumiai
+
+Every SQL block above has a call. Use one tool prefix and the `kumiai.workspace` of the config. Each
+write takes `actor` (`orchestrator` for this skill). The server numbers keys, so read them from the
+result and never compute `MAX(n) + 1`. A `CONFLICT` is the zero rows of a guarded `UPDATE`.
+
+| Step or block | Call |
+|---|---|
+| Step 1, the board exists | `whoami {}` (contract 3.x) |
+| Step 4, the standing goal | `list {"type": "goal", "where": {"title": "Product quality"}}`, else `create_goal {title: "Product quality", body: "", success_criteria: "No open critical or major QA issue, and every area in coverage inspected within its interval", priority: 3}` |
+| Step 4, the project | `create_project {goal, title: "QA: {scope}", body, priority: 3}` (it stays `draft`) |
+| Step 4, the requirement | `create_requirement {project, title: "Product QA & E2E Regression", body: <umbrella-body.md>, priority: 3}` |
+| Step 5, the strategist plan | `create_plan {requirement, kind: "build", title, body, files: [], priority: 2, capabilities: ["qa-planning"]}` (one call writes the plan and its capability) |
+| flow 2, chain the missions | `add_plan_dependency {key: "PLAN-051", depends_on: "PLAN-050"}` |
+| flow 3, link the fix plan | `update_issue {key: "ISSUE-014", expect_status: "open", status: "in-progress", fix_plan: "PLAN-050"}` |
+| flow 4, close a QA issue | `update_issue {key: "ISSUE-014", expect_status: "in-progress", status: "done"}` (after the re-verify report) |
+| after a pass | `read_view v_open_issues where {"source": "qa"}`, `read_view v_coverage_due`, `read_view v_brief` |
+| Verify, a tester running | `read_view v_plans_running where {"claimed_by": "qa-tester"}` |
+
+The tester and strategist agents do their own board writes with the tools of `guild:qa-artifacts`
+**On Kumiai**, and never move a status. Never open `.guild/guild.db` on a Kumiai project.
 
 ## Rules
 
