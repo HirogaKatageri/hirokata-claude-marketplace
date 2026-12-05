@@ -247,7 +247,7 @@ QA reuses all existing orchestration; nothing is special-cased.
    RETURNING plan_id || ' after ' || depends_on;
    ```
 
-   These plans need no new approval: they serve the requirement the user approved with the
+   These plans need no approval of their own: they serve the requirement the user approved with the
    project. When you see the fix plan, link it and move the issue in the same step, as
    `orchestrator` — the tester that filed the issue never moves it:
 

@@ -128,7 +128,7 @@ anything you leave out stays out.
 `qa-tester`, written in that order under the same requirement and chained with `plan_dependency`
 (the re-verify depends on the fix). The re-verify plan's title and body cite `ISSUE-NNN`. Their
 capabilities are `implement` for the fix, `qa-execution` and `e2e` for the re-verify. They need no
-new approval: they serve the requirement the user approved with the project.
+approval of their own: they serve the requirement the user approved with the project.
 
 **Filing is yours; every move after it is the orchestrator's.** A QA agent writes the `issue` row
 and the two plans, and stops there. When the orchestrator sees the fix plan it links it and
