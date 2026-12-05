@@ -33,11 +33,7 @@ Use `printf '%s'`, never `echo`. Never pass the value itself through `$( )`, whi
 trailing newlines. An empty string is `''`. Ids, enum words, agent names, capabilities and
 timestamps you made are safe as plain quoted text.
 
-Read one value byte for byte by selecting exactly one column:
-
-```sql
-SELECT body FROM requirement WHERE id = 'REQ-001';
-```
+Read one value byte for byte by selecting one column: `SELECT body FROM requirement WHERE id = 'REQ-001';`
 
 ---
 
@@ -210,18 +206,13 @@ UPDATE issue SET status = 'done', fix_ref = 'user approved'
 RETURNING id;
 ```
 
-### Record how the run is staffed
+### Staffing, review, fixes, documentation, goal
 
 ```sql
+-- when the run starts. shape is single, parallel or workflow
 UPDATE project SET shape = 'single' WHERE id = 'PROJ-001' AND status IN ('approved', 'in-progress')
 RETURNING id, shape;
-```
 
-`shape` is `single`, `parallel` or `workflow`.
-
-### Review, fixes, documentation, goal
-
-```sql
 SELECT id, review_rounds, title FROM v_projects_to_review;
 
 -- the reviewer is refused when it built a plan in this project
@@ -265,35 +256,21 @@ you will not fix with `status = 'wontfix'` and the reason in `body`.
 SELECT fact, value FROM v_brief;
 SELECT * FROM v_goal_progress;
 SELECT * FROM v_project_progress;
-SELECT * FROM v_projects_proposed;      -- waiting for the user. stop_issues > 0 means a stopped run
-SELECT * FROM v_projects_ready;         -- approved or running, dependencies done
-SELECT * FROM v_plans_ready;            -- the dispatch set
-SELECT * FROM v_plans_blocked;          -- open plans that wait, and on what
-SELECT * FROM v_plans_running;          -- minutes grows. A large number means the agent died
-SELECT * FROM v_plans_stuck;            -- failed plans
+SELECT * FROM v_projects_proposed;   -- waits for the user. stop_issues > 0 means a stopped run
+SELECT * FROM v_projects_ready;      -- approved or running, dependencies done
+SELECT * FROM v_plans_ready;         -- the dispatch set
+SELECT * FROM v_plans_blocked;       -- open plans that wait, and on what
+SELECT * FROM v_plans_running;       -- a large `minutes` means the agent died
+SELECT * FROM v_plans_stuck;         -- failed plans
 SELECT * FROM v_open_issues;
 SELECT * FROM v_issues_without_fix;
 SELECT * FROM v_projects_to_review;
 SELECT * FROM v_projects_to_document;
-SELECT * FROM v_coverage_due;
 ```
 
-What still needs writing:
-
-```sql
-SELECT * FROM v_goals_without_projects;
-SELECT * FROM v_projects_without_requirements;
-SELECT * FROM v_requirements_without_plans;
-SELECT * FROM v_plans_without_capabilities;
-```
-
-These three must always be empty:
-
-```sql
-SELECT * FROM v_issue_mismatch;
-SELECT * FROM v_review_conflicts;
-SELECT * FROM v_plans_out_of_turn;
-```
+What still needs writing: `v_goals_without_projects`, `v_projects_without_requirements`,
+`v_requirements_without_plans`, `v_plans_without_capabilities`. These three must always be
+empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
 What moved since the last check-in:
 
@@ -310,8 +287,7 @@ Start a session by writing the time back:
 UPDATE guild_state SET value = <now> WHERE key = 'last-checkin' RETURNING value;
 ```
 
-Free text in a list read must be flattened (`replace(replace(title, char(10), ' '), '|', '!')`)
-or sent with `json_object`. See `tursodb-gotchas.md` section 3.
+Flatten free text in a list read, or use `json_object`. See `tursodb-gotchas.md` section 3.
 
 ---
 
@@ -358,8 +334,9 @@ RETURNING from_slug, rel, to_slug;
 ```
 
 `rel` is `relates-to`, `refines`, `depends-on`, `supersedes` or `contradicts`. Read an edge
-`from --rel--> to`. A doc cannot link to itself. Both slugs are real foreign keys. Selecting from
-both docs still gives zero rows, and not an error, when one is missing, so ask for `RETURNING`.
+`from --rel--> to`. A doc cannot link to itself. Both slugs are real foreign keys. With a missing
+slug, a plain `VALUES` insert fails with an error, and the `SELECT` form above writes nothing and
+prints nothing. Keep `RETURNING` so you can tell.
 
 To find what a new doc should link to, look at docs that share its tags:
 
@@ -439,8 +416,8 @@ of that match. If nobody covers a plan, report the gap. Never change the capabil
 ## 6. Things not to do
 
 - Do not write your own version of a rule a view holds.
-- Do not move a status that is not yours: a builder moves only its own plan.
+- Do not move a status that is not yours. A builder moves only its own plan.
 - Do not set `approved_by` unless the user approved, or a shift approved as `orchestrator`.
-- Do not delete rows. Close an issue with `wontfix`, retire a doc with `superseded`.
+- Do not delete rows. Close an issue with `wontfix`. Retire a doc with `superseded`.
 - Do not build SQL with a shell `printf`. Use a quoted heredoc.
 - Do not trust a script that printed no error. Read the row back.

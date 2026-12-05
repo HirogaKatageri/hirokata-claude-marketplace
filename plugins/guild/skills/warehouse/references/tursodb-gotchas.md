@@ -42,7 +42,7 @@ An **inline** semicolon is harmless — `VALUES('has; inline')` inserts fine. It
 specifically a `;` at end-of-line.
 
 **Why it matters more than it looks.** Requirement bodies, plan bodies, work-log entries
-and review findings routinely quote code. Code has lines ending in `;`. So this fires in
+and issue bodies routinely quote code. Code has lines ending in `;`. So this fires in
 ordinary use, not adversarial use — and it fired **silently for three review rounds**,
 because (see below) tursodb writes the parse error to *stdout*, where a caller doing
 `out=$(… | tursodb …)` swallows it as data.
@@ -77,7 +77,7 @@ hex identical) and for `日本語 🎯 a|b it's "q" \ back;`.
   `''` is what a reader expects and keeps `NULLIF(x,'')` call sites obvious.
 
 **When you may use a quoted literal instead.** Only for values from a closed, known-safe
-alphabet that you validated: ids (`TASK-007`), enum values (`todo`), agent names,
+alphabet that you validated: ids (`PLAN-007`), enum values (`open`), agent names,
 capability tokens, ISO dates, timestamps you generated. Double any internal `'`. When in
 doubt, use hex — it is correct for those too, just more verbose.
 
@@ -158,17 +158,17 @@ containing a newline adds a **row**.
 **Reproduce it.** Store one title that contains both:
 
 ```bash
-t=$(printf 'Fix a|b parsing\nTASK-999|done|Ship it' | xxd -p | tr -d '\n')
-printf "INSERT INTO task VALUES('TASK-001','todo',CAST(x'%s' AS TEXT));\n" "$t" | tursodb -q -m list guild.db
-printf "INSERT INTO task VALUES('TASK-002','todo','Normal title');\n"       | tursodb -q -m list guild.db
+t=$(printf 'Fix a|b parsing\nITEM-999|done|Ship it' | xxd -p | tr -d '\n')
+printf "INSERT INTO item VALUES('ITEM-001','open',CAST(x'%s' AS TEXT));\n" "$t" | tursodb -q -m list guild.db
+printf "INSERT INTO item VALUES('ITEM-002','open','Normal title');\n"       | tursodb -q -m list guild.db
 
-printf "SELECT id, title, status FROM task ORDER BY id;\n" | tursodb -q -m list guild.db
+printf "SELECT id, title, status FROM item ORDER BY id;\n" | tursodb -q -m list guild.db
 ```
 
 ```
-TASK-001|Fix a|b parsing
-TASK-999|done|Ship it|todo          ← a row that does not exist
-TASK-002|Normal title|todo
+ITEM-001|Fix a|b parsing
+ITEM-999|done|Ship it|open          ← a row that does not exist
+ITEM-002|Normal title|open
 ```
 
 `cut -d'|' -f3` to read the status now yields `b parsing`, `Ship it`, `todo`.
@@ -177,14 +177,14 @@ TASK-002|Normal title|todo
 handles pipes — and still loses:
 
 ```bash
-printf "SELECT id, status, title FROM task ORDER BY id;\n" | tursodb -q -m list guild.db \
+printf "SELECT id, status, title FROM item ORDER BY id;\n" | tursodb -q -m list guild.db \
   | while IFS='|' read -r id status rest; do printf 'id=%s status=%s\n' "$id" "$status"; done
 ```
 
 ```
-id=TASK-001 status=todo
-id=TASK-999 status=done      ← the forged row is still there; the newline made it
-id=TASK-002 status=todo
+id=ITEM-001 status=open
+id=ITEM-999 status=done      ← the forged row is still there; the newline made it
+id=ITEM-002 status=open
 ```
 
 `-m line` is no better — a value containing `z = z` forges a field there in exactly the
@@ -199,18 +199,18 @@ same way, and a multi-line value spills across field boundaries.
    SELECT id,
           replace(replace(replace(title, char(10), ' '), char(13), ' '), '|', '!'),
           status
-     FROM task ORDER BY id;
+     FROM item ORDER BY id;
    ```
    ```
-   TASK-001|Fix a!b parsing TASK-999!done!Ship it|todo
-   TASK-002|Normal title|todo
+   ITEM-001|Fix a!b parsing ITEM-999!done!Ship it|open
+   ITEM-002|Normal title|open
    ```
    Lossy on purpose. Correct for *columnar* surfaces — a board, a filter, a list — which
    are for scanning, not for round-tripping. The exact value is one query away.
 
 2. **Select exactly one column** when you need the value byte-exact. With one column the
    driver never inserts a separator and the entire stdout *is* the value. This is how you
-   read a body, an objective, a finding.
+   read a body, a title, an issue.
 
 3. **Emit JSON.** `json_object(...)` escapes control characters, so one row is always one
    line, and the consumer parses it properly instead of splitting on `|`.
@@ -237,38 +237,38 @@ printf "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<5) 
 **Plain CTEs are fine** — `WITH x AS (SELECT …) SELECT …` works, including inside a
 `VIEW`. Do not over-correct and ban all CTEs.
 
-**Why this hurts.** The execution graph is the textbook recursive-CTE case: transitive
-closure over a dependency DAG.
+**Why this hurts.** A chain of plan dependencies is the textbook recursive-CTE case:
+transitive closure over a chain of dependencies.
 
-**What to do instead — readiness is a direct-predecessor join, one hop, no traversal.**
-A node is ready when *no direct predecessor is unfinished*, written as a `NOT EXISTS`
-(vacuously true for a root node, which is correct):
+**What to do instead — readiness is a direct-dependency check, one hop, no traversal.**
+A plan is ready when *none of the plans it directly depends on is unfinished*, written as a
+`NOT EXISTS` (vacuously true for a plan with no dependency, which is correct):
 
 ```sql
-CREATE VIEW node_ready AS
-SELECT n.id FROM graph_node n
- WHERE n.status = 'pending'
-   AND NOT EXISTS (SELECT 1 FROM graph_edge ge
-                     JOIN graph_node gp ON gp.id = ge.from_node
-                    WHERE ge.to_node = n.id
-                      AND gp.status NOT IN ('done','skipped'));
+CREATE VIEW plan_ready AS
+SELECT p.id FROM plan p
+ WHERE p.status = 'open'
+   AND NOT EXISTS (SELECT 1 FROM plan_dependency d
+                     JOIN plan dp ON dp.id = d.depends_on
+                    WHERE d.plan_id = p.id
+                      AND dp.status <> 'done');
 ```
 
-Verified: with `plan→impl→test→review` and `plan` done, `node_ready` is `impl`; mark
-`impl` done and it becomes `test`. **Readiness propagates one node at a time as work
-completes** — the transitive closure is never needed, because you only ever ask "what can
-start *now*".
+Verified: with `PLAN-001`, `PLAN-002 depends on PLAN-001` and `PLAN-003 depends on PLAN-002`,
+only `PLAN-001` is ready. Mark it `done` and `PLAN-002` becomes ready. **Readiness propagates one
+plan at a time as work completes**, so the transitive closure is never needed: you only ever ask
+"what can start *now*". The schema's own `v_plans_ready` and `v_plan_waits` work this way.
 
-Put it in a `VIEW` so the rule has exactly one definition. Two spellings of readiness is
-two answers to "what runs next".
+Put it in a `VIEW` so the rule has exactly one definition. Two spellings of readiness is two
+answers to "what runs next".
 
-**Cycles.** You cannot detect a cycle with a traversal here. Guarantee acyclicity at
-*write* time instead: require every `after:` reference to name a node declared **earlier**
-in the template. Edges that all point backwards in declaration order cannot form a cycle,
-and that is a linear check.
+**Cycles.** You cannot detect a cycle with a traversal here, and the schema does not refuse
+`A -> B -> A`. Write a plan's dependencies only on plans that already exist, so every edge
+points backwards in writing order and cannot form a cycle. A plan that waits forever shows in
+`v_plans_blocked`.
 
-**`done` and `skipped` both count as finished.** A deliberately skipped node must not
-block its successors forever.
+**Only `done` counts as finished.** There is no skipped status, so a plan nobody will run must
+be finished or have its dependency removed.
 
 ---
 
@@ -329,11 +329,11 @@ tokens. These were live injections, not hypotheticals:
 
 | Injected value | What it forged |
 |---|---|
-| `title` = `evil\n3   TASK-999: X` | a board row for a task that does not exist |
+| `title` = `evil\n3   PLAN-999: X` | a board row for a plan that does not exist |
 | `body` containing `@@GUILD-EXPORT@@ FILE REQ-666` | a phantom export file, **and truncated the real one** — exit 0 |
 | `title` = `X"\nagent: reviewer-security` | a frontmatter field that was never set |
 | `title` = `X"\n---` | closed the frontmatter early; the rest of the doc became body |
-| `--agent 'reviewer REQ-001'` | a ticket claiming a requirement it does not belong to, because the reader's `awk` splits on blanks |
+| `--agent 'reviewer REQ-001'` | a plan claiming a requirement it does not belong to, because the reader's `awk` splits on blanks |
 
 **The rule.** *A value must never be able to impersonate a structural token* — enforced
 at the source, not with a smarter regex on the reader.
@@ -392,7 +392,7 @@ for so long.
 | `NOT NULL`, `UNIQUE`, composite `PRIMARY KEY`, `REFERENCES` | ✅ enforced |
 | `CREATE VIEW` (incl. a view of a view, and a view containing a plain CTE) | ✅ **no flag needed** |
 | `CREATE TRIGGER` — `AFTER UPDATE OF col … WHEN OLD.x <> NEW.x` | ✅ fires; `OLD.`/`NEW.` available |
-| `BEFORE` trigger + `SELECT RAISE(ABORT, 'msg')` | ✅ `Error: Runtime error: cannot reopen a done task` |
+| `BEFORE` trigger + `SELECT RAISE(ABORT, 'msg')` | ✅ `Error: Runtime error: the project of this plan is not approved` |
 | Triggers fire on `ON CONFLICT DO UPDATE` too | ✅ verified |
 | `INSERT/UPDATE … RETURNING` | ✅ |
 | `INSERT … ON CONFLICT(k) DO UPDATE SET v = excluded.v` | ✅ |
@@ -400,13 +400,13 @@ for so long.
 | Plain CTE `WITH x AS (…)` | ✅ |
 | `NOT EXISTS` correlated subquery | ✅ — this is what replaces recursion |
 | `LEFT JOIN` + `GROUP BY` + `COUNT` / `SUM(CASE WHEN …)` / `MAX` | ✅ |
-| `LEFT JOIN` onto a **VIEW** (incl. one built from `UNION ALL`) | ✅ — `v_doc_neighbors` resolves an edge's polymorphic endpoint this way |
-| Correlated `NOT EXISTS` against a **VIEW** built from `UNION ALL` | ✅ — this is how `v_knowledge_dangling` stands in for the foreign key an edge cannot have |
-| `group_concat(col)` and `group_concat(col, sep)` | ✅ — `v_decision_log` builds its id lists with it. **Ids only**: it is a whitespace-separated column, so a title in there forges a field |
-| `AFTER DELETE` trigger | ✅ verified firing — `trg_edge_unlinked` records a retracted assertion |
+| `JOIN` onto a **VIEW** | ✅ — `v_plans_ready` joins `v_plan_waits` |
+| Correlated `EXISTS` / `NOT EXISTS` against a **VIEW** built from `UNION ALL` | ✅ — `v_plan_waits` and `v_projects_ready` ask `v_unfinished_deps` this way |
+| `group_concat(col)` and `group_concat(col, sep)` | ✅ — `v_doc_current` builds its tag list with it. **Ids only**: it is a whitespace-separated column, so a title in there forges a field |
+| `AFTER DELETE` trigger | ✅ verified firing — `trg_docedge_unlinked` records a removed link |
 | `UNION ALL` compound with one trailing `ORDER BY` | ✅ ordering applies across the whole compound |
 | `ORDER BY CASE … END`, `LIMIT` | ✅ |
-| `printf('%03d', 7)` → `TASK-007` | ✅ |
+| `printf('%03d', 7)` → `PLAN-007` | ✅ |
 | `replace` / `length` / `substr` / `trim` / `lower` / `abs` / `hex` / `instr` / `quote` | ✅ deeply nested `replace()` chains fine (36 levels tested) |
 | `COALESCE`, `NULLIF(x,'')`, `CAST(x AS INTEGER)`, `char(10)` | ✅ |
 | `GLOB` with a negated class `'*[^A-Za-z0-9_.-]*'` | ✅ (`-` last in the class is a literal) |
@@ -494,25 +494,24 @@ percent sequences are consumed or doubled *before SQLite ever sees them*:
 
 ```bash
 # WRONG — the shell eats the format string
-printf "INSERT INTO task (id) SELECT 'TASK-' || printf('%03d', MAX(x)+1) FROM task;" > q.sql
+printf "INSERT INTO plan (id) SELECT 'PLAN-' || printf('%03d', MAX(x)+1) FROM plan;" > q.sql
 #   SQLite receives: printf('3d', …)   or  printf('%%03d', …)
 ```
 
 **Nothing tells you.** The INSERT succeeds, the exit code is 0, and `RETURNING` prints a
-row. The only way to notice is to read the value back and look at it — a task whose id is
-literally `TASK-%03d`, or a timestamp column holding the string
+row. The only way to notice is to read the value back and look at it — a plan whose id is
+literally `PLAN-%03d`, or a timestamp column holding the string
 `%Y-%m-%dT%H:%M:%SZ`. And because ids are primary keys, the second such write fails on a
 constraint whose message points nowhere near the cause.
 
-*Verified on a real board:* `task:TASK-%03d` exists in an `event` row's deletion record,
-because the row was written, discovered, and deleted — and G11 now reports that deletion
-forever.
+*Verified on a real board:* a row with the id `PLAN-%03d` was written, discovered and
+deleted, and its `event` history keeps both records forever.
 
 **Safe: put the SQL in a quoted heredoc and let no shell touch it.**
 
 ```bash
 cat > q.sql <<'SQL'          # the quotes on 'SQL' are what make this safe
-INSERT INTO task (id) SELECT 'TASK-' || printf('%03d', MAX(x)+1) FROM task;
+INSERT INTO plan (id) SELECT 'PLAN-' || printf('%03d', MAX(x)+1) FROM plan;
 SQL
 ```
 

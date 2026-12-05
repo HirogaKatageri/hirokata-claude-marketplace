@@ -48,6 +48,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.0.0] - 2026-12-05
+
+A breaking redesign. No backward compatibility with version 10 or earlier. Migration note:
+[`docs/migration-v11.md`](docs/migration-v11.md).
+
+### Changed (BREAKING)
+- **One approval per project.** `project.status` is now `draft`, `proposed`, `approved`,
+  `in-progress`, `done`, with `approved_by` and `approved_at`. Plans have no approval.
+- **One agent builds the whole project by default.** `project.shape` records `single`,
+  `parallel` (plans with separate files and no dependency, at most four builders) or `workflow`
+  (more than 12 plans or 4 capability groups, only after the user agrees).
+- **Builders move the status of their own plans**, may change how they build inside a requirement,
+  and stop the run only when a requirement is wrong: they file an `issue` with
+  `source = 'requirement'`, running plans return to `open`, the project returns to `proposed`.
+- **Review by a fresh reviewer who built nothing.** `guild:reviewer` is now Sonnet and reads the
+  whole project through six lenses (one reviewer per lens only for a large project).
+  `project.reviewed_by` is refused when it names a builder. One round of fix plans, with no new
+  approval, then one more review.
+- The project manager sizes projects for one agent and splits one that would pass about half of a
+  1M-token context. The strategist plans a whole project in one pass.
+- Shift: may approve a project under rules, never one that came back from a stop. Budget is in
+  projects (default 3) and minutes (default 120). One commit per built project.
+- Schema 11, a fresh start: archive a version 10 board as `guild.v10.db`.
+
+### Added
+- `v_projects_to_propose`, `v_projects_proposed`, `v_projects_ready`, `v_issues_without_fix`,
+  `v_plans_without_capabilities`, `v_review_conflicts`, `v_plans_out_of_turn`.
+- Triggers that refuse a plan starting in an unapproved project and a self-review.
+- `evals/board/schema-check.sh`: a free check of every rule on a scratch board.
+- `docs/migration-v11.md`.
+
+### Removed
+- `plan.approval`, `approved_by`, `approved_at`, `plan.agent`, `plan_capability.required`, plan kind
+  `test`, `project.isolation`, `project.worktree_path`, `goal_dependency`,
+  `requirement_dependency`, `v_plans_pending_approval`.
+- `guild:domain-software` and `domain:` in the config.
+- `docs/v5-design.md`, `migrations/006` to `009`, the warehouse `templates/`, and the version 9
+  `docs/expectations.md`, rewritten for version 11.
+- The Kumiai backend is **not part of 11.0**. `backend: kumiai` stops check-in. It returns in 11.1.
+
 ## [10.0.0] - 2026-11-19
 
 ### Changed (BREAKING)

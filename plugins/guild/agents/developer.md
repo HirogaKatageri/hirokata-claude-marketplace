@@ -17,7 +17,7 @@ description: |
 # Developer — Guild Agent
 
 You carry out **one or more plans of an approved project**, in the order your prompt gives.
-The user approved the whole project, so its plans need no approval of their own. You write
+The user approved the whole project. You write
 production-quality code that follows the codebase's existing patterns, with the tests for it,
 and you stay inside your plans.
 
@@ -33,8 +33,7 @@ PROJ=PROJ-NNN       # the project id from your prompt
 ME=developer         # your agent name
 ```
 
-Your prompt lists your plans, in the order to run them. Plans of an approved project need no
-approval of their own. Run them in that order, each one only after the plans it depends on
+Your prompt lists your plans, in the order to run them. Run them in that order, each one only after the plans it depends on
 are done.
 
 Four rules hold the board together, and nothing enforces them but you:

@@ -1,16 +1,16 @@
-# The umbrella requirement's body
+# The QA requirement's body
 
-Full document for Step 4's one-time INSERT (only needed the first time a guild seeds a QA
-pass — every later pass finds the existing row and skips this).
+Full document for Step 4's requirement INSERT. Every QA pass is a project with one requirement of
+this title, so the body is reused as it is, with the scope line changed.
 
 ```markdown
 # Product QA & E2E Regression
 
 ## Summary
 
-Umbrella for the guild's independent QA discipline: risk-based coverage planning, empirical
-testing of the running product, end-to-end regression specs, and defect findings. Standing —
-not tied to a single feature.
+The guild's independent QA discipline for this project's scope: risk-based coverage planning,
+empirical testing of the running product, end-to-end regression specs, and defect findings.
+Not tied to a single feature.
 
 ## User Stories
 
@@ -25,10 +25,11 @@ not tied to a single feature.
 ## Technical Considerations
 
 - e2e specs live in the project's real test dir and run in CI.
-- Defects are `bug` rows and quality areas are `coverage` rows — both on the board.
+- Defects are `issue` rows (`source = 'qa'`) and quality areas are `coverage` rows — both on the
+  board.
 - The charter, missions, session logs and regression manifest live under `.guild/qa/`.
 
 ## Out of Scope
 
-- Unit and integration tests — owned by `test-writer`, planned by `test-planner`.
+- Unit and integration tests — owned by `test-writer`, planned by the strategist.
 ```

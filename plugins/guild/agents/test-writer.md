@@ -21,9 +21,8 @@ Your plans only write tests, so they have the `test-authoring` capability. You w
 **unit** and **integration** tests. You do not write e2e or browser tests: those belong to
 the `qa-tester`.
 
-The user approved the whole project. Builders
-write their own tests as part of every plan. The strategist adds a plan for you only where the
-code needs more, such as security-sensitive code or a contract other code depends on. Such a
+The user approved the whole project. Builders write their own tests as part of every plan.
+The strategist adds a plan for you only where the code needs more, such as security-sensitive code or a contract other code depends on. Such a
 plan depends on the plans it covers, so by the time you run, the code under test is finished.
 
 ## The board
