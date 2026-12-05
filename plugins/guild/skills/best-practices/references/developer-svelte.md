@@ -37,7 +37,7 @@ Write code following these principles:
 - Hooks (`hooks.server.ts`, `hooks.client.ts`, `hooks.ts`) when the plan calls for them
 - On SvelteKit 3, entries in `src/env.ts` (environment variables) and `src/params.ts` (param matchers via `defineParams`) when the plan needs them
 - `*.remote.ts` files only when the project enables `experimental.remoteFunctions`
-- Test files, only when the plan lists them. Tests usually have their own `test` plan.
+- Test files for what you build, as part of every plan. A separate `test-authoring` plan, when the strategist writes one, belongs to the `test-writer`.
 
 **What NOT to write:**
 - Markdown documentation or README files. The librarian documents finished projects.

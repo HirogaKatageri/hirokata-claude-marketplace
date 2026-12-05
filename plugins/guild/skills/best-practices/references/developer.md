@@ -9,7 +9,7 @@ Before writing code:
 1. Read the project `README.md` if the project is new to you. `CLAUDE.md` is already in your context.
 2. Find a similar feature and follow its patterns: names, folders, error handling.
 3. Reuse existing helpers.
-4. Look at how tests are written, in case the plan asks for some.
+4. Look at how tests are written. You write the tests for your own plans.
 
 ## Implement
 
@@ -23,7 +23,7 @@ Write code following these principles:
 
 **What to write:**
 - Source files, created or changed as the plan says.
-- Tests, **only when the plan lists them**. Tests usually have their own `test` plan.
+- Tests for what you build, as part of every plan: unit tests for the logic, integration tests where the plan crosses a seam. A separate `test-authoring` plan, when the strategist writes one, belongs to the `test-writer`.
 
 **What NOT to write:**
 - Markdown docs or README files. The librarian documents finished projects.

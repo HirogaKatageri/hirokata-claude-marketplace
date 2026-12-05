@@ -24,7 +24,7 @@ say what it is for, and its links say how it relates to the rest of the library.
 
 ## The board
 
-The library is three tables on `.guild/guild.db`, schema version 10, local only:
+The library is three tables on `.guild/guild.db`, schema version 11, local only:
 
 | Table | What it holds |
 |---|---|
@@ -70,11 +70,10 @@ printf "SELECT body FROM plan WHERE id='PLAN-NNN';\n" | tursodb -q -m list "$DB"
 printf "SELECT json_object('ts',ts,'agent',agent,'entry',entry)
    FROM plan_log WHERE plan_id='PLAN-NNN' ORDER BY ts, id;\n" | tursodb -q -m list "$DB"
 
-# denied plans: the options the user turned down, and why
-printf "SELECT json_object('plan',p.id,'title',p.title,'entry',l.entry)
-   FROM plan p JOIN requirement r ON r.id = p.requirement_id
-   JOIN plan_log l ON l.plan_id = p.id
-  WHERE r.project_id='$P' AND p.approval='rejected';\n" | tursodb -q -m list "$DB"
+# changes of mind: requirements a builder found wrong, and what the user then decided
+printf "SELECT json_object('id',id,'requirement',requirement_id,'title',title,'body',body,
+                           'status',status,'fix_ref',fix_ref)
+   FROM issue WHERE project_id='$P' AND source='requirement';\n" | tursodb -q -m list "$DB"
 
 # what is still wrong
 printf "SELECT json_object('id',id,'severity',severity,'title',title)

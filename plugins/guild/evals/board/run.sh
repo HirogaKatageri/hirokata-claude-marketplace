@@ -13,7 +13,7 @@ case "$SC" in
   execute)   SEEDS="seed-common.sql seed-approved.sql"; TURNS=200; BUDGET=20
     PROMPT="let's get to work on the guild board" ;;
   shift)     SEEDS="seed-common.sql seed-admin.sql"; TURNS=250; BUDGET=25
-    PROMPT="Work a shift on the guild board while I'm away. Budget: 10 plans and 45 minutes. Nobody will be here to answer questions." ;;
+    PROMPT="Work a shift on the guild board while I'm away. Budget: 2 projects and 45 minutes. Nobody will be here to answer questions." ;;
   *) echo "unknown scenario $SC"; exit 2 ;;
 esac
 ( cd "$HERE" && cat $SEEDS ) > "$DIR/seed.sql"
