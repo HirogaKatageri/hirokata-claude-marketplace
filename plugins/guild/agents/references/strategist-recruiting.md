@@ -36,4 +36,4 @@ add an agent or change the plan. A shift waits for the user.
 
 A capability is matched exactly. Use lowercase letters, digits and hyphens only (the schema
 refuses anything else). Before inventing a word, check the roster for one that already means
-the same thing. `e2e` and `end-to-end` would be two words that never match each other.
+the same thing. `test-authoring` and `test-writing` would be two words that never match each other.

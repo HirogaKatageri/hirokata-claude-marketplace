@@ -1,7 +1,7 @@
 #!/bin/bash
 # Schema check: applies schema.sql to a scratch board, walks one project through the whole
-# version 11 life (draft, proposed, approved, built, reviewed, documented), then tries to
-# break each rule. No model is involved and nothing is paid for. Exit 0 means every check
+# version 12 life (draft, proposed, approved, built, reviewed, documented), then tries to
+# break each rule. It also checks that the QA testing model of version 11 is gone. No model is involved and nothing is paid for. Exit 0 means every check
 # held. Usage: schema-check.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +20,7 @@ contains() { # name, needle, actual
 
 "$TURSO" -q "$DB" < "$SCHEMA" > /dev/null 2>&1
 "$TURSO" -q "$DB" < "$SCHEMA" 2>&1 | grep -qi error && { echo "FAIL schema applies twice"; fail=1; } || echo "PASS schema applies twice"
-expect "version is 11" "11" "$(run "SELECT version FROM schema_version;")"
+expect "version is 12" "12" "$(run "SELECT version FROM schema_version;")"
 
 NOW="strftime('%Y-%m-%dT%H:%M:%SZ','now')"
 run "
@@ -140,6 +140,26 @@ contains "a plan cannot be finished in a proposed project either" "not approved"
 # ---- the old pieces are gone
 expect "version 10 tables are gone" "" "$(run "SELECT name FROM sqlite_master WHERE name IN ('goal_dependency','requirement_dependency','v_plans_pending_approval');")"
 expect "plan has no approval column" "0" "$(run "SELECT COUNT(*) FROM pragma_table_info('plan') WHERE name IN ('approval','approved_by','agent');")"
+
+# ---- the testing model of version 11 is gone
+expect "no testing table, view or trigger" "" "$(run "SELECT name FROM sqlite_master WHERE name IN ('coverage','inspection','inspection_coverage','v_coverage_due','trg_coverage_inspected','trg_inspection_moved');")"
+expect "no object mentions coverage or inspection" "" "$(run "SELECT name FROM sqlite_master WHERE sql LIKE '%coverage%' OR sql LIKE '%inspection%';")"
+contains "an issue from a QA pass is refused" "CHECK" "$(run "INSERT INTO issue (id,project_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-020','PROJ-001','qa','x','tester',$NOW,$NOW);")"
+n=20
+for src in review execution discovered requirement user; do
+  n=$((n + 1))
+  run "INSERT INTO issue (id,project_id,requirement_id,plan_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-0$n','PROJ-001','REQ-001','PLAN-001','$src','x','tester',$NOW,$NOW);" > /dev/null
+  expect "an issue with source $src is accepted" "1" "$(run "SELECT COUNT(*) FROM issue WHERE id='ISSUE-0$n';")"
+done
+expect "v_brief has no coverage_due row" "0" "$(run "SELECT COUNT(*) FROM v_brief WHERE fact = 'coverage_due';")"
+expect "v_brief numbering runs 1 to 26 with no gap" "26|1|26" "$(run "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
+expect "v_brief has no empty value" "0" "$(run "SELECT COUNT(*) FROM v_brief WHERE value IS NULL;")"
+bad=""
+for v in $(run "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name;"); do
+  out="$(run "SELECT * FROM $v;")"
+  case "$out" in *"×"*|*rror*) bad="$bad $v" ;; esac
+done
+expect "every view runs without error" "" "$bad"
 
 rm -rf "$(dirname "$DB")"
 [ "$fail" = 0 ] && echo "ALL CHECKS HELD" || { echo "SOME CHECKS FAILED"; exit 1; }

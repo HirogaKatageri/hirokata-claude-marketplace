@@ -153,7 +153,7 @@ cat > .guild/config.yaml <<'YAML'
 version: 7
 backend: local
 YAML
-printf 'guild.db\nguild.db-*\nguild.db.*\ndashboard.html\n' > .guild/.gitignore
+printf 'guild.db\nguild.db-*\nguild.db.*\nguild.v*\ndashboard.html\n' > .guild/.gitignore
 ```
 
 **A config exists.** Check the board version:
@@ -162,8 +162,24 @@ printf 'guild.db\nguild.db-*\nguild.db.*\ndashboard.html\n' > .guild/.gitignore
 SELECT version FROM schema_version WHERE id = 1;
 ```
 
-- **11** → re-apply the schema. It is idempotent, and re-applying is how a fixed view or
+- **12** → re-apply the schema. It is idempotent, and re-applying is how a fixed view or
   trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
+- **11** → the board needs the upgrade to version 12 (`docs/migration-v11-2.md`). **Never
+  re-apply `schema.sql` to an 11 board first**: tursodb does not stop at an error, and the old
+  `issue` table would keep its old CHECK. The upgrade backs the board up to
+  `.guild/guild.v11.db`, turns each `qa` issue into a `discovered` one, removes the testing
+  tables and their events, and can be run again:
+
+  ```bash
+  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"
+  ```
+
+  **Check-in only:** `AskUserQuestion`: **Upgrade to version 12** (say what the paragraph above
+  says, then run the script from the project root and show its output) or **Stop**. **A shift**
+  runs the script without asking, because it works on a copy and swaps in only a verified one,
+  and says so in its report. If the script exits with anything but 0, stop and show its message.
+  Exit 4 means another process holds the board: nothing was changed. After a successful upgrade,
+  re-apply the schema as for version 12 and go on.
 - **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
   converts it (`docs/migration-v11.md`). **Check-in only:** `AskUserQuestion`: **Archive and
   start fresh** (rename `.guild/guild.db` to `.guild/guild.v10.db`, create a new board as

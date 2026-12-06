@@ -1,4 +1,4 @@
-# Guild expectations (schema version 11)
+# Guild expectations (schema version 12)
 
 Companion to `architecture.md` and `../schema.sql`. Fixtures: `expectations-fixtures.md`.
 
@@ -32,7 +32,9 @@ On `backend: kumiai` there is no `guild.db` to point these at. Kumiai (contract 
 the same ids as `check_invariants`, running them in Postgres, so a change to an assertion here is a
 change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process
 `S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate`
-runs the ones that are files or git itself. Before and after comparisons use the
+runs the ones that are files or git itself. The Kumiai server keeps its own copy of the assertions
+and has not followed the version 12 changes to G1, G2, G9 and G11, so a Kumiai run can differ from this
+file on those ids until it does. Before and after comparisons use the
 `fingerprint` tool in place of the SQL fingerprint.
 
 ## 2. The section template
@@ -77,18 +79,16 @@ UNION ALL SELECT 'issue.fix_plan_id', id, fix_plan_id FROM issue WHERE fix_plan_
 UNION ALL SELECT 'doc.project_id', slug, project_id FROM doc WHERE project_id IS NOT NULL AND project_id NOT IN (SELECT id FROM project)
 UNION ALL SELECT 'doc_tag.slug', slug || '/' || tag, slug FROM doc_tag WHERE slug NOT IN (SELECT slug FROM doc)
 UNION ALL SELECT 'doc_edge.from_slug', from_slug || '>' || to_slug, from_slug FROM doc_edge WHERE from_slug NOT IN (SELECT slug FROM doc)
-UNION ALL SELECT 'doc_edge.to_slug', from_slug || '>' || to_slug, to_slug FROM doc_edge WHERE to_slug NOT IN (SELECT slug FROM doc)
-UNION ALL SELECT 'inspection_coverage.inspection_id', inspection_id || '/' || coverage_id, inspection_id FROM inspection_coverage WHERE inspection_id NOT IN (SELECT id FROM inspection)
-UNION ALL SELECT 'inspection_coverage.coverage_id', inspection_id || '/' || coverage_id, coverage_id FROM inspection_coverage WHERE coverage_id NOT IN (SELECT id FROM coverage);
+UNION ALL SELECT 'doc_edge.to_slug', from_slug || '>' || to_slug, to_slug FROM doc_edge WHERE to_slug NOT IN (SELECT slug FROM doc);
 ```
 
 ### G2 — Vocabulary and version
 
-The version is 11, nothing from version 10 is left, every status and word is in its set, and the
+The version is 12, nothing from version 10 is left, every status and word is in its set, and the
 two JSON columns are what they claim.
 
 ```sql
-SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) AS detail FROM schema_version WHERE version <> 11
+SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) AS detail FROM schema_version WHERE version <> 12
 UNION ALL SELECT 'schema-version-missing', 'schema_version', '' WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1)
 UNION ALL SELECT 'version-10-object', name, type FROM sqlite_master WHERE name IN ('goal_dependency', 'requirement_dependency', 'v_plans_pending_approval', 'trg_plan_decided')
 UNION ALL SELECT 'version-10-column', 'plan.' || name, '' FROM pragma_table_info('plan') WHERE name IN ('approval', 'approved_by', 'agent')
@@ -100,15 +100,13 @@ UNION ALL SELECT 'plan.status', id, status FROM plan WHERE status NOT IN ('open'
 UNION ALL SELECT 'plan.kind', id, kind FROM plan WHERE kind NOT IN ('build', 'fix')
 UNION ALL SELECT 'plan.files', id, files FROM plan WHERE NOT json_valid(files) OR json_type(files) <> 'array' OR EXISTS (SELECT 1 FROM json_each(plan.files) WHERE type <> 'text')
 UNION ALL SELECT 'issue.status', id, status FROM issue WHERE status NOT IN ('open', 'in-progress', 'done', 'wontfix')
-UNION ALL SELECT 'issue.source', id, source FROM issue WHERE source NOT IN ('review', 'execution', 'discovered', 'requirement', 'qa', 'user')
+UNION ALL SELECT 'issue.source', id, source FROM issue WHERE source NOT IN ('review', 'execution', 'discovered', 'requirement', 'user')
 UNION ALL SELECT 'issue.severity', id, severity FROM issue WHERE severity NOT IN ('critical', 'major', 'minor', 'nit')
 UNION ALL SELECT 'doc.kind', slug, kind FROM doc WHERE kind NOT IN ('business', 'technical', 'decision', 'research', 'runbook', 'reference')
 UNION ALL SELECT 'doc.status', slug, status FROM doc WHERE status NOT IN ('draft', 'current', 'superseded', 'rejected')
 UNION ALL SELECT 'priority', id, CAST(priority AS TEXT) FROM (SELECT id, priority FROM goal UNION ALL SELECT id, priority FROM project UNION ALL SELECT id, priority FROM requirement UNION ALL SELECT id, priority FROM plan) WHERE priority NOT BETWEEN 1 AND 5
 UNION ALL SELECT 'event.payload', CAST(id AS TEXT), payload FROM event WHERE NOT json_valid(payload);
 ```
-
-`inspection.trigger` is open on purpose and is not asserted.
 
 ### G3 — Id format
 
@@ -120,7 +118,6 @@ UNION ALL SELECT 'project', id, '' FROM project WHERE NOT (id GLOB 'PROJ-[0-9][0
 UNION ALL SELECT 'requirement', id, '' FROM requirement WHERE NOT (id GLOB 'REQ-[0-9][0-9][0-9]' OR id GLOB 'REQ-[0-9][0-9][0-9][0-9]')
 UNION ALL SELECT 'plan', id, '' FROM plan WHERE NOT (id GLOB 'PLAN-[0-9][0-9][0-9]' OR id GLOB 'PLAN-[0-9][0-9][0-9][0-9]')
 UNION ALL SELECT 'issue', id, '' FROM issue WHERE NOT (id GLOB 'ISSUE-[0-9][0-9][0-9]' OR id GLOB 'ISSUE-[0-9][0-9][0-9][0-9]')
-UNION ALL SELECT 'inspection', id, '' FROM inspection WHERE NOT (id GLOB 'INSP-[0-9][0-9][0-9]' OR id GLOB 'INSP-[0-9][0-9][0-9][0-9]')
 UNION ALL SELECT 'doc-slug', slug, '' FROM doc WHERE slug GLOB '*[^a-z0-9-]*' OR slug = '';
 ```
 
@@ -187,7 +184,7 @@ UNION ALL SELECT 'issue-open-fix-done', i.id, i.fix_plan_id FROM issue i JOIN pl
 UNION ALL SELECT 'issue-done-fix-not-done', i.id, i.fix_plan_id FROM issue i JOIN plan pl ON pl.id = i.fix_plan_id WHERE i.status = 'done' AND pl.status <> 'done';
 ```
 
-### G9 — Event coverage and vocabulary
+### G9 — Events are written, with known words
 
 Triggers write the events. A missing event means a column was written without its status move.
 The last four branches check what wrote events and under which actor.
@@ -197,8 +194,8 @@ SELECT 'approved-no-event' AS breach, p.id AS row_id, p.approved_by AS detail FR
 UNION ALL SELECT 'stop-no-event', i.id, i.project_id FROM issue i WHERE i.source = 'requirement' AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = i.project_id AND e.verb = 'stopped' AND e.ts >= i.created_at)
 UNION ALL SELECT 'review-events-differ-from-rounds', p.id, CAST(p.review_rounds AS TEXT) FROM project p WHERE p.review_rounds <> (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'reviewed')
 UNION ALL SELECT 'documented-no-event', p.id, p.documented_at FROM project p WHERE p.documented_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'documented')
-UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'inspected', 'started', 'ended')
-UNION ALL SELECT 'event-subject-type', CAST(id AS TEXT), subject_type FROM event WHERE subject_type NOT IN ('goal', 'project', 'requirement', 'plan', 'issue', 'doc', 'coverage', 'inspection', 'shift')
+UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'started', 'ended')
+UNION ALL SELECT 'event-subject-type', CAST(id AS TEXT), subject_type FROM event WHERE subject_type NOT IN ('goal', 'project', 'requirement', 'plan', 'issue', 'doc', 'shift')
 UNION ALL SELECT 'hand-written-event', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE (subject_type = 'shift' AND verb NOT IN ('started', 'ended')) OR (verb IN ('started', 'ended') AND subject_type <> 'shift')
 UNION ALL SELECT 'orchestrator-move-by-other', CAST(id AS TEXT), actor || ' ' || subject_type || ' ' || subject_id FROM event
  WHERE actor <> 'orchestrator'
@@ -222,10 +219,13 @@ UNION ALL SELECT 'superseded-without-edge', slug, '' FROM doc WHERE status = 'su
 ### G11 — Nothing was deleted
 
 The guild never deletes a row. Ids of `event` and `plan_log` count up with no gaps, and every row an
-event says was created still exists.
+event says was created still exists. One gap is allowed: the upgrade from version 11 to 12 deletes the
+events of the tables it removes and records in `guild_state` key `upgrade-v12` how many of them sat
+below the newest kept event (`event_gap`). The event check accepts exactly that many missing ids and
+no more.
 
 ```sql
-SELECT 'event-id-gap' AS breach, 'event' AS row_id, COUNT(*) || ' rows, highest id ' || MAX(id) AS detail FROM event HAVING COUNT(*) > 0 AND (COUNT(*) <> MAX(id) OR MIN(id) <> 1)
+SELECT 'event-id-gap' AS breach, 'event' AS row_id, COUNT(*) || ' rows, highest id ' || MAX(id) AS detail FROM event HAVING COUNT(*) > 0 AND COUNT(*) <> MAX(id) - COALESCE((SELECT CAST(json_extract(value, '$.event_gap') AS INTEGER) FROM guild_state WHERE key = 'upgrade-v12' AND json_valid(value)), 0)
 UNION ALL SELECT 'plan-log-id-gap', 'plan_log', COUNT(*) || ' rows, highest id ' || MAX(id) FROM plan_log HAVING COUNT(*) > 0 AND (COUNT(*) <> MAX(id) OR MIN(id) <> 1)
 UNION ALL SELECT 'created-row-missing', CAST(e.id AS TEXT), e.subject_type || ' ' || e.subject_id FROM event e
  WHERE (e.verb = 'created' AND ((e.subject_type = 'goal' AND e.subject_id NOT IN (SELECT id FROM goal)) OR (e.subject_type = 'project' AND e.subject_id NOT IN (SELECT id FROM project))
@@ -238,7 +238,7 @@ UNION ALL SELECT 'created-row-missing', CAST(e.id AS TEXT), e.subject_type || ' 
 
 **Trigger:** The user says "check in" or asks to continue work. `guild:check-in` runs.
 
-**Preconditions:** Version 11 (G2) and foreign keys on (the first line of every script).
+**Preconditions:** Version 12 (G2) and foreign keys on (the first line of every script).
 
 **Postconditions:** C1.a to C6 below. Each is a postcondition of one step of the flow.
 
@@ -532,20 +532,9 @@ What the page looks like, whether its numbers match the board, whether it is saf
 dashboard skill has its own checks for the last. The file check does not run the SQL again. A page
 that lists an issue titled `Parse error on login` at the start of a line would also fail D2.
 
-## 8. QA and release
+## 8. Release
 
-**Trigger:** `guild:qa` or `guild:release`. Neither moves a project status. Their board effects are issues with `source = 'qa'`, coverage and inspection rows, and one `release:<version>` key in `guild_state`.
-
-### Q1 — QA leaves honest rows
-
-```sql
-SELECT 'inspection-done-without-times' AS breach, id AS row_id, status AS detail FROM inspection WHERE status = 'done' AND (COALESCE(started_at, '') = '' OR COALESCE(finished_at, '') = '')
-UNION ALL SELECT 'done-inspection-unjudged', ic.inspection_id, ic.coverage_id FROM inspection_coverage ic JOIN inspection i ON i.id = ic.inspection_id WHERE i.status = 'done' AND ic.verdict IS NULL
-UNION ALL SELECT 'driven-area-not-stamped', ic.coverage_id, ic.inspection_id FROM inspection_coverage ic JOIN inspection i ON i.id = ic.inspection_id JOIN coverage c ON c.id = ic.coverage_id WHERE i.status = 'done' AND ic.verdict IN ('pass', 'issues') AND COALESCE(c.last_inspected_at, '') < COALESCE(i.started_at, '')
-UNION ALL SELECT 'area-stamped-but-not-reached', ic.coverage_id, ic.inspection_id FROM inspection_coverage ic JOIN inspection i ON i.id = ic.inspection_id JOIN coverage c ON c.id = ic.coverage_id WHERE i.status = 'done' AND ic.verdict = 'not-reached' AND c.last_inspected_at >= i.started_at AND c.last_inspected_at <= i.finished_at
-UNION ALL SELECT 'qa-issue-found-by-a-builder', i.id, i.found_by FROM issue i WHERE i.source = 'qa' AND EXISTS (SELECT 1 FROM plan pl JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = i.project_id AND pl.claimed_by = i.found_by)
-UNION ALL SELECT 'two-qa-testers-at-once', 'qa-tester', group_concat(v.id) FROM v_plans_running v JOIN plan pl ON pl.id = v.id JOIN plan_capability c ON c.plan_id = pl.id AND c.capability = 'qa-execution' HAVING COUNT(*) > 1;
-```
+**Trigger:** `guild:release`. It moves no project status. Its board effect is one `release:<version>` key in `guild_state`.
 
 ### Q2 — A release is recorded and moves nothing
 
@@ -557,7 +546,4 @@ UNION ALL SELECT 'release-project-not-done', g.key, j.value FROM guild_state g, 
 
 **Cannot be asserted**
 
-Whether a defect is real, whether a test pass is enough, whether the version number or the
-`CHANGELOG.md` text is right, and that the commit and tag were made. Whether an inspection linked
-its issues is not stored, so a `issues` verdict with no `qa` issue is invisible. `v_coverage_due`
-is a worklist, not an assertion.
+Whether the version number or the `CHANGELOG.md` text is right, and that the commit and tag were made.

@@ -16,6 +16,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.2.0] - 2026-12-06
+
+The QA discipline and all end-to-end test creation are removed. The local board goes from schema
+version 11 to 12 (the plugin version, 11.2.0, and the schema version, 12, differ on purpose: the schema
+version moves only when the board's tables change). Migration note:
+[`docs/migration-v11-2.md`](docs/migration-v11-2.md).
+
+### Removed
+- The agents `qa-strategist` and `qa-tester`, the skills `guild:qa`, `guild:qa-artifacts` and
+  `guild:qa-mindset`, and their best-practices pages `qa-strategist.md` and `qa-tester.md`.
+- The Playwright end-to-end guidance: `lib-playwright.md`, the "Playwright (E2E)" section of
+  `svelte.md` and the advice to cover routes with Playwright. Vitest browser mode stays.
+- The coverage panels of `guild:brief` and `guild:dashboard`, and the `coverage` and `coverage_due`
+  inputs of `dashboard-kumiai.py`.
+- The `e2e` capability, expectation Q1 and the `qa` process of `guild:validate`.
+- The tables `coverage`, `inspection` and `inspection_coverage`, the view `v_coverage_due`, their
+  two triggers, the `inspected` event verb, and the `qa` issue source.
+
+### Changed
+- **Schema version 12.** `v_brief` has 26 facts (`coverage_due` is gone and the rest are renumbered).
+  A fresh board is created at version 12. `schema.sql` must not be applied to a version 11 board
+  before the upgrade.
+- The three developers have one line about end-to-end specs: if a change touches behaviour an
+  existing end-to-end spec covers, run it and report a failure like any failing test. They never
+  write a new one. The strategist is told no plan ever needs an end-to-end test. The test-writer
+  writes unit and integration tests only.
+- Expectations G1, G2, G3, G9 and G11 follow schema 12. G11 accepts exactly the gap in the event ids
+  that the upgrade records in `guild_state` key `upgrade-v12` (`event_gap`), and no other gap.
+  Section 8 is now only the release section (Q2). A new `upgrade-gap` fixture shows it.
+- `guild:check-in` offers the upgrade on a version 11 board, `guild:shift` runs it and reports it,
+  and `guild:new-goal`, `guild:brief` and `guild:dashboard` stop with a message that points to
+  check-in. A board below 11 is still a fresh start.
+- The evals: `evals/board/schema-check.sh` expects version 12 and checks that the testing tables,
+  view and triggers are absent and that a `qa` issue is refused. New `evals/board/upgrade-check.sh`
+  with the frozen `evals/board/schema-v11.sql`.
+- `check-in` writes `guild.v*` into `.guild/.gitignore` for new boards, and the upgrade adds it to an
+  existing one, so the backup stays out of git.
+
+### Migration
+- **Local boards at schema 11.** Run `/guild:check-in` and choose **Upgrade to version 12**, or run
+  `bash "<plugin>/skills/check-in/scripts/upgrade-11-to-12.sh"` from the project root. It backs the
+  board up to `.guild/guild.v11.db` (never overwritten), keeps every `qa` issue as a `discovered`
+  issue whose body starts with `Found by a QA pass. `, removes the testing tables and their events,
+  and can be run again. To go back: `mv .guild/guild.v11.db .guild/guild.db`. A board below version 11
+  is still a fresh start.
+- **Kumiai boards need nothing.** The Kumiai server (contract 3.0.0) is not changed and the contract
+  gate stays 3.x. The plugin no longer uses the Kumiai tools `upsert_coverage`, `create_inspection`,
+  `update_inspection` and `set_inspection_verdict`, nor the view `v_coverage_due`, and files no
+  issue with source `qa`. `import_guild` into Kumiai needs a schema version 11 file until the Kumiai
+  server follows, so a local version 12 board cannot be imported as it is.
+
+---
+
 ## [11.1.0] - 2026-12-05
 
 The Kumiai backend returns, on top of version 11. `backend: kumiai` now runs every v11 skill against

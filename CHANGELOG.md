@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes its own tests and benchmarks and forbids `unsafe`. Its reference skills load on demand.
   Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
+### Removed
+- **Guild Plugin v11.2.0 — the QA discipline and end-to-end test creation are gone (local board
+  schema 12).** The `qa-strategist` and `qa-tester` agents, the `guild:qa`, `guild:qa-artifacts`
+  and `guild:qa-mindset` skills, the Playwright end-to-end guidance, the coverage panels, the `e2e`
+  capability and the testing tables are removed. A local board at schema version 11 is upgraded by
+  check-in, which backs it up first; `qa` issues are kept as `discovered`. The Kumiai server is not
+  changed. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md).
+
 ### Changed (BREAKING)
 - **Guild Plugin v11.0.0 — one approval per project, one agent builds it (schema v11).** Models now
   hold 1M tokens of context, so the guild gives agents bigger pieces. You approve a **project**

@@ -32,11 +32,11 @@ including an audit that runs the checks your Verify sections name. Never plan re
 A separate agent writes these tests, so they are not bent to fit the code. When unsure,
 add the plan: a missed defect costs more than one extra plan.
 
-## End-to-end tests
+## What a test plan never needs
 
-When an acceptance criterion can only be checked by driving the running app, the test plan
-needs `e2e` as well as `test-authoring`. Only `qa-tester` declares `e2e`, and it runs one at a
-time, so keep these plans few and focused.
+No plan ever needs an end-to-end or browser-driven test. Never plan one, and never name a
+capability for it. Check an acceptance criterion with unit and integration tests, or with the
+commands in the plan's **Verify** section.
 
 ## Writing the test plan body
 

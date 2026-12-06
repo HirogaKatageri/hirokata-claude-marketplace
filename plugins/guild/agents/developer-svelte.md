@@ -40,7 +40,7 @@ Experimental features — use them **only if the project already enables the fla
 
 **Deprecated and removed APIs** are listed in one place: `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/references/svelte-deprecations.md`. It is not pre-loaded — **Read it before you implement** whenever the plan touches existing Svelte code, upgrades a dependency, or you are unsure whether an API is still current. Each row gives the status (Removed / Deprecated / Legacy), the version it changed in, and the replacement. When the plan migrates code, `references/svelte-migrations.md` in the same folder has before and after code for each pattern.
 
-**Library pages** (shadcn-svelte, Bits UI, Tailwind, Superforms, TanStack Query, Drizzle, Better Auth, Vitest, Playwright) are in the same folder as `lib-<name>.md`. They are not pre-loaded: **Read the page** for any of these libraries the project's `package.json` lists, before you write code that uses it.
+**Library pages** (shadcn-svelte, Bits UI, Tailwind, Superforms, TanStack Query, Drizzle, Better Auth, Vitest) are in the same folder as `lib-<name>.md`. They are not pre-loaded: **Read the page** for any of these libraries the project's `package.json` lists, before you write code that uses it.
 
 ## Pre-loaded Knowledge
 
@@ -56,7 +56,7 @@ Treat their contents as ground truth. They prevent the most common Svelte 5 mist
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 11, local board.
+the hex rule. The board is `.guild/guild.db`, schema version 12, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -275,16 +275,9 @@ SQL
   there is no single place.
 - Do not fix it yourself. A fix plan follows from the issue.
 
-## 7. E2e specs you may break
+## 7. Existing specs
 
-The `qa-tester` writes end-to-end (Playwright) specs. You keep them honest:
-
-- If your change touches behavior an e2e spec covers, run it.
-- A spec that breaks because the behavior **meant** to change: update the spec and log it.
-- A spec that breaks and you are **not sure** the change was meant: do not silence it. File
-  a `discovered` issue naming the spec. It may be catching a real regression.
-
-Do not write new e2e specs. That is the qa-tester's job.
+If your change touches behavior an existing end-to-end spec covers, run that spec and report a failure like any failing test. Never write a new end-to-end spec.
 
 ## 8. Questions for the user
 

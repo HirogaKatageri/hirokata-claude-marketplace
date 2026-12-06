@@ -24,8 +24,6 @@ KEYS (the same order and field names as dashboard.sql, which the skill's Step 2 
   requirements: id project status priority plans plans_done title
   plans: id req project kind status priority by started finished needs wait stuck depends_on title
   issues: id project req plan source severity status by fix fix_ref file line created title body
-  coverage: id area risk spec last notes
-  coverage_due: id due since
   docs: slug project title kind status author tags edges created updated
   links: from rel to note by
   undocumented: id goal reviewed open_issues title
@@ -46,8 +44,6 @@ FILES READ (name.json in the directory, with the Kumiai call that makes each)
   plan_waits            read_view v_plan_waits    (or plans_blocked.json, read_view v_plans_blocked)
   plans_stuck           read_view v_plans_stuck
   issues                list issue
-  coverage              list coverage
-  coverage_due          read_view v_coverage_due
   docs                  read_view v_doc_current
   links                 list knowledge_edge       (only doc to doc rows are used)
   undocumented          read_view v_projects_to_document
@@ -214,11 +210,6 @@ def links(files):
                          "note": column("note"), "by": column("created_by")})
 
 
-def since(row):
-    value = row.get("days_since")
-    return -1 if value is None else value
-
-
 KEYS = {
     "brief": lambda files: mapped(files.get("brief"),
                                   {"fact": column("fact"), "value": column("value")}),
@@ -235,12 +226,6 @@ KEYS = {
         "plans_done": count("plans_done"), "title": column("title")}),
     "plans": plans,
     "issues": issues,
-    "coverage": lambda files: mapped(sorted(files.get("coverage"), key=lambda r: text(r, "id")), {
-        "id": column("id"), "area": column("area"), "risk": column("risk"),
-        "spec": column("spec_path"), "last": column("last_inspected_at"),
-        "notes": column("notes")}),
-    "coverage_due": lambda files: mapped(files.get("coverage_due"), {
-        "id": column("id"), "due": count("interval_days"), "since": since}),
     "docs": lambda files: mapped(files.get("docs"), {
         "slug": column("slug"), "project": column("project_id"), "title": column("title"),
         "kind": column("kind"), "status": column("status"), "author": column("author"),

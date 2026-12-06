@@ -1,5 +1,9 @@
 # Migrating to guild 11
 
+> Later change: plugin 11.2.0 upgrades a version 11 board to schema 12 with a script and a backup.
+> See [`migration-v11-2.md`](./migration-v11-2.md). This page is history, and its rule that a board
+> below version 11 is a fresh start still holds.
+
 Version 11 is a breaking redesign with **no backward compatibility**. There is no migration
 script: a version 10 board is archived and a new one is created.
 

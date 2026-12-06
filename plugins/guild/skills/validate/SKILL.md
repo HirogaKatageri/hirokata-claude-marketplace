@@ -41,7 +41,6 @@ scratch file.
 | `shift` | the check-in ids, then `S1` to `S6` (section 5) |
 | `brief` | `B1`, `B2` (section 6) |
 | `dashboard` | `D1`, `D2` (section 7) |
-| `qa` | `Q1` (section 8) |
 | `release` | `Q2` (section 8) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
@@ -81,8 +80,10 @@ Notes on the blocks:
 - **The exit code is not evidence.** tursodb errors print on standard output and do not stop a
   script. An error line is a failure, so any output at all is one.
 - **Never cut a result on `|`.** Board text carries pipes and newlines.
+- A version 11 board fails `G2` (`schema-version`): it needs the upgrade to version 12, which
+  `guild:check-in` offers. Do not report the other results as a clean board.
 - `S5` is meaningful only right after a shift ends. Run it then, and say so otherwise.
-- `S1` to `S5` and `Q1`, `Q2` return nothing on a board that never had a shift, inspection or
+- `S1` to `S5` and `Q2` return nothing on a board that never had a shift or
   release. Say that, so an empty pass is not read as proof.
 
 ## The fixture path (this one writes)
@@ -140,7 +141,7 @@ read-only: the calls are `check_invariants` and `fingerprint`.
 | Invocation | Call |
 |---|---|
 | `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
-| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `qa`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
 Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);

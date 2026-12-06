@@ -1,5 +1,5 @@
 -- =====================================================================================
--- guild — THE SCHEMA IS THE TOOL                                   (schema version 11)
+-- guild — THE SCHEMA IS THE TOOL                                   (schema version 12)
 -- =====================================================================================
 --
 -- APPLY IT
@@ -11,11 +11,13 @@
 -- triggers are DROPPED AND RECREATED every time, so re-applying the file is how a rule
 -- changes. Seed rows are guarded by `WHERE NOT EXISTS`.
 --
--- VERSION 11 IS A FRESH START. It does not migrate version 10. Plan approval, plan pins,
--- worktree isolation and the goal and requirement dependency tables are gone, and no script
--- converts an old board. A board reporting `SELECT version FROM schema_version` below 11
--- must be archived (rename it to `guild.v10.db`) and a new `.guild/guild.db` created from
--- this file. Applying this file over an old board leaves old tables beside the new ones.
+-- VERSION 12 CHANGES VERSION 11 IN ONE WAY. It removes the QA testing tables, their view
+-- and triggers, and the `qa` issue source. A version 11 board must be upgraded first with
+--   bash "<plugin>/skills/check-in/scripts/upgrade-11-to-12.sh"
+-- which check-in offers (see docs/migration-v11-2.md). Never apply this file to a version 11
+-- board before that: tursodb does not stop on an error, and the old `issue` table would keep
+-- its old CHECK. Read `SELECT version FROM schema_version` first. A board below 11 is a
+-- fresh start (docs/migration-v11.md): archive it and create a new one from this file.
 --
 -- ------------------------------------------------------------------------------------
 -- THE MODEL, TOP TO BOTTOM
@@ -27,7 +29,7 @@
 --   plan         HOW part of a requirement is built. It names the capabilities it needs,
 --                and the orchestrator picks the agent whose frontmatter covers them.
 --
---   issue        a problem found by a review, a failed plan, QA or the user, or a
+--   issue        a problem found by a review, a failed plan or the user, or a
 --                requirement that turned out wrong. Always tied to a project.
 --   doc          what was built and why, written after a project's review.
 --
@@ -134,12 +136,14 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) STRICT;
 
 INSERT INTO schema_version (id, version, applied_at)
-SELECT 1, 11, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+SELECT 1, 12, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 
 -- Seeded keys:
 --   last-checkin  when the last check-in or shift started. 'null' until the first one.
 --   actor         who is writing right now. Every trigger copies it into `event.actor`.
+--   upgrade-v12   written only by the 11 to 12 upgrade: JSON with the number of events it
+--                 removed. A new board has no such row.
 CREATE TABLE IF NOT EXISTS guild_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''
@@ -318,7 +322,6 @@ CREATE TABLE IF NOT EXISTS plan_log (
 --                         scope. The plan is NOT stuck.
 --             requirement a builder found a requirement wrong. `requirement_id` names it.
 --                         The project goes back to `proposed` for the user.
---             qa          a QA pass found it
 --             user        the user reported it
 --   status    open -> in-progress -> done, or wontfix
 --   fix_plan_id  the `fix` plan resolving it, when the fix is guild work
@@ -332,7 +335,7 @@ CREATE TABLE IF NOT EXISTS issue (
   plan_id        TEXT REFERENCES plan(id),
   source         TEXT NOT NULL
                  CHECK (source IN ('review', 'execution', 'discovered', 'requirement',
-                                   'qa', 'user')),
+                                   'user')),
   severity       TEXT NOT NULL DEFAULT 'major'
                  CHECK (severity IN ('critical', 'major', 'minor', 'nit')),
   status         TEXT NOT NULL DEFAULT 'open'
@@ -352,42 +355,6 @@ CREATE TABLE IF NOT EXISTS issue (
   CHECK (source <> 'requirement' OR requirement_id IS NOT NULL),
   -- a fixed issue says where the fix is
   CHECK (status <> 'done' OR fix_plan_id IS NOT NULL OR length(trim(fix_ref)) > 0)
-) STRICT;
-
-
--- =====================================================================================
--- QUALITY AREAS — coverage, inspection, inspection_coverage
--- =====================================================================================
--- Unchanged from version 10. What the product is made of from a QA point of view, and
--- the passes that visit it. Defects a pass finds are `issue` rows with source 'qa'.
-
-CREATE TABLE IF NOT EXISTS coverage (
-  id                TEXT PRIMARY KEY,          -- 'checkout-flow'
-  area              TEXT NOT NULL,
-  risk              TEXT NOT NULL DEFAULT 'medium'
-                    CHECK (risk IN ('high', 'medium', 'low')),
-  spec_path         TEXT,
-  last_inspected_at TEXT,
-  notes             TEXT NOT NULL DEFAULT ''
-) STRICT;
-
--- `trigger` is left open on purpose. Only 'manual' is written today.
-CREATE TABLE IF NOT EXISTS inspection (
-  id          TEXT PRIMARY KEY,                -- INSP-001
-  scope       TEXT NOT NULL,
-  "trigger"   TEXT NOT NULL DEFAULT 'manual',
-  status      TEXT NOT NULL DEFAULT 'open'
-              CHECK (status IN ('open', 'in-progress', 'done')),
-  started_at  TEXT,
-  finished_at TEXT
-) STRICT;
-
-CREATE TABLE IF NOT EXISTS inspection_coverage (
-  inspection_id TEXT NOT NULL REFERENCES inspection(id),
-  coverage_id   TEXT NOT NULL REFERENCES coverage(id),
-  verdict       TEXT CHECK (verdict IS NULL
-                            OR verdict IN ('pass', 'issues', 'not-reached')),
-  PRIMARY KEY (inspection_id, coverage_id)
 ) STRICT;
 
 
@@ -475,7 +442,7 @@ CREATE TABLE IF NOT EXISTS doc_revision (
 -- events. `verb` is open on purpose. The triggers below emit:
 --
 --   created  moved  approved  rejected  deleted  claimed  logged  reported
---   reviewed  documented  linked  unlinked  tagged  inspected
+--   reviewed  documented  linked  unlinked  tagged
 --
 -- `payload` is JSON. A status change is {"from":"open","to":"in-progress"}.
 CREATE TABLE IF NOT EXISTS event (
@@ -526,7 +493,7 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 --   after work    v_projects_to_review · v_projects_to_document · v_goals_complete
 --   progress      v_goal_progress · v_project_progress · v_requirement_progress
 --   records       v_open_issues · v_issues_without_fix · v_issue_mismatch ·
---                 v_review_conflicts · v_plans_out_of_turn · v_coverage_due
+--                 v_review_conflicts · v_plans_out_of_turn
 --   the library   v_doc_current · v_doc_neighbors · v_doc_related · v_doc_tags
 --   the feed      v_recent_activity · v_brief
 --
@@ -873,22 +840,6 @@ SELECT pl.id AS plan_id, r.project_id, p.status AS project_status, pl.status AS 
  WHERE (p.status = 'draft'    AND pl.status <> 'open')
     OR (p.status = 'proposed' AND pl.status = 'in-progress');
 
--- Quality areas past their interval: high 14 days, medium 30, low 90.
-DROP VIEW IF EXISTS v_coverage_due;
-CREATE VIEW v_coverage_due AS
-SELECT c.id, c.risk, c.spec_path, c.last_inspected_at,
-       CASE c.risk WHEN 'high' THEN 14 WHEN 'low' THEN 90 ELSE 30 END AS interval_days,
-       CASE WHEN COALESCE(c.last_inspected_at, '') = '' THEN NULL
-            ELSE CAST(julianday('now') - julianday(c.last_inspected_at) AS INTEGER)
-       END AS days_since,
-       c.area, c.notes
-  FROM coverage c
- WHERE COALESCE(c.last_inspected_at, '') = ''
-    OR (julianday('now') - julianday(c.last_inspected_at))
-       >= CASE c.risk WHEN 'high' THEN 14 WHEN 'low' THEN 90 ELSE 30 END
- ORDER BY CASE c.risk WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, c.id;
-
-
 -- ------------------------------------------------------------------------------------
 -- THE LIBRARY
 -- ------------------------------------------------------------------------------------
@@ -955,8 +906,6 @@ SELECT e.id, e.ts, e.actor, e.verb, e.subject_type, e.subject_id,
          (SELECT s.title FROM plan        s WHERE e.subject_type = 'plan'        AND s.id   = e.subject_id),
          (SELECT s.title FROM issue       s WHERE e.subject_type = 'issue'       AND s.id   = e.subject_id),
          (SELECT s.title FROM doc         s WHERE e.subject_type = 'doc'         AND s.slug = e.subject_id),
-         (SELECT s.area  FROM coverage    s WHERE e.subject_type = 'coverage'    AND s.id   = e.subject_id),
-         (SELECT s.scope FROM inspection  s WHERE e.subject_type = 'inspection'  AND s.id   = e.subject_id),
          '') AS subject_title,
        CASE WHEN json_valid(e.payload)
              AND COALESCE(CAST(json_extract(e.payload, '$.to') AS TEXT), '') <> ''
@@ -995,9 +944,8 @@ UNION ALL SELECT 21, 'plans_done',                CAST((SELECT COUNT(*) FROM pla
 UNION ALL SELECT 22, 'issues_open',               CAST((SELECT COUNT(*) FROM v_open_issues) AS TEXT)
 UNION ALL SELECT 23, 'issues_critical',           CAST((SELECT COUNT(*) FROM v_open_issues WHERE severity = 'critical') AS TEXT)
 UNION ALL SELECT 24, 'issues_without_fix',        CAST((SELECT COUNT(*) FROM v_issues_without_fix) AS TEXT)
-UNION ALL SELECT 25, 'coverage_due',              CAST((SELECT COUNT(*) FROM v_coverage_due) AS TEXT)
-UNION ALL SELECT 26, 'docs_current',              CAST((SELECT COUNT(*) FROM v_doc_current) AS TEXT)
-UNION ALL SELECT 27, 'events_since_checkin',
+UNION ALL SELECT 25, 'docs_current',              CAST((SELECT COUNT(*) FROM v_doc_current) AS TEXT)
+UNION ALL SELECT 26, 'events_since_checkin',
   CAST((SELECT COUNT(*) FROM event
          WHERE ts >= COALESCE(NULLIF((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null'), '')) AS TEXT)
  ORDER BY ord;
@@ -1321,29 +1269,6 @@ WHEN new.updated_at IS old.updated_at
 BEGIN
   UPDATE issue SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = new.id;
 END;
-
--- ---- coverage and inspection --------------------------------------------------------
-DROP TRIGGER IF EXISTS trg_coverage_inspected;
-CREATE TRIGGER trg_coverage_inspected AFTER UPDATE OF last_inspected_at ON coverage
-WHEN old.last_inspected_at IS NOT new.last_inspected_at
-BEGIN
-  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
-  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
-          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
-          'inspected', 'coverage', new.id,
-          json_object('from', old.last_inspected_at, 'to', new.last_inspected_at));
-END;
-
-DROP TRIGGER IF EXISTS trg_inspection_moved;
-CREATE TRIGGER trg_inspection_moved AFTER UPDATE OF status ON inspection
-WHEN old.status IS NOT new.status
-BEGIN
-  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
-  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
-          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
-          'moved', 'inspection', new.id, json_object('from', old.status, 'to', new.status));
-END;
-
 
 -- ---- the library --------------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_doc_created;

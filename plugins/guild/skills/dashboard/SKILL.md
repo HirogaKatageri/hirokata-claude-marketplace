@@ -3,8 +3,8 @@ name: dashboard
 description: >
   This skill should be used when the user asks for "the dashboard", "guild dashboard",
   "open the dashboard", "show me the dashboard", "build the dashboard", "visualize the
-  board", "the roadmap", "show the roadmap", "a visual view of the guild", "the coverage
-  view", "the activity feed", or wants to see the guild's state as a page rather than as
+  board", "the roadmap", "show the roadmap", "a visual view of the guild", "the activity
+  feed", or wants to see the guild's state as a page rather than as
   text. Queries the warehouse and writes the self-contained .guild/dashboard.html, then
   opens it — and can optionally publish it as a shareable Artifact link.
 version: 7.0.0
@@ -40,6 +40,20 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 If `.guild/config.yaml` says `backend: kumiai`, the board is the Kumiai server: use **Step 2 on
 Kumiai** below instead of `dashboard.sql`, and never open `.guild/guild.db`. Steps 3 and on are the
 same on both backends.
+
+On a local board, read the version before anything else:
+
+```bash
+export PATH="$HOME/.turso:$PATH"
+tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
+```
+
+- **11** → stop and say: "This board is at version 11 and needs the upgrade to version 12. Run
+  `/guild:check-in`, which offers it." The dashboard is read-only, so it never runs the upgrade,
+  and it does not run `dashboard.sql` on a version 11 board.
+- **Below 11, or no such table** → stop and say the board is old and `/guild:check-in` offers a
+  fresh start.
+- **12** → go on to Step 2.
 
 ## Step 2 — get the data, as one escaped JSON document
 
@@ -94,8 +108,6 @@ name), as it came back:
 | `plan_waits` | `read_view v_plan_waits` |
 | `plans_stuck` | `read_view v_plans_stuck` |
 | `issues` | `list issue` |
-| `coverage` | `list coverage` |
-| `coverage_due` | `read_view v_coverage_due` |
 | `docs` | `read_view v_doc_current` |
 | `links` | `list knowledge_edge` |
 | `undocumented` | `read_view v_projects_to_document` |
@@ -174,7 +186,7 @@ Nothing printed is the passing result.
   `fetch`, no network of any kind — it works offline and from `file://`.
 - **Theme-aware and readable at a glance.** Severity and status carry colour; nothing depends on
   colour alone.
-- **Eight views**, switched client-side. The keys are in `scripts/dashboard.sql`:
+- **Seven views**, switched client-side. The keys are in `scripts/dashboard.sql`:
 
   | View | Answers | From |
   |------|---------|------|
@@ -185,17 +197,14 @@ Nothing printed is the passing result.
   | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in | `issues` |
   | **Library** | current docs by `kind`, with tags and edge counts, and the projects reviewed but not yet documented | `docs`, `links`, `undocumented` |
   | **Activity** | the event feed, newest first | `activity` |
-  | **Coverage** | quality areas by risk and how long since anyone looked, with the overdue ones marked | `coverage`, `coverage_due` |
 
 - **Every summary tile is a link to the view behind it.** `Proposed` lands on Projects,
   `Open issues` on Issues, `Plans running` and `Plans stuck` on Plans. A number the reader
   cannot click through to a list of names is the failure this page exists to fix.
 - **A project is approved once.** Show approval on the project, never on its plans: a plan
-  has no approval and no pin in version 11.
-- **An area with no `last` is "never inspected", not "0 days ago".** Rendering it as fresh
-  lies about the state of the product. The same holds for `since = -1` in `coverage_due`.
+  has no approval and no pin in version 12.
 - **Stopped and stuck are warnings in the foreground.** Red is for `critical` issues and
-  failed plans. Amber is for a stopped project and for overdue coverage. Nothing depends on
+  failed plans. Amber is for a stopped project. Nothing depends on
   colour alone: always print the word.
 - **Plans have a readable order without a graph.** Show each plan's `depends_on` ids. No
   layout engine is needed.
@@ -209,7 +218,7 @@ open .guild/dashboard.html 2>/dev/null || xdg-open .guild/dashboard.html 2>/dev/
 
 **A failure to open is not a failure to build.** On a headless box the file is still there —
 report the path and move on. Point the user at whichever view answers what they actually asked;
-if they said "the roadmap", say the page opened on Goals rather than reciting all eight.
+if they said "the roadmap", say the page opened on Goals rather than reciting all seven.
 
 ## Step 5 — offer the shareable link, do not take it
 

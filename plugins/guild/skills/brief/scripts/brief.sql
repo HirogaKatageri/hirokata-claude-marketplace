@@ -1,4 +1,4 @@
--- guild brief, schema version 11. Read-only: every statement is a SELECT.
+-- guild brief, schema version 12. Read-only: every statement is a SELECT.
 -- Free text goes through json_object so one row is always one line.
 SELECT '## brief';        SELECT fact, value FROM v_brief;
 SELECT '## direction';    SELECT json_object('id',id,'status',status,'p',priority,
@@ -70,9 +70,6 @@ SELECT '## to-write';     SELECT json_object('kind','goal-without-projects','id'
                           UNION ALL
                           SELECT json_object('kind','ready-to-propose','id',id,'title',title)
                             FROM v_projects_to_propose;
-SELECT '## coverage';     SELECT json_object('id',id,'risk',risk,'due',interval_days,
-                                 'since',COALESCE(days_since,-1),'area',area)
-                            FROM v_coverage_due;
 SELECT '## moved';        SELECT json_object('ts',ts,'actor',actor,'verb',verb,
                                  'type',subject_type,'id',subject_id,'title',subject_title,
                                  'phrase',phrase)

@@ -1,6 +1,6 @@
 # The canonical queries
 
-Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 11)
+Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 12)
 applied. This page is for a local board. Read a view before you write your own version of its
 rule.
 
@@ -116,7 +116,7 @@ INSERT INTO plan_log (plan_id, ts, agent, entry)
 SELECT p.id, <now>, 'developer', <hex> FROM plan p WHERE p.id = 'PLAN-001' RETURNING id;
 ```
 
-`source` is `review`, `execution`, `discovered`, `requirement`, `qa` or `user`. An `execution`
+`source` is `review`, `execution`, `discovered`, `requirement` or `user`. An `execution`
 issue must name a plan, and a `requirement` issue must name a requirement. An issue marked
 `done` needs `fix_plan_id` or a `fix_ref`.
 

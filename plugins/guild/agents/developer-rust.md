@@ -75,7 +75,7 @@ installed versions or existing patterns differ. Then the project wins.
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 11, local board.
+the hex rule. The board is `.guild/guild.db`, schema version 12, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -308,16 +308,9 @@ SQL
   there is no single place.
 - Do not fix it yourself. A fix plan follows from the issue.
 
-## 7. E2e specs you may break
+## 7. Existing specs
 
-The `qa-tester` writes end-to-end (Playwright) specs. You keep them honest:
-
-- If your change touches behavior an e2e spec covers, run it.
-- A spec that breaks because the behavior **meant** to change: update the spec and log it.
-- A spec that breaks and you are **not sure** the change was meant: do not silence it. File
-  a `discovered` issue naming the spec. It may be catching a real regression.
-
-Do not write new e2e specs. That is the qa-tester's job.
+If your change touches behavior an existing end-to-end spec covers, run that spec and report a failure like any failing test. Never write a new end-to-end spec.
 
 ## 8. Questions for the user
 

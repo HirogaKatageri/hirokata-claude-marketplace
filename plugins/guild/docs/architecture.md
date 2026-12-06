@@ -1,8 +1,9 @@
 # Guild — Architecture
 
-**Status:** current (version 11)
+**Status:** current (local board schema version 12, plugin version 11.2.0)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
-[`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (what changed)
+[`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
+[`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade)
 
 ---
 
@@ -11,6 +12,11 @@
 `tursodb` already runs SQL, so the plugin ships a schema and a body of knowledge, not a program.
 The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
 forgets a step still cannot break a rule that the engine holds.
+
+The schema version (12) and the plugin version (11.2.0) differ on purpose: the plugin version moves
+with every release, the schema version moves only when the tables of the board change. Schema 12
+removed the test-area tables of version 11. The guild does not plan, write or ask for tests that
+drive a running app, and the board holds only goals, projects, requirements, plans, issues, docs and events.
 
 ## 2. Why version 11 looks the way it does
 
@@ -59,8 +65,7 @@ goal ─< project ─< requirement ─< plan ─< plan_log
   `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`.
 - **requirement** — `open`, `in-progress`, `done`, with acceptance criteria in the body.
 - **plan** — kind `build` or `fix`; `open`, `in-progress`, `done`; `files` is a JSON array.
-- **issue** — source `review`, `execution`, `discovered`, `requirement`, `qa` or `user`.
-- **coverage, inspection** — the QA areas and passes. Unchanged.
+- **issue** — source `review`, `execution`, `discovered`, `requirement` or `user`.
 - **event** — written by triggers. The record of everything, including `approved` and `stopped`.
 
 Status rolls up by trigger: a plan starting starts its requirement, then its approved project and
@@ -113,7 +118,10 @@ tursodb .guild/guild.db < schema.sql
 ```
 
 Idempotent: tables are `IF NOT EXISTS`, views and triggers are dropped and recreated, seed rows are
-guarded. **Version 11 is a fresh start.** A board below version 11 is archived, never converted.
+guarded. **Version 11 was a fresh start.** A board below version 11 is archived, never converted.
+A board at version 11 is upgraded to 12 by `skills/check-in/scripts/upgrade-11-to-12.sh`, which backs it up
+first (see [`migration-v11-2.md`](./migration-v11-2.md)). Never apply `schema.sql` to a version 11 board
+before that upgrade.
 
 ## 8. File layout
 
@@ -126,11 +134,11 @@ plugins/guild/
 │   ├── check-in/           # the orchestrator, with dispatch-prompts.md and board-sql.md
 │   ├── shift/  new-goal/  brief/  dashboard/  validate/
 │   ├── review-lenses/      # the reviewer's procedure and six lenses
-│   ├── qa*/  release/  comprehensive-review/  verify-and-fix/  create-workflow/
+│   ├── release/  comprehensive-review/  verify-and-fix/  create-workflow/
 │   ├── best-practices/     # craft pages, one per agent
 │   └── svelte-*/           # specialist reference skills
-├── docs/                   # this file, expectations.md, expectations-fixtures.md, migration-v11.md
-└── evals/                  # trigger, behaviour and board checks; board/schema-check.sh is free
+├── docs/                   # this file, expectations.md, expectations-fixtures.md, migration-v11.md, migration-v11-2.md
+└── evals/                  # trigger, behaviour and board checks; board/schema-check.sh and upgrade-check.sh are free
 ```
 
 The board, in a repository:
@@ -139,6 +147,7 @@ The board, in a repository:
 .guild/
 ├── config.yaml     # committed: version and backend
 ├── guild.db        # gitignored: THE BOARD. Not derived, not rebuildable
+├── guild.v11.db    # gitignored: the backup the 11 to 12 upgrade makes, only on an upgraded board
 └── dashboard.html  # gitignored, regenerated wholesale
 ```
 
@@ -152,12 +161,13 @@ read. What fails is a member reading the process and doing something adjacent. S
 expectation in `expectations.md` is a SQL assertion that returns zero rows when the board is
 healthy and the offending rows when not, and `guild:validate` runs them.
 `evals/board/schema-check.sh` walks one project through its whole life on a scratch board and
-tries to break each rule. It is free and takes a second.
+tries to break each rule. `evals/board/upgrade-check.sh` upgrades a seeded version 11 board and
+checks what is kept and what is removed. Both are free.
 
 ## 10. Status
 
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
-and each refusal fires. Not established: nothing has run a real project through version 11 end to
-end. The model-driven evals in `evals/` cost money and have not been run for this release. The
-Kumiai backend returns in 11.1 as a second door to the same board: the tools and contract 3.0.0
+and each refusal fires. Not established: nothing has run a real project through the version 12
+schema end to end. The model-driven evals in `evals/` cost money and have not been run for this release. The
+Kumiai backend returns in 11.1 as a second door to the same board (not changed by schema 12): the tools and contract 3.0.0
 enforce the same rules in Postgres, and the model-driven evals have not run against it.

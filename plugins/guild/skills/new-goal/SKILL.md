@@ -43,6 +43,8 @@ export PATH="$HOME/.turso:$PATH"
 ```
 
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
+- **Version 11** → stop and say: "This board is at version 11. Run `/guild:check-in`, which
+  offers the upgrade to version 12."
 - **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
 - **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the

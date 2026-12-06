@@ -32,7 +32,7 @@ inform requirements and plans.
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 11, local board. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 12, local board. Load the `guild:warehouse`
 skill before your first query.
 
 ```bash

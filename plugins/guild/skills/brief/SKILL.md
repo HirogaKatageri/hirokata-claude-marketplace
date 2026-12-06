@@ -38,13 +38,20 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
 below. Everything after it (Steps 3 and 4) is the same on both backends.
 
-Check the board version first. Below 11 means an old board that needs a fresh start, which
-only `guild:check-in` does:
+Check the board version first. Version 11 needs the upgrade to version 12 and below 11 needs a
+fresh start. Only `guild:check-in` does either:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
+
+- **11** → do not run `brief.sql`: it reads views of version 12. Say: "This board is at version
+  11 and needs the upgrade to version 12. Run `/guild:check-in`, which offers it." Stop. The brief
+  never runs the upgrade, because it is read-only.
+- **Below 11, or no such table** → say the board is old and `/guild:check-in` offers a fresh
+  start. Stop.
+- **12** → go on.
 
 Then run the checked-in script. One script, one round trip:
 
@@ -89,7 +96,6 @@ names are the ones Step 3 reads.
 | `stuck` | `read_view v_plans_stuck`, then for each plan the last line of `list plan_log` (`plan_id`, newest first, `limit` 1) |
 | `issues`, `no-fix` | `read_view v_open_issues`, `v_issues_without_fix` |
 | `to-write` | `read_view` of `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
-| `coverage` | `read_view v_coverage_due` |
 | `moved` | `read_view v_recent_activity` with `ts >=` the `last-checkin` of `get_state` (no row, or `null`, means read the last 30) |
 
 A `last-checkin` later than the `generated_at` fact of `v_brief` is refused: say so, and read the
@@ -115,7 +121,6 @@ rows.
 | `stuck` | plans that failed, with the execution issue and the last log line |
 | `issues` · `no-fix` | all open issues, worst first, and the ones with no fix plan yet |
 | `to-write` | what the project manager or strategist still owes |
-| `coverage` | quality areas overdue, `since = -1` means never inspected |
 | `moved` | events since the last check-in, with `from -> to` in `phrase` |
 
 Points that are easy to get wrong:
@@ -152,8 +157,7 @@ announce empty categories.
 4. **What failed.** Every `stuck` plan by id and title, with the issue and the reason from the
    log. Name it. Never give only a count.
 5. **Open issues.** By severity, worst first. Name every `critical` one by id and title. Then
-   `major`. Say which have no fix plan (`no-fix`). Then coverage that is overdue or never
-   inspected.
+   `major`. Say which have no fix plan (`no-fix`).
 6. **What moved.** Summarize by subject, not by timestamp: "since your last check-in, PLAN-001
    finished, reviewer filed a major issue on PROJ-001, PROJ-002 went back to proposed." Never
    invent a move that is not printed.
