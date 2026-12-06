@@ -373,8 +373,15 @@ building), C5.b (no second fix round), G6 and G7 (no plan out of turn, no self-r
 **Preconditions:** No shift is open and the working tree is clean. The first is S1. The second is a command:
 
 ```bash
-[ -z "$(git status --porcelain)" ] || echo "working tree is dirty"
+f=.guild/.gitignore; all=$(git status --porcelain --untracked-files=all)
+[ -z "$all" ] || {
+  [ "$all" = "$(git status --porcelain --untracked-files=all -- "$f")" ] && [ -f "$f" ] &&
+  [ "$(git show "HEAD:./$f" 2>/dev/null | grep -vxF 'guild.v*'; echo x)" = "$(grep -vxF 'guild.v*' "$f"; echo x)" ] &&
+  [ "$(git show "HEAD:./$f" 2>/dev/null | grep -cxF 'guild.v*')" -le "$(grep -cxF 'guild.v*' "$f")" ]
+} || echo "working tree is dirty"
 ```
+
+It prints nothing when the tree is clean. The tree counts as clean when `git status --porcelain` prints nothing, or prints only `.guild/.gitignore` and the whole difference from HEAD in that file is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrade to schema 12 makes that one change, and an earlier shift that ended without a commit can leave it.
 
 **Postconditions:** S1 to S6 below.
 

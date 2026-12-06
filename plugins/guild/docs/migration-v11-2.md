@@ -46,6 +46,8 @@ error, and the old `issue` table would keep its old rules.
    version 11, it is kept as it is and never replaced. If it exists and is not a version 11 board,
    the upgrade stops. The script also adds `guild.v*` to `.guild/.gitignore`, so the backup stays
    out of git.
+   When the script creates or changes that file it prints one line saying so, and a shift accepts
+   that one change (only added `guild.v*` lines) as a clean working tree.
 3. Copies the board to `.guild/guild.v12-work.db` and does all the work there:
    - Every `qa` issue is kept. Its `source` becomes `discovered` and its `body` starts with
      `Found by a QA pass. ` followed by the old body. Its `id`, `found_by`, severity, status,

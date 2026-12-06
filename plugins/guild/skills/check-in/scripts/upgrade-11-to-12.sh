@@ -10,7 +10,8 @@
 #   1. checks the board is local and at version 11 (12 means nothing to do)
 #   2. checks no other process holds the board
 #   3. backs the board up to `.guild/guild.v11.db` (never overwrites an existing backup) and
-#      adds `guild.v*` to `.guild/.gitignore`
+#      adds `guild.v*` to `.guild/.gitignore`. When, and only when, that creates or changes
+#      the file, it prints one line saying so (the file is tracked: commit it)
 #   4. copies the board to `.guild/guild.v12-work.db`, runs upgrade-11-to-12.sql on the copy
 #      and applies schema.sql to it
 #   5. verifies the copy
@@ -148,10 +149,12 @@ fi
 # The backup and the work copy are board files: keep them out of git like guild.db.
 if [ ! -f .guild/.gitignore ]; then
   printf 'guild.v*\n' > .guild/.gitignore
+  echo "Changed .guild/.gitignore: added guild.v* so the backup stays out of git. Commit that file."
 elif ! grep -qxF 'guild.v*' .guild/.gitignore; then
   # A file with no final newline would get the line glued to its last one.
   if [ -s .guild/.gitignore ] && [ -n "$(tail -c 1 .guild/.gitignore)" ]; then printf '\n' >> .guild/.gitignore; fi
   printf 'guild.v*\n' >> .guild/.gitignore
+  echo "Changed .guild/.gitignore: added guild.v* so the backup stays out of git. Commit that file."
 fi
 
 # ---- 4. the work copy -----------------------------------------------------------------

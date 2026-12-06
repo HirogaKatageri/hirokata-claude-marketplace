@@ -89,11 +89,25 @@ SELECT fact, value FROM v_brief;
 ```
 
 ```bash
-git status --porcelain     # must print nothing
+f=.guild/.gitignore; all=$(git status --porcelain --untracked-files=all)
+[ -z "$all" ] || {
+  [ "$all" = "$(git status --porcelain --untracked-files=all -- "$f")" ] && [ -f "$f" ] &&
+  [ "$(git show "HEAD:./$f" 2>/dev/null | grep -vxF 'guild.v*'; echo x)" = "$(grep -vxF 'guild.v*' "$f"; echo x)" ] &&
+  [ "$(git show "HEAD:./$f" 2>/dev/null | grep -cxF 'guild.v*')" -le "$(grep -cxF 'guild.v*' "$f")" ]
+} || echo "working tree is dirty"
 ```
 
+It prints nothing when the tree is clean. The tree counts as clean when `git status --porcelain`
+prints nothing, or prints only `.guild/.gitignore` and the whole difference from HEAD in that file
+is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrade from
+schema 11 to 12 makes that change, and it can be left by an earlier shift that ended without a
+commit.
+
 - **A shift is already open** → resume it with the budget in its `started` payload.
-- **The working tree is dirty** → stop with reason `operator` and say what is dirty. The one change a shift does not count as dirty is `.guild/.gitignore` edited by the upgrade (it adds `guild.v*` so the backup stays out of git): include that file in the first commit the shift makes on its branch. Never stash,
+- **The working tree is dirty** (the command printed `working tree is dirty`) → stop with reason
+  `operator` and say what is dirty. The one change that does not count as dirty is the one above:
+  `.guild/.gitignore` with only added `guild.v*` lines, in every shift, not only the shift that ran
+  the upgrade. The shift puts that file in the first commit it makes on its branch. Never stash,
   commit or clean the user's work.
 - **No open goal** → stop with reason `idle`. A shift never invents a goal.
 
@@ -139,7 +153,8 @@ git switch -c "guild/shift-<ts>" 2>/dev/null || git switch "guild/shift-<ts>"
 
 **Never commit while the default branch is checked out.** The git commands a shift may run are
 exactly: `status`, `rev-parse`, `symbolic-ref`, `config --get`, `branch`, `switch`, `diff`, `log`,
-`add -- <paths>`, `commit`, `checkout -- <paths>`. Never `push`, `fetch`, `pull`, `rebase`,
+`show` (read only, used by the clean-tree command in Step 1), `add -- <paths>`, `commit`,
+`checkout -- <paths>`. Never `push`, `fetch`, `pull`, `rebase`,
 `reset`, `stash`, `tag`, `cherry-pick`, `worktree`, or anything with `-f` or `--force`.
 
 ---

@@ -109,6 +109,8 @@ qa_before="$(qa_rows "$B" "'ISSUE-001','ISSUE-002'")"
 out="$(up "$B")"
 expect "the upgrade exits 0" "exit=0" "$(code "$out")"
 contains "it says where the backup is" ".guild/guild.v11.db" "$out"
+contains "it says it changed .guild/.gitignore, and to commit it" "Changed .guild/.gitignore: added guild.v* so the backup stays out of git. Commit that file." "$out"
+expect "it prints that line once" "1" "$(printf '%s\n' "$out" | grep -c '^Changed .guild/.gitignore')"
 
 # criterion 1: the backup
 [ -f "$B/.guild/guild.v11.db" ] && echo "PASS the backup file exists" || { echo "FAIL the backup file exists"; fail=1; }
@@ -172,6 +174,7 @@ board_sum="$(sum "$B/.guild/guild.db")"
 out="$(up "$B")"
 expect "a second run exits 0" "exit=0" "$(code "$out")"
 contains "a second run says already at version 12" "already at version 12" "$out"
+case "$out" in *"Changed .guild/.gitignore"*) echo "FAIL a second run does not print the .gitignore line"; fail=1 ;; *) echo "PASS a second run does not print the .gitignore line" ;; esac
 expect "a second run leaves the backup alone" "$backup_sum" "$(sum "$B/.guild/guild.v11.db")"
 expect "a second run changes nothing on the board" "$fp_before" "$(fingerprint "$B")"
 expect "a second run leaves the board file as it was" "$board_sum" "$(sum "$B/.guild/guild.db")"
@@ -328,15 +331,27 @@ make_board "$G"
 printf 'dashboard.html' > "$G/.guild/.gitignore"
 out="$(up "$G")"
 expect "a .gitignore without a final newline: exit 0" "exit=0" "$(code "$out")"
+contains "a .gitignore without a final newline: the changed line is printed" "Changed .guild/.gitignore" "$out"
 expect "a .gitignore without a final newline: the line is on its own line" "dashboard.html|guild.v*" "$(paste -sd'|' "$G/.guild/.gitignore")"
 H="$ROOT/ignore-none"
 make_board "$H"
 rm "$H/.guild/.gitignore"
 out="$(up "$H")"
 expect "a missing .gitignore: exit 0" "exit=0" "$(code "$out")"
+contains "a missing .gitignore: the changed line is printed" "Changed .guild/.gitignore" "$out"
 expect "a missing .gitignore: it is created with the backup line" "guild.v*" "$(cat "$H/.guild/.gitignore")"
 out="$(up "$H")"
 expect "a second run does not repeat the .gitignore line" "guild.v*" "$(cat "$H/.guild/.gitignore")"
+case "$out" in *"Changed .guild/.gitignore"*) echo "FAIL a second run on a created .gitignore prints no changed line"; fail=1 ;; *) echo "PASS a second run on a created .gitignore prints no changed line" ;; esac
+
+# a .gitignore that already has the line: the first run prints nothing about it
+J="$ROOT/ignore-has"
+make_board "$J"
+printf 'guild.db\nguild.v*\n' > "$J/.guild/.gitignore"
+out="$(up "$J")"
+expect "a .gitignore that already has the line: exit 0" "exit=0" "$(code "$out")"
+case "$out" in *"Changed .guild/.gitignore"*) echo "FAIL a .gitignore that already has the line: no changed line is printed"; fail=1 ;; *) echo "PASS a .gitignore that already has the line: no changed line is printed" ;; esac
+expect "a .gitignore that already has the line: the file is as it was" "guild.db|guild.v*" "$(paste -sd'|' "$J/.guild/.gitignore")"
 
 # an older backup is kept and the summary says it is older
 A="$ROOT/oldbackup"
@@ -358,6 +373,119 @@ P="$ROOT/plain"
 make_board "$P"
 "$TURSO" -q "$P/.guild/guild.db" < "$V12" > /dev/null 2>&1
 expect "schema.sql alone leaves a version 11 board at version 11" "11" "$(q "$P" "SELECT version FROM schema_version;")"
+
+# ======================================================================================
+# 7. The clean-tree command of a shift: the one in shift/SKILL.md and the one in
+#    docs/expectations.md are the same text, and it passes or fails as the rules say
+# ======================================================================================
+extract() { # FILE: the lines from `f=.guild/.gitignore;` to the line that ends with `echo "working tree is dirty"`
+  awk '/^f=\.guild\/\.gitignore; all=/ {on=1} on {print} on && /\|\| echo "working tree is dirty"$/ {exit}' "$1"
+}
+TREE_CMD="$(extract "$PLUGIN/skills/shift/SKILL.md")"
+[ -n "$TREE_CMD" ] && echo "PASS the shift skill has the clean-tree command" || { echo "FAIL the shift skill has the clean-tree command"; fail=1; }
+expect "the shift skill and expectations.md give the same clean-tree command" "$TREE_CMD" "$(extract "$PLUGIN/docs/expectations.md")"
+printf '%s\n' "$TREE_CMD" > "$ROOT/tree.sh"
+# tree DIR: what the command prints in DIR (nothing means clean)
+tree() { (cd "$1" && sh "$ROOT/tree.sh" 2>&1); }
+clean_is()  { expect "$1" "" "$(tree "$2")"; }
+dirty_is()  { expect "$1" "working tree is dirty" "$(tree "$2")"; }
+
+S="$ROOT/shift-tree"
+mkdir -p "$S/.guild"
+git -C "$S" init -q .
+git -C "$S" config user.email guild@example.invalid
+git -C "$S" config user.name guild
+printf 'guild.db\ndashboard.html\n' > "$S/.guild/.gitignore"
+printf 'version: 7\n' > "$S/.guild/config.yaml"
+git -C "$S" add -A
+git -C "$S" commit -q -m init
+reset_tree() { git -C "$S" reset -q --hard HEAD; git -C "$S" clean -q -fdx; }
+
+clean_is "clean tree: the command prints nothing" "$S"
+printf 'guild.v*\n' >> "$S/.guild/.gitignore"
+clean_is "only the guild.v* line added to .gitignore: clean" "$S"
+git -C "$S" add .guild/.gitignore
+clean_is "only the guild.v* line added and staged: clean" "$S"
+reset_tree
+printf 'guild.v*\n' >> "$S/.guild/.gitignore"; printf 'extra\n' >> "$S/.guild/.gitignore"
+dirty_is "the guild.v* line and one more edit in .gitignore: dirty" "$S"
+reset_tree
+printf 'guild.v*\n' >> "$S/.guild/.gitignore"; printf '\n\n' >> "$S/.guild/.gitignore"
+dirty_is "the guild.v* line and blank lines at the end: dirty" "$S"
+reset_tree
+printf 'guild.db\n' > "$S/.guild/.gitignore"
+dirty_is "a line removed from .gitignore: dirty" "$S"
+reset_tree
+rm "$S/.guild/.gitignore"
+dirty_is ".gitignore deleted: dirty" "$S"
+reset_tree
+printf 'guild.v*\n' >> "$S/.guild/.gitignore"; printf 'x\n' >> "$S/.guild/config.yaml"
+dirty_is "the guild.v* line and another tracked file changed: dirty" "$S"
+reset_tree
+printf 'guild.v*\n' >> "$S/.guild/.gitignore"; printf 'x\n' > "$S/notes.txt"
+dirty_is "the guild.v* line and a new untracked file: dirty" "$S"
+reset_tree
+printf 'x\n' >> "$S/.guild/config.yaml"
+dirty_is "another tracked file changed alone: dirty" "$S"
+reset_tree
+printf 'x\n' > "$S/notes.txt"
+dirty_is "a new untracked file alone: dirty" "$S"
+reset_tree
+
+# HEAD already has the guild.v* line and the working file loses it
+printf 'guild.db\ndashboard.html\nguild.v*\n' > "$S/.guild/.gitignore"
+git -C "$S" commit -q -am "has guild.v*"
+printf 'guild.db\ndashboard.html\n' > "$S/.guild/.gitignore"
+dirty_is "HEAD has guild.v* and the working .gitignore loses it: dirty" "$S"
+reset_tree
+
+# every git subcommand the clean-tree command runs is on the shift skill's list of allowed ones
+list="$(grep -A2 'The git commands a shift may run are' "$PLUGIN/skills/shift/SKILL.md" | tr '\n' ' ')"
+used="$(printf '%s\n' "$TREE_CMD" | grep -o 'git [a-z-]*' | awk '{print $2}' | sort -u)"
+expect "the clean-tree command uses git status and git show" "show status" "$(printf '%s' "$used" | tr '\n' ' ' | sed 's/ $//')"
+for sub in $used; do
+  case "$list" in *"\`$sub\`"*) echo "PASS the shift skill lists git $sub as allowed" ;; *) echo "FAIL the shift skill lists git $sub as allowed"; fail=1 ;; esac
+done
+
+# a repository where .guild/.gitignore is new: only guild.v* counts
+S2="$ROOT/shift-tree-new"
+mkdir -p "$S2/.guild"
+git -C "$S2" init -q .
+git -C "$S2" config user.email guild@example.invalid
+git -C "$S2" config user.name guild
+printf 'readme\n' > "$S2/README"
+git -C "$S2" add -A
+git -C "$S2" commit -q -m init
+printf 'guild.v*\n' > "$S2/.guild/.gitignore"
+clean_is "a new .gitignore that holds only guild.v*: clean" "$S2"
+printf 'guild.db\n' >> "$S2/.guild/.gitignore"
+dirty_is "a new .gitignore that holds more than guild.v*: dirty" "$S2"
+
+# the project is below the root of the repository
+S3="$ROOT/shift-tree-sub"
+mkdir -p "$S3/app/.guild"
+git -C "$S3" init -q .
+git -C "$S3" config user.email guild@example.invalid
+git -C "$S3" config user.name guild
+printf 'guild.db\n' > "$S3/app/.guild/.gitignore"
+git -C "$S3" add -A
+git -C "$S3" commit -q -m init
+printf 'guild.v*\n' >> "$S3/app/.guild/.gitignore"
+clean_is "the project below the repository root, only guild.v* added: clean" "$S3/app"
+
+# the real thing: a board made by the upgrade, committed before, then upgraded
+U="$ROOT/shift-tree-upgrade"
+make_board "$U"
+git -C "$U" init -q .
+git -C "$U" config user.email guild@example.invalid
+git -C "$U" config user.name guild
+git -C "$U" add .guild/.gitignore .guild/config.yaml
+git -C "$U" commit -q -m init
+clean_is "before the upgrade the tree is clean" "$U"
+out="$(up "$U")"
+expect "upgrade in a repository: exit 0" "exit=0" "$(code "$out")"
+expect "upgrade in a repository: the only change is .guild/.gitignore" " M .guild/.gitignore" "$(git -C "$U" status --porcelain)"
+clean_is "after the upgrade the tree counts as clean for the next shift" "$U"
 
 echo
 [ "$fail" = 0 ] && echo "ALL CHECKS HELD" || { echo "SOME CHECKS FAILED"; exit 1; }
