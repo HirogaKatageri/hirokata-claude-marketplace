@@ -1,6 +1,11 @@
 #!/bin/bash
 # Upgrade a LOCAL guild board from schema version 11 to version 12.
 #
+# THIS SCRIPT IS RUN BY HAND NOW. Check-in no longer runs it: a board at version 11 stops there
+# and the report names this script (docs/migration-v11-2.md). After it, check-in upgrades the
+# board from 12 to 13 (upgrade-12-to-13.sh). It applies the frozen schema-v12.sql, not
+# schema.sql, because schema.sql is version 13.
+#
 #   bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"
 #
 # Run it from the project root. It works only on `.guild/guild.db` in the current
@@ -13,7 +18,7 @@
 #      adds `guild.v*` to `.guild/.gitignore`. When, and only when, that creates or changes
 #      the file, it prints one line saying so (the file is tracked: commit it)
 #   4. copies the board to `.guild/guild.v12-work.db`, runs upgrade-11-to-12.sql on the copy
-#      and applies schema.sql to it
+#      and applies schema-v12.sql to it
 #   5. verifies the copy
 #   6. only then replaces `.guild/guild.db` with the copy
 #
@@ -33,7 +38,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="$(cd "$HERE/../../.." && pwd)"
-SCHEMA="$PLUGIN/schema.sql"
+SCHEMA="$HERE/schema-v12.sql"   # the frozen version 12 schema: schema.sql is version 13 now
 UPGRADE_SQL="$HERE/upgrade-11-to-12.sql"
 
 CONFIG=".guild/config.yaml"
@@ -178,8 +183,8 @@ if [ "$rc" -ne 0 ]; then die 1 "The upgrade SQL failed on the copy ($out). The b
 case "$out" in *"×"*|*rror*) die 1 "The upgrade SQL failed on the copy ($out). The board was not changed." ;; esac
 
 out="$("$TURSO" -q -m list "$WORK" < "$SCHEMA" 2>&1)"; rc=$?
-if [ "$rc" -ne 0 ]; then die 1 "schema.sql failed on the copy ($out). The board was not changed."; fi
-case "$out" in *"×"*|*rror*) die 1 "schema.sql failed on the copy ($out). The board was not changed." ;; esac
+if [ "$rc" -ne 0 ]; then die 1 "schema-v12.sql failed on the copy ($out). The board was not changed."; fi
+case "$out" in *"×"*|*rror*) die 1 "schema-v12.sql failed on the copy ($out). The board was not changed." ;; esac
 
 # ---- 5. verify the copy ---------------------------------------------------------------
 # chk NAME EXPECTED SQL: run SQL on the copy and compare. A query that fails is a failure

@@ -28,7 +28,7 @@ DB=.guild/guild.db
 
 **Backend.** `backend:` in `.guild/config.yaml` — absent means `local`, and the SQL below is the
 local path. On `backend: kumiai` there is no SQL: load `guild:warehouse` → `references/kumiai.md`
-(sections 0.1 to 0.6), check `whoami` (`contract` starts with `3.`), and use the calls of **On
+(sections 0.1 to 0.6), check `whoami` (`contract` starts with `4.`, see 0.6), and use the calls of **On
 Kumiai** at the end of this page. The changelog and git steps are the same on both backends.
 
 ## Arguments
@@ -219,10 +219,12 @@ Not pushed. Push with:
 
 ## Step 9 — verify
 
-Run `guild:validate release`. It follows from one sentence — a release *records*, it does not
-retire. The board before and after must differ by **only** the one `guild_state` row, the release
-record must be well-formed, and no project may be released twice or released while not `done`.
-**Report every failure with its rows.** Under `--dry-run` the board must not differ at all.
+A release *records*, it does not retire. Check it yourself, then run `guild:validate` with no
+process (the global rules only: `guild:validate` has no `release` process). The board before and
+after must differ by **only** the one `guild_state` row and the events of Step 6, the release record
+must be JSON that names only `done` projects, and no project may be released twice. Compare the
+row counts of `goal`, `project`, `requirement`, `plan` and `issue` before and after: they must be
+equal. **Report every failure with its rows.** Under `--dry-run` the board must not differ at all.
 
 ## Dry-run mode
 
@@ -242,7 +244,7 @@ Use one tool prefix and the `kumiai.workspace` of the config. Writes take `actor
 | 3, the gate | `read_view v_project_progress where {"id": [<ids>]}`, `read_view v_open_issues where {"project_id": [<ids>]}`, `read_view v_plans_stuck` (then keep the plans of the included projects through `get requirement`) |
 | 4, an existing version | `get_state {"key": "release:<version>"}`: a row means the version was already cut |
 | 6, record the release | `fingerprint {}` first and keep it, then `set_state {"actor": "orchestrator", "key": "release:v1.2.0", "value": "{\"released\":\"2026-12-05\",\"projects\":[\"PROJ-007\",\"PROJ-008\"]}"}` (an upsert), then `record_event {"actor": "orchestrator", "verb": "released", "subject_type": "project", "subject_id": "PROJ-007", "payload": {"version": "v1.2.0"}}` once per project so the team's feed shows it |
-| 9, verify | `fingerprint {}` again, and `check_invariants {"process": "release"}`: the two fingerprints differ only by the one `guild_state` row and the events of Step 6, and `ok` is true |
+| 9, verify | `fingerprint {}` again, and `check_invariants {}` (no process): the two fingerprints differ only by the one `guild_state` row and the events of Step 6, and `ok` is true |
 
 `record_event` is not idempotent: after a timeout, read the events for the project first. A
 release still never changes a status and never deletes anything. Under `--dry-run`, make none of

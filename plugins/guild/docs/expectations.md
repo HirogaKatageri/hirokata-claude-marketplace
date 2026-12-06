@@ -1,4 +1,4 @@
-# Guild expectations (schema version 12)
+# Guild expectations (local schema version 13)
 
 Companion to `architecture.md` and `../schema.sql`. Fixtures: `expectations-fixtures.md`.
 
@@ -28,14 +28,31 @@ with several `UNION ALL` branches is one assertion with several breach names, ea
 Use them as a **contract** (before a skill is written, its section says what the board must look
 like when it ends) and as a **check** (run section 3 after every skill, then that skill's section).
 
-On `backend: kumiai` there is no `guild.db` to point these at. Kumiai (contract 3.0.0) implements
-the same ids as `check_invariants`, running them in Postgres, so a change to an assertion here is a
-change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process
-`S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate`
-runs the ones that are files or git itself. The Kumiai server keeps its own copy of the assertions
-and has not followed the version 12 changes to G1, G2, G3, G9 and G11, so a Kumiai run can differ from this
-file on those ids until it does. Before and after comparisons use the
-`fingerprint` tool in place of the SQL fingerprint.
+**Two version numbers, kept apart.** This file checks the LOCAL board, which is at schema version
+**13** (G2 wants 13). The Kumiai server (contract 4.0.0) keeps its own copy of these assertions and
+runs them as `check_invariants` in Postgres. Its copy is the one reviewed in the contract's section
+7.1 and follows the schema **12** expectations plus cancelled work and the goal that closes itself,
+so the ids and breach names below are the same on both sides, except these, which are local only
+(they run on the local board, and `check_invariants` on Kumiai does not return them):
+
+- `cancelled-event-without-move` (G9): a `cancelled` event with no move to `cancelled` before it.
+- `progress-counts-cancelled` (G5): a progress view counts cancelled work.
+- `cancelled-work-listed` (G5): `v_plans_ready` or `v_plans_blocked` lists cancelled work.
+- the done-plan exemption of G6 and `v_plans_out_of_turn`: a done plan of a project that was approved
+  before is not out of turn. Kumiai's view may still list such a plan.
+
+A change to any other assertion here is a change Kumiai has to mirror. The ones that cannot run
+there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process `S.clean-tree`, `S6`, `B1`,
+`D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate` runs the ones that are
+files or git itself. The processes of
+`check_invariants` are `check-in`, `shift`, `brief` and `dashboard`. Before and after comparisons use
+the `fingerprint` tool in place of the SQL fingerprint.
+
+**Cancelled work is legal.** A cancelled goal, project, requirement or plan is not held to the
+rules of work that runs: a cancelled plan needs no builder or start time, a cancelled project needs
+no approval or review, a cancelled requirement needs no plan. What it must have is a `cancelled`
+event with a reason (G9), and no live child under it (G5). Done work under a cancelled parent is
+fine and stays done.
 
 ## 2. The section template
 
@@ -84,19 +101,22 @@ UNION ALL SELECT 'doc_edge.to_slug', from_slug || '>' || to_slug, to_slug FROM d
 
 ### G2 — Vocabulary and version
 
-The version is 12, nothing from version 10 is left, every status and word is in its set, and the
-two JSON columns are what they claim.
+The version is 13 (a board at 12 needs `upgrade-12-to-13.sh`, and one at 11 needs
+`upgrade-11-to-12.sh` by hand first, then check-in), nothing from version 10 is left, every status
+and word is in its set (`cancelled` is a valid status on all four levels, and there is no issue
+source `qa`), and the two JSON columns are what they claim.
 
 ```sql
-SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) AS detail FROM schema_version WHERE version <> 12
+SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) || CASE version WHEN 12 THEN ' (run upgrade-12-to-13.sh, see docs/migration-v12-1.md)' WHEN 11 THEN ' (run upgrade-11-to-12.sh by hand, then upgrade-12-to-13.sh)' ELSE '' END AS detail FROM schema_version WHERE version <> 13
 UNION ALL SELECT 'schema-version-missing', 'schema_version', '' WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1)
 UNION ALL SELECT 'version-10-object', name, type FROM sqlite_master WHERE name IN ('goal_dependency', 'requirement_dependency', 'v_plans_pending_approval', 'trg_plan_decided')
 UNION ALL SELECT 'version-10-column', 'plan.' || name, '' FROM pragma_table_info('plan') WHERE name IN ('approval', 'approved_by', 'agent')
-UNION ALL SELECT 'goal.status', id, status FROM goal WHERE status NOT IN ('open', 'in-progress', 'done')
-UNION ALL SELECT 'project.status', id, status FROM project WHERE status NOT IN ('draft', 'proposed', 'approved', 'in-progress', 'done')
+UNION ALL SELECT 'goal.status', id, status FROM goal WHERE status NOT IN ('open', 'in-progress', 'done', 'cancelled')
+UNION ALL SELECT 'goal.auto_close', id, CAST(auto_close AS TEXT) FROM goal WHERE auto_close IS NOT 0 AND auto_close IS NOT 1
+UNION ALL SELECT 'project.status', id, status FROM project WHERE status NOT IN ('draft', 'proposed', 'approved', 'in-progress', 'done', 'cancelled')
 UNION ALL SELECT 'project.shape', id, shape FROM project WHERE shape IS NOT NULL AND shape NOT IN ('single', 'parallel', 'workflow')
-UNION ALL SELECT 'requirement.status', id, status FROM requirement WHERE status NOT IN ('open', 'in-progress', 'done')
-UNION ALL SELECT 'plan.status', id, status FROM plan WHERE status NOT IN ('open', 'in-progress', 'done')
+UNION ALL SELECT 'requirement.status', id, status FROM requirement WHERE status NOT IN ('open', 'in-progress', 'done', 'cancelled')
+UNION ALL SELECT 'plan.status', id, status FROM plan WHERE status NOT IN ('open', 'in-progress', 'done', 'cancelled')
 UNION ALL SELECT 'plan.kind', id, kind FROM plan WHERE kind NOT IN ('build', 'fix')
 UNION ALL SELECT 'plan.files', id, files FROM plan WHERE NOT json_valid(files) OR json_type(files) <> 'array' OR EXISTS (SELECT 1 FROM json_each(plan.files) WHERE type <> 'text')
 UNION ALL SELECT 'issue.status', id, status FROM issue WHERE status NOT IN ('open', 'in-progress', 'done', 'wontfix')
@@ -123,8 +143,10 @@ UNION ALL SELECT 'doc-slug', slug, '' FROM doc WHERE slug GLOB '*[^a-z0-9-]*' OR
 
 ### G4 — Project approval and review fields
 
+A cancelled project may have no approval: it can be cancelled from `draft` or `proposed`.
+
 ```sql
-SELECT 'approved-without-who-or-when' AS breach, id AS row_id, status AS detail FROM project WHERE status NOT IN ('draft', 'proposed') AND (COALESCE(approved_by, '') = '' OR COALESCE(approved_at, '') = '')
+SELECT 'approved-without-who-or-when' AS breach, id AS row_id, status AS detail FROM project WHERE status NOT IN ('draft', 'proposed', 'cancelled') AND (COALESCE(approved_by, '') = '' OR COALESCE(approved_at, '') = '')
 UNION ALL SELECT 'approval-half-written', id, COALESCE(approved_by, '-') || ' ' || COALESCE(approved_at, '-') FROM project WHERE (approved_by IS NULL) <> (approved_at IS NULL)
 UNION ALL SELECT 'approver-unknown', id, approved_by FROM project WHERE approved_by IS NOT NULL AND approved_by NOT IN ('user', 'orchestrator')
 UNION ALL SELECT 'review-half-written', id, COALESCE(reviewed_by, '-') FROM project WHERE reviewed_at IS NOT NULL AND COALESCE(reviewed_by, '') = ''
@@ -141,28 +163,53 @@ UNION ALL SELECT 'bad-timestamp', id, COALESCE(approved_at, '') || ' ' || COALES
 ### G5 — Status roll-up agrees
 
 The triggers roll a plan up to its requirement, project and goal. These rows mean a status was set
-by hand, or a trigger did not run.
+by hand, or a trigger did not run. A row is **finished** when it has at least one done child and
+every child is done or cancelled, so a requirement whose plans are all cancelled is not done, and
+neither is a project whose requirements are all cancelled (`requirement-done-no-plans`,
+`project-done-no-requirements`). A complete goal that is still open is not a breach, whatever its
+`auto_close` says: the board closes a goal only when a project changes, so the owner closes it by
+hand (`v_goals_complete` lists it). A cancelled parent has no live child
+(`cancelled-parent-live-child`), and done children under it are fine. The last two breaches read a
+view and compare it with a count straight from the tables, so they return nothing while the views
+are right. `progress-counts-cancelled`: a progress view counts cancelled work in its total, or its
+cancelled count differs from the tables (the detail is the view, the total and cancelled counts it
+shows, then the counts the tables hold). `cancelled-work-listed`: `v_plans_ready` or
+`v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project.
 
 ```sql
-SELECT 'requirement-done-plan-not-done' AS breach, r.id AS row_id, pl.id AS detail FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'done' AND pl.status <> 'done'
-UNION ALL SELECT 'requirement-done-no-plans', r.id, r.project_id FROM requirement r WHERE r.status = 'done' AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id)
+SELECT 'requirement-done-plan-not-done' AS breach, r.id AS row_id, pl.id AS detail FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'done' AND pl.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'requirement-done-no-plans', r.id, r.project_id FROM requirement r WHERE r.status = 'done' AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id AND pl.status = 'done')
 UNION ALL SELECT 'requirement-open-plan-running', r.id, pl.id FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'open' AND pl.status = 'in-progress'
-UNION ALL SELECT 'requirement-not-closed', r.id, r.status FROM requirement r WHERE r.status <> 'done' AND EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id) AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id AND pl.status <> 'done')
-UNION ALL SELECT 'project-done-requirement-not-done', p.id, r.id FROM project p JOIN requirement r ON r.project_id = p.id WHERE p.status = 'done' AND r.status <> 'done'
-UNION ALL SELECT 'project-done-no-requirements', p.id, '' FROM project p WHERE p.status = 'done' AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
-UNION ALL SELECT 'project-not-closed', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id) AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status <> 'done')
+UNION ALL SELECT 'requirement-not-closed', r.id, r.status FROM requirement r WHERE r.status NOT IN ('done', 'cancelled') AND EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id AND pl.status = 'done') AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id AND pl.status NOT IN ('done', 'cancelled'))
+UNION ALL SELECT 'project-done-requirement-not-done', p.id, r.id FROM project p JOIN requirement r ON r.project_id = p.id WHERE p.status = 'done' AND r.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'project-done-no-requirements', p.id, '' FROM project p WHERE p.status = 'done' AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status = 'done')
+UNION ALL SELECT 'project-not-closed', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status = 'done') AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status NOT IN ('done', 'cancelled'))
 UNION ALL SELECT 'goal-open-project-started', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'open' AND p.status IN ('in-progress', 'done')
-UNION ALL SELECT 'goal-done-project-not-done', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'done' AND p.status <> 'done';
+UNION ALL SELECT 'goal-done-project-not-done', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'done' AND p.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'cancelled-parent-live-child', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'cancelled' AND p.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'cancelled-parent-live-child', p.id, r.id FROM project p JOIN requirement r ON r.project_id = p.id WHERE p.status = 'cancelled' AND r.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'cancelled-parent-live-child', r.id, pl.id FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'cancelled' AND pl.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_requirement_progress ' || v.plans_total || '/' || v.plans_cancelled || ' want ' || (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status = 'cancelled') FROM v_requirement_progress v WHERE v.plans_total <> (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status <> 'cancelled') OR v.plans_cancelled <> (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status = 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_project_progress ' || v.requirements_total || '/' || v.requirements_cancelled || ' want ' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled') FROM v_project_progress v WHERE v.requirements_total <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') OR v.requirements_cancelled <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_goal_progress ' || v.projects_total || '/' || v.projects_cancelled || ' want ' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled') FROM v_goal_progress v WHERE v.projects_total <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') OR v.projects_cancelled <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled')
+UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_ready' FROM v_plans_ready x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled'
+UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_blocked' FROM v_plans_blocked x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled';
 ```
 
 ### G6 — No plan out of turn
 
 A plan moves only while its project is approved or running. `v_plans_out_of_turn` is the schema's
-own list. The second branch catches a plan that moved in a project nobody ever approved.
+own list. The second branch catches a plan that moved in a project nobody ever approved. A cancelled
+plan is never out of turn: it may be cancelled in a project that was never approved. A **done** plan
+is not out of turn when its project was approved before and was sent back (reopened from cancelled,
+or back to `draft` after a stop): the project has an `approved` event, and the done plan was built
+while it was approved. A plan that is running there, or any plan past `open` in a project with no
+`approved` event, still fires. This exemption is a local reading: Kumiai's view may still list such a
+plan.
 
 ```sql
 SELECT 'plan-out-of-turn' AS breach, plan_id AS row_id, project_id || ' ' || project_status || ' ' || plan_status AS detail FROM v_plans_out_of_turn
-UNION ALL SELECT 'plan-moved-in-unapproved-project', pl.id, p.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status <> 'open' AND p.approved_at IS NULL;
+UNION ALL SELECT 'plan-moved-in-unapproved-project', pl.id, p.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status NOT IN ('open', 'cancelled') AND p.approved_at IS NULL AND NOT (pl.status = 'done' AND EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved'));
 ```
 
 ### G7 — Reviewer independence
@@ -187,14 +234,25 @@ UNION ALL SELECT 'issue-done-fix-not-done', i.id, i.fix_plan_id FROM issue i JOI
 ### G9 — Events are written, with known words
 
 Triggers write the events. A missing event means a column was written without its status move.
-The last four branches check what wrote events and under which actor.
+The last branches check what wrote events and under which actor. Every cancelled row needs one
+`cancelled` event with a reason, written by the trigger after its `moved` event
+(`cancelled-no-event`; this is also what catches a row inserted as `cancelled`, which the board does
+not refuse), and a `cancelled` event needs a move to `cancelled` before it
+(`cancelled-event-without-move`), which catches one written by hand. A move out of `cancelled` to
+`draft` by the orchestrator stands. Events of the removed testing discipline (subject types
+`coverage` and `inspection`, verb `inspected`) are legacy: old events keep them, and no board
+written by this plugin makes them, so they are not in the lists below.
 
 ```sql
 SELECT 'approved-no-event' AS breach, p.id AS row_id, p.approved_by AS detail FROM project p WHERE p.approved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved' AND e.actor = p.approved_by)
 UNION ALL SELECT 'stop-no-event', i.id, i.project_id FROM issue i WHERE i.source = 'requirement' AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = i.project_id AND e.verb = 'stopped' AND e.ts >= i.created_at)
 UNION ALL SELECT 'review-events-differ-from-rounds', p.id, CAST(p.review_rounds AS TEXT) FROM project p WHERE p.review_rounds <> (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'reviewed')
 UNION ALL SELECT 'documented-no-event', p.id, p.documented_at FROM project p WHERE p.documented_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'documented')
-UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'started', 'ended')
+UNION ALL SELECT 'cancelled-no-event', x.id, x.kind FROM (SELECT id, created_at, 'goal' AS kind FROM goal WHERE status = 'cancelled' UNION ALL SELECT id, created_at, 'project' FROM project WHERE status = 'cancelled' UNION ALL SELECT id, created_at, 'requirement' FROM requirement WHERE status = 'cancelled' UNION ALL SELECT id, created_at, 'plan' FROM plan WHERE status = 'cancelled') x
+ WHERE NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = x.kind AND e.subject_id = x.id AND e.verb = 'cancelled' AND e.ts >= x.created_at AND length(trim(COALESCE(json_extract(e.payload, '$.reason'), ''))) > 0)
+UNION ALL SELECT 'cancelled-event-without-move', c.subject_type || ' ' || c.subject_id, COUNT(*) || ' events' FROM event c WHERE c.verb = 'cancelled' GROUP BY c.subject_type, c.subject_id
+ HAVING COUNT(*) > (SELECT COUNT(*) FROM event m WHERE m.verb = 'moved' AND m.subject_type = c.subject_type AND m.subject_id = c.subject_id AND json_extract(m.payload, '$.to') = 'cancelled')
+UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'started', 'ended', 'cancelled')
 UNION ALL SELECT 'event-subject-type', CAST(id AS TEXT), subject_type FROM event WHERE subject_type NOT IN ('goal', 'project', 'requirement', 'plan', 'issue', 'doc', 'shift')
 UNION ALL SELECT 'hand-written-event', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE (subject_type = 'shift' AND verb NOT IN ('started', 'ended')) OR (verb IN ('started', 'ended') AND subject_type <> 'shift')
 UNION ALL SELECT 'orchestrator-move-by-other', CAST(id AS TEXT), actor || ' ' || subject_type || ' ' || subject_id FROM event
@@ -240,18 +298,20 @@ UNION ALL SELECT 'created-row-missing', CAST(e.id AS TEXT), e.subject_type || ' 
 
 **Trigger:** The user says "check in" or asks to continue work. `guild:check-in` runs.
 
-**Preconditions:** Version 12 (G2) and foreign keys on (the first line of every script).
+**Preconditions:** Version 13 (G2) and foreign keys on (the first line of every script).
 
 **Postconditions:** C1.a to C6 below. Each is a postcondition of one step of the flow.
 
 ### C1.a — Define: everything past draft is fully written
 
+Cancelled work is not held to this: a cancelled project, requirement or plan may be half written.
+
 ```sql
-SELECT 'project-without-requirement' AS breach, p.id AS row_id, p.status AS detail FROM project p WHERE p.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
-UNION ALL SELECT 'requirement-without-plan', r.id, p.status FROM requirement r JOIN project p ON p.id = r.project_id WHERE p.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id)
-UNION ALL SELECT 'plan-without-capability', pl.id, p.status FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE p.status <> 'draft' AND NOT EXISTS (SELECT 1 FROM plan_capability c WHERE c.plan_id = pl.id)
-UNION ALL SELECT 'requirement-without-body', r.id, p.status FROM requirement r JOIN project p ON p.id = r.project_id WHERE p.status <> 'draft' AND length(trim(r.body)) = 0
-UNION ALL SELECT 'plan-without-body', pl.id, p.status FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE p.status <> 'draft' AND length(trim(pl.body)) = 0;
+SELECT 'project-without-requirement' AS breach, p.id AS row_id, p.status AS detail FROM project p WHERE p.status NOT IN ('draft', 'cancelled') AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
+UNION ALL SELECT 'requirement-without-plan', r.id, p.status FROM requirement r JOIN project p ON p.id = r.project_id WHERE p.status NOT IN ('draft', 'cancelled') AND r.status <> 'cancelled' AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id)
+UNION ALL SELECT 'plan-without-capability', pl.id, p.status FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE p.status NOT IN ('draft', 'cancelled') AND r.status <> 'cancelled' AND pl.status <> 'cancelled' AND NOT EXISTS (SELECT 1 FROM plan_capability c WHERE c.plan_id = pl.id)
+UNION ALL SELECT 'requirement-without-body', r.id, p.status FROM requirement r JOIN project p ON p.id = r.project_id WHERE p.status NOT IN ('draft', 'cancelled') AND r.status <> 'cancelled' AND length(trim(r.body)) = 0
+UNION ALL SELECT 'plan-without-body', pl.id, p.status FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE p.status NOT IN ('draft', 'cancelled') AND r.status <> 'cancelled' AND pl.status <> 'cancelled' AND length(trim(pl.body)) = 0;
 ```
 
 ### C1.b — Define: dependencies stay inside their level
@@ -264,20 +324,23 @@ UNION ALL SELECT 'project-dependency-two-cycle', d.project_id, d.depends_on FROM
 
 ### C2.a — Approve: one approval, then fixes need none
 
-A project moves `draft` to `proposed` to `approved`. It is approved again only after a stop.
+A project moves `draft` to `proposed` to `approved`. It is approved again only after a stop, or after
+it was cancelled and reopened (a move out of `cancelled`, which goes to `draft` and starts over).
 
 ```sql
 SELECT 'approved-without-proposal' AS breach, e.subject_id AS row_id, json_extract(e.payload, '$.from') AS detail FROM event e WHERE e.subject_type = 'project' AND e.verb = 'moved' AND json_extract(e.payload, '$.to') = 'approved' AND json_extract(e.payload, '$.from') NOT IN ('proposed', 'done')
 UNION ALL SELECT 'approved-again-without-stop', p.id, (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved') || ' approvals' FROM project p
- WHERE (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved') > 1 + (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'stopped')
+ WHERE (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved') > 1 + (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'stopped') + (SELECT COUNT(*) FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'cancelled')
 UNION ALL SELECT 'stop-issue-closed-without-approval', id, fix_ref FROM issue WHERE source = 'requirement' AND status = 'done' AND fix_ref <> 'user approved';
 ```
 
 ### C3.a — Build: a plan carries its builder
 
+A cancelled plan needs no builder or start time (it keeps them when it was running).
+
 ```sql
-SELECT 'plan-moved-no-builder' AS breach, id AS row_id, status AS detail FROM plan WHERE status <> 'open' AND COALESCE(claimed_by, '') = ''
-UNION ALL SELECT 'plan-moved-no-start-time', id, status FROM plan WHERE status <> 'open' AND started_at IS NULL
+SELECT 'plan-moved-no-builder' AS breach, id AS row_id, status AS detail FROM plan WHERE status NOT IN ('open', 'cancelled') AND COALESCE(claimed_by, '') = ''
+UNION ALL SELECT 'plan-moved-no-start-time', id, status FROM plan WHERE status NOT IN ('open', 'cancelled') AND started_at IS NULL
 UNION ALL SELECT 'plan-open-with-claim', id, claimed_by FROM plan WHERE status = 'open' AND (claimed_by IS NOT NULL OR started_at IS NOT NULL)
 UNION ALL SELECT 'plan-done-no-log', pl.id, pl.claimed_by FROM plan pl WHERE pl.status = 'done' AND NOT EXISTS (SELECT 1 FROM plan_log l WHERE l.plan_id = pl.id)
 UNION ALL SELECT 'done-plan-reopened', e.subject_id, e.id FROM event e WHERE e.subject_type = 'plan' AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'done';
@@ -286,13 +349,14 @@ UNION ALL SELECT 'done-plan-reopened', e.subject_id, e.id FROM event e WHERE e.s
 ### C3.b — Build: the shape matches the staffing
 
 Running plans are those in `v_plans_running`, so a stuck plan does not count as a second builder.
+Cancelled plans and cancelled projects do not count towards "workflow on a small project".
 
 ```sql
 SELECT 'started-project-no-shape' AS breach, id AS row_id, status AS detail FROM project WHERE status IN ('in-progress', 'done') AND shape IS NULL
 UNION ALL SELECT 'single-with-two-builders', p.id, COUNT(DISTINCT pl.claimed_by) || ' builders' FROM project p JOIN requirement r ON r.project_id = p.id JOIN plan pl ON pl.requirement_id = r.id JOIN v_plans_running v ON v.id = pl.id WHERE p.shape = 'single' GROUP BY p.id HAVING COUNT(DISTINCT pl.claimed_by) > 1
 UNION ALL SELECT 'parallel-above-four-builders', p.id, COUNT(DISTINCT pl.claimed_by) || ' builders' FROM project p JOIN requirement r ON r.project_id = p.id JOIN plan pl ON pl.requirement_id = r.id JOIN v_plans_running v ON v.id = pl.id WHERE p.shape = 'parallel' GROUP BY p.id HAVING COUNT(DISTINCT pl.claimed_by) > 4
-UNION ALL SELECT 'workflow-on-a-small-project', p.id, COUNT(DISTINCT pl.id) || ' plans' FROM project p JOIN requirement r ON r.project_id = p.id JOIN plan pl ON pl.requirement_id = r.id WHERE p.shape = 'workflow' GROUP BY p.id
- HAVING COUNT(DISTINCT pl.id) <= 12 AND (SELECT COUNT(DISTINCT c.capability) FROM plan_capability c JOIN plan x ON x.id = c.plan_id JOIN requirement rx ON rx.id = x.requirement_id WHERE rx.project_id = p.id) <= 4;
+UNION ALL SELECT 'workflow-on-a-small-project', p.id, COUNT(DISTINCT pl.id) || ' plans' FROM project p JOIN requirement r ON r.project_id = p.id JOIN plan pl ON pl.requirement_id = r.id WHERE p.shape = 'workflow' AND p.status <> 'cancelled' AND r.status <> 'cancelled' AND pl.status <> 'cancelled' GROUP BY p.id
+ HAVING COUNT(DISTINCT pl.id) <= 12 AND (SELECT COUNT(DISTINCT c.capability) FROM plan_capability c JOIN plan x ON x.id = c.plan_id AND x.status <> 'cancelled' JOIN requirement rx ON rx.id = x.requirement_id AND rx.status <> 'cancelled' WHERE rx.project_id = p.id) <= 4;
 ```
 
 ### C3.c — Build: one project at a time, no shared files at once
@@ -304,15 +368,19 @@ UNION ALL SELECT 'running-plans-share-a-file', a.id || ' and ' || b.id, fa.value
 
 ### C3.d — Build: a failure is an issue, and the plan stays stuck
 
+An execution issue may name a plan that was cancelled afterwards.
+
 ```sql
-SELECT 'execution-issue-plan-not-stuck' AS breach, i.id AS row_id, pl.id || ' ' || pl.status AS detail FROM issue i JOIN plan pl ON pl.id = i.plan_id WHERE i.source = 'execution' AND i.status IN ('open', 'in-progress') AND pl.status <> 'in-progress'
+SELECT 'execution-issue-plan-not-stuck' AS breach, i.id AS row_id, pl.id || ' ' || pl.status AS detail FROM issue i JOIN plan pl ON pl.id = i.plan_id WHERE i.source = 'execution' AND i.status IN ('open', 'in-progress') AND pl.status NOT IN ('in-progress', 'cancelled')
 UNION ALL SELECT 'execution-issue-no-reason', id, plan_id FROM issue WHERE source = 'execution' AND length(trim(body)) = 0;
 ```
 
 ### C4 — Stop: a wrong requirement sends the project back to the user
 
+A stop issue is fine while its project is cancelled.
+
 ```sql
-SELECT 'stop-issue-project-not-proposed' AS breach, i.id AS row_id, p.status AS detail FROM issue i JOIN project p ON p.id = i.project_id WHERE i.source = 'requirement' AND i.status IN ('open', 'in-progress') AND p.status <> 'proposed'
+SELECT 'stop-issue-project-not-proposed' AS breach, i.id AS row_id, p.status AS detail FROM issue i JOIN project p ON p.id = i.project_id WHERE i.source = 'requirement' AND i.status IN ('open', 'in-progress') AND p.status NOT IN ('proposed', 'cancelled')
 UNION ALL SELECT 'stop-issue-no-reason', id, requirement_id FROM issue WHERE source = 'requirement' AND length(trim(body)) = 0;
 ```
 
@@ -332,18 +400,21 @@ Reviewer independence is G7. Reviews against `review_rounds` is G9.
 ### C5.b — Fix round: one round, then the user
 
 ```sql
-SELECT 'second-fix-round' AS breach, e.subject_id AS row_id, COUNT(*) || ' reopenings' AS detail FROM event e WHERE e.subject_type = 'project' AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'done' AND json_extract(e.payload, '$.to') = 'approved' GROUP BY e.subject_id HAVING COUNT(*) > 1
+SELECT 'second-fix-round' AS breach, e.subject_id AS row_id, COUNT(*) || ' reopenings' AS detail FROM event e WHERE e.subject_type = 'project' AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'done' AND json_extract(e.payload, '$.to') IN ('approved', 'in-progress') GROUP BY e.subject_id HAVING COUNT(*) > 1
 UNION ALL SELECT 'fix-plan-after-second-review', pl.id, p.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.kind = 'fix' AND p.review_rounds = 2 AND p.reviewed_at IS NOT NULL AND pl.created_at >= p.reviewed_at
-UNION ALL SELECT 'reopened-without-fix-plan', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND p.review_rounds >= 1 AND NOT EXISTS (SELECT 1 FROM plan pl JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = p.id AND pl.kind = 'fix' AND pl.status <> 'done');
+UNION ALL SELECT 'reopened-without-fix-plan', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND p.review_rounds >= 1 AND NOT EXISTS (SELECT 1 FROM plan pl JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = p.id AND pl.kind = 'fix' AND pl.status NOT IN ('done', 'cancelled'))
+ AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'cancelled');
 ```
 
 ### C6 — Document, then goals
+
+A done goal does not need its cancelled projects to be documented: they were never finished.
 
 ```sql
 SELECT 'documented-no-docs' AS breach, p.id AS row_id, p.documented_at AS detail FROM project p WHERE p.documented_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM doc d WHERE d.project_id = p.id)
 UNION ALL SELECT 'doc-without-author', slug, project_id FROM doc WHERE project_id IS NOT NULL AND COALESCE(author, '') = ''
 UNION ALL SELECT 'project-with-too-many-docs', project_id, COUNT(*) || ' docs' FROM doc WHERE project_id IS NOT NULL AND status IN ('draft', 'current') GROUP BY project_id HAVING COUNT(*) > 3
-UNION ALL SELECT 'goal-done-project-undocumented', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'done' AND p.documented_at IS NULL
+UNION ALL SELECT 'goal-done-project-undocumented', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'done' AND p.status <> 'cancelled' AND p.documented_at IS NULL
 UNION ALL SELECT 'last-checkin-not-a-time', 'last-checkin', value FROM guild_state WHERE key = 'last-checkin' AND value <> 'null' AND value NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z';
 ```
 
@@ -424,12 +495,16 @@ UNION ALL SELECT 'approved-plan-without-capability', pl.id, p.id FROM project p 
 
 ### S4 — What a shift may not do, and its budget
 
-Windows run from each `started` event to its `ended` event (or with no end yet).
+Windows run from each `started` event to its `ended` event (or with no end yet). A goal the board
+closed by itself is not "a shift closed a goal": the board writes that `done` move in the same
+second as the project event that completed the goal (a project that became done or cancelled, or got
+`documented_at`), so a goal move with such an event within two seconds before it is skipped.
 
 ```sql
 SELECT CASE e.subject_type WHEN 'goal' THEN 'shift-closed-a-goal' WHEN 'issue' THEN 'shift-marked-wontfix' ELSE 'shift-denied-a-project' END AS breach, e.subject_id AS row_id, w.id AS detail
   FROM event e JOIN (SELECT s.subject_id AS id, s.ts AS t0, COALESCE((SELECT MIN(x.ts) FROM event x WHERE x.subject_type = 'shift' AND x.verb = 'ended' AND x.subject_id = s.subject_id), '9999-12-31T00:00:00Z') AS t1 FROM event s WHERE s.subject_type = 'shift' AND s.verb = 'started') w ON e.ts >= w.t0 AND e.ts <= w.t1
- WHERE e.verb = 'moved' AND ((e.subject_type = 'goal' AND json_extract(e.payload, '$.to') = 'done') OR (e.subject_type = 'issue' AND json_extract(e.payload, '$.to') = 'wontfix') OR (e.subject_type = 'project' AND json_extract(e.payload, '$.to') = 'draft'))
+ WHERE e.verb = 'moved' AND ((e.subject_type = 'goal' AND json_extract(e.payload, '$.to') = 'done'
+         AND NOT EXISTS (SELECT 1 FROM event pe JOIN project pj ON pj.id = pe.subject_id AND pe.subject_type = 'project' WHERE pj.goal_id = e.subject_id AND pe.id < e.id AND pe.verb IN ('moved', 'documented') AND CAST(strftime('%s', e.ts) AS INTEGER) - CAST(strftime('%s', pe.ts) AS INTEGER) BETWEEN 0 AND 2)) OR (e.subject_type = 'issue' AND json_extract(e.payload, '$.to') = 'wontfix') OR (e.subject_type = 'project' AND json_extract(e.payload, '$.to') = 'draft'))
 UNION ALL SELECT 'shift-over-project-budget', w.id, COUNT(DISTINCT e.subject_id) || ' of ' || json_extract(w.payload, '$.max_projects')
   FROM event e JOIN (SELECT s.subject_id AS id, s.ts AS t0, s.payload AS payload, COALESCE((SELECT MIN(x.ts) FROM event x WHERE x.subject_type = 'shift' AND x.verb = 'ended' AND x.subject_id = s.subject_id), '9999-12-31T00:00:00Z') AS t1 FROM event s WHERE s.subject_type = 'shift' AND s.verb = 'started') w ON e.ts >= w.t0 AND e.ts <= w.t1
  WHERE e.subject_type = 'project' AND e.verb = 'moved' AND json_extract(e.payload, '$.to') = 'in-progress' GROUP BY w.id HAVING COUNT(DISTINCT e.subject_id) > json_extract(w.payload, '$.max_projects')
@@ -493,7 +568,7 @@ script. An error line in the brief's output is also a breach.
 
 ```bash
 BRIEF_SQL=${BRIEF_SQL:-${CLAUDE_PLUGIN_ROOT:-plugins/guild}/skills/brief/scripts/brief.sql}
-fp() { tursodb -q -m list .guild/guild.db "SELECT (SELECT COUNT(*) FROM event) || '|' || (SELECT COUNT(*) FROM plan_log) || '|' || (SELECT COUNT(*) FROM doc) || '|' || (SELECT group_concat(key || '=' || value) FROM guild_state) || '|' || (SELECT group_concat(status || length(title || body)) FROM project) || '|' || (SELECT group_concat(status || length(title || body)) FROM requirement) || '|' || (SELECT group_concat(status || COALESCE(claimed_by, '')) FROM plan) || '|' || (SELECT group_concat(status) FROM issue) || '|' || (SELECT COUNT(*) FROM goal);"; }
+fp() { tursodb -q -m list .guild/guild.db "SELECT (SELECT COUNT(*) FROM event) || '|' || (SELECT COUNT(*) FROM plan_log) || '|' || (SELECT COUNT(*) FROM doc) || '|' || (SELECT group_concat(key || '=' || value) FROM guild_state) || '|' || (SELECT group_concat(status || length(title || body)) FROM project) || '|' || (SELECT group_concat(status || length(title || body)) FROM requirement) || '|' || (SELECT group_concat(status || COALESCE(claimed_by, '')) FROM plan) || '|' || (SELECT group_concat(status) FROM issue) || '|' || (SELECT group_concat(status || auto_close) FROM goal);"; }
 before=$(fp); out=$(tursodb -q -m list .guild/guild.db < "$BRIEF_SQL" 2>&1); after=$(fp)
 [ "$before" = "$after" ] || echo "brief-changed-the-board: $before -> $after"
 printf '%s\n' "$out" | grep -qE '^[[:space:]]*×' && echo "brief-sql-error"
@@ -541,18 +616,9 @@ What the page looks like, whether its numbers match the board, whether it is saf
 dashboard skill has its own checks for the last. The file check does not run the SQL again. A page
 that lists an issue titled `Parse error on login` at the start of a line would also fail D2.
 
-## 8. Release
+## 8. Release (removed)
 
-**Trigger:** `guild:release`. It moves no project status. Its board effect is one `release:<version>` key in `guild_state`.
-
-### Q2 — A release is recorded and moves nothing
-
-```sql
-SELECT 'release-key-not-json' AS breach, key AS row_id, value AS detail FROM guild_state WHERE key LIKE 'release:%' AND NOT json_valid(value)
-UNION ALL SELECT 'release-project-missing', g.key, j.value FROM guild_state g, json_each(g.value, '$.projects') j WHERE g.key LIKE 'release:%' AND json_valid(g.value) AND j.value NOT IN (SELECT id FROM project)
-UNION ALL SELECT 'release-project-not-done', g.key, j.value FROM guild_state g, json_each(g.value, '$.projects') j JOIN project p ON p.id = j.value WHERE g.key LIKE 'release:%' AND json_valid(g.value) AND p.status <> 'done';
-```
-
-**Cannot be asserted**
-
-Whether the version number or the `CHANGELOG.md` text is right, and that the commit and tag were made.
+There is no release process here any more. Version 13 follows the Kumiai contract 4.0.0, whose
+`check_invariants` runs only `check-in`, `shift`, `brief` and `dashboard`. The old `Q2` check (a
+`release:<version>` key is JSON and names done projects) went with the testing discipline, and
+`guild:validate` has no `release` process. `guild:release` still writes that key, and nothing asserts it.

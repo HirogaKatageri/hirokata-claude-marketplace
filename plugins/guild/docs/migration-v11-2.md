@@ -23,11 +23,15 @@ So the two numbers differ, and that is correct. Plugin 11.2.0 needs a board at s
 
 ## How it is offered or run
 
-- **Check-in** sees a version 11 board and asks. Choose **Upgrade to version 12**.
-- **A shift** runs the upgrade without asking and says so in its report. If the upgrade fails, the
-  shift stops and shows the message.
-- **New-goal, brief and dashboard** stop with a message and point to check-in. They never run the
-  upgrade, and none of them reads a table that no longer exists.
+**Since guild 11.3.0 the upgrade from 11 to 12 is run by hand only.** Check-in and a shift stop on a
+version 11 board and name the script. They no longer offer it or run it. Then run `upgrade-12-to-13.sh`
+(check-in offers it, and a shift runs it, see [`migration-v12-1.md`](./migration-v12-1.md)).
+New-goal, brief and dashboard also stop with a message. None of them reads a table that no longer
+exists.
+
+In plugin 11.2.0 it was different: check-in asked and offered **Upgrade to version 12**, and a shift
+ran the upgrade without asking. That is history. The way to do it now is by hand.
+
 - **By hand**, from the project root:
 
   ```bash

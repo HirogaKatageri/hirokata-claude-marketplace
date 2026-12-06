@@ -24,7 +24,7 @@ say what it is for, and its links say how it relates to the rest of the library.
 
 ## The board
 
-The library is three tables on `.guild/guild.db`, schema version 12, local board:
+The library is three tables on `.guild/guild.db`, schema version 13, local board:
 
 | Table | What it holds |
 |---|---|
@@ -66,7 +66,8 @@ Before you decide what to write, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practic
 
 ## Step 1 — Read the sources. You invent nothing
 
-Everything you write must come from the board, the code or git.
+Everything you write must come from the board, the code or git. Work with status `cancelled` was
+never built: document nothing about it, except one line when a decision to drop it matters.
 
 ```bash
 # the project and its goal: why this exists
@@ -76,7 +77,7 @@ printf "SELECT json_object('project',p.title,'body',p.body,'goal',g.title,
 
 # the requirements: what was asked for
 printf "SELECT json_object('id',id,'title',title,'body',body)
-   FROM requirement WHERE project_id='$P' ORDER BY created_at, id;\n" | tursodb -q -m list "$DB"
+   FROM requirement WHERE project_id='$P' AND status <> 'cancelled' ORDER BY created_at, id;\n" | tursodb -q -m list "$DB"
 
 # the done plans: how it was built, and the files they changed
 printf "SELECT json_object('id',p.id,'kind',p.kind,'title',p.title,'files',json(p.files))

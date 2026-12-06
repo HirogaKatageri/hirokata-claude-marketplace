@@ -17,17 +17,18 @@ Where a column is absent the field is "" (or 0 for a number).
 
 KEYS (the same order and field names as dashboard.sql, which the skill's Step 2 compares)
   brief: fact value
-  goals: id status priority projects projects_done criteria title
-  goals_complete: id title
+  goals: id status priority projects projects_done cancelled auto_close criteria title
+  goals_complete: id auto_close title
   projects: id goal status priority shape approved_by approved_at reviewed_by reviewed_at rounds
-            documented reqs reqs_done open_issues after_done stops ready depends_on title
-  requirements: id project status priority plans plans_done title
+            documented reqs reqs_done reqs_cancelled open_issues after_done stops ready depends_on title
+  requirements: id project status priority plans plans_done plans_cancelled title
   plans: id req project kind status priority by started finished needs wait stuck depends_on title
   issues: id project req plan source severity status by fix fix_ref file line created title body
   docs: slug project title kind status author tags edges created updated
   links: from rel to note by
   undocumented: id goal reviewed open_issues title
   activity: ts actor verb type subject title phrase
+  cancelled: ts actor type id title reason with by   (the work cancelled and still cancelled)
 
 FILES READ (name.json in the directory, with the Kumiai call that makes each)
   brief                 read_view v_brief
@@ -48,6 +49,9 @@ FILES READ (name.json in the directory, with the Kumiai call that makes each)
   links                 list knowledge_edge       (only doc to doc rows are used)
   undocumented          read_view v_projects_to_document
   activity              read_view v_recent_activity, limit 200
+  cancel_events         list event, where {"verb": "cancelled"}, newest first (a payload is an
+                        object or a JSON string: reason, cascaded, by)
+  goal_rows             list goal                 (auto_close, which v_goal_progress does not carry)
 
 NOTES
   A project's stops are the open or in-progress `requirement` issues of issues.json. Plans are
@@ -158,6 +162,7 @@ def projects(files):
         "rounds": lambda row: number(extra.get(row.get("id"), {}), "review_rounds"),
         "documented": field("documented_at"),
         "reqs": count("requirements_total"), "reqs_done": count("requirements_done"),
+        "reqs_cancelled": count("requirements_cancelled"),
         "open_issues": count("open_issues"), "after_done": column("after_done"),
         "stops": lambda row: stops.get(row.get("id"), 0),
         "ready": lambda row: 1 if row.get("id") in ready else 0,
@@ -202,6 +207,67 @@ def issues(files):
         "created": column("created_at"), "title": column("title"), "body": column("body")})
 
 
+def auto_close(files):
+    """The goal switch as 0 or 1. It comes from `list goal` (goal_rows) or from the row itself."""
+    rows = {row.get("id"): row for row in files.get("goal_rows")}
+
+    def pick(row):
+        value = row.get("auto_close", rows.get(row.get("id"), {}).get("auto_close"))
+        return 0 if value in (False, 0, "0", "false") else 1
+
+    return pick
+
+
+def goals(files):
+    return mapped(files.get("goals"), {
+        "id": column("id"), "status": column("status"), "priority": count("priority"),
+        "projects": count("projects_total"), "projects_done": count("projects_done"),
+        "cancelled": count("projects_cancelled"), "auto_close": auto_close(files),
+        "criteria": column("success_criteria"), "title": column("title")})
+
+
+def payload_of(row):
+    value = row.get("payload")
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            value = {}
+    return value if isinstance(value, dict) else {}
+
+
+def cancelled(files):
+    """The latest cancel event of each row that is still cancelled, newest first, with the reason.
+
+    A row cancelled, reopened and cancelled again has two cancel events: only the newer one counts."""
+    status_of = {}
+    title_of = {}
+    for kind, name in (("goal", "goals"), ("project", "projects"), ("requirement", "requirements")):
+        for row in files.get(name):
+            status_of[(kind, row.get("id"))] = row.get("status")
+            title_of[(kind, row.get("id"))] = text(row, "title")
+    for row in files.get("plans"):
+        status_of[("plan", row.get("id"))] = row.get("status")
+        title_of[("plan", row.get("id"))] = text(row, "title")
+    events = sorted(files.get("cancel_events"), key=lambda r: (text(r, "ts"), number(r, "id")),
+                    reverse=True)
+    out = []
+    seen = set()
+    for row in events:
+        key = (row.get("subject_type"), row.get("subject_id"))
+        if row.get("verb", "cancelled") != "cancelled" or key in seen:
+            continue
+        seen.add(key)
+        if status_of.get(key) != "cancelled":
+            continue
+        data = payload_of(row)
+        out.append({"ts": text(row, "ts"), "actor": text(row, "actor"), "type": key[0],
+                    "id": key[1], "title": title_of.get(key, ""),
+                    "reason": text(data, "reason"), "with": data.get("cascaded") or {},
+                    "by": text(data, "by")})
+    return out[:200]
+
+
 def links(files):
     rows = [row for row in files.get("links")
             if row.get("from_type") == "doc" and row.get("to_type") == "doc"]
@@ -213,17 +279,15 @@ def links(files):
 KEYS = {
     "brief": lambda files: mapped(files.get("brief"),
                                   {"fact": column("fact"), "value": column("value")}),
-    "goals": lambda files: mapped(files.get("goals"), {
-        "id": column("id"), "status": column("status"), "priority": count("priority"),
-        "projects": count("projects_total"), "projects_done": count("projects_done"),
-        "criteria": column("success_criteria"), "title": column("title")}),
-    "goals_complete": lambda files: mapped(files.get("goals_complete"),
-                                           {"id": column("id"), "title": column("title")}),
+    "goals": goals,
+    "goals_complete": lambda files: mapped(files.get("goals_complete"), {
+        "id": column("id"), "auto_close": auto_close(files), "title": column("title")}),
     "projects": projects,
     "requirements": lambda files: mapped(files.get("requirements"), {
         "id": column("id"), "project": column("project_id"), "status": column("status"),
         "priority": count("priority"), "plans": count("plans_total"),
-        "plans_done": count("plans_done"), "title": column("title")}),
+        "plans_done": count("plans_done"), "plans_cancelled": count("plans_cancelled"),
+        "title": column("title")}),
     "plans": plans,
     "issues": issues,
     "docs": lambda files: mapped(files.get("docs"), {
@@ -239,6 +303,7 @@ KEYS = {
         "ts": column("ts"), "actor": column("actor"), "verb": column("verb"),
         "type": column("subject_type"), "subject": column("subject_id"),
         "title": column("subject_title"), "phrase": column("phrase")}),
+    "cancelled": cancelled,
 }
 
 

@@ -1,13 +1,15 @@
--- guild dashboard data, schema version 12. Read-only: one SELECT, one row, one column.
+-- guild dashboard data, schema version 13. Read-only: one SELECT, one row, one column.
 -- The three replace() calls at the end escape & < > inside the engine, so the value can sit
 -- in a script element. Empty sections come out as [] (json_group_array), never null.
 SELECT replace(replace(replace(json_object(
   'brief', (SELECT json_group_array(json_object('fact',fact,'value',value)) FROM v_brief),
   'goals', (SELECT json_group_array(json_object('id',id,'status',status,'priority',priority,
               'projects',projects_total,'projects_done',projects_done,
+              'cancelled',projects_cancelled,'auto_close',auto_close,
               'criteria',success_criteria,'title',title))
-            FROM (SELECT * FROM v_goal_progress)),
-  'goals_complete', (SELECT json_group_array(json_object('id',id,'title',title))
+            FROM (SELECT g.*, (SELECT auto_close FROM goal WHERE id = g.id) AS auto_close
+                    FROM v_goal_progress g)),
+  'goals_complete', (SELECT json_group_array(json_object('id',id,'auto_close',auto_close,'title',title))
             FROM (SELECT * FROM v_goals_complete)),
   'projects', (SELECT json_group_array(json_object('id',g.id,'goal',g.goal_id,'status',g.status,
               'priority',g.priority,'shape',g.shape,
@@ -15,6 +17,7 @@ SELECT replace(replace(replace(json_object(
               'reviewed_by',COALESCE(p.reviewed_by,''),'reviewed_at',COALESCE(p.reviewed_at,''),
               'rounds',p.review_rounds,'documented',COALESCE(p.documented_at,''),
               'reqs',g.requirements_total,'reqs_done',g.requirements_done,
+              'reqs_cancelled',g.requirements_cancelled,
               'open_issues',g.open_issues,'after_done',g.after_done,
               'stops',(SELECT COUNT(*) FROM issue i
                         WHERE i.project_id = g.id AND i.source = 'requirement'
@@ -27,7 +30,7 @@ SELECT replace(replace(replace(json_object(
             JOIN project p ON p.id = g.id),
   'requirements', (SELECT json_group_array(json_object('id',id,'project',project_id,
               'status',status,'priority',priority,'plans',plans_total,'plans_done',plans_done,
-              'title',title))
+              'plans_cancelled',plans_cancelled,'title',title))
             FROM (SELECT * FROM v_requirement_progress)),
   'plans', (SELECT json_group_array(json_object('id',pl.id,'req',pl.requirement_id,
               'project',r.project_id,'kind',pl.kind,'status',pl.status,'priority',pl.priority,
@@ -66,7 +69,23 @@ SELECT replace(replace(replace(json_object(
             FROM (SELECT * FROM v_projects_to_document)),
   'activity', (SELECT json_group_array(json_object('ts',ts,'actor',actor,'verb',verb,
               'type',subject_type,'subject',subject_id,'title',subject_title,'phrase',phrase))
-            FROM (SELECT * FROM v_recent_activity LIMIT 200))
+            FROM (SELECT * FROM v_recent_activity LIMIT 200)),
+  -- one row per cancelled row, with its latest cancel
+  'cancelled', (SELECT json_group_array(json_object('ts',ts,'actor',actor,'type',subject_type,
+              'id',subject_id,'title',subject_title,'reason',reason,'with',json(with_rows),'by',by))
+            FROM (SELECT a.ts, a.actor, a.subject_type, a.subject_id, a.subject_title,
+                         COALESCE(json_extract(a.payload,'$.reason'),'') AS reason,
+                         COALESCE(json_extract(a.payload,'$.cascaded'),json('{}')) AS with_rows,
+                         COALESCE(json_extract(a.payload,'$.by'),'') AS by
+                    FROM v_recent_activity a
+                   WHERE a.verb = 'cancelled'
+                     AND a.id = (SELECT MAX(c.id) FROM event c WHERE c.verb = 'cancelled'
+                                  AND c.subject_type = a.subject_type AND c.subject_id = a.subject_id)
+                     AND ((a.subject_type = 'goal' AND EXISTS (SELECT 1 FROM goal x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                       OR (a.subject_type = 'project' AND EXISTS (SELECT 1 FROM project x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                       OR (a.subject_type = 'requirement' AND EXISTS (SELECT 1 FROM requirement x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                       OR (a.subject_type = 'plan' AND EXISTS (SELECT 1 FROM plan x WHERE x.id = a.subject_id AND x.status = 'cancelled')))
+                   LIMIT 200))
 ),
   '&', char(92) || 'u0026'),
   '<', char(92) || 'u003c'),

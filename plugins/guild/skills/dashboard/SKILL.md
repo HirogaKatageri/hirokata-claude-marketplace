@@ -48,12 +48,15 @@ export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **11** → stop and say: "This board is at version 11 and needs the upgrade to version 12. Run
+- **12** → stop and say: "This board is at version 12 and needs the upgrade to version 13. Run
   `/guild:check-in`, which offers it." The dashboard is read-only, so it never runs the upgrade,
-  and it does not run `dashboard.sql` on a version 11 board.
+  and it does not run `dashboard.sql` on a version 12 board.
+- **11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
+  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
+  13." It does not run `dashboard.sql` on a version 11 board.
 - **Below 11, or no such table** → stop and say the board is old and `/guild:check-in` offers a
   fresh start.
-- **12** → go on to Step 2.
+- **13** → go on to Step 2.
 
 ## Step 2 — get the data, as one escaped JSON document
 
@@ -87,7 +90,7 @@ is computed in the browser at view time.
 ### Step 2 on Kumiai
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6). Call `whoami` once: `contract`
-must start with `3.`. Use one tool prefix and the workspace of `.guild/config.yaml`, and call
+must start with `4.` (0.6 says what to tell the user otherwise). Use one tool prefix and the workspace of `.guild/config.yaml`, and call
 **read tools only** (`read_view`, `list`). Page every read to the end (`next_offset`). Save the
 `rows` of each call to one file of one scratch directory (`/tmp/guild-dash/<name>.json`, one file per
 name), as it came back:
@@ -95,8 +98,9 @@ name), as it came back:
 | file | call |
 |---|---|
 | `brief` | `read_view v_brief` |
-| `goals` | `read_view v_goal_progress` |
-| `goals_complete` | `read_view v_goals_complete` |
+| `goals` | `read_view v_goal_progress` (carries `projects_cancelled`) |
+| `goal_rows` | `list goal` (for `auto_close`, which the progress view does not carry) |
+| `goals_complete` | `read_view v_goals_complete` (carries `auto_close`) |
 | `projects` | `read_view v_project_progress` |
 | `project_rows` | `list project` |
 | `projects_ready` | `read_view v_projects_ready` |
@@ -112,6 +116,7 @@ name), as it came back:
 | `links` | `list knowledge_edge` |
 | `undocumented` | `read_view v_projects_to_document` |
 | `activity` | `read_view v_recent_activity` with `limit` 200 |
+| `cancel_events` | `list event` with `where` `{"verb": "cancelled"}`, newest first, `limit` 200 |
 
 A call that fails stops the build and is reported: never save an empty file for it, because the
 page would show a board that lost a key. Then:
@@ -190,10 +195,10 @@ Nothing printed is the passing result.
 
   | View | Answers | From |
   |------|---------|------|
-  | **Goals** | each open goal with its `success_criteria`, project progress, and its projects listed under it. A goal in `goals_complete` is flagged for a person to close | `goals`, `goals_complete`, `projects` |
-  | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
-  | **Requirements** | each requirement with its project, status and plan progress | `requirements`, `projects` |
-  | **Plans** | plans grouped by project and requirement, with `kind`, status, builder (`by`), capabilities (`needs`), what each waits on (`wait`, `depends_on`) and how long a running one has run. A plan with `stuck` above 0 is failed: show its issue | `plans`, `issues` |
+  | **Goals** | each open goal with its `success_criteria`, project progress with "N cancelled" beside it, and its projects listed under it. A standing goal (`auto_close` 0) is tagged as one. A goal in `goals_complete` is flagged "looks complete: close it by hand if you agree", whatever its `auto_close` is | `goals`, `goals_complete`, `projects` |
+  | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
+  | **Requirements** | each requirement with its project, status and plan progress with "N cancelled" beside it | `requirements`, `projects` |
+  | **Plans** | plans grouped by project and requirement, with `kind`, status, builder (`by`), capabilities (`needs`), what each waits on (`wait`, `depends_on`) and how long a running one has run. A plan with `stuck` above 0 is failed: show its issue. A cancelled plan is shown as cancelled, with its reason, and is never counted as open or waiting | `plans`, `issues`, `cancelled` |
   | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in | `issues` |
   | **Library** | current docs by `kind`, with tags and edge counts, and the projects reviewed but not yet documented | `docs`, `links`, `undocumented` |
   | **Activity** | the event feed, newest first | `activity` |
@@ -201,8 +206,13 @@ Nothing printed is the passing result.
 - **Every summary tile is a link to the view behind it.** `Proposed` lands on Projects,
   `Open issues` on Issues, `Plans running` and `Plans stuck` on Plans. A number the reader
   cannot click through to a list of names is the failure this page exists to fix.
+- **Cancelled work reads as cancelled.** A cancelled goal, project, requirement or plan carries the
+  word `cancelled` and its reason from the `cancelled` key (the `with` counts say what the cascade
+  took along; a row with `by` was cancelled by its parent). Counts print "N cancelled" beside the
+  open and done counts, in the summary tiles too. Cancelled rows are filtered out of the default
+  view of each list and shown when the reader asks.
 - **A project is approved once.** Show approval on the project, never on its plans: a plan
-  has no approval and no pin in version 12.
+  has no approval and no pin.
 - **Stopped and stuck are warnings in the foreground.** Red is for `critical` issues and
   failed plans. Amber is for a stopped project. Nothing depends on
   colour alone: always print the word.

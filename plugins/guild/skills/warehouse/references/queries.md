@@ -1,7 +1,8 @@
 # The canonical queries
 
-Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 12)
-applied. This page is for a local board. Read a view before you write your own version of its
+Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 13)
+applied. This page is for a local board. The statuses of every level are listed once, in
+`schema.md` (section Statuses). This page does not repeat that list. Read a view before you write your own version of its
 rule.
 
 `<now>` means `strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`. `<hex>` means free text sent as
@@ -206,6 +207,57 @@ UPDATE issue SET status = 'done', fix_ref = 'user approved'
 RETURNING id;
 ```
 
+### Cancel work, and bring it back
+
+Dropped work is cancelled with a reason of 1 to 500 characters. It is never renamed and never left
+open. Write the reason first (in the same script), then move the status. The rules are in
+`schema.md` (Cancelled work). On Kumiai the same move is
+`update_*` with `status: cancelled` and `reason` (`kumiai.md` 4.24).
+
+```sql
+INSERT OR REPLACE INTO guild_state (key, value)
+VALUES ('cancel', json_object('key', 'PROJ-001', 'reason', <hex>));
+
+UPDATE project SET status = 'cancelled'
+ WHERE id = 'PROJ-001' AND status NOT IN ('done', 'cancelled') RETURNING id, status;
+
+DELETE FROM guild_state WHERE key = 'cancel';
+```
+
+The last line keeps a refused cancel from leaving its reason behind (`board-sql.md`, *Cancel work*).
+Cancelling a project cancels its requirements and plans (do not cancel them one by one). Read
+what it did from the `cancelled` events:
+
+```sql
+SELECT subject_type, subject_id, payload FROM event
+ WHERE verb = 'cancelled' AND (subject_id = 'PROJ-001' OR json_extract(payload, '$.by') = 'PROJ-001')
+ ORDER BY id;
+```
+
+Bring it back with the reopen word of its level (goal, requirement and plan: `open`, project:
+`draft`). Reopen the parent first. A reopened project needs approval again.
+
+```sql
+UPDATE project SET status = 'draft' WHERE id = 'PROJ-001' AND status = 'cancelled' RETURNING id, status;
+```
+
+Read the cancelled work and its reason:
+
+```sql
+SELECT subject_type, subject_id, subject_title, phrase, json_extract(payload, '$.reason') AS reason
+  FROM v_recent_activity WHERE verb = 'cancelled' LIMIT 50;
+
+-- the reason of one row is the reason of its LATEST cancelled event
+SELECT json_extract(payload, '$.reason') FROM event
+ WHERE verb = 'cancelled' AND subject_type = 'plan' AND subject_id = 'PLAN-001'
+ ORDER BY id DESC LIMIT 1;
+
+-- how much of each kind is cancelled
+SELECT id, projects_cancelled FROM v_goal_progress WHERE projects_cancelled > 0;
+SELECT id, requirements_cancelled FROM v_project_progress WHERE requirements_cancelled > 0;
+SELECT id, plans_cancelled FROM v_requirement_progress WHERE plans_cancelled > 0;
+```
+
 ### Staffing, review, fixes, documentation, goal
 
 ```sql
@@ -228,7 +280,8 @@ UPDATE requirement SET status = 'open'
  WHERE id = (SELECT requirement_id FROM plan WHERE id = 'PLAN-009') AND status = 'done'
 RETURNING id;
 
-UPDATE project SET status = 'approved', reviewed_by = NULL, reviewed_at = NULL, documented_at = NULL
+-- fix plans cannot run on a done project: move it back to in-progress and clear the three stamps
+UPDATE project SET status = 'in-progress', reviewed_by = NULL, reviewed_at = NULL, documented_at = NULL
  WHERE id = 'PROJ-001' AND status = 'done' RETURNING id, status;
 
 -- when the fix plan is done, close its issues
@@ -240,9 +293,13 @@ UPDATE project SET documented_at = <now>
  WHERE id = 'PROJ-001' AND reviewed_at IS NOT NULL AND documented_at IS NULL
 RETURNING id, documented_at;
 
--- a person rules on the goal
-SELECT id, success_criteria FROM v_goals_complete;
-UPDATE goal SET status = 'done' WHERE id = 'GOAL-001' AND status <> 'done' RETURNING id, status;
+-- the board closes a complete goal when a project changes. A complete goal still listed waits for a person
+-- (a standing goal, or one the board has not closed). Zero rows back: it was already closed or cancelled
+SELECT id, success_criteria, auto_close FROM v_goals_complete;
+UPDATE goal SET status = 'done' WHERE id = 'GOAL-001' AND status IN ('open', 'in-progress') RETURNING id, status;
+
+-- a standing goal that is never finished by itself
+UPDATE goal SET auto_close = 0 WHERE id = 'GOAL-001' RETURNING id, auto_close;
 ```
 
 Fix plans need no new approval. `review_rounds` is kept when a project reopens. Close an issue
@@ -269,7 +326,8 @@ SELECT * FROM v_projects_to_document;
 ```
 
 What still needs writing: `v_goals_without_projects`, `v_projects_without_requirements`,
-`v_requirements_without_plans`, `v_plans_without_capabilities`. These three must always be
+`v_requirements_without_plans`, `v_plans_without_capabilities`. All of them, and the dispatch,
+proposal and "open" views, leave cancelled work out. These three must always be
 empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
 What moved since the last check-in:

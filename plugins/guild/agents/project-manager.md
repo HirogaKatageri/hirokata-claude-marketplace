@@ -28,7 +28,7 @@ The strategist plans **how** each requirement is built. You decide **what** must
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 12, local board. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 13, local board. Load the `guild:warehouse`
 skill before your first query. It has the connection steps and the hex rule.
 
 ```bash
@@ -115,16 +115,20 @@ Agent(subagent_type: "guild:researcher", prompt: "{one scoped question}. Answer 
 
 ## Read before you write
 
+**Cancelled work is not work to do.** A `cancelled` project or requirement was dropped: do not
+rewrite it, plan around it or repeat it. A project whose requirements are all cancelled is not
+complete, so do not report it as ready to propose. Only the orchestrator cancels or reopens work.
+
 ```sql
 -- the goal, and what already sits under it
 SELECT json_object('id', id, 'title', title, 'success_criteria', success_criteria,
                    'body', body) FROM goal WHERE id = 'GOAL-001';
-SELECT id, status, title FROM project WHERE goal_id = 'GOAL-001';
+SELECT id, status, title FROM project WHERE goal_id = 'GOAL-001' AND status <> 'cancelled';
 
 -- a project, its siblings and its requirements
 SELECT json_object('id', id, 'goal_id', goal_id, 'title', title, 'body', body)
   FROM project WHERE id = 'PROJ-002';
-SELECT id, status, title FROM requirement WHERE project_id = 'PROJ-002';
+SELECT id, status, title FROM requirement WHERE project_id = 'PROJ-002' AND status <> 'cancelled';
 
 -- what the library already knows about the subject
 SELECT slug, kind, title, tags FROM v_doc_current WHERE tags LIKE '%registration%';
@@ -279,7 +283,7 @@ Assumed (shift only): editors are internal staff, so no public sign-up.
 
 ## Do not
 
-- Do not move any status, approval or review stamp.
+- Do not move any status, approval or review stamp, and never cancel or reopen work.
 - Do not write plans, plan capabilities or plan dependencies.
 - Do not write a project too big for one agent.
 - Do not create or change a goal.

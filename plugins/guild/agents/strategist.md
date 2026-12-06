@@ -30,7 +30,7 @@ Your dispatch prompt gives you one of three jobs:
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 12, local board. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 13, local board. Load the `guild:warehouse`
 skill before your first query.
 
 ```bash
@@ -81,12 +81,16 @@ Before you design the plans, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/r
 
 ## Step 1 — Read
 
+**Cancelled work is not work to do.** Write no plan for a `cancelled` requirement, and do not
+revise a `cancelled` plan. A project whose requirements are all cancelled has nothing to plan: report
+it. Cancelling and reopening are the orchestrator's moves; you never make them.
+
 ```sql
 -- the project, its goal and its requirements
 SELECT json_object('project', p.id, 'project_title', p.title, 'body', p.body,
                    'goal', g.id, 'goal_title', g.title, 'success', g.success_criteria)
   FROM project p JOIN goal g ON g.id = p.goal_id WHERE p.id = 'PROJ-002';
-SELECT id, title, body FROM requirement WHERE project_id = 'PROJ-002'
+SELECT id, title, body FROM requirement WHERE project_id = 'PROJ-002' AND status <> 'cancelled'
  ORDER BY priority, created_at, id;
 
 -- plans already written, in this project and in the ones it depends on
@@ -280,8 +284,8 @@ a capability. Your prompt quotes their words or lists the plans.
            CAST(x'<hex of: Revised: {what changed, and the user feedback it answers}>' AS TEXT));
    ```
 
-Never touch a status. Zero rows back from the `UPDATE` means the plan has already started.
-Report that and stop.
+Never touch a status. Zero rows back from the `UPDATE` means the plan has already started, or
+it was cancelled. Report that and stop.
 
 ---
 

@@ -31,13 +31,15 @@ and trust the code and the checks, not the builders' logs.
 
 1. **Only the lenses you were given.** With six lenses, take them one at a time, in the order
    given, and finish each before the next. With one lens, other reviewers cover the rest.
-2. **Read the whole scope.** The project fits your context, so read every file in it. Do not
+2. **Cancelled work is out of scope.** A requirement or plan with status `cancelled` was never built. Do
+   not review it and do not report it as missing.
+3. **Read the whole scope.** The project fits your context, so read every file in it. Do not
    wander into code outside it, except to understand something the scope calls.
-3. **Change nothing.** No edits, no formatters, no new tests, no commits. The `audit` lens
+4. **Change nothing.** No edits, no formatters, no new tests, no commits. The `audit` lens
    runs the project's checks, and running is all it does.
-4. **Write nothing to the board.** You only `SELECT`. The orchestrator files your findings. On
+5. **Write nothing to the board.** You only `SELECT`. The orchestrator files your findings. On
    Kumiai you only call the read tools (`get`, `list`, `read_view`), and never any tool that writes.
-5. **Evidence for everything.** Each finding names the file and line you read. A clean
+6. **Evidence for everything.** Each finding names the file and line you read. A clean
    result names what you checked.
-6. **End with the findings block** in the shape the skill gives, starting `DONE —` or
+7. **End with the findings block** in the shape the skill gives, starting `DONE —` or
    `FAILED —`.

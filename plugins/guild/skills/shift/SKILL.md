@@ -28,22 +28,25 @@ read every `RETURNING` and every error line.
 on this page has a call of the same name in `check-in/references/board-kumiai.md` (see its
 section *Shift*): the shift events are `record_event`, the budget reads are `list` and
 `fingerprint`, and the approval is `approve_project` with `actor` and `approved_by`
-`orchestrator`. A shift never sets up a board, on either backend.
+`orchestrator`. The contract gate is check-in's Step 1.1b (a Kumiai 4.x server, `references/kumiai.md`
+0.6): a shift on any other major stops and reports it. A shift never sets up a board, on either backend.
 
 ## What changes without the user
 
 | Check-in step | In a shift |
 |---|---|
 | 1.1 a board below version 11 | Stop and report it. Never archive a board on your own. |
-| 1.1 a version 11 board | Run `upgrade-11-to-12.sh` without asking and say so in the report, or stop with the script's message if it fails (it backs the board up first and swaps in only a verified copy). |
+| 1.1 a version 12 board | Run `upgrade-12-to-13.sh` without asking and say so in the report, or stop with the script's message if it fails (it backs the board up first and swaps in only a verified copy). |
+| 1.1 a version 11 board | Stop and report it, and name `upgrade-11-to-12.sh`, which is run by hand. A shift never runs it. |
 | 1.5 route | No question. Run the flow. No open goal ends the shift as `idle`. |
 | 2 define | The project-manager **does not interview**. Every prompt says `MODE: shift`. |
 | 3 approve | **The orchestrator approves a project**, only under the rules below. It never denies. |
 | 4.1 workflow shape | Never. Use **parallel** instead. |
 | 4.4 `NEEDS INPUT:` | Cannot be answered. The plan is recorded as **failed**, with the questions as the reason. |
 | 4.5 a requirement stop | The project goes to `proposed` and **waits for the user**. A shift never approves it again. |
-| 5.4 fix round | One round, as in check-in. What is left waits for the user. |
-| 7 goals complete | Never close a goal. List them in the report. |
+| 5.4 fix round | One round, as in check-in: the done project goes back to `in-progress` first, clearing `reviewed_by`, `reviewed_at` and `documented_at`, then the fix plans run. What is left waits for the user. |
+| 7 goals complete | A shift never closes a goal by hand. It lists every complete goal that is still open, with its switch ("close it by hand if you agree"). |
+| dropped work | A shift cancels and reopens nothing on its own. It never renames work and never leaves dropped work open without saying so: it lists work that looks dropped in the report, for the user to cancel (check-in's *Dropped work*). |
 
 ## Before you walk away — what you are authorizing
 
@@ -52,12 +55,12 @@ working tree.
 
 | A shift MAY | A shift MAY NOT |
 |---|---|
-| Write projects, requirements and plans for open goals | Create, change or close a goal |
+| Write projects, requirements and plans for open goals | Create, change, cancel or close a goal |
 | Approve a project that meets the rules below | Deny a project, or approve one that fails the rules |
 | Build approved projects | Answer a question on the user's behalf |
-| Write one round of fix plans for review findings | Mark an issue `wontfix` |
-| Review and document finished projects | Archive or delete a board, or any row (the version 11 to 12 upgrade is the one exception) |
-| Upgrade a version 11 board to version 12 (backed up first) | Restore a backup, or touch a board that is not local |
+| Write one round of fix plans for review findings | Mark an issue `wontfix`, or cancel or reopen any work |
+| Review and document finished projects | Archive or delete a board, or any row (the version 12 to 13 upgrade is the one exception) |
+| Upgrade a version 12 board to version 13 (backed up first) | Restore a backup, or touch a board that is not local |
 | Commit each built project on a shift branch | Commit to the default branch, push, or rewrite history |
 | File issues | Create an agent file, or start a workflow |
 
@@ -99,8 +102,8 @@ f=.guild/.gitignore; all=$(git status --porcelain --untracked-files=all)
 
 It prints nothing when the tree is clean. The tree counts as clean when `git status --porcelain`
 prints nothing, or prints only `.guild/.gitignore` and the whole difference from HEAD in that file
-is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrade from
-schema 11 to 12 makes that change, and it can be left by an earlier shift that ended without a
+is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrades from
+schema 11 to 12 and from 12 to 13 make that change, and it can be left by an earlier shift that ended without a
 commit.
 
 - **A shift is already open** → resume it with the budget in its `started` payload.
@@ -263,7 +266,7 @@ with `infrastructure`. Write the key back every time.
 | 2 | `infrastructure` | the stall check fired, or an agent never reported back |
 | 3 | `max-projects` | projects started ≥ `max_projects` |
 | 4 | `max-minutes` | minutes ≥ `max_minutes` |
-| 5 | `needs-user` | nothing can run, and something waits on the user: projects the rules would not approve, stopped projects, issues left after the second review, stuck plans, goals to sign off |
+| 5 | `needs-user` | nothing can run, and something waits on the user: projects the rules would not approve, stopped projects, issues left after the second review, stuck plans, standing goals that look complete |
 | 6 | `idle` | nothing can run and nothing waits on the user |
 | 7 | `operator` | the user ended it |
 
@@ -306,7 +309,7 @@ SELECT id, stop_issues, title FROM v_projects_proposed;
 SELECT id, issue_id, issue_title, title FROM v_plans_stuck;
 SELECT id, wait, title FROM v_plans_blocked;
 SELECT id, project_id, source, severity, title FROM v_open_issues;
-SELECT id, success_criteria, title FROM v_goals_complete;
+SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
 Say it in this order, naming things rather than counting them:
@@ -314,7 +317,8 @@ Say it in this order, naming things rather than counting them:
 1. **Why it stopped**, in one sentence.
 2. **What waits on the user**: projects it would not approve and which rule failed, stopped
    projects with the requirement a builder found wrong, issues left after the second review, stuck
-   plans with their quarantine folder, goals to sign off.
+   plans with their quarantine folder, every complete goal that is still open, with its
+   switch ("close it by hand if you agree").
 3. **What got done**: projects built with their commits, reviewed and documented, docs written.
 4. **What it would do next.**
 
@@ -330,7 +334,7 @@ opt-in. Set them up only when asked: `references/automation.md`.
 
 1. A shift is check-in without the user. Follow check-in. This page only lists the changes.
 2. Approve only under the Step 2 rules. Never deny, never answer for the user, never close a
-   goal, never approve a project that came back from a stop.
+   goal, never cancel work, never approve a project that came back from a stop.
 3. One fix round per project, as in check-in.
 4. Commit each built project on the shift branch, its files only. Never push, never commit to
    the default branch.

@@ -59,8 +59,9 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
 2. **Read the view, do not re-derive the rule.** What is ready, blocked, stuck, waiting or
    missing is one view each in `schema.sql`.
 3. **Let the triggers roll status up.** A plan starting moves its requirement, project and
-   goal. The last plan closes its requirement and the last requirement closes its project.
-   Only a goal is closed by hand (Step 7).
+   goal. The last plan closes its requirement and the last requirement closes its project, and
+   the last project closes its goal unless the goal is a standing goal (`auto_close` off, Step 7).
+   Cancelled work counts as finished for that roll-up, but never finishes a parent by itself.
 4. **Subagents cannot ask the user.** Only you can. An agent that needs the user ends its
    message with `NEEDS INPUT:` and a numbered list. You ask those exact questions, then
    `SendMessage` the answers to the **same** agent. Move nothing while one is open.
@@ -70,6 +71,27 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
 7. **Guard every write and read what it returns.** Each `UPDATE` names the state it expects
    and ends with `RETURNING`. Zero rows back means someone already moved it.
 8. **The reviewer is never a builder.** The database refuses it, and you pick a fresh agent.
+9. **Dropped work is cancelled, with a reason.** Never rename it ("[DROPPED] ...") and never leave
+   it open. See **Dropped work** below.
+
+## Dropped work — cancel it, with a reason
+
+When work will not be built (the user drops a project, a requirement is wrong and the user drops
+it, a plan is replaced by another), **cancel it**. The reason is 1 to 500 characters and is kept in
+the `cancelled` event of every row that was cancelled. Only you, the orchestrator, cancel (and the
+user): an agent reports that work is not needed and never moves a status.
+
+- **Cancel the highest row that is dropped.** A whole project is cancelled at the project: the
+  cascade cancels its requirements and plans that are not done, so never cancel them plan by plan.
+  A goal cancels its projects the same way. A done row cannot be cancelled.
+- **Work the user wants back is reopened**, not recreated: a goal, requirement or plan returns to
+  `open`, a project to `draft` and needs approval again (Steps 2.1 and 3). Reopen the parent
+  first.
+- **Something depended on it?** The answer lists what waits (`waiting` on Kumiai, `v_unfinished_deps`
+  with `dep_status` `cancelled` locally). Tell the user and remove the dependency or reopen the row.
+- The statuses of each level, and what each can be cancelled from, are in the warehouse's
+  `references/schema.md` (*Statuses*). The recipes are `board-sql.md` § *Cancel work* and *Bring
+  cancelled work back*, or `board-kumiai.md` for the calls.
 
 ## Running SQL
 
@@ -116,7 +138,10 @@ The plugin ships a `kumiai` server, so signing in with `/mcp` is usually enough.
 
 On Kumiai a builder claims, logs and finishes its own plans with `claim_plan`, `log_plan` and
 `finish_plan`, and the builder does not file the `requirement` issue itself: it reports the
-requirement and you call `stop_project` (Step 4.5).
+requirement and you call `stop_project` (Step 4.5). A `CONFLICT` can also be a deadlock: when its
+message says nothing was written and to retry, repeat the call once or twice, then report it.
+`update_goal` with `status: open` on an open goal changes nothing, and an `in-progress` goal is never
+moved back to `open`.
 
 ---
 
@@ -129,8 +154,10 @@ stop at the first failure (recipes in the warehouse's `references/kumiai.md`, se
 0.6):
 
 a. A Kumiai tool is connected (**Backend** above), else stop with the `claude mcp add` line.
-b. `whoami {}`: `contract` must start with `3.`. Any other major, or an unreadable value, stops
-   with "this guild plugin needs Kumiai contract 3.x and the server reports {contract}". An
+b. `whoami {}`: `contract` must start with `4.` (the rule is the warehouse's `references/kumiai.md`
+   section 0.6). Any other major, or an unreadable value, stops with "this guild plugin needs a
+   Kumiai 4.x server and the server reports {contract}". A 3.x server also gets "use a Kumiai 4.x
+   server, or install the guild plugin 11.2 line for a 3.x server". An
    `UNAUTHENTICATED` stops with "authenticate in `/mcp`".
 c. **No `.guild/config.yaml`, check-in only:** `AskUserQuestion` which backend holds the board
    (**local** or **kumiai**). For `kumiai` call `list_workspaces`, let the user pick one (or
@@ -162,24 +189,30 @@ printf 'guild.db\nguild.db-*\nguild.db.*\nguild.v*\ndashboard.html\n' > .guild/.
 SELECT version FROM schema_version WHERE id = 1;
 ```
 
-- **12** → re-apply the schema. It is idempotent, and re-applying is how a fixed view or
-  trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
-- **11** → the board needs the upgrade to version 12 (`docs/migration-v11-2.md`). **Never
-  re-apply `schema.sql` to an 11 board first**: tursodb does not stop at an error, and the old
-  `issue` table would keep its old CHECK. The upgrade backs the board up to
-  `.guild/guild.v11.db`, turns each `qa` issue into a `discovered` one, removes the testing
-  tables and their events, and can be run again:
+- **13** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
+  or trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
+- **12** → the board needs the upgrade to version 13 (`docs/migration-v12-1.md`). **Never
+  re-apply `schema.sql` to a 12 board first**: tursodb does not stop at an error, and the old
+  tables would keep their old CHECK lists, so `cancelled` would be refused. The upgrade backs the
+  board up to `.guild/guild.v12.db` (never overwriting a backup), adds the `cancelled` status and
+  the goal switch `auto_close` (true on every goal), changes no row, closes no goal, and can be
+  run again:
 
   ```bash
-  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"
+  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-12-to-13.sh"
   ```
 
-  **Check-in only:** `AskUserQuestion`: **Upgrade to version 12** (say what the paragraph above
+  **Check-in only:** `AskUserQuestion`: **Upgrade to version 13** (say what the paragraph above
   says, then run the script from the project root and show its output) or **Stop**. **A shift**
   runs the script without asking, because it works on a copy and swaps in only a verified one,
   and says so in its report. If the script exits with anything but 0, stop and show its message.
   Exit 4 means another process holds the board: nothing was changed. After a successful upgrade,
-  re-apply the schema as for version 12 and go on.
+  re-apply the schema as for version 13 and go on. Tell the user that a goal meant to stay open
+  forever (a standing goal) needs `auto_close` set to 0 (`board-sql.md` § *Standing goal*).
+- **11** → **stop and report.** A version 11 board is upgraded to 12 **by hand**, then check-in
+  upgrades it to 13: `bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"`
+  (`docs/migration-v11-2.md`), then check in again. Do not run it, and never apply `schema.sql`
+  to an 11 board.
 - **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
   converts it (`docs/migration-v11.md`). **Check-in only:** `AskUserQuestion`: **Archive and
   start fresh** (rename `.guild/guild.db` to `.guild/guild.v10.db`, create a new board as
@@ -220,7 +253,7 @@ Plans already `done` stay done. A resumed run only does what the board says is l
 
 ```sql
 SELECT fact, value FROM v_brief;
-SELECT id, status, projects_total, projects_done, title FROM v_goal_progress WHERE status <> 'done';
+SELECT id, status, projects_total, projects_done, projects_cancelled, title FROM v_goal_progress WHERE status NOT IN ('done', 'cancelled');
 SELECT id, project_id, source, severity, status, title FROM v_open_issues;
 SELECT id, issue_id, issue_title, title FROM v_plans_stuck;
 SELECT json_object('ts', ts, 'actor', actor, 'verb', verb, 'type', subject_type,
@@ -231,7 +264,8 @@ SELECT json_object('ts', ts, 'actor', actor, 'verb', verb, 'type', subject_type,
 ```
 
 **Tell the user in four or five lines, do not paste rows:** which goals are open and how far
-along; what waits on them (projects to approve, goals to sign off); the risks, worst first
+along (with "N cancelled" when work was cancelled); what waits on them (projects to approve,
+standing goals that look complete); the risks, worst first
 (critical issues, stuck plans, **projects stopped because a requirement was wrong**); what
 moved since the last check-in.
 
@@ -330,6 +364,8 @@ Then `AskUserQuestion`, one question per project, up to four per call:
   part: the project-manager for requirements, the strategist for plans (`SendMessage` the same
   instance if open, otherwise spawn it with the *revise* prompt). Set the project back to
   `draft`, let Step 2 rewrite it, and propose it again.
+- **Drop it** → cancel the project with the reason the user gives (*Dropped work*). A cancelled
+  project is not proposed again unless the user brings it back.
 - **Not now** → leave it `proposed`.
 
 There is **no per-plan approval**. Approving the project approves its requirements and plans
@@ -428,7 +464,8 @@ criterion that cannot be met. A harder way to build it is not a stop.
 2. File one `requirement` issue per wrong requirement (`board-sql.md` § *Requirement stop*).
 3. Reset every plan still `in-progress` to `open`. Plans `done` stay done.
 4. Move the project to `proposed`. The database writes the `stopped` event.
-5. Go to Step 3. **Check-in:** the user decides now. **Shift:** the project waits for the user.
+5. Go to Step 3. **Check-in:** the user decides now (approve again, request changes, or drop
+   the project: cancel it with a reason). **Shift:** the project waits for the user.
 
 ### 4.6 After each result, look again
 
@@ -497,7 +534,10 @@ Say it in one line: `PROJ-002 reviewed by reviewer: 1 critical, 3 major, 4 minor
 Spawn **one** `guild:strategist` with the *fix* prompt for the whole project. It writes `fix`
 plans with capabilities, one per issue or per cause. **They need no approval**: they serve
 requirements the user already approved. Link each issue to its fix plan, then reopen the project
-(`board-sql.md` § *Reopen for fixes*) and go back to Step 4 for it. A fix plan nobody on the
+(`board-sql.md` § *Reopen for fixes*, `board-kumiai.md` § *Reopen for fixes*): **on both backends the
+done project goes back to `in-progress` first**, clearing `reviewed_by`, `reviewed_at` and
+`documented_at`, because a fix plan cannot be claimed or started in a done project. Then go back to
+Step 4 for it. A fix plan nobody on the
 roster covers is a roster gap. When the fixes are done, the project is reviewed again by a
 **new** reviewer (Step 5). Then it is documented, whatever is left.
 
@@ -515,17 +555,29 @@ back, then set `documented_at` (`board-sql.md` § *Close the documentation*) and
 
 ## Step 7 — Goals that may be complete
 
+**The board closes goals by itself.** A goal is complete when it has a done project, every project
+is done or cancelled and every done project is documented. When a project becomes done or cancelled
+or gets `documented_at`, the board closes a complete goal whose `auto_close` is on (the default). You
+close nothing here by default.
+
 ```sql
-SELECT id, success_criteria, title FROM v_goals_complete;
+SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
-Every project under these goals is done and documented. Only a person can say whether the goal
-is met. **Check-in only:** for each, show the goal, its `success_criteria` and its projects, then
-`AskUserQuestion`: **Close the goal** (`UPDATE goal SET status = 'done' WHERE id = ? AND status
-<> 'done' RETURNING id, status`) · **More is needed** (ask what is missing, spawn
-`guild:project-manager` with *projects* and the answer, go to Step 2) · **Not now**.
+`v_goals_complete` lists every complete goal that is still open, with its switch. A row can be a
+standing goal (`auto_close` 0, which the board leaves to a person) or a goal with `auto_close` 1 that
+the board has not closed. The second kind is not a fault: the board closes a goal only when a project
+changes, so a goal that was complete before the upgrade, or one you reopened, stays open. Offer every
+row the same way.
 
-A shift never closes a goal. It lists them in its report.
+**Check-in only:** for each row, show the goal, its `success_criteria` and its projects, then
+`AskUserQuestion`: **Close the goal** (read the goal first, because the board may have closed
+it: `UPDATE goal SET status = 'done' WHERE id = ? AND status IN ('open', 'in-progress') RETURNING
+id, status`. Zero rows back means the goal was already closed or cancelled: read it, tell the user,
+write nothing) · **More is needed** (ask what is missing, spawn `guild:project-manager` with
+*projects* and the answer, go to Step 2) · **Not now**.
+
+A shift never closes a goal. It lists the rows in its report, "close it by hand if you agree".
 
 ---
 
@@ -535,17 +587,17 @@ A shift never closes a goal. It lists them in its report.
 Session summary
 ===============
 Projects approved: {n}   built: {n}   stopped: {n}   reviewed: {n}   documented: {n}
-Plans done: {n}   failed: {n}   Issues filed: {n}
+Plans done: {n}   failed: {n}   cancelled: {n}   Issues filed: {n}
 
 Goals
-  GOAL-001 Build a CMS — 2 of 4 projects done
+  GOAL-001 Build a CMS — 2 of 4 projects done, 1 cancelled
     PROJ-002 User registration — in progress, 3 of 5 requirements done
 ```
 
 **Put these at the top, when any is non-empty:**
 
 - projects waiting for approval (`v_projects_proposed`), the stopped ones first
-- goals to sign off (`v_goals_complete`)
+- complete goals that are still open (standing goals, and goals the board has not closed)
 - stuck plans, with their issue (`v_plans_stuck`)
 - plans nobody can run, with the missing capability. The fix is an agent file that declares it.
 - open issues left after the second review, for the user
@@ -571,4 +623,6 @@ UPDATE guild_state SET value = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
    One fix round, one more review, then the rest goes to the user.
 6. The librarian documents after review.
 7. The board is the record. Read it, not the agent's report.
-8. A goal closes only on a person's word.
+8. The board closes a goal by itself unless its `auto_close` is off. A standing goal closes only on a
+   person's word.
+9. Dropped work is cancelled with a reason, at the highest dropped row. Never rename it.

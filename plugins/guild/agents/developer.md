@@ -24,7 +24,7 @@ and you stay inside your plans.
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 12, local board.
+the hex rule. The board is `.guild/guild.db`, schema version 13, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -111,6 +111,11 @@ SQL
 - **Your prompt starts with RESUMED** when an earlier agent worked on this project. Read the
   log of each of your plans, skip the plans already `done`, and continue from the last entry.
   Do not redo logged work.
+
+**Cancelled work is not work to do.** A plan or requirement with status `cancelled` was dropped
+(the reason is in its `cancelled` event). Skip it. If a plan of yours is cancelled, or the start is
+refused because it is, build nothing, log it, and report it. You never cancel or reopen anything:
+the orchestrator or the user does.
 
 ## 2. Start a plan, log as you go
 

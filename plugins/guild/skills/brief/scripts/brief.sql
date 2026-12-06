@@ -1,11 +1,16 @@
--- guild brief, schema version 12. Read-only: every statement is a SELECT.
+-- guild brief, schema version 13. Read-only: every statement is a SELECT.
 -- Free text goes through json_object so one row is always one line.
 SELECT '## brief';        SELECT fact, value FROM v_brief;
 SELECT '## direction';    SELECT json_object('id',id,'status',status,'p',priority,
                                  'projects',projects_total,'done',projects_done,
+                                 'cancelled',projects_cancelled,
                                  'criteria',success_criteria,'title',title)
-                            FROM v_goal_progress WHERE status <> 'done';
-SELECT '## goals-complete'; SELECT json_object('id',id,'criteria',success_criteria,'title',title)
+                            FROM v_goal_progress WHERE status NOT IN ('done','cancelled');
+-- complete goals still open. Both kinds wait for the owner: auto_close 0 is a standing goal, and
+-- auto_close 1 is a goal the board has not closed (it closes a goal only when a project changes).
+-- Say "it looks complete: close it by hand if you agree".
+SELECT '## goals-complete'; SELECT json_object('id',id,'auto_close',auto_close,
+                                 'criteria',success_criteria,'title',title)
                             FROM v_goals_complete;
 SELECT '## decide';       SELECT json_object('id',id,'goal',goal_id,'p',priority,
                                  'reqs',requirements,'plans',plans,'stops',stop_issues,
@@ -27,6 +32,10 @@ SELECT '## document';     SELECT json_object('id',id,'goal',goal_id,'reviewed',r
                             FROM v_projects_to_document;
 SELECT '## building';     SELECT json_object('id',id,'goal',goal_id,'status',status,'shape',shape,
                                  'open',plans_open,'running',plans_running,'done',plans_done,
+                                 'cancelled',(SELECT COUNT(*) FROM plan pl
+                                               JOIN requirement q ON q.id = pl.requirement_id
+                                              WHERE q.project_id = v_projects_ready.id
+                                                AND pl.status = 'cancelled'),
                                  'title',title)
                             FROM v_projects_ready;
 SELECT '## running';      SELECT json_object('id',r.id,'req',r.requirement_id,
@@ -70,6 +79,28 @@ SELECT '## to-write';     SELECT json_object('kind','goal-without-projects','id'
                           UNION ALL
                           SELECT json_object('kind','ready-to-propose','id',id,'title',title)
                             FROM v_projects_to_propose;
+-- cancelled work: one counts row, then the rows cancelled directly (not by a cascade), newest first.
+-- One row per cancelled row, with its latest cancel: a row cancelled, reopened and cancelled again
+-- shows only the newer reason. The direct-cancel test (no `by`) is applied to that latest event.
+SELECT '## cancelled';    SELECT json_object('kind','counts',
+                                 'goals',(SELECT COUNT(*) FROM goal WHERE status = 'cancelled'),
+                                 'projects',(SELECT COUNT(*) FROM project WHERE status = 'cancelled'),
+                                 'requirements',(SELECT COUNT(*) FROM requirement WHERE status = 'cancelled'),
+                                 'plans',(SELECT COUNT(*) FROM plan WHERE status = 'cancelled'))
+                          UNION ALL
+                          SELECT json_object('kind','recent','ts',ts,'actor',actor,'type',subject_type,
+                                 'id',subject_id,'title',subject_title,
+                                 'reason',COALESCE(json_extract(payload,'$.reason'),''),
+                                 'with',COALESCE(json_extract(payload,'$.cascaded'),json('{}')))
+                            FROM v_recent_activity a
+                           WHERE verb = 'cancelled' AND json_extract(payload,'$.by') IS NULL
+                             AND a.id = (SELECT MAX(c.id) FROM event c WHERE c.verb = 'cancelled'
+                                          AND c.subject_type = a.subject_type AND c.subject_id = a.subject_id)
+                             AND ((subject_type = 'goal' AND EXISTS (SELECT 1 FROM goal x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                               OR (subject_type = 'project' AND EXISTS (SELECT 1 FROM project x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                               OR (subject_type = 'requirement' AND EXISTS (SELECT 1 FROM requirement x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
+                               OR (subject_type = 'plan' AND EXISTS (SELECT 1 FROM plan x WHERE x.id = a.subject_id AND x.status = 'cancelled')))
+                           LIMIT 10;
 SELECT '## moved';        SELECT json_object('ts',ts,'actor',actor,'verb',verb,
                                  'type',subject_type,'id',subject_id,'title',subject_title,
                                  'phrase',phrase)

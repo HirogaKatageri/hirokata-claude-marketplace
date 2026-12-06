@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Guild Plugin v11.3.0 — Kumiai contract 4.x, a cancelled status and goals that close
+  themselves (local board schema 13).** Goals, projects, requirements and plans can be cancelled
+  with a reason, and a goal has an `auto_close` switch. The plugin now accepts Kumiai contract 4.x
+  and refuses 3.x. A local board at schema 12 is upgraded with `upgrade-12-to-13.sh`, which backs
+  it up first. Detail and the breaking points are in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v12-1.md`](plugins/guild/docs/migration-v12-1.md).
 - **Guild Plugin v11.1.0 — the Kumiai backend returns.** `backend: kumiai` runs every guild 11 skill
   against the Kumiai server (contract 3.0.0): check-in, shift, brief, dashboard, new-goal, release
   and qa. The plugin ships the `kumiai` MCP server. The user still approves a project once; builders

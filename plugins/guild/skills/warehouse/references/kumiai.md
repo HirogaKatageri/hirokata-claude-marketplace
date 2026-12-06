@@ -4,14 +4,16 @@ Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: 
 `backend:` line and no `kumiai:` block (or no config file), nothing here applies: read `queries.md`
 and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local board (section 0.1).
 
-This guide serves **the guild model as Kumiai holds it** (the version 11 model) and speaks **Kumiai
-contract 3.0.0** (`docs/guild-contract.md` in the kumiaikata repository, not in this plugin). The
+This guide serves **the guild model as Kumiai holds it** (the schema 12 model, with cancelled work
+and goals that close by themselves) and speaks **Kumiai contract 4.0.0** (`docs/guild-contract.md`
+in the kumiaikata repository, not in this plugin). The
 model is goal, project, requirement, plan. The user approves a **project** once. A plan has no
 approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.2.0 changed the local board to schema 12, and did not change Kumiai.** A Kumiai board
-needs no upgrade and the contract gate stays 3.x. Section 4.15 says which Kumiai tools the plugin
-no longer uses.
+**Plugin 11.3.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+refuses a 3.x server (section 0.6). A Kumiai workspace needs no upgrade from the plugin: the server
+holds the board. Section 4.15 says which tools of the 3.0.0 server are gone. The local board is at
+schema 13, the Kumiai model is called schema 12, and section 4.27 says how a local board gets in.
 
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
 named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
@@ -25,7 +27,7 @@ This guide is one file on purpose: its section numbers are fixed and other files
 Tools are written by bare name (`create_plan`). The callable prefix depends on how the server is
 connected: section 0.1 lists the three prefixes.
 
-The tools of 3.0.0: `whoami`, `list_workspaces`, `create_workspace`, `rename_workspace`,
+The tools of 4.0.0: `whoami`, `list_workspaces`, `create_workspace`, `rename_workspace`,
 `get_state`, `set_state`, `create_goal`, `update_goal`, `create_project`, `update_project`,
 `propose_project`, `approve_project`, `stop_project`, `delete_goal`, `delete_goals`,
 `delete_project`, `delete_projects`, `create_requirement`, `update_requirement`, `create_plan`,
@@ -182,10 +184,13 @@ list      {"workspace": "<ws>", "type": "plan_log", "where": {"plan_id": "PLAN-0
 |---|---|---|
 | `NOT_FOUND` | the key, slug or parent is not there | report it; never create the parent to make the call pass |
 | `VALIDATION` | a check, an enum, an unknown `where` column, an argument the tool does not take, or a rule of the schema (a plan that starts in a project that is not approved, a reviewer who built a plan in the project) | your input is wrong: fix the word, do not widen it. A schema rule is a refusal, not a fault: report it |
-| `CONFLICT` | an `expect_status` that did not match, or a uniqueness clash | nothing was written. Somebody moved it first: re-read the row, then decide. Information, not a fault |
+| `CONFLICT` | an `expect_status` that did not match, a uniqueness clash, a **refused move** (a done row cancelled, a live row under a cancelled parent, a reopen while the parent is cancelled, an in-progress goal moved back to `open`), or a **deadlock** (SQLSTATE 40P01 or 40001: the message says nothing was written and to retry) | nothing was written. Read the message. A state clash or a refused move: somebody moved it first, or the rule says no, so re-read the row, then decide (information, not a fault). A deadlock: retry the same call once or twice, then report it |
 | `FORBIDDEN` | the workspace is not your team's | stop: the config points at the wrong board |
 | `UNAUTHENTICATED` | the sign-in is missing or expired | stop and ask the user to log in with `/mcp` |
 | `INTERNAL` | the server failed and the message carries nothing | look for the result before you retry (0.2). For an update, `get` the row. For a create, `list` by parent and title |
+
+`update_goal` with `status: "open"` on a goal that is already open is a no-op (the other fields of the
+call still apply). A goal that is `in-progress` cannot be moved back to `open`: that is `CONFLICT`.
 
 A guarded move is one call: put the status you expect in `expect_status` and the new one in
 `status`. This replaces the local `UPDATE ... WHERE id = '...' AND status = '...'`, where zero rows
@@ -194,9 +199,13 @@ changed meant somebody was first. Here `CONFLICT` means the same. `propose_proje
 
 ### 0.5 Status words and priority
 
-- **Goals, requirements and plans:** `open`, `in-progress`, `done`. Kumiai stores
+- **Goals, requirements and plans:** `open`, `in-progress`, `done`, `cancelled`. Kumiai stores
   `todo` for `open`; the tools and views show `open`, and `update_plan` also accepts `todo`.
-- **Projects:** `draft`, `proposed`, `approved`, `in-progress`, `done`. The web app of Kumiai also
+  `cancelled` is the same word on both sides, is never converted, and a row is never *created*
+  cancelled: cancel it with the recipe in 4.24. The one list of statuses (and what each level
+  cancels from and reopens to) is the local `references/schema.md`, section *Statuses*: it is the
+  same list on Kumiai, so it is not repeated here.
+- **Projects:** `draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`. The web app of Kumiai also
   has `backlog`, `todo` and `blocked` for projects. On the guild surface `backlog` and `todo` read
   `draft` and `blocked` reads `in-progress`. A project made in the web app therefore shows up as
   a draft. Move it with the tools below like any other.
@@ -225,26 +234,27 @@ whoami {}
 ```json
 {"user": {"id": "...", "email": "...", "name": "..."},
  "team": {"id": "...", "name": "..."},
- "contract": "3.0.0"}
+ "contract": "4.0.0"}
 ```
 
-Read `contract` as three numbers, dropping any suffix after the patch number (`3.1.0-rc.1` reads
-3, 1, 0), and compare as numbers, never as text.
+**The gate, in one rule:** `contract` is a string, and the part before its first `.` must be `4`. Read
+it as three numbers, dropping any suffix after the patch number (`4.1.0-rc.1` reads 4, 1, 0), and
+compare as numbers, never as text. Every skill states the short form ("needs a Kumiai 4.x server")
+and points here.
 
 | Major | What to do | What to tell the user |
 |---|---|---|
-| 3 | Continue. A minor above 0 may add tools: this guide names none of them, so do not call one. | nothing |
-| 2 or 1 | Stop. | "The Kumiai server speaks contract `<contract>`, the older model where a plan needs its own approval (and, before 2, tasks). This plugin speaks guild 11, where the user approves a project. Upgrade the server." |
-| 4 or higher | Stop. | "The Kumiai server speaks contract `<contract>`, which is newer than this plugin understands. Update the guild plugin." |
-| unreadable | Stop. | "The Kumiai server returned a contract version I cannot read (`<contract>`)." |
+| 4 | Continue. A minor above 0 may add tools: this guide names none of them, so do not call one. | nothing |
+| 3 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`: use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server." |
+| 2 or 1 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, the older model where a plan needs its own approval (and, before 2, tasks). Upgrade the server." |
+| 5 or higher | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, which is newer than this plugin understands. Update the guild plugin." |
+| missing, not a string, or unreadable | Stop. Never guess a major. | "The Kumiai server returned a contract version I cannot read (`<contract>`). This guild plugin needs a Kumiai 4.x server." |
 
 - `whoami` fails with `UNAUTHENTICATED`: stop and ask the user to log in with `/mcp`.
 - No Kumiai tool under any of the three prefixes: stop and say so (0.1). Never fall back to
   `tursodb`.
 - A Kumiai board that holds data of guild 10 (plans with their own approval) is not converted. The
-  user starts a new workspace, or imports a v11 file with `import_guild` into an empty one. The
-  server needs a schema version 11 file for that until it follows the plugin (4.15): a local version
-  12 board cannot be imported as it is.
+  user starts a new workspace, or imports a local board into an empty one (4.27).
 
 ---
 
@@ -252,7 +262,7 @@ Read `contract` as three numbers, dropping any suffix after the patch number (`3
 
 | Local table | `type` of `get` and `list` | Key | Notes |
 |---|---|---|---|
-| `goal` | `goal` | `GOAL-001` | has `success_criteria` |
+| `goal` | `goal` | `GOAL-001` | has `success_criteria` and `auto_close` (true or false, default true) |
 | `project` | `project` | `PROJ-001` | statuses of 0.5; `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`; `depends_on` |
 | `requirement` | `requirement` | `REQ-001` | `project` required |
 | `plan` | `plan` | `PLAN-001` | `kind` is `build` or `fix`; no approval, no agent pin |
@@ -298,7 +308,11 @@ by guild keys.
 | the last check-in mark | `get_state`, `set_state` | orchestrator | 4.20 |
 | shift events | `record_event` | orchestrator | 4.21 |
 | the daily reads | `read_view`, `list`, `get`, `search` | everyone | 4.22 |
-| the invariants of `docs/expectations.md` | `check_invariants`, `fingerprint` | validate, release | 4.23 |
+| the invariants of `docs/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
+| cancel work, with a reason | `update_goal`, `update_project`, `update_requirement`, `update_plan` with `status: cancelled` and `reason` | orchestrator, user | 4.24 |
+| bring cancelled work back | the same four calls with the reopen word, and `remove_plan_dependency` for a cancelled dependency | orchestrator, user | 4.25 |
+| a standing goal, a goal the board closes | `create_goal` and `update_goal` with `auto_close`, `read_view v_goals_complete` | orchestrator | 4.26 |
+| a local board into an empty workspace | `import_guild` | the user | 4.27 |
 
 ---
 
@@ -311,14 +325,24 @@ write these moves by hand.
 
 | When | Then |
 |---|---|
-| a plan goes `in-progress` | its requirement goes `in-progress`; its project goes from `approved` to `in-progress`; the goal goes from `open` to `in-progress` |
-| the last plan of a requirement goes `done` | the requirement goes `done` |
-| the last requirement of a project goes `done` | the project goes `done` |
-| (never) | a goal does not close by itself. `v_goals_complete` lists the goals for a person to rule on |
+| a plan goes `in-progress` | its requirement goes `in-progress`; its project goes from `approved` to `in-progress` (never from `draft` or `proposed`); the goal goes from `open` to `in-progress` |
+| a plan goes `done` or `cancelled` | its requirement goes `done` when at least one plan is done and every plan is done or cancelled |
+| a requirement goes `done` or `cancelled` | its project goes `done` (from `approved` or `in-progress`) when at least one requirement is done and every requirement is done or cancelled |
+| a project goes `done` or `cancelled`, or gets `documented_at` | its goal goes `done` when the goal is complete and its `auto_close` is true (4.26) |
 
-A plan cannot leave `open` unless its project is `approved` or `in-progress`. `claim_plan` checks
-that, and also that the plan is `open` and every plan it depends on is `done`. Any failed check is a
-`CONFLICT` and nothing is written.
+Two rules hold for every row of the table:
+
+- **Cancelled work is never rolled up.** A roll-up never cancels a row and never moves a cancelled
+  one. Children that are all cancelled finish nothing: a requirement whose plans are all cancelled,
+  or a project whose requirements are all cancelled, does not go `done` (the owner cancels the
+  parent).
+- **Progress counts live work only.** The progress views leave cancelled work out of their totals
+  and show it in a column of its own (3.4).
+
+A plan cannot leave `open` unless its project is `approved` or `in-progress` and neither its
+requirement nor its project is cancelled. `claim_plan` checks that, and also that the plan is `open`
+and every plan it depends on is `done` (a cancelled dependency is not done, 4.25). Any failed check is
+a `CONFLICT` and nothing is written.
 
 ### 3.2 plan_log
 
@@ -352,19 +376,22 @@ columns as the local view of the same name.
 | define | `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
 | approve | `v_projects_proposed` (`stop_issues` above 0 means a builder stopped the run) |
 | execute | `v_projects_ready`, `v_plans_ready`, `v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_plan_waits`, `v_unfinished_deps` |
-| after the work | `v_projects_to_review`, `v_projects_to_document`, `v_goals_complete` |
-| progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
+| after the work | `v_projects_to_review`, `v_projects_to_document`, `v_goals_complete` (`auto_close` is its last column) |
+| progress | `v_goal_progress` (adds `projects_cancelled`), `v_project_progress` (adds `requirements_cancelled`), `v_requirement_progress` (adds `plans_cancelled`): the totals leave cancelled work out |
 | records | `v_open_issues`, `v_issues_without_fix`, `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn` |
 | library | `v_doc_current`, `v_doc_neighbors`, `v_doc_related`, `v_doc_tags` |
 | feed | `v_recent_activity`, `v_brief` |
 
 Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
-Gone in v11 (do not read them): `v_plans_pending_approval`, and every view of
-contract 1.x that named tasks, the graph, gates, findings or bugs.
+Gone (do not read them): `v_plans_pending_approval`, `v_coverage_due` (gone with 4.0.0), and every
+view of contract 1.x that named tasks, the graph, gates, findings or bugs. Cancelled work leaves
+the counts of `v_brief` and of the open, ready and `without` views. `v_brief` has no `work_cancelled`
+fact here, which the local board has.
 
 `v_plans_ready` is the dispatch set: open plans of an approved or running project with nothing
-holding them (their own dependencies and their project's dependencies are done).
+holding them (their own dependencies and their project's dependencies are done). Cancelled plans,
+and plans of a cancelled requirement or project, are never in it or in `v_plans_blocked`.
 
 ---
 
@@ -383,9 +410,11 @@ create_goal {"workspace": "<ws>", "actor": "orchestrator",
              "priority": 2}
 ```
 
-Returns the row with its `key`. `success_criteria` is never empty. A goal closes only by a person's
-decision: `update_goal {key, status: "done", expect_status: "in-progress"}`, usually after
-`v_goals_complete` lists it.
+Returns the row with its `key`. `success_criteria` is never empty. `auto_close` (true or false) is
+optional and defaults to true. The board closes a goal by itself when it is complete (4.26), so
+read the goal before closing it by hand: it may be done already. A person closes a goal whose
+`auto_close` is false with `update_goal {key, status: "done", expect_status: "in-progress"}`,
+after `v_goals_complete` lists it.
 
 ### 4.2 Project
 
@@ -581,10 +610,20 @@ update_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
 
 A `done` issue needs its `fix_plan` or a non-blank `fix_ref` (a commit, a pull request, a release,
 or `user approved`). `wontfix` needs no reference. `v_issues_without_fix` lists open issues that
-still need a fix plan (not the requirement ones). Whether a project that is already `done` takes a
-fix plan in place (and how it moves) is decided by the check-in and shift skills, which follow
-the v11 local rule; the tools only refuse a plan that starts in a project that is not approved or
-in progress.
+still need a fix plan (not the requirement ones). **A fix plan in a project that is already `done`:** `claim_plan` is refused while the project is
+`done`. Before the fix plans run, the orchestrator reopens the requirement of each fix plan and
+moves the project back to `in-progress` in ONE call that also clears the review and documentation
+marks (4.13 and 4.14 write them again after the fix round):
+
+```json
+update_requirement {"workspace": "<ws>", "actor": "orchestrator", "key": "REQ-004",
+                    "expect_status": "done", "status": "open"}
+update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
+                "expect_status": "done", "status": "in-progress",
+                "reviewed_by": null, "reviewed_at": null, "documented_at": null}
+```
+
+`review_rounds` is kept, so the next review knows it is the second.
 
 ### 4.13 Record the review
 
@@ -615,14 +654,12 @@ The server refuses a `documented_at` on a project that was not reviewed.
 
 ### 4.15 Tools the plugin no longer uses
 
-Plugin 11.2.0 removed the QA discipline. The plugin no longer uses the Kumiai tools
-`upsert_coverage`, `create_inspection`, `update_inspection` and `set_inspection_verdict`, nor the
-view `v_coverage_due`, and no longer files issues with source `qa`. The Kumiai server (contract
-3.0.0) still has all of them. A Kumiai board needs no upgrade, and the contract gate stays 3.x.
-
-`import_guild` into Kumiai needs a schema version 11 file until the Kumiai server follows. The
-plugin's local version 12 boards cannot be imported as they are. See
+Plugin 11.2.0 removed the QA discipline, and the Kumiai server followed with contract 4.0.0. The
+tools `upsert_coverage`, `create_inspection`, `update_inspection` and `set_inspection_verdict` and
+the view `v_coverage_due` are **gone**: a call to one fails. There is no issue source `qa`. See
 [`../../../docs/migration-v11-2.md`](../../../docs/migration-v11-2.md).
+
+How a local board gets into Kumiai is section 4.27.
 
 ### 4.16 Doc write
 
@@ -675,7 +712,8 @@ record_event {"workspace": "<ws>", "actor": "orchestrator", "verb": "released",
 ```
 
 Triggers write the events of ordinary moves: `created`, `moved`, `approved`, `stopped`, `claimed`,
-`logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`. Only write by hand
+`logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`, `cancelled` (and `record_event`
+refuses the verbs the board owns, `cancelled` included). Only write by hand
 what no move writes (`released`, the shift verbs of 4.21). `record_event` is not idempotent: after
 a timeout, read `event` for the verb and subject before you write again.
 
@@ -717,7 +755,7 @@ Page to the end (0.3) before you decide none is open. Pair rows by `subject_id`.
 
 | Question | Call |
 |---|---|
-| the numbers | `read_view v_brief` (facts: `generated_at`, `actor`, counts of goals, projects, plans, issues, docs) |
+| the numbers | `read_view v_brief` (the facts: `generated_at`, `actor`, counts of goals, projects, plans, issues, docs and cancelled work) |
 | goals with no project | `read_view v_goals_without_projects` |
 | drafts that wait for a requirement or a plan | `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities` |
 | drafts ready to propose | `v_projects_to_propose` |
@@ -725,8 +763,10 @@ Page to the end (0.3) before you decide none is open. Pair rows by `subject_id`.
 | what to build now | `v_projects_ready`, then `v_plans_ready` |
 | waiting, running, stuck | `v_plans_blocked`, `v_plans_running`, `v_plans_stuck` |
 | to review, to document | `v_projects_to_review`, `v_projects_to_document` |
-| goals for a person to close | `v_goals_complete` |
-| progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
+| goals the board did not close (standing goals) that look complete | `v_goals_complete` (rows with `auto_close` false: the board leaves those to a person) |
+| standing goals | `list` with `type: goal` and `where: {"auto_close": false}` |
+| progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` (their totals leave cancelled work out; read it in `projects_cancelled`, `requirements_cancelled`, `plans_cancelled`) |
+| cancelled work and why | `list event` with `{"verb": "cancelled", "subject_type": "plan"}` (the reason is `payload.reason`), or `v_recent_activity` |
 | open issues | `v_open_issues`, `v_issues_without_fix` |
 | what moved since the last check-in | `list event` with `{"ts": {"op": ">", "value": "<mark>"}}`, or `v_recent_activity` |
 | search goals and projects | `search {query}` |
@@ -746,15 +786,185 @@ fingerprint      {"workspace": "<ws>"}
 
 `check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
 `process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
-ids, then `S1` to `S5`), `brief` (`B2`), `dashboard` (the globals only) or `release`
-(`Q2`). The 3.0.0 server still accepts the `qa` process (`Q1`) from before plugin 11.2.0; the plugin
-does not use it and never asks for it. Any other `process` is `VALIDATION`. It
+ids, then `S1` to `S5`), `brief` (`B2`) or `dashboard` (the globals only). The `qa` and `release`
+processes are gone with contract 4.0.0. Any other `process` is `VALIDATION`. It
 returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
 the assertions the server cannot run: `G2.version`, `G4.bad-timestamp` and `G11.id-gap` always, `S.clean-tree`
 and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing is advisory: `ok` is false
 when any failure exists. `fingerprint` returns a count, a highest key and a digest per table, and the event
 count: take one before and one after a step that must not change the board, and compare whole
 entries.
+
+### 4.24 Cancel work, with a reason
+
+Work that will not be built is **cancelled**, with a reason. It is never renamed (no "[DROPPED] ..."
+titles) and never left open. The history stays. The orchestrator, or the user, makes the move: a
+builder, a strategist or a project manager reports that work is not needed and does not cancel it.
+There is one call per level, and it is the same call that moves any other status:
+
+```json
+update_plan        {"workspace": "<ws>", "actor": "orchestrator", "key": "PLAN-007",
+                    "expect_status": "open", "status": "cancelled",
+                    "reason": "The editor saves on its own now."}
+update_requirement {"workspace": "<ws>", "actor": "orchestrator", "key": "REQ-004",
+                    "status": "cancelled", "reason": "Out of scope for this release."}
+update_project     {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-003",
+                    "status": "cancelled", "reason": "The team dropped the importer."}
+update_goal        {"workspace": "<ws>", "actor": "orchestrator", "key": "GOAL-002",
+                    "status": "cancelled", "reason": "The idea was dropped."}
+```
+
+- **The reason** is 1 to 500 characters after trimming, with no NUL character. A missing, blank or
+  too long reason is `VALIDATION` and nothing is written. A `reason` sent with any other status is
+  `VALIDATION` too.
+- **From where.** The list of statuses and what each level cancels from is in the local
+  `references/schema.md`, section *Statuses*. A **done row cannot be cancelled**, and a cancelled one
+  cannot be cancelled again: both are `CONFLICT`. A running plan can be cancelled and keeps its
+  claim.
+- **The cascade** is one transaction. Cancelling a goal cancels its projects that are not done or
+  cancelled, and what is below them. A project cancels its requirements and their plans, a
+  requirement its plans. Done children stay done and what is below them is not touched. It all lands
+  or nothing does.
+- **The result** is the row with `cancel: {cascade, waiting}` next to it. `cascade` is the count of
+  rows cancelled with it, by level (`projects`, `requirements`, `plans`). `waiting` lists the keys of
+  open plans and projects that **depend on** a plan or project this call cancelled. They stay
+  blocked (4.25): tell the user, then remove the dependency, or reopen the cancelled row, or cancel
+  the waiting row too.
+- **The event.** Every row that becomes cancelled gets one `cancelled` event after its own `moved`
+  event, with the call's `actor`. The payload is `{reason, from}`. The row cancelled directly adds
+  `cascaded` (the count by level, a zero left out), and each row cancelled with it adds `by` (the
+  key of the row cancelled directly). **Only the board writes it: `record_event` refuses the verb
+  `cancelled`.** The reason of a row is the `reason` of its latest `cancelled` event:
+
+  ```json
+  list {"workspace": "<ws>", "type": "event",
+        "where": {"verb": "cancelled", "subject_type": "plan", "subject_id": "PLAN-007"},
+        "order_by": [{"col": "id", "dir": "desc"}], "limit": 1}
+  ```
+
+- **Cancelling lets the roll-up run.** A cancelled plan counts as finished for its requirement, and a
+  cancelled requirement for its project (3.1), so cancelling the last live child can finish the row
+  above it, and the board can then close the goal (4.26).
+
+### 4.25 Reopen, live children and cancelled dependencies
+
+A cancelled row is brought back with the reopen word of its level, and only with it:
+
+| Level | Call | What it does |
+|---|---|---|
+| goal | `update_goal` `status: "open"`, from `cancelled` or `done` | ends `open`, or `in-progress` when a project of it runs or is done. It keeps its `auto_close` |
+| project | `update_project` `status: "draft"`, from `cancelled` | clears `approved_by`, `approved_at`, `reviewed_by`, `reviewed_at` and `documented_at`: it must be proposed and approved again |
+| requirement | `update_requirement` `status: "open"`, from `cancelled` | its plans stay cancelled until each is reopened |
+| plan | `update_plan` `status: "open"`, from `cancelled` | clears `claimed_by`, `started_at` and `finished_at` |
+
+- **A reopen writes only the ordinary `moved` event** and reopens nothing below the row. A cancelled
+  row moves only to its reopen word (a cancelled project only to `draft`): anything else is
+  `CONFLICT`. Only a cancelled row can be reopened (and a done goal). Any other row is `CONFLICT`.
+- **A reopen is refused while the parent is cancelled or done**, so reopen from the top: a plan
+  waits for its requirement, a requirement for its project, a project for its goal. The message names
+  the parent to reopen first.
+- **A cancelled parent takes no live child.** `create_project`, `create_requirement`, `create_plan`
+  and the four `update_*` calls are refused with `CONFLICT` when they would put a live row (a project
+  that is not done or cancelled, a requirement or plan that is not done or cancelled) under a
+  cancelled parent, whether by creating it, by moving its status, or by giving it a new parent. The
+  message names the row and the cancelled parent and says to reopen the parent first. A done or
+  cancelled child may sit under a cancelled parent.
+- **A cancelled parent starts no work.** `claim_plan` is refused for a plan whose requirement or
+  project is cancelled. A cancelled plan, and a plan of a cancelled requirement or project, is not in
+  `v_plans_ready` or `v_plans_blocked`.
+- **A cancelled dependency is not done.** A plan or project that depends on one stays held:
+  `v_unfinished_deps` lists it with `dep_status` `cancelled`, `v_plan_waits` and `v_plans_blocked` still
+  give the reason, and `claim_plan` refuses with a message that names the cancelled dependency. A
+  cancel never removes a dependency. The owner decides: `remove_plan_dependency` (or `depends_on` of
+  `update_project`), or reopen the cancelled row.
+- **`import_guild` refuses** a file that holds a live child under a cancelled parent (4.27).
+
+### 4.26 Goals that close by themselves, and standing goals
+
+A goal is **complete** when it has at least one project that is `done`, every project is `done` or
+`cancelled`, and every done project is documented (`documented_at`). A goal whose projects are all
+cancelled, and a goal with no project, are not complete. When a project of a goal becomes `done` or
+`cancelled`, or gets its `documented_at`, the board moves a complete goal to `done` by itself, if its
+`auto_close` is true (the default). `v_goals_complete` is the same rule as a view, with `auto_close` as
+its last column. **Check-in no longer closes goals one by one:** it reads the goal first, because the
+board may have closed it already.
+
+- **A standing goal** (one that must stay open) has `auto_close` false. Set it when the goal is
+  made, or later, alone or with other fields:
+
+  ```json
+  create_goal {"workspace": "<ws>", "actor": "orchestrator", "title": "Keep pages fast",
+               "success_criteria": "Page weight stays under budget.", "auto_close": false}
+  update_goal {"workspace": "<ws>", "actor": "orchestrator", "key": "GOAL-003", "auto_close": false}
+  ```
+
+  A value that is not true or false is `VALIDATION`. **Setting the switch closes nothing, reopens
+  nothing and writes no event**, so a goal that is complete when you turn the switch on stays open
+  until a project of it changes again.
+- **With the switch off** the board never closes the goal, but `v_goals_complete` still lists it,
+  so a check-in or brief can say "this looks complete, close it by hand if you agree". The owner
+  closes it with `update_goal {key, status: "done"}`, and can close any goal by hand whatever the
+  switch says.
+- **Reopening** a closed or cancelled goal keeps its `auto_close`. The board then closes it again
+  only when a project of it next becomes done, cancelled or documented.
+- **Find the standing goals:** `list {type: "goal", where: {"auto_close": false}}`.
+- **Importing** sets every goal to true (4.27): list the standing goals afterwards and switch them off.
+
+### 4.27 Import a local board
+
+A local board (`.guild/guild.db`) goes into Kumiai with `import_guild`, once, into an **empty**
+workspace (`CONFLICT` when the workspace already holds guild data). The plugin ships no export helper.
+The file is made by the Kumiai repository's own tool, run by whoever owns the Kumiai server checkout:
+`pnpm guild:import <project> --export board.json` writes the `source`, and `pnpm guild:import <project>
+--workspace <id>` imports the file straight into the server's database with the same code.
+
+```json
+import_guild {"workspace": "<ws>", "actor": "user", "source": {"schema_version": 12, "goal": [...], ...},
+              "dry_run": true}
+```
+
+Always run it with `dry_run: true` first: it does everything and rolls it back, and returns
+`{workspace, dry_run, counts, warnings}`. Read the `warnings`, then run it again without `dry_run`.
+
+**What the 4.0.0 server reads and refuses:**
+
+- It reads `schema_version` **12 only**. A schema 11 file is refused with `VALIDATION` and the way
+  forward: upgrade the plugin and the local board, then import again. A guild 9 or 10 file is refused
+  too: guild 11 is a fresh start.
+- A file that names a `coverage`, `inspection` or `inspection_coverage` table, an issue of source
+  `qa`, or a knowledge edge of those types is refused (`VALIDATION`). Local boards of plugin 11.2.0
+  and later hold none of them.
+- Cancelled goals, projects, requirements and plans, and their `cancelled` events, import as the file
+  has them. A cancelled row with no `cancelled` event is a **warning**, and no event is made up.
+- A **live row under a cancelled parent** is refused (`VALIDATION`, with the database's words
+  behind the table name, nothing written). A local board cannot make one by its own rules, so it comes
+  from a hand edit: run `guild:validate` on the local board first (`cancelled-parent-live-child`).
+- Keys are kept. Integer ids (plan log lines, events) are renumbered and every reference follows.
+  The event feed is the file's own.
+
+**What a schema 13 board means.** Plugin 11.3.0 puts the local board at schema **13**: it adds
+`goal.auto_close`. Two things follow, and the second is not settled by the contract:
+
+1. **`auto_close` is lost.** The importer does not read the switch from the file (a server issue is
+   open for it), so **every imported goal gets `auto_close` true**. After an import, list the standing
+   goals of the local board and switch them off by hand on Kumiai:
+   `update_goal {key, auto_close: false}` (4.26). Do it **before** any project of the goal changes,
+   or the board may close it.
+2. **The number in the file.** The contract says the server reads `schema_version` 12 and does not say
+   what the exporter writes for a board at 13. If the file says 12, it imports: its rows are the local
+   rows. If it says 13, expect `VALIDATION` ("a `schema_version` other than 12"): report it to the
+   server owner with the message, and **do not edit the number by hand**, because the plugin has not
+   tested what the importer does with the changed file. Meanwhile import from a version 12 board: the
+   `.guild/guild.v12.db` that `upgrade-12-to-13.sh` leaves is one, or export before you upgrade. It
+   holds the work done up to the upgrade and nothing after it, so move to Kumiai from it only at once.
+
+Recommendation: when you will move to Kumiai, export the local board **before** you upgrade it to
+13 (or use the `guild.v12.db` backup), so the file says 12. Switch the standing goals off after the
+import. When the server owner confirms that the server reads schema 13 files, export from the 13
+board.
+
+After an import: `check_invariants {workspace}` (expect `ok: true`, `docs/expectations.md`), take
+`fingerprint`, and list the standing goals again.
 
 ---
 
@@ -773,6 +983,10 @@ entries.
 - Never retry a create blind after a timeout (0.2).
 - Never widen a word the server refused. Fix the input.
 - Never move a status that roll-up moves (3.1).
+- Never rename dropped work ("[DROPPED] ...", "obsolete"): cancel it with a reason (4.24).
+- Never write a `cancelled` event: `record_event` refuses it, and the board writes it.
+- Never create a row `cancelled`, and never close a goal by hand before you read it: the board may
+  have closed it (4.26).
 - Never delete work. The delete tools of goals and projects are for direction rows only, and are
   never called by a skill without the user's word. Requirements, plans and issues are retired by
   status.
@@ -786,6 +1000,5 @@ entries.
 - **A project made in the Kumiai web app** reads `draft` or `in-progress` on the guild surface
   (0.5), may have no goal success criteria set by the guild, and the web app may show the same
   project in its own words.
-- **A guild 10 workspace is not converted.** Start a new workspace, or import a v11 file
-  (`import_guild`, `schema_version` 11, into an empty workspace). The plugin's local schema 12
-  boards cannot be imported as they are (4.15).
+- **A guild 10 workspace is not converted.** Start a new workspace, or import a local board
+  (`import_guild`, into an empty workspace, 4.27).
