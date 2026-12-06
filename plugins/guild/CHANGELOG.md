@@ -23,6 +23,8 @@ version 11 to 12 (the plugin version, 11.2.0, and the schema version, 12, differ
 version moves only when the board's tables change). Migration note:
 [`docs/migration-v11-2.md`](docs/migration-v11-2.md).
 
+**Kumiai.** 11.2.0 works with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming).
+
 ### Removed
 - The agents `qa-strategist` and `qa-tester`, the skills `guild:qa`, `guild:qa-artifacts` and
   `guild:qa-mindset`, and their best-practices pages `qa-strategist.md` and `qa-tester.md`.
@@ -54,6 +56,14 @@ version moves only when the board's tables change). Migration note:
 - `check-in` writes `guild.v*` into `.guild/.gitignore` for new boards, and the upgrade adds it to an
   existing one, so the backup stays out of git.
 
+### Fixed
+- A shift no longer stops as dirty because of the upgrade's one `.gitignore` line. After the upgrade
+  adds `guild.v*` to `.guild/.gitignore`, a shift that ended without a commit left that file changed,
+  and the next shift stopped with reason `operator`. Now `guild:shift` and expectations section 5 share
+  one exact command that counts only added `guild.v*` lines in that file as clean, the upgrade script
+  prints one line when it changes the file, and `git show` (read only) joined the shift's allowed git
+  commands (#41). Known gap: a CRLF checkout (`core.autocrlf=true`) still stops a shift. It fails safe.
+
 ### Migration
 - **Local boards at schema 11.** Run `/guild:check-in` and choose **Upgrade to version 12**, or run
   `bash "<plugin>/skills/check-in/scripts/upgrade-11-to-12.sh"` from the project root. It backs the
@@ -61,8 +71,9 @@ version moves only when the board's tables change). Migration note:
   issue whose body starts with `Found by a QA pass. `, removes the testing tables and their events,
   and can be run again. To go back: `mv .guild/guild.v11.db .guild/guild.db`. A board below version 11
   is still a fresh start.
-- **Kumiai boards need nothing.** The Kumiai server (contract 3.0.0) is not changed and the contract
-  gate stays 3.x. The plugin no longer uses the Kumiai tools `upsert_coverage`, `create_inspection`,
+- **Kumiai boards (server contract 3.x) need nothing.** The Kumiai server (contract 3.0.0) is not
+  changed and the contract gate stays 3.x. Kumiai is now 4.0.0, which 11.2.0 does not support: those
+  boards need guild 11.3.0 (coming). The plugin no longer uses the Kumiai tools `upsert_coverage`, `create_inspection`,
   `update_inspection` and `set_inspection_verdict`, nor the view `v_coverage_due`, and files no
   issue with source `qa`. `import_guild` into Kumiai needs a schema version 11 file until the Kumiai
   server follows, so a local version 12 board cannot be imported as it is.

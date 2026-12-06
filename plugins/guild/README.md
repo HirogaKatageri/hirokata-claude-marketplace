@@ -77,7 +77,8 @@ shared Kumiai workspace served as MCP tools (contract 3.x) and no `tursodb` is n
 ships the `kumiai` server: sign in with `/mcp`, then say "check in" and pick the workspace.
 `skills/warehouse/references/kumiai.md` is the tool guide. A Kumiai workspace of guild 10 is not
 converted: start a new workspace. A Kumiai board needs no upgrade to schema 12: the Kumiai server
-was not changed (see [`docs/migration-v11-2.md`](docs/migration-v11-2.md)).
+was not changed (see [`docs/migration-v11-2.md`](docs/migration-v11-2.md)). Version 11.2.0 works
+with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming).
 
 ---
 

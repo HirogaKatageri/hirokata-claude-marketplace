@@ -98,7 +98,8 @@ The `qa-strategist` and `qa-tester` agents, the `guild:qa`, `guild:qa-artifacts`
 
 ## Kumiai
 
-The Kumiai server (contract 3.0.0) was not changed, so a Kumiai board needs no upgrade and the
+Version 11.2.0 works with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0
+(coming). The Kumiai server (contract 3.0.0) was not changed, so a 3.x Kumiai board needs no upgrade and the
 contract gate stays 3.x. The plugin no longer uses the Kumiai tools `upsert_coverage`,
 `create_inspection`, `update_inspection` and `set_inspection_verdict`, nor the view
 `v_coverage_due`, and no longer files issues with source `qa`. The server still has them.
