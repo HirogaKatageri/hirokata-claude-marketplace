@@ -1,9 +1,10 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 12, plugin version 11.2.0)
+**Status:** current (local board schema version 13, plugin version 11.3.0)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
-[`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade)
+[`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
+[`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0)
 
 ---
 
@@ -13,9 +14,10 @@
 The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
 forgets a step still cannot break a rule that the engine holds.
 
-The schema version (12) and the plugin version (11.2.0) differ on purpose: the plugin version moves
+The schema version (13) and the plugin version (11.3.0) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
-removed the test-area tables of version 11. The guild does not plan, write or ask for tests that
+removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
+switch `auto_close`. The guild does not plan, write or ask for tests that
 drive a running app, and the board holds only goals, projects, requirements, plans, issues, docs and events.
 
 ## 2. Why version 11 looks the way it does
@@ -60,16 +62,29 @@ goal ─< project ─< requirement ─< plan ─< plan_log
          └─< doc ─ doc_tag, doc_edge, doc_revision
 ```
 
-- **goal** — `open`, `in-progress`, `done`. Closed only by a person.
-- **project** — `draft`, `proposed`, `approved`, `in-progress`, `done`. Carries `approved_by`,
-  `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`.
-- **requirement** — `open`, `in-progress`, `done`, with acceptance criteria in the body.
-- **plan** — kind `build` or `fix`; `open`, `in-progress`, `done`; `files` is a JSON array.
+The status words of each level are listed once, in the warehouse's `references/schema.md`
+(*Statuses*), and enforced by the CHECK of each table.
+
+- **goal** — closes itself when it is complete (every project done or cancelled, at least one
+  done, every done project documented), unless `auto_close` is 0: a standing goal, closed only by a
+  person.
+- **project** — carries `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`,
+  `review_rounds`, `documented_at`.
+- **requirement** — with acceptance criteria in the body.
+- **plan** — kind `build` or `fix`; `files` is a JSON array.
 - **issue** — source `review`, `execution`, `discovered`, `requirement` or `user`.
 - **event** — written by triggers. The record of everything, including `approved` and `stopped`.
 
 Status rolls up by trigger: a plan starting starts its requirement, then its approved project and
 goal. The last plan done closes its requirement, and the last requirement done closes the project.
+A complete goal with `auto_close` on is closed by a trigger.
+
+**Cancelled work.** Work that will not be built moves to `cancelled` with a reason (1 to 500
+characters). The reason crosses in `guild_state` key `cancel` and is kept in the `cancelled` event.
+Cancelling a row cancels what is below it that is not done (the cascade), a live row under a
+cancelled parent is refused, and a reopen moves a row back (`open` for goal, requirement and plan,
+`draft` for a project, which needs approval again). Cancelled work counts as finished for the
+roll-up, and never finishes a parent by itself. A done row cannot be cancelled.
 
 ## 4. What the database enforces
 
@@ -161,13 +176,13 @@ read. What fails is a member reading the process and doing something adjacent. S
 expectation in `expectations.md` is a SQL assertion that returns zero rows when the board is
 healthy and the offending rows when not, and `guild:validate` runs them.
 `evals/board/schema-check.sh` walks one project through its whole life on a scratch board and
-tries to break each rule. `evals/board/upgrade-check.sh` upgrades a seeded version 11 board and
-checks what is kept and what is removed. Both are free.
+tries to break each rule. `evals/board/upgrade-check.sh` upgrades seeded version 11 and version 12
+boards and checks what is kept and what is removed. Both are free.
 
 ## 10. Status
 
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
-and each refusal fires. Not established: nothing has run a real project through the version 12
+and each refusal fires. Not established: nothing has run a real project through the version 13
 schema end to end. The model-driven evals in `evals/` cost money and have not been run for this release. The
-Kumiai backend returns in 11.1 as a second door to the same board (not changed by schema 12): the tools and contract 3.0.0
+Kumiai backend returns in 11.1 as a second door to the same board (contract 4.x, gate on the major version 4): the tools
 enforce the same rules in Postgres, and the model-driven evals have not run against it.

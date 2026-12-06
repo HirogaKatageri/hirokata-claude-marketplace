@@ -38,20 +38,24 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
 below. Everything after it (Steps 3 and 4) is the same on both backends.
 
-Check the board version first. Version 11 needs the upgrade to version 12 and below 11 needs a
-fresh start. Only `guild:check-in` does either:
+Check the board version first. Version 12 needs the upgrade to version 13, version 11 needs the
+by-hand upgrade to 12 first, and below 11 needs a fresh start. Only `guild:check-in` does any of
+them:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **11** → do not run `brief.sql`: it reads views of version 12. Say: "This board is at version
-  11 and needs the upgrade to version 12. Run `/guild:check-in`, which offers it." Stop. The brief
+- **12** → do not run `brief.sql`: it reads views of version 13. Say: "This board is at version
+  12 and needs the upgrade to version 13. Run `/guild:check-in`, which offers it." Stop. The brief
   never runs the upgrade, because it is read-only.
+- **11** → do not run `brief.sql`. Say: "This board is at version 11. It is upgraded to 12 by hand
+  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
+  13." Stop.
 - **Below 11, or no such table** → say the board is old and `/guild:check-in` offers a fresh
   start. Stop.
-- **12** → go on.
+- **13** → go on.
 
 Then run the checked-in script. One script, one round trip:
 
@@ -75,7 +79,7 @@ instead of running a write, for example `SELECT body FROM requirement WHERE id =
 ### On Kumiai
 
 The board is the `kumiai` MCP server. Load `guild:warehouse` → `references/kumiai.md` (sections
-0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must start with `3.`, else stop with the
+0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must start with `4.` (`references/kumiai.md` 0.6), else stop with the
 message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
 tools (`whoami`, `read_view`, `get`, `list`, `get_state`): a brief writes nothing, and never
 stamps `last-checkin`. Page every read to the end (`next_offset`). Each block below is one
@@ -85,8 +89,8 @@ names are the ones Step 3 reads.
 | block | call |
 |---|---|
 | `brief` | `read_view v_brief` |
-| `direction` | `read_view v_goal_progress`, `where` `status <> done` |
-| `goals-complete` | `read_view v_goals_complete` |
+| `direction` | `read_view v_goal_progress`, `where` `{"status": ["open", "in-progress"]}` (carries `projects_cancelled`) |
+| `goals-complete` | `read_view v_goals_complete` (carries `auto_close`) |
 | `decide` | `read_view v_projects_proposed`, stopped ones (`stop_issues` above 0) first |
 | `stops` | `list issue` `where` `{"source": "requirement", "status": ["open", "in-progress"]}` |
 | `review`, `document` | `read_view v_projects_to_review`, `v_projects_to_document` |
@@ -96,6 +100,7 @@ names are the ones Step 3 reads.
 | `stuck` | `read_view v_plans_stuck`, then for each plan the last line of `list plan_log` (`plan_id`, newest first, `limit` 1) |
 | `issues`, `no-fix` | `read_view v_open_issues`, `v_issues_without_fix` |
 | `to-write` | `read_view` of `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
+| `cancelled` | the counts: `v_goal_progress.projects_cancelled`, `v_project_progress.requirements_cancelled` and `v_requirement_progress.plans_cancelled` (sum each column), and `list` with `type: goal` and `where: {"status": "cancelled"}` for the cancelled goals. The latest reasons: `list` `type: event` `where` `{"verb": "cancelled"}`, newest first, `limit` 10, keeping the rows whose payload has no `by` (the row cancelled directly) |
 | `moved` | `read_view v_recent_activity` with `ts >=` the `last-checkin` of `get_state` (no row, or `null`, means read the last 30) |
 
 A `last-checkin` later than the `generated_at` fact of `v_brief` is refused: say so, and read the
@@ -110,17 +115,18 @@ rows.
 
 | block | what it holds |
 |---|---|
-| `direction` | open goals with project progress and `success_criteria` |
-| `goals-complete` | goals whose projects are all done and documented, waiting for a person to close |
+| `direction` | open goals with project progress, `cancelled` (their cancelled projects) and `success_criteria` |
+| `goals-complete` | complete goals that are still open. `auto_close` 0 is a standing goal: it waits for the owner. `auto_close` 1 means the board lagged, a fault |
 | `decide` | proposed projects, **stopped ones first** (`stops` above 0) |
 | `stops` | the open requirement issues behind each stopped project |
 | `review` · `document` | done projects with no review yet, reviewed ones with no docs yet |
-| `building` | approved or running projects with `shape` and plan counts |
+| `building` | approved or running projects with `shape` and plan counts (`cancelled` plans beside them) |
 | `running` | plans an agent should be on, with `by` and `minutes` |
 | `ready` · `waiting` | open plans that can start now, open plans held and `wait` says on what |
 | `stuck` | plans that failed, with the execution issue and the last log line |
 | `issues` · `no-fix` | all open issues, worst first, and the ones with no fix plan yet |
 | `to-write` | what the project manager or strategist still owes |
+| `cancelled` | one counts row (cancelled goals, projects, requirements, plans), then the work cancelled directly, newest first, each with its reason |
 | `moved` | events since the last check-in, with `from -> to` in `phrase` |
 
 Points that are easy to get wrong:
@@ -134,21 +140,33 @@ Points that are easy to get wrong:
   Quote `log`, the agent's own last note. It is empty when the plan failed before logging.
 - **`waiting` is normal while an earlier plan runs.** It is a problem only when the plan it
   waits on is itself stuck. Say that.
+- **Cancelled work is not open work.** Say "N cancelled" beside the goal, project, requirement and
+  plan counts you quote, and never count it as open, ready or waiting. Name the reason of the latest
+  cancels. The progress totals already leave it out.
+- **A complete goal with `auto_close` 0 waits for the owner.** Say "it looks complete: close it by
+  hand if you agree". A complete goal with `auto_close` 1 that is still open is a board fault: say
+  so, and do not tell the user to close it.
 - **A verb you do not know is data.** The event vocabulary is open. Use the printed
   transition and name the `actor`.
 - **`ready` with nothing `running` and `building` not empty** means a check-in would start
   work now. That is the headline.
+
+The number of facts in `## brief` is stated once, in the comment above `v_brief` in `schema.sql`
+(27 on a local board, 26 on Kumiai, which has no `work_cancelled` fact: it reads the cancelled counts
+from the progress views). Never quote that number.
 
 ## Step 4 — narrate it
 
 A short briefing, in prose, in this order. Skip any part the data does not support. Do not
 announce empty categories.
 
-1. **Direction.** Which goals are open, their priority and project progress. Quote a goal's
+1. **Direction.** Which goals are open, their priority and project progress, with "N cancelled"
+   when a goal has cancelled projects. Quote a goal's
    `success_criteria` only when it helps. If `direction` is empty, say so plainly.
 2. **What you must decide.** Every `decide` row, stopped projects first. Name the project, its
    requirement and plan counts. For a stopped one, name the wrong requirement and the issue.
-   Also name `review` and `goals-complete` rows here when a person has to rule on them.
+   Also name `review` and the `goals-complete` rows with `auto_close` 0 here: a person has to
+   rule on them ("close it by hand if you agree").
    Nothing behind a proposed project moves until the user approves it.
 3. **What is being built.** Each `building` project with its shape (`single`, `parallel`,
    `workflow` or `-` when not chosen yet), the plans running and who runs them. Call out any

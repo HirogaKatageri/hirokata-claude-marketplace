@@ -249,7 +249,10 @@ The database refuses it when `reviewed_by` names an agent that built a plan in t
 
 ## Reopen for fixes
 
-After the fix plans exist and are linked. They need no approval:
+After the fix plans exist and are linked. They need no approval. **A fix plan cannot start while
+its project is `done`** (the database refuses a plan that starts in a project that is not approved
+or in progress), so move the project back to `in-progress` first and clear the three review and
+documentation marks, as on Kumiai:
 
 ```sql
 UPDATE requirement SET status = 'open'
@@ -257,7 +260,7 @@ UPDATE requirement SET status = 'open'
    AND status = 'done'
 RETURNING id;
 
-UPDATE project SET status = 'approved', reviewed_by = NULL, reviewed_at = NULL, documented_at = NULL
+UPDATE project SET status = 'in-progress', reviewed_by = NULL, reviewed_at = NULL, documented_at = NULL
  WHERE id = 'PROJ-002' AND status = 'done'
 RETURNING id, status;
 ```
@@ -292,4 +295,65 @@ UPDATE doc SET status = 'superseded'
  WHERE slug = 'old-users' AND status = 'current'
    AND EXISTS (SELECT 1 FROM doc_edge WHERE rel = 'supersedes' AND to_slug = 'old-users')
 RETURNING slug, status;
+```
+
+---
+
+## Cancel work
+
+Work that will not be built is cancelled with a reason, never renamed and never left open. The
+reason (1 to 500 characters after trimming, no NUL) is kept in the `cancelled` event of every row
+that was cancelled. Only the orchestrator, or the user, cancels. Write the reason in the same script,
+just before the move. The key must be the id of the row you cancel:
+
+```sql
+PRAGMA foreign_keys = ON;
+UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
+INSERT OR REPLACE INTO guild_state (key, value)
+VALUES ('cancel', json_object('key', 'PROJ-003', 'reason', CAST(x'<hex>' AS TEXT)));
+UPDATE project SET status = 'cancelled'
+ WHERE id = 'PROJ-003' AND status NOT IN ('done', 'cancelled')
+RETURNING id, status;
+```
+
+Use the table of the level: `goal`, `project`, `requirement` or `plan`. Zero rows back, or an error
+line, means nothing was cancelled (a done row, a cancelled row, or a reason the database refused).
+
+- **Cancel a whole project at the project.** The cascade cancels its requirements and plans that
+  are not done, in one step. Never cancel them one by one. A goal cancels its projects the same way.
+- **Read what it did** from the events of the direct row (`cascaded` counts the rows by level) and
+  of the rows cancelled with it (`by` names the direct row):
+
+```sql
+SELECT subject_type, subject_id, json_extract(payload, '$.reason') AS reason,
+       json_extract(payload, '$.cascaded') AS cascaded, json_extract(payload, '$.by') AS by
+  FROM event
+ WHERE verb = 'cancelled' AND (subject_id = 'PROJ-003' OR json_extract(payload, '$.by') = 'PROJ-003')
+ ORDER BY id;
+```
+
+- **Plans that wait.** A plan or project that depends on cancelled work stays blocked
+  (`v_unfinished_deps` has `dep_status` `cancelled`). Tell the user, then remove the dependency or
+  reopen the cancelled row.
+
+## Bring cancelled work back
+
+Reopen with the reopen word of the level (`open` for a goal, requirement or plan, `draft` for a
+project), parent first. A child is refused while its parent is cancelled or done, and a reopen
+moves nothing below the row. A reopened project loses its approval: propose it (Step 2.1) and have
+it approved again (Step 3).
+
+```sql
+UPDATE project SET status = 'draft' WHERE id = 'PROJ-003' AND status = 'cancelled'
+RETURNING id, status;
+```
+
+## Standing goal
+
+A goal that must stay open has `auto_close` 0, so the board never closes it. Set it when the goal
+is made, or later. Setting it closes nothing and writes no event:
+
+```sql
+UPDATE goal SET auto_close = 0 WHERE id = 'GOAL-003' RETURNING id, auto_close;
+SELECT id, title FROM goal WHERE auto_close = 0;
 ```

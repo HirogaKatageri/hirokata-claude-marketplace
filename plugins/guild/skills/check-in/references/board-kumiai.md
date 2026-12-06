@@ -18,7 +18,8 @@ What changes from SQL, in short:
   someone moved it first, so read the row again.
 - Read the answer of every call. A `VALIDATION` that names a schema rule (a plan in a project that
   is not approved, a reviewer who built a plan) is the schema's refusal. Report it, never work
-  around it.
+  around it. A `CONFLICT` whose message says nothing was written and to retry is a deadlock: repeat
+  the same call once or twice, then report it (`kumiai.md` 0.4).
 - Page every read until `next_offset` is `null`.
 
 `<ws>` is the workspace. `<now>` is the `generated_at` fact of `v_brief` (the server clock), or
@@ -29,10 +30,10 @@ What changes from SQL, in short:
 ## Set up and report (Steps 1.1 to 1.4)
 
 **Connect and check** (Step 1.1), once per session: `whoami {}` and read `contract`. It must start
-with `3.`. Anything else is a stop with the message of `kumiai.md` section 0.6. Use one tool prefix
+with `4.`. Anything else is a stop with the message of `kumiai.md` section 0.6. Use one tool prefix
 for the run.
 
-**Version 11 board on Kumiai.** There is no `schema_version` and no schema file to apply. A Kumiai
+**A guild 10 workspace on Kumiai.** There is no `schema_version` and no schema file to apply. A Kumiai
 workspace that holds guild 10 data (a plan with its own approval) is not converted: the user starts
 a new workspace. Check-in only: ask once and stop.
 
@@ -273,7 +274,8 @@ update_project {"actor": "orchestrator", "key": "PROJ-002", "expect_status": "do
 
 `review_rounds` is kept, so the next review knows it is the second. The project goes to
 `in-progress` and not `approved`: `update_project` refuses `approved`, and a project that already ran
-reads as running. A fix plan then claims normally.
+reads as running. **Do this before any fix plan is claimed**: `claim_plan` is refused while the
+project is `done`. A fix plan then claims normally.
 
 ## Close the documentation
 
@@ -301,13 +303,78 @@ supersede_doc {"actor": "orchestrator", "old_slug": "old-users", "new": {"slug":
 
 ---
 
+## Cancel work
+
+Work that will not be built is cancelled with a reason, never renamed and never left open
+(`kumiai.md` 4.24). Only the orchestrator, or the user, cancels. A reason is 1 to 500 characters.
+
+```text
+update_plan        {"actor": "orchestrator", "key": "PLAN-007", "expect_status": "open",
+                    "status": "cancelled", "reason": "The editor saves on its own now."}
+update_requirement {"actor": "orchestrator", "key": "REQ-004", "status": "cancelled",
+                    "reason": "Out of scope for this release."}
+update_project     {"actor": "orchestrator", "key": "PROJ-003", "status": "cancelled",
+                    "reason": "The team dropped the importer."}
+update_goal        {"actor": "orchestrator", "key": "GOAL-002", "status": "cancelled",
+                    "reason": "The idea was dropped."}
+```
+
+Read the answer: `cancel: {cascade, waiting}` sits next to the row. `cascade` is how many rows went
+with it. `waiting` lists open plans and projects that depend on what was cancelled: they stay
+blocked, so tell the user and remove the dependency (`remove_plan_dependency`, or `depends_on` of
+`update_project`) or reopen the cancelled row. A done row, or one already cancelled, is `CONFLICT`.
+Never write a `cancelled` event yourself: `record_event` refuses it.
+
+## Bring cancelled work back
+
+```text
+update_goal        {"actor": "orchestrator", "key": "GOAL-002", "status": "open"}
+update_project     {"actor": "orchestrator", "key": "PROJ-003", "status": "draft"}
+update_requirement {"actor": "orchestrator", "key": "REQ-004", "status": "open"}
+update_plan        {"actor": "orchestrator", "key": "PLAN-007", "status": "open"}
+```
+
+Reopen from the top: a child is refused (`CONFLICT`, naming the parent) while its parent is
+cancelled or done. A reopen moves nothing below the row, so reopen each cancelled child you want
+back. A reopened project loses its approval: propose it and have it approved again (Steps 2.1 and 3).
+A live row cannot be created or moved under a cancelled parent (`kumiai.md` 4.25).
+
+## Standing goal
+
+A goal that must stay open has `auto_close` false, so the board never closes it. Set it when you
+make the goal, or later:
+
+```text
+create_goal {"actor": "orchestrator", "title": "Keep pages fast",
+             "success_criteria": "Page weight stays under budget.", "auto_close": false}
+update_goal {"actor": "orchestrator", "key": "GOAL-003", "auto_close": false}
+list {"type": "goal", "where": {"auto_close": false}}
+```
+
+Setting the switch closes nothing and writes no event.
+
+---
+
 ## Goals that may be complete (Step 7)
+
+The board closes a goal by itself when it is complete and `auto_close` is true (`kumiai.md` 4.26), so
+Step 7 closes nothing by default. Read the goals the board left to a person:
 
 ```text
 read_view v_goals_complete
-update_goal {"actor": "orchestrator", "key": "GOAL-001", "expect_status": "in-progress",
+```
+
+A row with `auto_close` true should not be there: the board closes it at once. Report it (the board
+lagged or a status was set by hand). A row with `auto_close` false is a standing goal that looks
+complete. **Check-in only:** show it and ask whether to close it. If yes, read the goal first
+(`get {"type": "goal", "key": "GOAL-003"}`), because the board may have closed it, then:
+
+```text
+update_goal {"actor": "orchestrator", "key": "GOAL-003", "expect_status": "in-progress",
              "status": "done"}
 ```
+
+A shift never closes a goal. It lists the rows in its report.
 
 ---
 

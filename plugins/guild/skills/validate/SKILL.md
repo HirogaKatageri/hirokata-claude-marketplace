@@ -41,11 +41,28 @@ scratch file.
 | `shift` | the check-in ids, then `S1` to `S6` (section 5) |
 | `brief` | `B1`, `B2` (section 6) |
 | `dashboard` | `D1`, `D2` (section 7) |
-| `release` | `Q2` (section 8) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
-`reviewed`, `messy` (`docs/expectations-fixtures.md`). The fixture `upgrade-gap` is in that file too,
-but it is a G11 walk-through, not a board to load here: `evals/board/upgrade-check.sh` covers it.
+`reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12` (`docs/expectations-fixtures.md`).
+The fixture `upgrade-gap` is in that file too, but it is a G11 walk-through, not a board to load
+here: `evals/board/upgrade-check.sh` covers it.
+
+**Cancelled work and the goal switch.** These assertions came with schema version 13 (each is in the
+section of its id, and returns nothing on a healthy board):
+
+| Breach name | Id | What it means |
+|---|---|---|
+| `cancelled-no-event` | G9 | A goal, project, requirement or plan is `cancelled` with no `cancelled` event that has a reason. **A cancelled row without a `cancelled` event is a breach.** |
+| `cancelled-event-without-move` | G9 | A `cancelled` event with no move to `cancelled` before it: written by hand, or twice. |
+| `cancelled-parent-live-child` | G5 | A cancelled goal, project or requirement has a child that is not done or cancelled. |
+| `goal-complete-not-closed` | G5 | A goal with `auto_close` 1 is complete (`v_goals_complete`) and still open: the board lagged, or a status was set by hand. |
+| `requirement-done-no-plans`, `project-done-no-requirements` | G5 | Done needs at least one done child: a requirement whose plans are all cancelled is not done, and neither is a project whose requirements are all cancelled. |
+| `schema-version` | G2 | The board is not at version 13. A version 12 board fails here, and the detail points to `upgrade-12-to-13.sh`. |
+
+**Cancelled work is legal.** It is not held to the rules of work that runs: a cancelled plan needs no
+builder, a cancelled project needs no approval or review, a cancelled requirement needs no plan, and
+done work under a cancelled parent is fine. Do not report those as breaches. The progress views skip
+cancelled work too.
 
 ## Running it
 
@@ -81,11 +98,12 @@ Notes on the blocks:
 - **The exit code is not evidence.** tursodb errors print on standard output and do not stop a
   script. An error line is a failure, so any output at all is one.
 - **Never cut a result on `|`.** Board text carries pipes and newlines.
-- A version 11 board fails `G2` (`schema-version`): it needs the upgrade to version 12, which
-  `guild:check-in` offers. Do not report the other results as a clean board.
+- A version 12 board fails `G2` (`schema-version`): it needs the upgrade to version 13, which
+  `guild:check-in` offers (a version 11 board is upgraded to 12 by hand first, see
+  `docs/migration-v11-2.md`). Do not report the other results as a clean board.
 - `S5` is meaningful only right after a shift ends. Run it then, and say so otherwise.
-- `S1` to `S5` and `Q2` return nothing on a board that never had a shift or
-  release. Say that, so an empty pass is not read as proof.
+- `S1` to `S5` return nothing on a board that never had a shift. Say that, so an empty pass is
+  not read as proof.
 
 ## The fixture path (this one writes)
 
@@ -110,8 +128,8 @@ Notes on the blocks:
 4. A seed prints nothing when it works. Any output is an error. Run the fixture's sanity query
    from the fixtures file and compare it to the stated result.
 5. Run `G1` to `G11` and the `sql` ids of the process under test with `DB` set to the scratch
-   file. **Every fixture except `messy` (and `upgrade-gap`, see above) must return zero rows.** `messy` must fire the assertions
-   its section names. If it does not, the assertion is broken, not the board.
+   file. **Every fixture except `messy`, `cancel-faults`, `version-12` (and `upgrade-gap`, see above) must return zero rows.** Those three must fire exactly
+   the assertions their sections name. If it does not, the assertion is broken, not the board.
 6. Delete the scratch file when done.
 
 ## Reporting
@@ -136,13 +154,13 @@ Not checked here: who moved a status, whether the user decided, whether the rost
 ## On Kumiai
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6 and 4.23). Call `whoami` once:
-`contract` must start with `3.`. Use one tool prefix and the workspace of `.guild/config.yaml`. It is
+`contract` must start with `4.`. Use one tool prefix and the workspace of `.guild/config.yaml`. It is
 read-only: the calls are `check_invariants` and `fingerprint`.
 
 | Invocation | Call |
 |---|---|
 | `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
-| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name. The 3.0.0 server still accepts `qa`, which this plugin does not use: never ask for it |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`. A process the server does not know is `VALIDATION`: report it, never guess another name. There is no `qa` and no `release` process any more (contract 4.0.0): never ask for them |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
 Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);

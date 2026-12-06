@@ -16,6 +16,86 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.3.0] - 2026-12-06
+
+The plugin follows the Kumiai guild contract 4.0.0 and adds the `cancelled` status. The local board
+goes from schema version 12 to 13 (the plugin version, 11.3.0, and the schema version, 13, differ on
+purpose: the schema version moves only when the board's tables change). Migration note:
+[`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+
+### Breaking
+- **The plugin refuses a Kumiai 3.x server.** The gate accepts contract 4.x only. With an older
+  server, use a 4.x server or stay on plugin 11.2.
+- **A local board needs the schema 13 upgrade before use.** Check-in offers it (a shift runs it)
+  and backs the board up to `.guild/guild.v12.db` first. `schema.sql` must not be applied to a
+  version 12 board before the upgrade. A board at version 11 is upgraded by hand with
+  `upgrade-11-to-12.sh`, then by check-in.
+- **Dropped work is cancelled with a reason, not renamed.** The old habit of renaming it with a
+  `[DROPPED]` prefix, or of leaving it open, is gone from every skill and agent.
+- **Goals close by themselves.** A goal is closed by the board when every project is done or
+  cancelled, at least one is done and every done project is documented, unless the goal's
+  `auto_close` is false (a standing goal). Before, only a person closed a goal.
+- **A done project goes back to `in-progress` before fix plans run**, clearing `reviewed_by`,
+  `reviewed_at` and `documented_at`, on both backends (a plan cannot start in a done project).
+
+### Added
+- **The `cancelled` status** on goal, project, requirement and plan, with a reason of 1 to 500
+  characters kept in the `cancelled` event. Cancelling a project cancels what is below it that is not
+  done. A live row under a cancelled parent is refused. Cancelled work is reopened (`open`, or
+  `draft` for a project, which needs approval again). The reason crosses on a local board as
+  `guild_state` key `cancel`, written just before the status move.
+- **`goal.auto_close`** (1 by default). `guild:new-goal` asks whether a goal is a standing goal, and
+  `v_goals_complete` lists every complete goal that is still open with its switch.
+- The view `v_cancel_request` and the `cancelled` counts in the progress views (`projects_cancelled`,
+  `requirements_cancelled`, `plans_cancelled`). The local `v_brief` has 27 facts (a new
+  `work_cancelled`); Kumiai has 26.
+- `guild:brief` and `guild:dashboard` show "N cancelled" beside their counts and the reason of the
+  latest cancels, and say a complete goal with `auto_close` off waits for the owner.
+- `skills/check-in/scripts/upgrade-12-to-13.sh` and `.sql`, and `schema-v12.sql` (the frozen version
+  12 schema that the by-hand 11-to-12 script applies).
+- `kumiai.md` 4.24 to 4.27: cancel with a reason, reopen, the goal switch, and how to import a
+  local board. New expectations for cancelled work (G5, G9 and the `cancel-faults`, `cancelled` and
+  `version-12` fixtures).
+
+### Changed
+- **Schema version 13.** The upgrade rebuilds `goal`, `project`, `requirement` and `plan`, writes no
+  event, closes no goal, and records itself in `guild_state` key `upgrade-v13`. The "without" views
+  and the issue views leave out cancelled work.
+- **Kumiai contract 4.0.0.** The gate says 4.x. A `CONFLICT` can also be a deadlock to retry
+  (SQLSTATE 40P01 and 40001). `claim_plan` is refused on a done project. `update_goal` on an open
+  goal changes nothing, and an in-progress goal is never moved back to `open`. `check_invariants`
+  runs the processes `check-in`, `shift`, `brief` and `dashboard`.
+- `guild:check-in` and `guild:shift`: Step 7 offers to close only a complete goal whose `auto_close`
+  is off, and reports a complete goal with the switch on that is still open as a board fault. A shift
+  never closes or cancels anything, and lists the work it thinks was dropped.
+- The agents tell their members that cancelled work is not work to do. Only the orchestrator and
+  the user cancel or reopen work.
+- `import_guild` into Kumiai reads `schema_version` 12 files. See the import part of `kumiai.md`
+  (4.27) and the migration note.
+- A further project status is planned for a later Kumiai version. This plugin does not use it, and
+  its status lists do not name it.
+
+### Removed
+- The `release` process of `guild:validate`, the expectation Q2, and the call
+  `check_invariants {"process": "release"}` from `guild:release`. The Kumiai server no longer has
+  them.
+- The `[DROPPED]` renaming of dropped work, and the rule that a goal is never closed by the board.
+- A search of the whole plugin found no other leftover of the QA discipline: only history,
+  tests of its removal, and ordinary words (such as test coverage of Rust code).
+
+### Migration
+- **Local boards at schema 12.** Run `/guild:check-in` and choose the upgrade, or run
+  `bash "<plugin>/skills/check-in/scripts/upgrade-12-to-13.sh"` from the project root. To go back:
+  `mv .guild/guild.v12.db .guild/guild.db`, and install plugin 11.2.
+- **Standing goals.** After the upgrade every goal has `auto_close` 1. Set it to 0 on each goal that
+  must never close by itself (`board-sql.md`, *Standing goal*).
+- **Kumiai.** Use a 4.x server. For the server owner: the importer reads `schema_version` 12 only
+  and does not read `auto_close` (ISSUE-075 of the Kumiai guild), so every imported goal gets true,
+  and it is not said what the exporter writes for a plugin schema 13 board. The plugin goal table has
+  `auto_close` now, so the importer can read it.
+
+---
+
 ## [11.2.0] - 2026-12-06
 
 The QA discipline and all end-to-end test creation are removed. The local board goes from schema

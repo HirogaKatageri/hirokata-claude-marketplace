@@ -7,10 +7,11 @@ triggers — rather than in a program that wraps it.
 There is no guild command line. `tursodb` already runs SQL, so every member reaches the board the
 same way: it loads the `guild:warehouse` skill and writes SQL.
 
-> **Plugin version 11.2.0. Local board schema version 12.** The two numbers differ on purpose: the
-> plugin version moves with the plugin, and the schema version moves only when the board's tables
-> change. A board at schema version 11 is upgraded by check-in, which backs it up first. See
-> [`docs/migration-v11-2.md`](docs/migration-v11-2.md).
+> **Plugin version 11.3.0. Local board schema version 13. Kumiai contract 4.x.** The plugin and
+> schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
+> moves only when the board's tables change. A board at schema version 12 is upgraded by check-in,
+> which backs it up to `.guild/guild.v12.db` first. The plugin needs a Kumiai server with contract 4:
+> with an older server, stay on plugin 11.2. See [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -73,12 +74,13 @@ Then say **"check in"**. On first use the check-in creates `.guild/` with `guild
 **"work a shift"**.
 
 The board is local by default (`backend: local`, `tursodb`). With `backend: kumiai` the board is a
-shared Kumiai workspace served as MCP tools (contract 3.x) and no `tursodb` is needed. The plugin
+shared Kumiai workspace served as MCP tools (contract 4.x) and no `tursodb` is needed. The plugin
 ships the `kumiai` server: sign in with `/mcp`, then say "check in" and pick the workspace.
 `skills/warehouse/references/kumiai.md` is the tool guide. A Kumiai workspace of guild 10 is not
-converted: start a new workspace. A Kumiai board needs no upgrade to schema 12: the Kumiai server
-was not changed (see [`docs/migration-v11-2.md`](docs/migration-v11-2.md)). Version 11.2.0 works
-with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming).
+converted: start a new workspace, or import a local board once into an empty workspace
+(`import_guild`, read the import part of `kumiai.md` first: the server reads schema 12 files, and it
+does not read the `auto_close` switch of a goal yet). A Kumiai board needs no upgrade: the server owns
+its own schema (see [`docs/migration-v12-1.md`](docs/migration-v12-1.md)).
 
 ---
 
@@ -86,17 +88,23 @@ with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (c
 
 | Level | What it is | Status |
 |---|---|---|
-| **goal** | What you want, with `success_criteria` | `open` → `in-progress` → `done` (closed by you) |
-| **project** | A piece one agent can build. **The unit of approval, execution and review.** | `draft` → `proposed` → `approved` → `in-progress` → `done` |
-| **requirement** | One thing the project must do, with acceptance criteria | `open` → `in-progress` → `done` |
-| **plan** | How part of a requirement is built. Names its capabilities. Kind `build` or `fix`. | `open` → `in-progress` → `done` |
+| **goal** | What you want, with `success_criteria` | `open` → `in-progress` → `done`, or `cancelled` |
+| **project** | A piece one agent can build. **The unit of approval, execution and review.** | `draft` → `proposed` → `approved` → `in-progress` → `done`, or `cancelled` |
+| **requirement** | One thing the project must do, with acceptance criteria | `open` → `in-progress` → `done`, or `cancelled` |
+| **plan** | How part of a requirement is built. Names its capabilities. Kind `build` or `fix`. | `open` → `in-progress` → `done`, or `cancelled` |
 | **issue** | A review finding, a failed plan, a find made while building, or a requirement found wrong | `open` → `in-progress` → `done` or `wontfix` |
 | **doc** | What was built and why, written after review | `draft`, `current`, `superseded`, `rejected` |
 
 - A project is `draft` while requirements and plans are written, `proposed` when it waits for you,
   `approved` once you say yes. A plan cannot start in any other state (the database refuses it).
 - Status rolls up by trigger: a plan starting starts its requirement, project and goal. The last
-  requirement done closes the project. **A goal never closes itself.**
+  requirement done closes the project, and the last project done and documented closes the goal.
+  **A goal closes itself** when all its projects are done or cancelled, unless it is a **standing
+  goal**: `auto_close` off (`guild:new-goal` asks), which only you close.
+- **Dropped work is cancelled, with a reason** (1 to 500 characters, kept in the `cancelled` event),
+  never renamed. Cancelling a project cancels what is below it. Cancelled work can be reopened (a
+  project returns to `draft` and needs your approval again). The brief and the dashboard show "N
+  cancelled" beside the counts.
 - **Who moves what:** the orchestrator moves projects, requirements and issues. A builder moves
   only the status of **its own plans**, so a crashed run resumes from the board. Agents create
   content and report.
@@ -180,13 +188,14 @@ board is healthy.
 ## Files
 
 ```
-schema.sql                the schema, views and triggers (schema version 12)
+schema.sql                the schema, views and triggers (schema version 13)
 agents/                   the roster
 skills/                   check-in, shift, new-goal, brief, dashboard, validate, warehouse, ...
 docs/architecture.md      the design and its limits
 docs/expectations.md      the rules as SQL assertions, and docs/expectations-fixtures.md
 docs/migration-v11.md     what was removed and what replaced it (version 10 to 11)
 docs/migration-v11-2.md   the board upgrade from schema 11 to 12, its backup and how to restore
+docs/migration-v12-1.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4.x gate, import, how to restore
 evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh and upgrade-check.sh
 CHANGELOG.md
 ```
@@ -195,7 +204,7 @@ CHANGELOG.md
 
 ```bash
 plugins/guild/evals/board/schema-check.sh     # applies the schema to a scratch board and tries to break each rule
-plugins/guild/evals/board/upgrade-check.sh    # upgrades a seeded schema 11 board and checks what is kept
+plugins/guild/evals/board/upgrade-check.sh    # upgrades seeded schema 11 and 12 boards and checks what is kept
 ```
 
 They need only `tursodb` and cost nothing. The model-driven evals in `evals/`

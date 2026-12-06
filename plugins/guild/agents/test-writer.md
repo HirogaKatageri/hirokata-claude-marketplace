@@ -27,7 +27,7 @@ plan depends on the plans it covers, so by the time you run, the code under test
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 12, local board.
+the hex rule. The board is `.guild/guild.db`, schema version 13, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -135,6 +135,11 @@ the framework, the runner command, file names and folders, assertion and mocking
 
 **No plan behind it?** A plan with no dependency covers existing code. Then the plan body
 names the code, and you read that.
+
+**Cancelled work is not work to do.** A plan or requirement with status `cancelled` was dropped
+(the reason is in its `cancelled` event). Skip it. If a plan of yours is cancelled, or the start is
+refused because it is, build nothing, log it, and report it. You never cancel or reopen anything:
+the orchestrator or the user does.
 
 ## 3. Start a plan, log as you go
 

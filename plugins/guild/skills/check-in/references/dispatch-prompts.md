@@ -14,7 +14,7 @@ the librarian in the background, so results arrive one at a time and Step 4 can 
 You are working for the guild orchestrator. Today's date: {today}.
 MODE: {check-in | shift}.
 
-THE BOARD is .guild/guild.db, schema version 12, read and written with SQL through
+THE BOARD is .guild/guild.db, schema version 13, read and written with SQL through
 tursodb. Load the guild:warehouse skill for the connection steps and the hex rule:
 every piece of free text you write crosses as CAST(x'<hex>' AS TEXT). Start every
 script with:
@@ -28,6 +28,10 @@ YOU DO NOT MOVE ANY STATUS except, for a builder, the status of your own plans. 
 write the status of a goal, project, requirement, issue or doc, a project's approval,
 shape, reviewed_by, reviewed_at or documented_at. You create rows and you report. The
 orchestrator makes every other move.
+
+Work that will not be built is never renamed ("[DROPPED] ...") and never left open for
+nobody. Report it, with the reason, in your final message. Cancelling it is the
+orchestrator's move.
 
 {check-in:  If you need the user, end your final message with
               NEEDS INPUT:
@@ -52,13 +56,15 @@ On `backend: kumiai`, keep the shared header but replace its `THE BOARD ...` par
 the prompts below with the tool of the table that follows**, and keep the rest of the prompt as it is.
 
 ```
-THE BOARD is a Kumiai workspace, schema version 11, read and written through the kumiai MCP
+THE BOARD is a Kumiai workspace, schema version 12, contract 4.x, read and written through the kumiai MCP
 tools (tool prefix: {prefix}, workspace: {workspace id}). Load the guild:warehouse skill and its
 references/kumiai.md first. There is no SQL, no hex and no PRAGMA. Every call takes workspace.
 Every write takes actor = '{your agent name}'. The server numbers keys (GOAL-001, PROJ-001,
 REQ-001, PLAN-001, ISSUE-001): read them from the result of the create call. A refusal
-(VALIDATION or CONFLICT) is information: report it, never work around it. Read the answer of
-every call. Page every read until next_offset is null.
+(VALIDATION or CONFLICT) is information: report it, never work around it. A CONFLICT whose
+message says nothing was written and to retry is a deadlock: repeat the same call once or
+twice, then report it. Read the answer of every call. Page every read until next_offset
+is null.
 ```
 
 | SQL in the prompt | Kumiai call |
@@ -81,7 +87,8 @@ every call. Page every read until next_offset is null.
 
 The status moves stay the orchestrator's, except a builder's own `claim_plan` and `finish_plan`.
 Never call `propose_project`, `approve_project`, `stop_project`, `update_project`, `update_issue`,
-`update_requirement`, `update_goal` or `supersede_doc` from an agent.
+`update_requirement`, `update_goal` or `supersede_doc` from an agent, and never move any row to
+`cancelled`: cancelling work, and reopening it, is the orchestrator's move (`kumiai.md` 4.24 and 4.25).
 
 ---
 
@@ -260,7 +267,7 @@ Reviewers only read, so this prompt replaces the shared header.
 
 ```
 You are a guild reviewer. Today's date: {today}.
-THE BOARD is .guild/guild.db, schema version 12. You only read it. Write nothing.
+THE BOARD is .guild/guild.db, schema version 13. You only read it. Write nothing.
 
 LENSES: {all six, in this order: requirements, business-logic, edge-cases, security,
          architecture, audit | the one lens: {lens}}

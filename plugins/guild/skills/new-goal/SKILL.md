@@ -43,12 +43,15 @@ export PATH="$HOME/.turso:$PATH"
 ```
 
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
-- **Version 11** → stop and say: "This board is at version 11. Run `/guild:check-in`, which
-  offers the upgrade to version 12."
+- **Version 13** → go on.
+- **Version 12** → stop and say: "This board is at version 12. Run `/guild:check-in`, which
+  offers the upgrade to version 13."
+- **Version 11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
+  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to 13."
 - **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
 - **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the
-  Kumiai setup of `guild:check-in` Step 1.1 (`whoami` contract 3.x, then the workspace).
+  Kumiai setup of `guild:check-in` Step 1.1 (`whoami` contract 4.x, then the workspace).
 
 ## Step 2 — Understand the request
 
@@ -56,10 +59,10 @@ If the user has not said what they want, ask in plain text and wait for the answ
 read what is open:
 
 ```sql
-SELECT id, title, success_criteria FROM goal WHERE status <> 'done'
+SELECT id, title, success_criteria FROM goal WHERE status NOT IN ('done', 'cancelled')
  ORDER BY priority, created_at;
 SELECT p.id, p.goal_id, p.status, p.title FROM project p
- WHERE p.status <> 'done' ORDER BY p.priority, p.created_at;
+ WHERE p.status NOT IN ('done', 'cancelled') ORDER BY p.priority, p.created_at;
 ```
 
 **Nothing open** → it is a new goal. Go to Step 3.
@@ -72,15 +75,16 @@ SELECT p.id, p.goal_id, p.status, p.title FROM project p
 - **New requirement under {PROJ-id} {title}** → Step 5 (one option per project it could fit, only
   projects that are `draft` or `proposed`)
 
-Offer at most four options. Do not offer a project under a goal that is `done`. A project that is
-`approved`, `in-progress` or `done` cannot take a requirement: the user approved it as it is.
+Offer at most four options. Do not offer a project under a goal that is `done` or `cancelled`. A
+project that is `approved`, `in-progress`, `done` or `cancelled` cannot take a requirement: the user
+approved it as it is, or it is closed.
 
 **On Kumiai**, each read of this step is a call, and the check for an old board is `whoami`
-(`contract` must start with `3.`):
+(`contract` must start with `4.`, see `references/kumiai.md` 0.6):
 
 ```text
-read_view {"workspace": "<ws>", "view": "v_goal_progress", "where": {"status": {"op": "<>", "value": "done"}}}
-list {"workspace": "<ws>", "type": "project", "where": {"status": {"op": "<>", "value": "done"}}}
+read_view {"workspace": "<ws>", "view": "v_goal_progress", "where": {"status": ["open", "in-progress"]}}
+list {"workspace": "<ws>", "type": "project", "where": {"status": ["draft", "proposed", "approved", "in-progress"]}}
 ```
 
 `v_goal_progress` carries `success_criteria` and `title`.
@@ -97,6 +101,10 @@ done.
    let them pick one or write their own in "Other". Never leave it vague: "works well" is
    not a criterion.
 3. **Priority**, only if other goals are open: higher, same or lower than them (1 to 5).
+4. **Standing goal?** One short question with `AskUserQuestion`: "Is this a standing goal that
+   should never close by itself?" The board closes a goal on its own when all its projects are done
+   and documented, which is wrong for a goal like "keep pages fast". **Yes** writes the goal with
+   `auto_close` 0 (false). **No**, or no answer, keeps the default, `auto_close` 1 (true).
 
 Write it:
 
@@ -104,26 +112,29 @@ Write it:
 PRAGMA foreign_keys = ON;
 UPDATE guild_state SET value = 'user' WHERE key = 'actor';
 
-INSERT INTO goal (id, title, body, success_criteria, priority, created_at, updated_at)
+INSERT INTO goal (id, title, body, success_criteria, priority, auto_close, created_at, updated_at)
 SELECT 'GOAL-' || printf('%03d',
          COALESCE(MAX(CAST(substr(id, instr(id, '-') + 1) AS INTEGER)), 0) + 1),
        CAST(x'<hex title>' AS TEXT), CAST(x'<hex of the request, in the user words>' AS TEXT),
-       CAST(x'<hex criteria>' AS TEXT), 3,
+       CAST(x'<hex criteria>' AS TEXT), 3, 1,
        strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
   FROM goal
 RETURNING id, title;
 ```
 
-The actor is `user` because the goal is the user's decision. Set it back to `orchestrator`
-before handing over.
+The `1` after the priority is `auto_close`: write `0` for a standing goal. The actor is `user`
+because the goal is the user's decision. Set it back to `orchestrator` before handing over.
 
 **On Kumiai**, the same write is one call, and the server numbers the goal:
 
 ```json
 create_goal {"workspace": "<ws>", "actor": "user", "title": "Build a CMS",
              "body": "<the request, in the user's words>",
-             "success_criteria": "Editors can publish a page without a developer.", "priority": 3}
+             "success_criteria": "Editors can publish a page without a developer.", "priority": 3,
+             "auto_close": true}
 ```
+
+Send `"auto_close": false` for a standing goal. A value that is not true or false is `VALIDATION`.
 
 ## Step 4 — A new project under an open goal
 
@@ -148,8 +159,9 @@ SELECT id, title FROM project WHERE goal_id = '{GOAL-id}' ORDER BY created_at DE
 
 On Kumiai: `list {"type": "project", "where": {"goal_id": "{GOAL-id}"}, "order_by": [{"col": "id", "dir": "desc"}]}`.
 
-**A done goal.** If the user wants to add to a goal that is already `done`, write a new
-goal instead. A closed goal stays closed.
+**A done or cancelled goal.** If the user wants to add to a goal that is already `done`, write a
+new goal instead. A closed goal stays closed. A goal that was `cancelled` and that the user wants
+back is reopened (to `open`, `check-in` `board-sql.md` § *Bring cancelled work back*), not copied.
 
 ## Step 5 — A new requirement under a project not yet approved
 

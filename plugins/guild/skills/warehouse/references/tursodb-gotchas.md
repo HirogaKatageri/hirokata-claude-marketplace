@@ -414,6 +414,12 @@ for so long.
 | `AUTOINCREMENT`, `CREATE INDEX` (incl. `IF NOT EXISTS`, `DESC`, composite) | ✅ |
 | `PRAGMA journal_mode=WAL`, `table_info(t)`, `sqlite_master` | ✅ |
 | Multi-statement script on stdin | ✅ rows concatenate in statement order |
+| `RAISE(ABORT, <expression>)` — a message built with `\|\|`, `CASE` and a sub-select | ✅ `Error: Runtime error: plan PLAN-003 cannot start: a dependency of it is cancelled (PLAN-001)…`. The message can name the row |
+| A **view** read inside a trigger `WHEN` (`NOT EXISTS (SELECT 1 FROM v_cancel_request …)`) and inside a trigger body | ✅ the schema's cancel guards read `v_cancel_request` |
+| Two `AFTER UPDATE OF status` triggers on one table | ✅ the one created LAST fires first (checked again for 13: `moved` is declared last, so the cancel trigger of a table is declared before it to fire after it) |
+| `json_object('k', json('{"a":1}'))` and `json_patch('{}', json_object('a', NULLIF(n, 0)))` | ✅ the first embeds JSON, the second drops a key whose value is NULL, so a zero count is left out of `cascaded` |
+| `DELETE FROM guild_state WHERE json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = x` inside a trigger body | ✅ |
+| A NUL character in a text value | ⚠ `CAST(x'6100620063' AS TEXT)` is stored whole but `length()` stops at the first NUL (it says 1). `instr(text, char(0))` is 0 for text with no NUL and above 0 for text with one, so `instr(...) = 0` is the NUL test (`json_object` writes the NUL as `\u0000` and `json_extract` gives it back) |
 
 **Experimental — do not use.** `CREATE MATERIALIZED VIEW` (needs `--experimental-views`;
 plain `VIEW` does not), generated columns, `ATTACH`, `WITHOUT ROWID`, custom types.

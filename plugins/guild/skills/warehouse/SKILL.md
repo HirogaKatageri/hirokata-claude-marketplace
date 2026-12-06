@@ -32,7 +32,7 @@ backend=$(awk '/^backend:/ {print $2}' .guild/config.yaml 2>/dev/null); echo "${
 - **`kumiai`** — the board is a Kumiai workspace, served as tools. **Load
   `references/kumiai.md` and follow it instead of everything below** (the local connection steps,
   the hex rule, the SQL). It says which tool prefix to use, how the workspace is found in
-  `.guild/config.yaml`, how the version is checked (contract 3.x), and has one recipe per
+  `.guild/config.yaml`, how the version is checked (contract 4.x), and has one recipe per
   operation. Never fall back to `tursodb` in a kumiai project, because a write to the wrong board
   is a write nobody else will read. If no Kumiai tool is connected, stop and say so.
 - **Any other value, or a `kumiai:` block with no `backend:` line** — stop and ask the user which
@@ -61,7 +61,9 @@ printf "SELECT fact, value FROM v_brief;\n" | turso db shell "$(printenv TURSO_D
 ```
 
 The schema lives at `${CLAUDE_PLUGIN_ROOT}/schema.sql`. Applying it is idempotent —
-`tursodb .guild/guild.db < schema.sql` — and is how a rule change reaches a live board.
+`tursodb .guild/guild.db < schema.sql` — and is how a rule change reaches a live board. Apply it only
+to a board at version 13 (or a new file). A version 12 board goes through `upgrade-12-to-13.sh` first
+(`guild:check-in` Step 1.1), because applying `schema.sql` to it would leave the old CHECK lists.
 
 ## Seven rules that are always true
 
@@ -139,7 +141,7 @@ per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
   failing, stopping, review), the daily reads, §4 the whole library (write, tag, link,
   supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
   in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
-- **`references/kumiai.md`** — the Kumiai backend, contract 3.0.0: the same board as tools. Load it
+- **`references/kumiai.md`** — the Kumiai backend, contract 4.0.0: the same board as tools. Load it
   when `backend: kumiai`, and only then. It maps each local operation to a call (its section 2) and
   has a recipe for each (its section 4). `queries.md`, `schema.md` and `tursodb-gotchas.md` still
   say what each rule is and why, and the rules are the same on Kumiai.
