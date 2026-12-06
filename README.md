@@ -1,6 +1,6 @@
 # HiroKata Claude Code Plugin Marketplace
 
-A curated collection of Claude Code plugins for enhanced development workflows. **Version 11.0.0** — [View Changelog](CHANGELOG.md)
+A curated collection of Claude Code plugins for enhanced development workflows. **Version 11.2.0** — [View Changelog](CHANGELOG.md)
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
@@ -115,7 +115,7 @@ goal -> project manager -> projects and requirements   (with you)
 
 **Version 11 is a breaking change.** It does not read version 10 boards: check-in archives the old board and starts a new one. What was removed and what replaced it is in [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md). The Kumiai backend returns in 11.1 and follows the version 11 model. The free schema check is `plugins/guild/evals/board/schema-check.sh`.
 
-**Plugin 11.2.0 and schema 12.** The plugin version and the board schema version differ on purpose: the schema version moves only when the board's tables change. A local board at schema version 11 is upgraded by check-in, which backs it up to `.guild/guild.v11.db` first. A Kumiai board needs nothing. See [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md).
+**Plugin 11.2.0 and schema 12.** The plugin version and the board schema version differ on purpose: the schema version moves only when the board's tables change. A local board at schema version 11 is upgraded by check-in, which backs it up to `.guild/guild.v11.db` first. A Kumiai 3.x board needs nothing, but 11.2.0 works with Kumiai 3.x only: Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming). See [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md).
 
 ### Setting Up
 

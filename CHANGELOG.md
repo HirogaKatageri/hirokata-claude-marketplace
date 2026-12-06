@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   capability and the testing tables are removed. A local board at schema version 11 is upgraded by
   check-in, which backs it up first; `qa` issues are kept as `discovered`. The Kumiai server is not
   changed. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
-  [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md).
+  [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md). 11.2.0 works with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming). A shift also accepts the
+  upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed (BREAKING)
 - **Guild Plugin v11.0.0 — one approval per project, one agent builds it (schema v11).** Models now
