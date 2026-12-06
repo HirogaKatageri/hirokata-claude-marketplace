@@ -22,7 +22,8 @@
 # says "already at version 12").
 #
 # Exit codes: 0 done or already at 12 · 1 the copy failed verification (board untouched) ·
-# 2 no local guild board here · 3 the board is not at version 11 · 4 the board is in use ·
+# 2 no local guild board here (a Kumiai or cloud config also gives 2) · 3 the board is not at
+# version 11 · 4 the board is in use or was changed while the upgrade ran ·
 # 5 the backup cannot be made or kept · 6 tursodb is missing.
 #
 # Nothing from the board is put into a shell command or a SQL string: the only values read
@@ -86,6 +87,9 @@ fi
 if [ "$backend" != "local" ]; then
   die 2 "This upgrade is for local boards only. A Kumiai board needs no upgrade; the Kumiai server keeps its own schema."
 fi
+if grep -Eq '^[[:space:]]*mode[[:space:]]*:[[:space:]]*["'\'']?cloud' "$CONFIG"; then
+  die 2 "This upgrade is for local boards only. This config says mode: cloud, and a cloud board is not upgraded here. Nothing was changed."
+fi
 [ -f "$DB" ] || die 2 "No guild board: $DB is missing."
 [ -f "$SCHEMA" ] || die 2 "The plugin files are incomplete: $SCHEMA is missing."
 [ -f "$UPGRADE_SQL" ] || die 2 "The plugin files are incomplete: $UPGRADE_SQL is missing."
@@ -117,6 +121,9 @@ fi
 if [ -s "$DB-wal" ]; then
   die 4 "The board still has unsaved changes in $DB-wal, so another process may be using it. Close it and run this again. Nothing was changed."
 fi
+# What the live board looks like now: its file and its log. Compared again just before the swap.
+live_state() { printf '%s|%s' "$(cksum < "$DB")" "$(wc -c < "$DB-wal" 2> /dev/null || echo 0)"; }
+live_before="$(live_state)"
 
 # ---- 3. the backup --------------------------------------------------------------------
 if [ -e "$BACKUP" ]; then
@@ -124,8 +131,10 @@ if [ -e "$BACKUP" ]; then
     || die 5 "The existing backup $BACKUP cannot be read. Move it away and run this again. Nothing was changed."
   [ "$bver" = "11" ] \
     || die 5 "The existing backup $BACKUP is not a version 11 board (it reports '$bver'). It is never overwritten. Move it away and run this again. Nothing was changed."
-  echo "Keeping the existing backup $BACKUP. It is not replaced."
+  backup_kept=1
+  echo "Keeping the existing backup $BACKUP. It is not replaced, and it is older than this run: it may lack the work done since it was made."
 else
+  backup_kept=0
   rm -f "$BACKUP_TMP" "$BACKUP_TMP-wal" "$BACKUP_TMP-shm"
   out="$(sql "$DB" "VACUUM INTO '$BACKUP_TMP';")" \
     || { rm -f "$BACKUP_TMP" "$BACKUP_TMP-wal" "$BACKUP_TMP-shm"; die 5 "The backup could not be written ($out). Nothing was changed."; }
@@ -137,7 +146,11 @@ else
 fi
 
 # The backup and the work copy are board files: keep them out of git like guild.db.
-if [ -f .guild/.gitignore ] && ! grep -qxF 'guild.v*' .guild/.gitignore; then
+if [ ! -f .guild/.gitignore ]; then
+  printf 'guild.v*\n' > .guild/.gitignore
+elif ! grep -qxF 'guild.v*' .guild/.gitignore; then
+  # A file with no final newline would get the line glued to its last one.
+  if [ -s .guild/.gitignore ] && [ -n "$(tail -c 1 .guild/.gitignore)" ]; then printf '\n' >> .guild/.gitignore; fi
   printf 'guild.v*\n' >> .guild/.gitignore
 fi
 
@@ -204,6 +217,10 @@ digits "$brief_rows" || die 1 "v_brief does not run on the copy. The board was n
 [ "$brief_rows" -gt 0 ] || die 1 "v_brief does not run on the copy. The board was not changed."
 
 # ---- 6. swap --------------------------------------------------------------------------
+# A write to the live board since step 2 would be lost by the swap: stop instead.
+if [ "$(live_state)" != "$live_before" ]; then
+  die 4 "The board changed while the upgrade was running, so another process is using it. Close it and run this again. Nothing was changed."
+fi
 val "PRAGMA wal_checkpoint(TRUNCATE);" > /dev/null
 if [ -s "$WORK-wal" ]; then die 1 "The copy still has unsaved changes. The board was not changed."; fi
 rm -f "$WORK-wal" "$WORK-shm"
@@ -216,8 +233,16 @@ final="$(sql "$DB" "SELECT version FROM schema_version WHERE id = 1;")" || die 1
 [ "$final" = "12" ] || die 1 "The upgraded board reports version '$final'. Restore it with: mv $BACKUP $DB"
 
 echo "The board is at version 12."
-echo "  backup:                 $BACKUP"
+if [ "$backup_kept" = 1 ]; then
+  echo "  backup:                 $BACKUP (an older backup, kept as it was: it may lack recent work)"
+else
+  echo "  backup:                 $BACKUP"
+fi
 echo "  qa issues converted:    $converted (now 'discovered', body starts with 'Found by a QA pass.')"
 echo "  testing events removed: $removed"
-echo "To go back to version 11 (and plugin 11.1.0): mv $BACKUP $DB"
+if [ "$backup_kept" = 1 ]; then
+  echo "The backup is older than this run. Check what it holds before you restore it: mv $BACKUP $DB"
+else
+  echo "To go back to version 11 (and plugin 11.1.0): mv $BACKUP $DB"
+fi
 exit 0

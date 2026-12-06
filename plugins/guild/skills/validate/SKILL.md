@@ -44,7 +44,8 @@ scratch file.
 | `release` | `Q2` (section 8) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
-`reviewed`, `messy` (`docs/expectations-fixtures.md`).
+`reviewed`, `messy` (`docs/expectations-fixtures.md`). The fixture `upgrade-gap` is in that file too,
+but it is a G11 walk-through, not a board to load here: `evals/board/upgrade-check.sh` covers it.
 
 ## Running it
 
@@ -109,7 +110,7 @@ Notes on the blocks:
 4. A seed prints nothing when it works. Any output is an error. Run the fixture's sanity query
    from the fixtures file and compare it to the stated result.
 5. Run `G1` to `G11` and the `sql` ids of the process under test with `DB` set to the scratch
-   file. **Every fixture except `messy` must return zero rows.** `messy` must fire the assertions
+   file. **Every fixture except `messy` (and `upgrade-gap`, see above) must return zero rows.** `messy` must fire the assertions
    its section names. If it does not, the assertion is broken, not the board.
 6. Delete the scratch file when done.
 
@@ -141,7 +142,7 @@ read-only: the calls are `check_invariants` and `fingerprint`.
 | Invocation | Call |
 |---|---|
 | `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
-| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`, `release`. A process the server does not know is `VALIDATION`: report it, never guess another name. The 3.0.0 server still accepts `qa`, which this plugin does not use: never ask for it |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
 Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);

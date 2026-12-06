@@ -4,8 +4,10 @@ An expectation in `expectations.md` means something only against a known board. 
 boards. Each fixture is one SQL seed that loads into a fresh schema 12 board on its own. No fixture
 needs another one loaded first.
 
-Healthy fixtures (every one except `messy`) must return zero rows for every assertion. `messy`
-is the opposite: it holds on purpose the faults listed under it.
+Healthy fixtures (every one except `messy` and `upgrade-gap`) must return zero rows for every
+assertion. `messy` is the opposite: it holds on purpose the faults listed under it. `upgrade-gap` is
+the second exception: its first block fires G11 on purpose, and the section says what each block
+must return.
 
 ## Loading one
 

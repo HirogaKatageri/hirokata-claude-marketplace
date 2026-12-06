@@ -747,7 +747,8 @@ fingerprint      {"workspace": "<ws>"}
 `check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
 `process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
 ids, then `S1` to `S5`), `brief` (`B2`), `dashboard` (the globals only) or `release`
-(`Q2`). Any other `process` is `VALIDATION`. It
+(`Q2`). The 3.0.0 server still accepts the `qa` process (`Q1`) from before plugin 11.2.0; the plugin
+does not use it and never asks for it. Any other `process` is `VALIDATION`. It
 returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
 the assertions the server cannot run: `G2.version`, `G4.bad-timestamp` and `G11.id-gap` always, `S.clean-tree`
 and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing is advisory: `ok` is false

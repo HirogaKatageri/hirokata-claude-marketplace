@@ -142,8 +142,10 @@ WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 -- Seeded keys:
 --   last-checkin  when the last check-in or shift started. 'null' until the first one.
 --   actor         who is writing right now. Every trigger copies it into `event.actor`.
---   upgrade-v12   written only by the 11 to 12 upgrade: JSON with the number of events it
---                 removed. A new board has no such row.
+--   upgrade-v12   written only by the 11 to 12 upgrade. JSON with the fields from, to, at (when),
+--                 backup (the backup file), events_removed (testing events deleted), event_gap
+--                 (how many of them sat below the newest kept event; G11 accepts exactly that gap)
+--                 and qa_issues_converted. A new board has no such row.
 CREATE TABLE IF NOT EXISTS guild_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''

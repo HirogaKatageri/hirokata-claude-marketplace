@@ -33,7 +33,7 @@ the same ids as `check_invariants`, running them in Postgres, so a change to an 
 change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process
 `S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate`
 runs the ones that are files or git itself. The Kumiai server keeps its own copy of the assertions
-and has not followed the version 12 changes to G1, G2, G9 and G11, so a Kumiai run can differ from this
+and has not followed the version 12 changes to G1, G2, G3, G9 and G11, so a Kumiai run can differ from this
 file on those ids until it does. Before and after comparisons use the
 `fingerprint` tool in place of the SQL fingerprint.
 
@@ -222,7 +222,9 @@ The guild never deletes a row. Ids of `event` and `plan_log` count up with no ga
 event says was created still exists. One gap is allowed: the upgrade from version 11 to 12 deletes the
 events of the tables it removes and records in `guild_state` key `upgrade-v12` how many of them sat
 below the newest kept event (`event_gap`). The event check accepts exactly that many missing ids and
-no more.
+no more. Its limit: it does not check that the missing ids are the removed events, so the gap may sit
+anywhere, and it trusts the `upgrade-v12` row, which any process can write. Read it as a count, not
+as proof of which rows went.
 
 ```sql
 SELECT 'event-id-gap' AS breach, 'event' AS row_id, COUNT(*) || ' rows, highest id ' || MAX(id) AS detail FROM event HAVING COUNT(*) > 0 AND COUNT(*) <> MAX(id) - COALESCE((SELECT CAST(json_extract(value, '$.event_gap') AS INTEGER) FROM guild_state WHERE key = 'upgrade-v12' AND json_valid(value)), 0)

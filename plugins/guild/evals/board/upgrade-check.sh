@@ -291,6 +291,65 @@ else
   [ ! -e "$R/.guild/guild.v11.db" ] && echo "PASS a backup that cannot be written: no backup file" || { echo "FAIL a backup that cannot be written: no backup file"; fail=1; }
 fi
 
+# a config that says mode: cloud is refused like a Kumiai one
+C="$ROOT/cloud"
+make_board "$C"
+printf 'version: 7\ndb:\n  mode: cloud\n  url: libsql://example.invalid\n' > "$C/.guild/config.yaml"
+refuse "a cloud config" "$C" 2 "mode: cloud"
+[ ! -e "$C/.guild/guild.v11.db" ] && echo "PASS a cloud config: no backup was made" || { echo "FAIL a cloud config: no backup was made"; fail=1; }
+
+# the board changes between the copy and the swap: the upgrade stops with exit 4 and changes nothing.
+# TURSO is a wrapper that, on its first call on the work copy, writes to the live board.
+X="$ROOT/changed"
+make_board "$X"
+cat > "$ROOT/wrap.sh" <<WRAP
+#!/bin/bash
+for a in "\$@"; do last="\$a"; done
+if [ "\$last" = ".guild/guild.v12-work.db" ] && [ ! -e "$ROOT/wrap.done" ]; then
+  : > "$ROOT/wrap.done"
+  printf '%s\n' "INSERT INTO guild_state (key, value) VALUES ('late-write', 'x');" | "$TURSO" -q -m list .guild/guild.db > /dev/null 2>&1
+fi
+exec "$TURSO" "\$@"
+WRAP
+chmod +x "$ROOT/wrap.sh"
+before="$(sum "$X/.guild/guild.db")"
+out="$(cd "$X" && TURSO="$ROOT/wrap.sh" bash "$UPGRADE" 2>&1; echo "exit=$?")"
+expect "a board changed before the swap: exit code" "exit=4" "$(code "$out")"
+contains "a board changed before the swap: message" "changed while the upgrade was running" "$out"
+expect "a board changed before the swap: the board is still version 11" "11" "$(q "$X" "SELECT version FROM schema_version;")"
+expect "a board changed before the swap: the late write is still there" "x" "$(q "$X" "SELECT value FROM guild_state WHERE key='late-write';")"
+expect "a board changed before the swap: the work copy is gone" "" "$(leftovers "$X" | grep -v '\.tmp' || true)"
+expect "a board changed before the swap: it upgrades on the next run" "exit=0" "$(code "$(up "$X")")"
+expect "a board changed before the swap: the late write survives the upgrade" "x" "$(q "$X" "SELECT value FROM guild_state WHERE key='late-write';")"
+
+# .gitignore with no final newline, and a missing .gitignore
+G="$ROOT/ignore-nonl"
+make_board "$G"
+printf 'dashboard.html' > "$G/.guild/.gitignore"
+out="$(up "$G")"
+expect "a .gitignore without a final newline: exit 0" "exit=0" "$(code "$out")"
+expect "a .gitignore without a final newline: the line is on its own line" "dashboard.html|guild.v*" "$(paste -sd'|' "$G/.guild/.gitignore")"
+H="$ROOT/ignore-none"
+make_board "$H"
+rm "$H/.guild/.gitignore"
+out="$(up "$H")"
+expect "a missing .gitignore: exit 0" "exit=0" "$(code "$out")"
+expect "a missing .gitignore: it is created with the backup line" "guild.v*" "$(cat "$H/.guild/.gitignore")"
+out="$(up "$H")"
+expect "a second run does not repeat the .gitignore line" "guild.v*" "$(cat "$H/.guild/.gitignore")"
+
+# an older backup is kept and the summary says it is older
+A="$ROOT/oldbackup"
+make_board "$A"
+cp "$B/.guild/guild.v11.db" "$A/.guild/guild.v11.db"
+ba="$(sum "$A/.guild/guild.v11.db")"
+out="$(up "$A")"
+expect "an older backup: exit 0" "exit=0" "$(code "$out")"
+expect "an older backup: it is not replaced" "$ba" "$(sum "$A/.guild/guild.v11.db")"
+contains "an older backup: the summary says it is older" "older backup" "$out"
+contains "an older backup: the closing line warns before a restore" "Check what it holds before you restore" "$out"
+case "$out" in *"To go back to version 11"*) echo "FAIL an older backup: no plain go-back line"; fail=1 ;; *) echo "PASS an older backup: no plain go-back line" ;; esac
+
 # ======================================================================================
 # 6. Applying schema.sql alone over a version 11 board leaves it at 11 (the skills read the
 #    version first and send an 11 board to the upgrade)

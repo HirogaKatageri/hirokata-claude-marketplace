@@ -134,7 +134,6 @@ Points that are easy to get wrong:
   Quote `log`, the agent's own last note. It is empty when the plan failed before logging.
 - **`waiting` is normal while an earlier plan runs.** It is a problem only when the plan it
   waits on is itself stuck. Say that.
-- **`since = -1` means never inspected.** Do not say "0 days ago".
 - **A verb you do not know is data.** The event vocabulary is open. Use the printed
   transition and name the `actor`.
 - **`ready` with nothing `running` and `building` not empty** means a check-in would start

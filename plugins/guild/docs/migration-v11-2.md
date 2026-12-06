@@ -66,9 +66,15 @@ The live board is never edited in place. If the upgrade stops part way, the boar
 version 11 and you can run it again. If it already finished, a second run says
 `already at version 12` and changes nothing, makes no second backup, and exits without an error.
 
+Just before the swap the script checks that the board was not written to since it started. If it
+was, it stops with exit 4 and changes nothing, so a late write is never lost. If an older
+`.guild/guild.v11.db` was already there, the script keeps it and says so: that backup may lack
+recent work, so check it before you restore it. A config with `mode: cloud` is refused like a
+Kumiai one.
+
 The exit codes are: 0 done or already at 12, 1 the copy failed a check (board untouched), 2 not a
-local guild board, 3 not at version 11, 4 the board is in use, 5 the backup cannot be made or
-kept, 6 tursodb is missing.
+local guild board (a Kumiai or cloud config also gives 2), 3 not at version 11, 4 the board is in
+use or changed while the upgrade ran, 5 the backup cannot be made or kept, 6 tursodb is missing.
 
 ## Restoring from the backup
 
