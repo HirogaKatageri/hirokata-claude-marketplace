@@ -1,5 +1,5 @@
 -- =====================================================================================
--- guild — THE SCHEMA IS THE TOOL                                   (schema version 12)
+-- guild — THE SCHEMA IS THE TOOL                                   (schema version 13)
 -- =====================================================================================
 --
 -- APPLY IT
@@ -11,13 +11,18 @@
 -- triggers are DROPPED AND RECREATED every time, so re-applying the file is how a rule
 -- changes. Seed rows are guarded by `WHERE NOT EXISTS`.
 --
--- VERSION 12 CHANGES VERSION 11 IN ONE WAY. It removes the QA testing tables, their view
--- and triggers, and the `qa` issue source. A version 11 board must be upgraded first with
---   bash "<plugin>/skills/check-in/scripts/upgrade-11-to-12.sh"
--- which check-in offers (see docs/migration-v11-2.md). Never apply this file to a version 11
--- board before that: tursodb does not stop on an error, and the old `issue` table would keep
--- its old CHECK. Read `SELECT version FROM schema_version` first. A board below 11 is a
--- fresh start (docs/migration-v11.md): archive it and create a new one from this file.
+-- VERSION 13 CHANGES VERSION 12 IN TWO WAYS. Goal, project, requirement and plan can be
+-- `cancelled`, with a reason, a cascade and rules to reopen. A goal has a switch,
+-- `auto_close`, and the board closes a goal by itself when its work is finished. A version 12
+-- board must be upgraded first with
+--   bash "<plugin>/skills/check-in/scripts/upgrade-12-to-13.sh"
+-- which check-in offers (see docs/migration-v12-1.md). NEVER APPLY THIS FILE TO A VERSION 12
+-- BOARD BEFORE THAT: tursodb does not stop on an error, and the old tables would keep their
+-- old CHECK lists, so `cancelled` would be refused and half of the rules would be missing.
+-- Read `SELECT version FROM schema_version` first.
+-- A board at version 11 is upgraded by hand with the 11-to-12 script (docs/migration-v11-2.md)
+-- and then by check-in. A board below 11 is a fresh start (docs/migration-v11.md): archive it
+-- and create a new one from this file.
 --
 -- ------------------------------------------------------------------------------------
 -- THE MODEL, TOP TO BOTTOM
@@ -36,16 +41,33 @@
 -- ------------------------------------------------------------------------------------
 -- STATUS
 --
---   goal, requirement, plan:   open -> in-progress -> done
+--   goal, requirement, plan:   open -> in-progress -> done, or cancelled
 --
 --   project:  draft        requirements or plans are still being written
 --             proposed     written, waiting for the user to approve it
 --             approved     the user said yes. It may be built.
 --             in-progress  a plan of it has started
---             done         every requirement is done
+--             done         every requirement is done or cancelled, and one is done
+--             cancelled    dropped on purpose (see CANCELLED WORK below)
 --
 -- Approval is a project status, plus `approved_by` and `approved_at`. A plan has no
 -- approval of its own: approving the project approves everything under it.
+--
+-- WORDS THE RULES USE. A row is LIVE when its status is not `done` and not `cancelled`.
+-- Every guard below is written with those two terminal words (NOT IN ('done','cancelled'))
+-- and never with a list of live words, so a new live status is one edit in the CHECK.
+--
+-- ADDING A STATUS. Search this file for "STATUS LIST": every place that spells out project
+-- statuses carries that marker, and nothing else needs an edit. They are:
+--   1. the `status` CHECK of `project`, and its approval CHECK
+--   2. the views v_projects_ready, v_plans_ready and v_plans_blocked (they name the statuses
+--      that may build), v_plans_out_of_turn (the ones that may not) and v_project_progress
+--      (its sort order)
+--   3. the triggers trg_plan_needs_approved_project (may build), trg_requirement_starts_project
+--      (may start), trg_requirement_finishes_project (may finish), trg_project_stopped (may be
+--      stopped) and trg_goal_reopened (running or done)
+-- The goal, requirement and plan CHECKs carry the same marker. The prose list of statuses is
+-- skills/warehouse/references/schema.md (section Statuses).
 --
 -- A REQUIREMENT STOP. When a builder finds that a requirement itself is wrong, it files an
 -- issue with `source = 'requirement'`, the orchestrator stops the run and moves the project
@@ -55,11 +77,63 @@
 -- Status ROLLS UP by trigger, so nobody has to remember to do it:
 --   * a plan going `in-progress` moves its requirement, then its approved project and its
 --     goal, to `in-progress` when they are still waiting
---   * the last requirement of a project going `done` moves the project to `done`
---   * the last plan of a requirement going `done` moves the requirement to `done`
--- A GOAL NEVER CLOSES ITSELF. `v_goals_complete` lists goals whose projects are all done
--- and documented, for a person to rule on.
+--   * the last plan of a requirement going `done` or `cancelled` moves the requirement to
+--     `done` (at least one plan done, every plan done or cancelled)
+--   * the last requirement of a project going `done` or `cancelled` moves the project to
+--     `done` by the same rule
+--   * a project going `done` or `cancelled`, or getting `documented_at`, closes its goal
+--     when the goal is complete (see A GOAL CLOSES ITSELF below)
+-- A roll-up never cancels a row and never moves a cancelled one. Children that are all
+-- cancelled finish nothing.
 --
+-- CANCELLED WORK. A goal, project, requirement or plan that will not be built is cancelled,
+-- not deleted and not renamed. Its history stays.
+--   * HOW. Write the reason first, then move the status:
+--       INSERT OR REPLACE INTO guild_state (key, value)
+--       VALUES ('cancel', json_object('key', '<ROW-ID>', 'reason', CAST(x'<hex>' AS TEXT)))
+--       UPDATE <table> SET status = 'cancelled' WHERE id = '<ROW-ID>'
+--     A reason is 1 to 500 characters after trimming and holds no NUL character. A
+--     missing, blank, long or NUL reason, or a key for another row, refuses the cancel.
+--     The board deletes the `cancel` row when the cancel is done, so a reason is never
+--     reused.
+--   * WHICH ROWS. A done row cannot be cancelled and a cancelled row cannot be cancelled
+--     again. Anything else can: a running plan is cancelled and keeps its claim.
+--   * CASCADE. Cancelling a goal cancels every project of it that is not done or
+--     cancelled, and what is below them. A project cancels its requirements and plans, a
+--     requirement its plans. Done children stay done. It is one statement: all or nothing.
+--   * THE EVENT. Every row that becomes cancelled gets one `cancelled` event, after its own
+--     `moved` event. The payload is {reason, from}. The row cancelled directly adds
+--     `cascaded` (the count by level, zero counts left out). Each row cancelled with it
+--     adds `by` (the id of the row cancelled directly). Only this file writes that event.
+--   * REOPEN. A cancelled goal, requirement or plan moves only to `open`, a cancelled
+--     project only to `draft`. A done goal may move to `open` too. A reopen is refused while
+--     the parent is cancelled or done, and the message names the parent to reopen first.
+--     Reopening a plan clears its claim and its times. Reopening a project clears
+--     `approved_by`, `approved_at`, `reviewed_by`, `reviewed_at` and `documented_at`, so it
+--     needs approval again. A goal ends `open`, or `in-progress` when a project of it runs
+--     or is done. A reopen reopens nothing below the row.
+--   * A GOAL IN PROGRESS NEVER MOVES BACK TO `open`.
+--   * A CANCELLED PARENT TAKES NO LIVE CHILD. A live project cannot be created or moved
+--     under a cancelled goal, a live requirement under a cancelled project, a live plan
+--     under a cancelled requirement or under a requirement of a cancelled project. Done and
+--     cancelled children may sit there.
+--   * A CANCELLED DEPENDENCY STILL BLOCKS. A plan cannot start while a plan it depends on,
+--     or a project its project depends on, is cancelled. `v_unfinished_deps` lists it with
+--     `dep_status` `cancelled`. Remove the dependency or reopen the row.
+--   * PROGRESS. Counts and roll-ups leave cancelled work out. The progress views show it in
+--     their own `*_cancelled` column.
+--   * RAISE messages here name the row and its parent where tursodb allows an expression.
+--
+-- A GOAL CLOSES ITSELF. A goal is COMPLETE when it has at least one done project, every
+-- project is done or cancelled and every done project is documented (`documented_at`
+-- is set). A goal whose projects are all cancelled is not complete, and neither is a goal
+-- with no project. The board moves a complete goal with `auto_close` true from `open` or
+-- `in-progress` to `done` when a project becomes `done` or `cancelled`, or gets
+-- `documented_at`. `auto_close` false is a standing goal: only the owner closes it, and
+-- `v_goals_complete` still lists it so a person can close it by hand. `v_goals_complete`
+-- is the one definition of complete and the trigger reads it. Setting `auto_close` changes
+-- no status and writes no event. The owner can close any goal by hand with `done`.
+
 -- ------------------------------------------------------------------------------------
 -- DEPENDENCIES
 --
@@ -75,6 +149,18 @@
 --   * a project cannot be approved, started or done without `approved_by` and `approved_at`
 --   * a reviewer cannot review a project it built a plan for (`reviewed_by` is checked
 --     against `plan.claimed_by`)
+--
+-- NEW IN VERSION 13
+--
+--   * a cancel needs a reason and a live row, and it cascades (see CANCELLED WORK)
+--   * a cancelled row moves only to its reopen word, and only under a parent that is neither
+--     cancelled nor done
+--   * a cancelled parent takes no live child, and a plan cannot start on a cancelled
+--     dependency
+--   * a goal in progress cannot move back to `open`
+--   * a complete goal with `auto_close` true closes by itself
+--   * LIMIT: a RAISE message can name the row where tursodb allows an expression. Every
+--     message below does, so no message is a fixed text only.
 --
 -- WHAT THIS FILE CANNOT ENFORCE
 --
@@ -136,16 +222,23 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) STRICT;
 
 INSERT INTO schema_version (id, version, applied_at)
-SELECT 1, 12, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+SELECT 1, 13, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 
 -- Seeded keys:
 --   last-checkin  when the last check-in or shift started. 'null' until the first one.
 --   actor         who is writing right now. Every trigger copies it into `event.actor`.
+--   cancel        NOT seeded. The reason for the cancel about to be written, as
+--                 json_object('key', '<ROW-ID>', 'reason', CAST(x'<hex>' AS TEXT)). The
+--                 caller writes it in the same script just before the UPDATE that sets
+--                 `cancelled`, and the board deletes it when the cancel is done. Absent
+--                 means "no reason", and a cancel is refused. See the view v_cancel_request.
 --   upgrade-v12   written only by the 11 to 12 upgrade. JSON with the fields from, to, at (when),
 --                 backup (the backup file), events_removed (testing events deleted), event_gap
 --                 (how many of them sat below the newest kept event; G11 accepts exactly that gap)
 --                 and qa_issues_converted. A new board has no such row.
+--   upgrade-v13   written only by the 12 to 13 upgrade. JSON with the fields from, to, at (when)
+--                 and backup (the backup file). A new board has no such row.
 CREATE TABLE IF NOT EXISTS guild_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''
@@ -174,15 +267,20 @@ CREATE TABLE IF NOT EXISTS goal (
   -- goal nobody can check is a goal nobody can close.
   success_criteria TEXT NOT NULL CHECK (length(trim(success_criteria)) > 0),
   status           TEXT NOT NULL DEFAULT 'open'
-                   CHECK (status IN ('open', 'in-progress', 'done')),
+                   -- STATUS LIST: a new goal status is added here
+                   CHECK (status IN ('open', 'in-progress', 'done', 'cancelled')),
   priority         INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
   created_at       TEXT NOT NULL,
-  updated_at       TEXT NOT NULL
+  updated_at       TEXT NOT NULL,
+  -- 1 closes by itself when its work is finished. 0 is a standing goal that only the owner
+  -- closes. Last in the table so the upgrade copies the columns in order.
+  auto_close       INTEGER NOT NULL DEFAULT 1 CHECK (auto_close IN (0, 1))
 ) STRICT;
 
 -- A project is the unit of approval, of execution and of review.
 --
---   status        draft -> proposed -> approved -> in-progress -> done (see the header)
+--   status        draft -> proposed -> approved -> in-progress -> done, or cancelled (see the
+--                 header)
 --   approved_by   'user' in a check-in, 'orchestrator' in a shift
 --   shape         how the run is staffed, set by the orchestrator when it starts:
 --                   single    one builder agent runs every plan. The default.
@@ -200,7 +298,9 @@ CREATE TABLE IF NOT EXISTS project (
   title         TEXT NOT NULL,                 -- 'Implement user registration'
   body          TEXT NOT NULL DEFAULT '',
   status        TEXT NOT NULL DEFAULT 'draft'
-                CHECK (status IN ('draft', 'proposed', 'approved', 'in-progress', 'done')),
+                -- STATUS LIST: a new project status is added here
+                CHECK (status IN ('draft', 'proposed', 'approved', 'in-progress', 'done',
+                                  'cancelled')),
   priority      INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
   approved_by   TEXT,
   approved_at   TEXT,
@@ -211,8 +311,10 @@ CREATE TABLE IF NOT EXISTS project (
   documented_at TEXT,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL,
-  -- approved, started and finished work carries who approved it and when
-  CHECK (status IN ('draft', 'proposed')
+  -- approved, started and finished work carries who approved it and when. A cancelled
+  -- project may never have been approved, so it is allowed without.
+  -- STATUS LIST: a new project status that needs no approval is added to this list
+  CHECK (status IN ('draft', 'proposed', 'cancelled')
          OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
   -- a review names its reviewer
   CHECK ((reviewed_at IS NULL) = (reviewed_by IS NULL)),
@@ -226,7 +328,8 @@ CREATE TABLE IF NOT EXISTS requirement (
   title       TEXT NOT NULL,
   body        TEXT NOT NULL DEFAULT '',        -- the requirement, with acceptance criteria
   status      TEXT NOT NULL DEFAULT 'open'
-              CHECK (status IN ('open', 'in-progress', 'done')),
+              -- STATUS LIST: a new requirement status is added here
+              CHECK (status IN ('open', 'in-progress', 'done', 'cancelled')),
   priority    INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
@@ -256,7 +359,8 @@ CREATE TABLE IF NOT EXISTS plan (
   files          TEXT NOT NULL DEFAULT '[]'
                  CHECK (json_valid(files) AND json_type(files) = 'array'),
   status         TEXT NOT NULL DEFAULT 'open'
-                 CHECK (status IN ('open', 'in-progress', 'done')),
+                 -- STATUS LIST: a new plan status is added here
+                 CHECK (status IN ('open', 'in-progress', 'done', 'cancelled')),
   priority       INTEGER NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
   claimed_by     TEXT,
   started_at     TEXT,
@@ -444,9 +548,12 @@ CREATE TABLE IF NOT EXISTS doc_revision (
 -- events. `verb` is open on purpose. The triggers below emit:
 --
 --   created  moved  approved  rejected  deleted  claimed  logged  reported
---   reviewed  documented  linked  unlinked  tagged
+--   reviewed  documented  linked  unlinked  tagged  stopped  cancelled
 --
--- `payload` is JSON. A status change is {"from":"open","to":"in-progress"}.
+-- `payload` is JSON. A status change is {"from":"open","to":"in-progress"}. A `cancelled`
+-- event follows the `moved` event of the same row: {"reason","from"}, plus `cascaded` on the
+-- row cancelled directly and `by` on a row cancelled with it. Nothing but the triggers of
+-- this file may write it, and `guild:validate` (G9) catches one written by hand.
 CREATE TABLE IF NOT EXISTS event (
   id           INTEGER PRIMARY KEY,
   ts           TEXT NOT NULL,
@@ -485,6 +592,7 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 -- Read the view instead of rewriting its logic.
 --
 -- INDEX OF VIEWS
+--   cancel        v_cancel_request
 --   blockers      v_unfinished_deps · v_plan_waits
 --   define        v_goals_without_projects · v_projects_without_requirements ·
 --                 v_requirements_without_plans · v_plans_without_capabilities ·
@@ -504,8 +612,30 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 
 
 -- ------------------------------------------------------------------------------------
+-- v_cancel_request — the reason waiting in guild_state key cancel, read by the cancel guards
+-- ------------------------------------------------------------------------------------
+-- `key` is the row the caller named. `reason` is trimmed. `ok` is 1 when the reason is 1 to
+-- 500 characters and holds no NUL character. One row, or none when the key is absent or its
+-- value is not JSON. The guards refuse a cancel with no ok row for the row (or its cancelled
+-- ancestor). It is the one definition of a valid reason.
+DROP VIEW IF EXISTS v_cancel_request;
+CREATE VIEW v_cancel_request AS
+SELECT json_extract(j, '$.key') AS key,
+       trim(CAST(json_extract(j, '$.reason') AS TEXT), ' ' || char(9) || char(10) || char(13)) AS reason,
+       CASE WHEN json_type(j, '$.reason') = 'text'
+             AND instr(CAST(json_extract(j, '$.reason') AS TEXT), char(0)) = 0
+             AND length(trim(CAST(json_extract(j, '$.reason') AS TEXT), ' ' || char(9) || char(10) || char(13))) BETWEEN 1 AND 500
+            THEN 1 ELSE 0 END AS ok
+  FROM (SELECT CASE WHEN json_valid(value) THEN value END AS j
+          FROM guild_state WHERE key = 'cancel')
+ WHERE j IS NOT NULL;
+
+
+-- ------------------------------------------------------------------------------------
 -- v_unfinished_deps — every dependency, at both levels, that is not done yet
 -- ------------------------------------------------------------------------------------
+-- A CANCELLED dependency is not done: it is listed with `dep_status` `cancelled` and it holds
+-- the plan until someone removes the dependency or reopens the row. Nothing ever removes it.
 DROP VIEW IF EXISTS v_unfinished_deps;
 CREATE VIEW v_unfinished_deps AS
 SELECT 'project' AS level, d.project_id AS id, d.depends_on AS depends_on, p.status AS dep_status
@@ -545,13 +675,17 @@ SELECT pl.id AS plan_id,
 -- DEFINE — what the project manager and the strategist still owe
 -- ------------------------------------------------------------------------------------
 
+-- The four views below leave cancelled work out on both sides. A cancelled goal, project,
+-- requirement or plan is never missing work, and it does not count as the child that is
+-- missing: a goal whose projects are all cancelled still waits for a project.
+--
 -- Open goals with no project yet. The project manager writes their projects.
 DROP VIEW IF EXISTS v_goals_without_projects;
 CREATE VIEW v_goals_without_projects AS
 SELECT g.id, g.priority, g.title, g.success_criteria
   FROM goal g
- WHERE g.status <> 'done'
-   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.goal_id = g.id)
+ WHERE g.status NOT IN ('done', 'cancelled')
+   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.goal_id = g.id AND p.status <> 'cancelled')
  ORDER BY g.priority, g.created_at, g.id;
 
 -- Draft projects with no requirement. The project manager writes them, with the user.
@@ -560,7 +694,7 @@ CREATE VIEW v_projects_without_requirements AS
 SELECT p.id, p.goal_id, p.priority, p.title
   FROM project p
  WHERE p.status = 'draft'
-   AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
+   AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status <> 'cancelled')
  ORDER BY p.priority, p.created_at, p.id;
 
 -- Requirements of a draft project with no plan. The strategist writes them.
@@ -570,7 +704,8 @@ SELECT r.id, r.project_id, p.goal_id, r.priority, r.title
   FROM requirement r
   JOIN project p ON p.id = r.project_id
  WHERE p.status = 'draft'
-   AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id)
+   AND r.status <> 'cancelled'
+   AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.requirement_id = r.id AND pl.status <> 'cancelled')
  ORDER BY r.priority, r.created_at, r.id;
 
 -- Plans of a draft project that name no capability, so nobody could be picked to run them.
@@ -581,21 +716,24 @@ SELECT pl.id, pl.requirement_id, r.project_id, pl.title
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
  WHERE p.status = 'draft'
+   AND r.status <> 'cancelled' AND pl.status <> 'cancelled'
    AND NOT EXISTS (SELECT 1 FROM plan_capability c WHERE c.plan_id = pl.id)
  ORDER BY pl.priority, pl.created_at, pl.id;
 
 -- Draft projects that are fully written: at least one requirement, a plan under every
--- requirement and a capability on every plan. The orchestrator moves each to `proposed`.
+-- requirement and a capability on every plan. Cancelled requirements and plans are left out,
+-- so a project whose requirements are all cancelled is not fully written. The orchestrator
+-- moves each to `proposed`.
 DROP VIEW IF EXISTS v_projects_to_propose;
 CREATE VIEW v_projects_to_propose AS
 SELECT p.id, p.goal_id, p.priority,
-       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements,
+       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id AND r.status <> 'cancelled') AS requirements,
        (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
-         WHERE r.project_id = p.id) AS plans,
+         WHERE r.project_id = p.id AND r.status <> 'cancelled' AND pl.status <> 'cancelled') AS plans,
        p.title
   FROM project p
  WHERE p.status = 'draft'
-   AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id)
+   AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status <> 'cancelled')
    AND NOT EXISTS (SELECT 1 FROM v_requirements_without_plans w WHERE w.project_id = p.id)
    AND NOT EXISTS (SELECT 1 FROM v_plans_without_capabilities w WHERE w.project_id = p.id)
  ORDER BY p.priority, p.created_at, p.id;
@@ -610,9 +748,9 @@ SELECT p.id, p.goal_id, p.priority,
 DROP VIEW IF EXISTS v_projects_proposed;
 CREATE VIEW v_projects_proposed AS
 SELECT p.id, p.goal_id, p.priority,
-       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements,
+       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id AND r.status <> 'cancelled') AS requirements,
        (SELECT COUNT(*) FROM plan pl JOIN requirement r ON r.id = pl.requirement_id
-         WHERE r.project_id = p.id) AS plans,
+         WHERE r.project_id = p.id AND r.status <> 'cancelled' AND pl.status <> 'cancelled') AS plans,
        (SELECT COUNT(*) FROM issue i
          WHERE i.project_id = p.id AND i.source = 'requirement'
            AND i.status IN ('open', 'in-progress')) AS stop_issues,
@@ -627,6 +765,7 @@ SELECT p.id, p.goal_id, p.priority,
 -- ------------------------------------------------------------------------------------
 
 -- Approved or running projects whose own dependencies are done: the ones to build now.
+-- STATUS LIST: the project statuses that may build are named here
 DROP VIEW IF EXISTS v_projects_ready;
 CREATE VIEW v_projects_ready AS
 SELECT p.id, p.goal_id, p.priority, p.status, COALESCE(p.shape, '-') AS shape,
@@ -656,7 +795,8 @@ SELECT pl.id, pl.requirement_id, r.project_id, p.goal_id, pl.kind, pl.priority,
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
   JOIN v_plan_waits w ON w.plan_id = pl.id
- WHERE p.status IN ('approved', 'in-progress')
+ WHERE p.status IN ('approved', 'in-progress')   -- STATUS LIST: see v_projects_ready
+   AND r.status <> 'cancelled'
    AND pl.status = 'open'
    AND w.wait IS NULL
  ORDER BY pl.priority, pl.created_at, pl.id;
@@ -669,7 +809,8 @@ SELECT pl.id, pl.requirement_id, r.project_id, w.wait, pl.title
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
   JOIN v_plan_waits w ON w.plan_id = pl.id
- WHERE p.status IN ('approved', 'in-progress')
+ WHERE p.status IN ('approved', 'in-progress')   -- STATUS LIST: see v_projects_ready
+   AND r.status <> 'cancelled'
    AND pl.status = 'open'
    AND w.wait IS NOT NULL
  ORDER BY pl.priority, pl.created_at, pl.id;
@@ -727,39 +868,54 @@ SELECT p.id, p.goal_id, p.priority, p.reviewed_at,
  WHERE p.status = 'done' AND p.reviewed_at IS NOT NULL AND p.documented_at IS NULL
  ORDER BY p.priority, p.reviewed_at, p.id;
 
--- Open goals whose projects are all done and documented. A person checks the goal's
--- `success_criteria` and either closes it or asks for more projects.
+-- COMPLETE goals, whatever their `auto_close` switch says. A goal is complete when it is open
+-- or in progress, has at least one done project, every project is done or cancelled, and
+-- every done project is documented. A goal whose projects are all cancelled, and a goal
+-- with no project, are not complete. THIS VIEW IS THE ONE DEFINITION: the goal-close
+-- triggers (trg_project_closes_goal, trg_project_documented_closes_goal) read it.
+--   * auto_close 1: the board closes the goal at once, so it leaves this list
+--   * auto_close 0: a standing goal. It stays here, so a person can say "looks complete, close
+--     it by hand if you agree". A complete goal with auto_close 1 that is still listed is a
+--     board fault: `guild:validate` reports it (goal-complete-not-closed).
+-- `auto_close` is the last column, as on Kumiai.
 DROP VIEW IF EXISTS v_goals_complete;
 CREATE VIEW v_goals_complete AS
-SELECT g.id, g.priority, g.success_criteria, g.title
+SELECT g.id, g.priority, g.success_criteria, g.title, g.auto_close
   FROM goal g
- WHERE g.status <> 'done'
-   AND EXISTS (SELECT 1 FROM project p WHERE p.goal_id = g.id)
+ WHERE g.status IN ('open', 'in-progress')
+   AND EXISTS (SELECT 1 FROM project p WHERE p.goal_id = g.id AND p.status = 'done')
    AND NOT EXISTS (SELECT 1 FROM project p
-                    WHERE p.goal_id = g.id
-                      AND (p.status <> 'done' OR p.documented_at IS NULL))
+                    WHERE p.goal_id = g.id AND p.status NOT IN ('done', 'cancelled'))
+   AND NOT EXISTS (SELECT 1 FROM project p
+                    WHERE p.goal_id = g.id AND p.status = 'done' AND p.documented_at IS NULL)
  ORDER BY g.priority, g.created_at, g.id;
 
 
 -- ------------------------------------------------------------------------------------
 -- PROGRESS
 -- ------------------------------------------------------------------------------------
+-- Totals and done counts leave cancelled work out. Each view APPENDS one column, the count of
+-- cancelled children, so a reader of the old columns still reads the same positions (as on
+-- Kumiai 4.0.0). A cancelled row sorts last.
 DROP VIEW IF EXISTS v_requirement_progress;
 CREATE VIEW v_requirement_progress AS
 SELECT r.id, r.project_id, r.status, r.priority,
-       COUNT(pl.id) AS plans_total,
+       COALESCE(SUM(CASE WHEN pl.status <> 'cancelled' THEN 1 ELSE 0 END), 0) AS plans_total,
        COALESCE(SUM(CASE WHEN pl.status = 'done' THEN 1 ELSE 0 END), 0) AS plans_done,
-       r.title
+       r.title,
+       COALESCE(SUM(CASE WHEN pl.status = 'cancelled' THEN 1 ELSE 0 END), 0) AS plans_cancelled
   FROM requirement r
   LEFT JOIN plan pl ON pl.requirement_id = r.id
  GROUP BY r.id, r.project_id, r.status, r.priority, r.title
- ORDER BY CASE r.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 ELSE 3 END,
+ ORDER BY CASE r.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 WHEN 'cancelled' THEN 4 ELSE 3 END,
           r.priority, r.created_at, r.id;
 
+-- STATUS LIST: the sort order below names the project statuses
 DROP VIEW IF EXISTS v_project_progress;
 CREATE VIEW v_project_progress AS
 SELECT p.id, p.goal_id, p.status, p.priority, COALESCE(p.shape, '-') AS shape,
-       (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements_total,
+       (SELECT COUNT(*) FROM requirement r
+         WHERE r.project_id = p.id AND r.status <> 'cancelled')       AS requirements_total,
        (SELECT COUNT(*) FROM requirement r
          WHERE r.project_id = p.id AND r.status = 'done')            AS requirements_done,
        (SELECT COUNT(*) FROM issue i
@@ -767,26 +923,31 @@ SELECT p.id, p.goal_id, p.status, p.priority, COALESCE(p.shape, '-') AS shape,
        CASE WHEN p.documented_at IS NOT NULL THEN 'documented'
             WHEN p.reviewed_at   IS NOT NULL THEN 'reviewed'
             ELSE '-' END                                              AS after_done,
-       p.title
+       p.title,
+       (SELECT COUNT(*) FROM requirement r
+         WHERE r.project_id = p.id AND r.status = 'cancelled')       AS requirements_cancelled
   FROM project p
  ORDER BY CASE p.status WHEN 'in-progress' THEN 1 WHEN 'approved' THEN 2
-                        WHEN 'proposed' THEN 3 WHEN 'draft' THEN 4 ELSE 5 END,
+                        WHEN 'proposed' THEN 3 WHEN 'draft' THEN 4 WHEN 'cancelled' THEN 6 ELSE 5 END,
           p.priority, p.created_at, p.id;
 
 DROP VIEW IF EXISTS v_goal_progress;
 CREATE VIEW v_goal_progress AS
 SELECT g.id, g.status, g.priority,
-       (SELECT COUNT(*) FROM project p WHERE p.goal_id = g.id)                      AS projects_total,
-       (SELECT COUNT(*) FROM project p WHERE p.goal_id = g.id AND p.status = 'done') AS projects_done,
-       g.success_criteria, g.title
+       (SELECT COUNT(*) FROM project p WHERE p.goal_id = g.id AND p.status <> 'cancelled') AS projects_total,
+       (SELECT COUNT(*) FROM project p WHERE p.goal_id = g.id AND p.status = 'done')       AS projects_done,
+       g.success_criteria, g.title,
+       (SELECT COUNT(*) FROM project p WHERE p.goal_id = g.id AND p.status = 'cancelled')  AS projects_cancelled
   FROM goal g
- ORDER BY CASE g.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 ELSE 3 END,
+ ORDER BY CASE g.status WHEN 'in-progress' THEN 1 WHEN 'open' THEN 2 WHEN 'cancelled' THEN 4 ELSE 3 END,
           g.priority, g.created_at, g.id;
 
 
 -- ------------------------------------------------------------------------------------
 -- RECORDS
 -- ------------------------------------------------------------------------------------
+-- An issue on cancelled work is not work to do: the two issue views leave out an issue whose
+-- project, requirement or plan is cancelled.
 DROP VIEW IF EXISTS v_open_issues;
 CREATE VIEW v_open_issues AS
 SELECT i.id, i.project_id, i.requirement_id, i.plan_id, i.source, i.severity,
@@ -795,6 +956,9 @@ SELECT i.id, i.project_id, i.requirement_id, i.plan_id, i.source, i.severity,
        i.status, i.found_by, i.fix_plan_id, i.file, i.line, i.created_at, i.title
   FROM issue i
  WHERE i.status IN ('open', 'in-progress')
+   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id AND p.status = 'cancelled')
+   AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.id = i.requirement_id AND r.status = 'cancelled')
+   AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.id = i.plan_id AND pl.status = 'cancelled')
  ORDER BY severity_rank, i.created_at, i.id;
 
 -- Open issues that need a fix plan. A requirement issue is not one: the user answers it
@@ -804,6 +968,9 @@ CREATE VIEW v_issues_without_fix AS
 SELECT i.id, i.project_id, i.requirement_id, i.source, i.severity, i.title
   FROM issue i
  WHERE i.status = 'open' AND i.fix_plan_id IS NULL AND i.source <> 'requirement'
+   AND NOT EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id AND p.status = 'cancelled')
+   AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.id = i.requirement_id AND r.status = 'cancelled')
+   AND NOT EXISTS (SELECT 1 FROM plan pl WHERE pl.id = i.plan_id AND pl.status = 'cancelled')
  ORDER BY CASE i.severity WHEN 'critical' THEN 1 WHEN 'major' THEN 2
                           WHEN 'minor' THEN 3 ELSE 4 END, i.created_at, i.id;
 
@@ -832,14 +999,16 @@ SELECT p.id AS project_id, p.reviewed_by, pl.id AS plan_id
 
 -- Plans that moved while their project could not be building: any plan past `open` in a
 -- draft project, or running in a proposed one. Must be empty. A requirement stop resets
--- running plans to `open` before it moves the project back to `proposed`.
+-- running plans to `open` before it moves the project back to `proposed`. A cancelled plan is
+-- never out of turn.
+-- STATUS LIST: the project statuses named below are the ones that cannot build yet
 DROP VIEW IF EXISTS v_plans_out_of_turn;
 CREATE VIEW v_plans_out_of_turn AS
 SELECT pl.id AS plan_id, r.project_id, p.status AS project_status, pl.status AS plan_status
   FROM plan pl
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
- WHERE (p.status = 'draft'    AND pl.status <> 'open')
+ WHERE (p.status = 'draft'    AND pl.status NOT IN ('open', 'cancelled'))
     OR (p.status = 'proposed' AND pl.status = 'in-progress');
 
 -- ------------------------------------------------------------------------------------
@@ -913,22 +1082,31 @@ SELECT e.id, e.ts, e.actor, e.verb, e.subject_type, e.subject_id,
              AND COALESCE(CAST(json_extract(e.payload, '$.to') AS TEXT), '') <> ''
             THEN COALESCE(CAST(json_extract(e.payload, '$.from') AS TEXT), '?')
                  || ' -> ' || CAST(json_extract(e.payload, '$.to') AS TEXT)
+            WHEN e.verb = 'cancelled' AND json_valid(e.payload)
+            THEN COALESCE(CAST(json_extract(e.payload, '$.from') AS TEXT), '?') || ' -> cancelled'
             ELSE '' END AS phrase,
        e.payload
   FROM event e
  ORDER BY e.ts DESC, e.id DESC;
 
 
+-- v_brief HAS 27 FACTS on a local board (ord 1 to 27). Kumiai 4.0.0 has 26 and no
+-- `work_cancelled` fact: its brief reads the cancelled counts from the progress views. THIS IS
+-- THE ONE PLACE THAT STATES THE NUMBER. Docs and skills point here. Every count below leaves
+-- cancelled work out. `work_cancelled` (27) counts the cancelled goals, projects,
+-- requirements and plans together. The brief shows each level's own count from the progress
+-- views and the tables.
+--
 --   SELECT fact, value FROM v_brief
 DROP VIEW IF EXISTS v_brief;
 CREATE VIEW v_brief AS
 SELECT  1 AS ord, 'generated_at' AS fact, strftime('%Y-%m-%dT%H:%M:%SZ', 'now') AS value
 UNION ALL SELECT  2, 'actor',        COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator')
 UNION ALL SELECT  3, 'last_checkin', COALESCE((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null')
-UNION ALL SELECT  4, 'goals_open',                CAST((SELECT COUNT(*) FROM goal WHERE status <> 'done') AS TEXT)
+UNION ALL SELECT  4, 'goals_open',                CAST((SELECT COUNT(*) FROM goal WHERE status NOT IN ('done', 'cancelled')) AS TEXT)
 UNION ALL SELECT  5, 'goals_without_projects',    CAST((SELECT COUNT(*) FROM v_goals_without_projects) AS TEXT)
 UNION ALL SELECT  6, 'goals_complete',            CAST((SELECT COUNT(*) FROM v_goals_complete) AS TEXT)
-UNION ALL SELECT  7, 'projects_open',             CAST((SELECT COUNT(*) FROM project WHERE status <> 'done') AS TEXT)
+UNION ALL SELECT  7, 'projects_open',             CAST((SELECT COUNT(*) FROM project WHERE status NOT IN ('done', 'cancelled')) AS TEXT)
 UNION ALL SELECT  8, 'projects_draft',            CAST((SELECT COUNT(*) FROM project WHERE status = 'draft') AS TEXT)
 UNION ALL SELECT  9, 'projects_to_propose',       CAST((SELECT COUNT(*) FROM v_projects_to_propose) AS TEXT)
 UNION ALL SELECT 10, 'projects_proposed',         CAST((SELECT COUNT(*) FROM v_projects_proposed) AS TEXT)
@@ -936,7 +1114,7 @@ UNION ALL SELECT 11, 'projects_stopped',          CAST((SELECT COUNT(*) FROM v_p
 UNION ALL SELECT 12, 'projects_ready',            CAST((SELECT COUNT(*) FROM v_projects_ready) AS TEXT)
 UNION ALL SELECT 13, 'projects_to_review',        CAST((SELECT COUNT(*) FROM v_projects_to_review) AS TEXT)
 UNION ALL SELECT 14, 'projects_to_document',      CAST((SELECT COUNT(*) FROM v_projects_to_document) AS TEXT)
-UNION ALL SELECT 15, 'requirements_open',         CAST((SELECT COUNT(*) FROM requirement WHERE status <> 'done') AS TEXT)
+UNION ALL SELECT 15, 'requirements_open',         CAST((SELECT COUNT(*) FROM requirement WHERE status NOT IN ('done', 'cancelled')) AS TEXT)
 UNION ALL SELECT 16, 'requirements_without_plans', CAST((SELECT COUNT(*) FROM v_requirements_without_plans) AS TEXT)
 UNION ALL SELECT 17, 'plans_ready',               CAST((SELECT COUNT(*) FROM v_plans_ready) AS TEXT)
 UNION ALL SELECT 18, 'plans_blocked',             CAST((SELECT COUNT(*) FROM v_plans_blocked) AS TEXT)
@@ -950,6 +1128,11 @@ UNION ALL SELECT 25, 'docs_current',              CAST((SELECT COUNT(*) FROM v_d
 UNION ALL SELECT 26, 'events_since_checkin',
   CAST((SELECT COUNT(*) FROM event
          WHERE ts >= COALESCE(NULLIF((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null'), '')) AS TEXT)
+UNION ALL SELECT 27, 'work_cancelled',
+  CAST((SELECT COUNT(*) FROM goal WHERE status = 'cancelled')
+     + (SELECT COUNT(*) FROM project WHERE status = 'cancelled')
+     + (SELECT COUNT(*) FROM requirement WHERE status = 'cancelled')
+     + (SELECT COUNT(*) FROM plan WHERE status = 'cancelled') AS TEXT)
  ORDER BY ord;
 
 
@@ -992,6 +1175,96 @@ BEGIN
           'created', 'goal', new.id, json_object('priority', new.priority));
 END;
 
+-- ---- goal: cancel, reopen and the live-child rule (see CANCELLED WORK in the header) ----
+-- cancel guard 1: only a live goal can be cancelled
+DROP TRIGGER IF EXISTS trg_goal_cancel_source;
+CREATE TRIGGER trg_goal_cancel_source BEFORE UPDATE OF status ON goal
+WHEN new.status = 'cancelled' AND old.status IN ('done', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, CASE old.status
+    WHEN 'done' THEN 'a done goal cannot be cancelled: ' || new.id
+    ELSE new.id || ' is already cancelled' END);
+END;
+
+-- cancel guard 2: a reason of 1 to 500 characters, written to guild_state key cancel for this
+-- row (or, on a cascade, for the ancestor that is being cancelled)
+DROP TRIGGER IF EXISTS trg_goal_cancel_reason;
+CREATE TRIGGER trg_goal_cancel_reason BEFORE UPDATE OF status ON goal
+WHEN new.status = 'cancelled' AND old.status NOT IN ('done', 'cancelled')
+ AND NOT EXISTS (SELECT 1 FROM v_cancel_request c
+                  WHERE c.ok
+                    AND (c.key = new.id))
+BEGIN
+  SELECT RAISE(ABORT, 'cancel needs a reason of 1 to 500 characters: write guild_state key cancel first (' || new.id || ')');
+END;
+
+-- reopen guard: a cancelled goal moves only to open
+DROP TRIGGER IF EXISTS trg_goal_reopen_word;
+CREATE TRIGGER trg_goal_reopen_word BEFORE UPDATE OF status ON goal
+WHEN old.status = 'cancelled' AND new.status NOT IN ('open', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'a cancelled goal moves only to open: ' || new.id);
+END;
+
+-- a goal in progress never moves back to open. A cancelled or done goal reopens to open.
+DROP TRIGGER IF EXISTS trg_goal_not_back_to_open;
+CREATE TRIGGER trg_goal_not_back_to_open BEFORE UPDATE OF status ON goal
+WHEN old.status = 'in-progress' AND new.status = 'open'
+BEGIN
+  SELECT RAISE(ABORT, 'goal ' || new.id || ' is in-progress and cannot move back to open');
+END;
+
+-- reopened goal: it ends open, or in-progress when a project of it runs or is done. It keeps
+-- its auto_close, reopens nothing below it, and closes nothing: the goal-close trigger fires
+-- only when a project changes.
+-- STATUS LIST: the project statuses that count as "running or done" are named here
+DROP TRIGGER IF EXISTS trg_goal_reopened;
+CREATE TRIGGER trg_goal_reopened AFTER UPDATE OF status ON goal
+WHEN old.status IN ('cancelled', 'done') AND new.status = 'open'
+BEGIN
+  UPDATE goal SET status = 'in-progress'
+   WHERE id = new.id AND status = 'open'
+     AND EXISTS (SELECT 1 FROM project p
+                  WHERE p.goal_id = new.id AND p.status IN ('in-progress', 'done'));
+END;
+
+-- a goal cancelled: cancel what is below it, write the `cancelled` event after the `moved` event
+-- (declared before trg_goal_moved, so it fires after it), then delete the reason if this row was
+-- the one the caller named
+DROP TRIGGER IF EXISTS trg_goal_cancelled;
+CREATE TRIGGER trg_goal_cancelled AFTER UPDATE OF status ON goal
+WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
+BEGIN
+  UPDATE project SET status = 'cancelled' WHERE goal_id = new.id AND status NOT IN ('done', 'cancelled');
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+         COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+         'cancelled', 'goal', new.id,
+         CASE WHEN c.key = new.id
+              THEN json_object('reason', c.reason, 'from', old.status,
+                           'cascaded', json(json_patch('{}', json_object(
+                 'projects', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'goal' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'project'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'requirements', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'goal' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'requirement'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'plans', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'goal' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0)))))
+              ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
+    FROM v_cancel_request c;
+  DELETE FROM guild_state
+   WHERE key = 'cancel'
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
+END;
+
 DROP TRIGGER IF EXISTS trg_goal_moved;
 CREATE TRIGGER trg_goal_moved AFTER UPDATE OF status ON goal
 WHEN old.status IS NOT new.status
@@ -1030,7 +1303,32 @@ BEGIN
   SELECT RAISE(ABORT, 'the reviewer built a plan in this project');
 END;
 
--- roll-up: a project starting starts its goal
+-- roll-up: a project becoming done or cancelled closes its goal when the goal is complete and
+-- its auto_close is 1. v_goals_complete is the one definition of complete. The goal's own
+-- trg_goal_moved writes the `moved` event, with the actor in guild_state. It fires on no
+-- insert, no delete, no change of the goal and no other project column. A cancelled goal is
+-- never closed, and a goal with auto_close 0 is left to the owner.
+DROP TRIGGER IF EXISTS trg_project_closes_goal;
+CREATE TRIGGER trg_project_closes_goal AFTER UPDATE OF status ON project
+WHEN new.status IN ('done', 'cancelled') AND old.status IS NOT new.status
+BEGIN
+  UPDATE goal SET status = 'done'
+   WHERE id = new.goal_id AND status IN ('open', 'in-progress') AND auto_close = 1
+     AND id IN (SELECT id FROM v_goals_complete);
+END;
+
+-- roll-up: a project getting `documented_at` may be the last thing a goal waits for
+DROP TRIGGER IF EXISTS trg_project_documented_closes_goal;
+CREATE TRIGGER trg_project_documented_closes_goal AFTER UPDATE OF documented_at ON project
+WHEN new.documented_at IS NOT NULL AND old.documented_at IS NULL
+BEGIN
+  UPDATE goal SET status = 'done'
+   WHERE id = new.goal_id AND status IN ('open', 'in-progress') AND auto_close = 1
+     AND id IN (SELECT id FROM v_goals_complete);
+END;
+
+-- roll-up: a project starting starts its goal. Only an `open` goal moves, so a cancelled goal
+-- is never moved by a roll-up.
 DROP TRIGGER IF EXISTS trg_project_starts_goal;
 CREATE TRIGGER trg_project_starts_goal AFTER UPDATE OF status ON project
 WHEN new.status = 'in-progress'
@@ -1039,6 +1337,7 @@ BEGIN
 END;
 
 -- A run stopped because a requirement was wrong: approved or running, back to proposed.
+-- STATUS LIST: the project statuses that can be stopped are named here
 DROP TRIGGER IF EXISTS trg_project_stopped;
 CREATE TRIGGER trg_project_stopped AFTER UPDATE OF status ON project
 WHEN new.status = 'proposed' AND old.status IN ('approved', 'in-progress')
@@ -1051,6 +1350,106 @@ BEGIN
                       'stop_issues', (SELECT COUNT(*) FROM issue
                                        WHERE project_id = new.id AND source = 'requirement'
                                          AND status IN ('open', 'in-progress'))));
+END;
+
+-- ---- project: cancel, reopen and the live-child rule (see CANCELLED WORK in the header) ----
+-- cancel guard 1: only a live project can be cancelled
+DROP TRIGGER IF EXISTS trg_project_cancel_source;
+CREATE TRIGGER trg_project_cancel_source BEFORE UPDATE OF status ON project
+WHEN new.status = 'cancelled' AND old.status IN ('done', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, CASE old.status
+    WHEN 'done' THEN 'a done project cannot be cancelled: ' || new.id
+    ELSE new.id || ' is already cancelled' END);
+END;
+
+-- cancel guard 2: a reason of 1 to 500 characters, written to guild_state key cancel for this
+-- row (or, on a cascade, for the ancestor that is being cancelled)
+DROP TRIGGER IF EXISTS trg_project_cancel_reason;
+CREATE TRIGGER trg_project_cancel_reason BEFORE UPDATE OF status ON project
+WHEN new.status = 'cancelled' AND old.status NOT IN ('done', 'cancelled')
+ AND NOT EXISTS (SELECT 1 FROM v_cancel_request c
+                  WHERE c.ok
+                    AND (c.key = new.id
+        OR c.key IN (SELECT g.id FROM goal g WHERE g.id = new.goal_id AND g.status = 'cancelled')))
+BEGIN
+  SELECT RAISE(ABORT, 'cancel needs a reason of 1 to 500 characters: write guild_state key cancel first (' || new.id || ')');
+END;
+
+-- reopen guard: a cancelled project moves only to draft
+DROP TRIGGER IF EXISTS trg_project_reopen_word;
+CREATE TRIGGER trg_project_reopen_word BEFORE UPDATE OF status ON project
+WHEN old.status = 'cancelled' AND new.status NOT IN ('draft', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'a cancelled project moves only to draft: ' || new.id);
+END;
+
+-- reopen guard: not while the goal is cancelled or done. The message names the goal to reopen first.
+DROP TRIGGER IF EXISTS trg_project_reopen_parent;
+CREATE TRIGGER trg_project_reopen_parent BEFORE UPDATE OF status ON project
+WHEN old.status = 'cancelled' AND new.status = 'draft'
+ AND EXISTS (SELECT 1 FROM goal g WHERE g.id = new.goal_id AND g.status IN ('cancelled', 'done'))
+BEGIN
+  SELECT RAISE(ABORT, 'project ' || new.id || ' cannot be reopened: its goal ' || new.goal_id || ' is ' || (SELECT status FROM goal WHERE id = new.goal_id) || ', reopen the goal first');
+END;
+
+-- a cancelled parent takes no live child: refused on insert and on a move
+DROP TRIGGER IF EXISTS trg_project_live_child_insert;
+CREATE TRIGGER trg_project_live_child_insert BEFORE INSERT ON project
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM goal g WHERE g.id = new.goal_id AND g.status = 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'project ' || new.id || ' cannot be ' || new.status || ': its goal ' || new.goal_id || ' is cancelled, reopen the goal first');
+END;
+
+DROP TRIGGER IF EXISTS trg_project_live_child_move;
+CREATE TRIGGER trg_project_live_child_move BEFORE UPDATE OF status, goal_id ON project
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM goal g WHERE g.id = new.goal_id AND g.status = 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'project ' || new.id || ' cannot be ' || new.status || ': its goal ' || new.goal_id || ' is cancelled, reopen the goal first');
+END;
+
+-- reopened project: it is a draft again and needs approval and review again
+DROP TRIGGER IF EXISTS trg_project_reopened;
+CREATE TRIGGER trg_project_reopened AFTER UPDATE OF status ON project
+WHEN old.status = 'cancelled' AND new.status = 'draft'
+BEGIN
+  UPDATE project SET approved_by = NULL, approved_at = NULL, reviewed_by = NULL,
+                     reviewed_at = NULL, documented_at = NULL
+   WHERE id = new.id;
+END;
+
+-- a project cancelled: cancel what is below it, write the `cancelled` event after the `moved` event
+-- (declared before trg_project_moved, so it fires after it), then delete the reason if this row was
+-- the one the caller named
+DROP TRIGGER IF EXISTS trg_project_cancelled;
+CREATE TRIGGER trg_project_cancelled AFTER UPDATE OF status ON project
+WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
+BEGIN
+  UPDATE requirement SET status = 'cancelled' WHERE project_id = new.id AND status NOT IN ('done', 'cancelled');
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+         COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+         'cancelled', 'project', new.id,
+         CASE WHEN c.key = new.id
+              THEN json_object('reason', c.reason, 'from', old.status,
+                           'cascaded', json(json_patch('{}', json_object(
+                 'requirements', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'project' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'requirement'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'plans', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'project' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0)))))
+              ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
+    FROM v_cancel_request c;
+  DELETE FROM guild_state
+   WHERE key = 'cancel'
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
 END;
 
 DROP TRIGGER IF EXISTS trg_project_moved;
@@ -1123,7 +1522,8 @@ BEGIN
           'created', 'requirement', new.id, json_object('project_id', new.project_id));
 END;
 
--- roll-up: a requirement starting starts its approved project
+-- roll-up: a requirement starting starts its approved project (a cancelled project is never moved)
+-- STATUS LIST: the project status that may start is named here
 DROP TRIGGER IF EXISTS trg_requirement_starts_project;
 CREATE TRIGGER trg_requirement_starts_project AFTER UPDATE OF status ON requirement
 WHEN new.status = 'in-progress'
@@ -1131,15 +1531,119 @@ BEGIN
   UPDATE project SET status = 'in-progress' WHERE id = new.project_id AND status = 'approved';
 END;
 
--- roll-up: the last requirement of a project finishing finishes the project
+-- roll-up: the last requirement of a project finishing or being cancelled finishes the project
+-- when at least one requirement is done and every requirement is done or cancelled. A project
+-- whose requirements are all cancelled is NOT finished: the owner cancels it.
+-- STATUS LIST: the project statuses that may finish are named here
 DROP TRIGGER IF EXISTS trg_requirement_finishes_project;
 CREATE TRIGGER trg_requirement_finishes_project AFTER UPDATE OF status ON requirement
-WHEN new.status = 'done'
+WHEN new.status IN ('done', 'cancelled')
 BEGIN
   UPDATE project SET status = 'done'
    WHERE id = new.project_id AND status IN ('approved', 'in-progress')
+     AND EXISTS (SELECT 1 FROM requirement r
+                  WHERE r.project_id = new.project_id AND r.status = 'done')
      AND NOT EXISTS (SELECT 1 FROM requirement r
-                      WHERE r.project_id = new.project_id AND r.status <> 'done');
+                      WHERE r.project_id = new.project_id AND r.status NOT IN ('done', 'cancelled'));
+END;
+
+-- ---- requirement: cancel, reopen and the live-child rule (see CANCELLED WORK in the header) ----
+-- cancel guard 1: only a live requirement can be cancelled
+DROP TRIGGER IF EXISTS trg_requirement_cancel_source;
+CREATE TRIGGER trg_requirement_cancel_source BEFORE UPDATE OF status ON requirement
+WHEN new.status = 'cancelled' AND old.status IN ('done', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, CASE old.status
+    WHEN 'done' THEN 'a done requirement cannot be cancelled: ' || new.id
+    ELSE new.id || ' is already cancelled' END);
+END;
+
+-- cancel guard 2: a reason of 1 to 500 characters, written to guild_state key cancel for this
+-- row (or, on a cascade, for the ancestor that is being cancelled)
+DROP TRIGGER IF EXISTS trg_requirement_cancel_reason;
+CREATE TRIGGER trg_requirement_cancel_reason BEFORE UPDATE OF status ON requirement
+WHEN new.status = 'cancelled' AND old.status NOT IN ('done', 'cancelled')
+ AND NOT EXISTS (SELECT 1 FROM v_cancel_request c
+                  WHERE c.ok
+                    AND (c.key = new.id
+        OR c.key IN (SELECT p.id FROM project p WHERE p.id = new.project_id AND p.status = 'cancelled')
+        OR c.key IN (SELECT g.id FROM project p JOIN goal g ON g.id = p.goal_id WHERE p.id = new.project_id AND g.status = 'cancelled')))
+BEGIN
+  SELECT RAISE(ABORT, 'cancel needs a reason of 1 to 500 characters: write guild_state key cancel first (' || new.id || ')');
+END;
+
+-- reopen guard: a cancelled requirement moves only to open
+DROP TRIGGER IF EXISTS trg_requirement_reopen_word;
+CREATE TRIGGER trg_requirement_reopen_word BEFORE UPDATE OF status ON requirement
+WHEN old.status = 'cancelled' AND new.status NOT IN ('open', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'a cancelled requirement moves only to open: ' || new.id);
+END;
+
+-- reopen guard: not while the project is cancelled or done. The message names the project to reopen first.
+DROP TRIGGER IF EXISTS trg_requirement_reopen_parent;
+CREATE TRIGGER trg_requirement_reopen_parent BEFORE UPDATE OF status ON requirement
+WHEN old.status = 'cancelled' AND new.status = 'open'
+ AND EXISTS (SELECT 1 FROM project p WHERE p.id = new.project_id AND p.status IN ('cancelled', 'done'))
+BEGIN
+  SELECT RAISE(ABORT, 'requirement ' || new.id || ' cannot be reopened: its project ' || new.project_id || ' is ' || (SELECT status FROM project WHERE id = new.project_id) || ', reopen the project first');
+END;
+
+-- a cancelled parent takes no live child: refused on insert and on a move
+DROP TRIGGER IF EXISTS trg_requirement_live_child_insert;
+CREATE TRIGGER trg_requirement_live_child_insert BEFORE INSERT ON requirement
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM project p WHERE p.id = new.project_id AND p.status = 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'requirement ' || new.id || ' cannot be ' || new.status || ': its project ' || new.project_id || ' is cancelled, reopen the project first');
+END;
+
+DROP TRIGGER IF EXISTS trg_requirement_live_child_move;
+CREATE TRIGGER trg_requirement_live_child_move BEFORE UPDATE OF status, project_id ON requirement
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM project p WHERE p.id = new.project_id AND p.status = 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'requirement ' || new.id || ' cannot be ' || new.status || ': its project ' || new.project_id || ' is cancelled, reopen the project first');
+END;
+
+-- reopened requirement: the roll-up check runs once, so it ends done (a plan is done and the
+-- rest are cancelled) or open. It reopens no plan.
+DROP TRIGGER IF EXISTS trg_requirement_reopened;
+CREATE TRIGGER trg_requirement_reopened AFTER UPDATE OF status ON requirement
+WHEN old.status = 'cancelled' AND new.status = 'open'
+BEGIN
+  UPDATE requirement SET status = 'done'
+   WHERE id = new.id AND status = 'open'
+     AND EXISTS (SELECT 1 FROM plan p WHERE p.requirement_id = new.id AND p.status = 'done')
+     AND NOT EXISTS (SELECT 1 FROM plan p
+                      WHERE p.requirement_id = new.id AND p.status NOT IN ('done', 'cancelled'));
+END;
+
+-- a requirement cancelled: cancel what is below it, write the `cancelled` event after the `moved` event
+-- (declared before trg_requirement_moved, so it fires after it), then delete the reason if this row was
+-- the one the caller named
+DROP TRIGGER IF EXISTS trg_requirement_cancelled;
+CREATE TRIGGER trg_requirement_cancelled AFTER UPDATE OF status ON requirement
+WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
+BEGIN
+  UPDATE plan SET status = 'cancelled' WHERE requirement_id = new.id AND status NOT IN ('done', 'cancelled');
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+         COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+         'cancelled', 'requirement', new.id,
+         CASE WHEN c.key = new.id
+              THEN json_object('reason', c.reason, 'from', old.status,
+                           'cascaded', json(json_patch('{}', json_object(
+                 'plans', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'requirement' AND m.subject_id = new.id)
+                                        AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0)))))
+              ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
+    FROM v_cancel_request c;
+  DELETE FROM guild_state
+   WHERE key = 'cancel'
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
 END;
 
 DROP TRIGGER IF EXISTS trg_requirement_moved;
@@ -1175,7 +1679,9 @@ END;
 -- A plan cannot start before its project is approved. Refused, not just reported.
 DROP TRIGGER IF EXISTS trg_plan_needs_approved_project;
 CREATE TRIGGER trg_plan_needs_approved_project BEFORE UPDATE OF status ON plan
-WHEN old.status = 'open' AND new.status <> 'open'
+-- A plan may be cancelled from any project, approved or not.
+-- STATUS LIST: the project statuses that may build are named here
+WHEN old.status = 'open' AND new.status NOT IN ('open', 'cancelled')
  AND NOT EXISTS (SELECT 1 FROM requirement r JOIN project p ON p.id = r.project_id
                   WHERE r.id = new.requirement_id
                     AND p.status IN ('approved', 'in-progress'))
@@ -1183,7 +1689,7 @@ BEGIN
   SELECT RAISE(ABORT, 'the project of this plan is not approved');
 END;
 
--- roll-up: a plan starting starts its requirement
+-- roll-up: a plan starting starts its requirement (a cancelled requirement is never moved)
 DROP TRIGGER IF EXISTS trg_plan_starts_requirement;
 CREATE TRIGGER trg_plan_starts_requirement AFTER UPDATE OF status ON plan
 WHEN new.status = 'in-progress'
@@ -1192,15 +1698,137 @@ BEGIN
    WHERE id = new.requirement_id AND status = 'open';
 END;
 
--- roll-up: the last plan of a requirement finishing finishes the requirement
+-- roll-up: the last plan of a requirement finishing or being cancelled finishes the requirement
+-- when at least one plan is done and every plan is done or cancelled. A cancelled requirement is
+-- never moved, and plans that are all cancelled finish nothing.
 DROP TRIGGER IF EXISTS trg_plan_finishes_requirement;
 CREATE TRIGGER trg_plan_finishes_requirement AFTER UPDATE OF status ON plan
-WHEN new.status = 'done'
+WHEN new.status IN ('done', 'cancelled')
 BEGIN
   UPDATE requirement SET status = 'done'
-   WHERE id = new.requirement_id AND status <> 'done'
+   WHERE id = new.requirement_id AND status IN ('open', 'in-progress')
+     AND EXISTS (SELECT 1 FROM plan p
+                  WHERE p.requirement_id = new.requirement_id AND p.status = 'done')
      AND NOT EXISTS (SELECT 1 FROM plan p
-                      WHERE p.requirement_id = new.requirement_id AND p.status <> 'done');
+                      WHERE p.requirement_id = new.requirement_id AND p.status NOT IN ('done', 'cancelled'));
+END;
+
+-- ---- plan: cancel, reopen and the live-child rule (see CANCELLED WORK in the header) ----
+-- cancel guard 1: only a live plan can be cancelled
+DROP TRIGGER IF EXISTS trg_plan_cancel_source;
+CREATE TRIGGER trg_plan_cancel_source BEFORE UPDATE OF status ON plan
+WHEN new.status = 'cancelled' AND old.status IN ('done', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, CASE old.status
+    WHEN 'done' THEN 'a done plan cannot be cancelled: ' || new.id
+    ELSE new.id || ' is already cancelled' END);
+END;
+
+-- cancel guard 2: a reason of 1 to 500 characters, written to guild_state key cancel for this
+-- row (or, on a cascade, for the ancestor that is being cancelled)
+DROP TRIGGER IF EXISTS trg_plan_cancel_reason;
+CREATE TRIGGER trg_plan_cancel_reason BEFORE UPDATE OF status ON plan
+WHEN new.status = 'cancelled' AND old.status NOT IN ('done', 'cancelled')
+ AND NOT EXISTS (SELECT 1 FROM v_cancel_request c
+                  WHERE c.ok
+                    AND (c.key = new.id
+        OR c.key IN (SELECT r.id FROM requirement r WHERE r.id = new.requirement_id AND r.status = 'cancelled')
+        OR c.key IN (SELECT p.id FROM requirement r JOIN project p ON p.id = r.project_id WHERE r.id = new.requirement_id AND p.status = 'cancelled')
+        OR c.key IN (SELECT g.id FROM requirement r JOIN project p ON p.id = r.project_id JOIN goal g ON g.id = p.goal_id WHERE r.id = new.requirement_id AND g.status = 'cancelled')))
+BEGIN
+  SELECT RAISE(ABORT, 'cancel needs a reason of 1 to 500 characters: write guild_state key cancel first (' || new.id || ')');
+END;
+
+-- reopen guard: a cancelled plan moves only to open
+DROP TRIGGER IF EXISTS trg_plan_reopen_word;
+CREATE TRIGGER trg_plan_reopen_word BEFORE UPDATE OF status ON plan
+WHEN old.status = 'cancelled' AND new.status NOT IN ('open', 'cancelled')
+BEGIN
+  SELECT RAISE(ABORT, 'a cancelled plan moves only to open: ' || new.id);
+END;
+
+-- reopen guard: not while the requirement is cancelled or done. The message names the requirement to reopen first.
+DROP TRIGGER IF EXISTS trg_plan_reopen_parent;
+CREATE TRIGGER trg_plan_reopen_parent BEFORE UPDATE OF status ON plan
+WHEN old.status = 'cancelled' AND new.status = 'open'
+ AND EXISTS (SELECT 1 FROM requirement r WHERE r.id = new.requirement_id AND r.status IN ('cancelled', 'done'))
+BEGIN
+  SELECT RAISE(ABORT, 'plan ' || new.id || ' cannot be reopened: its requirement ' || new.requirement_id || ' is ' || (SELECT status FROM requirement WHERE id = new.requirement_id) || ', reopen the requirement first');
+END;
+
+-- a cancelled parent takes no live child: refused on insert and on a move
+DROP TRIGGER IF EXISTS trg_plan_live_child_insert;
+CREATE TRIGGER trg_plan_live_child_insert BEFORE INSERT ON plan
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM requirement r JOIN project p ON p.id = r.project_id
+                  WHERE r.id = new.requirement_id AND (r.status = 'cancelled' OR p.status = 'cancelled'))
+BEGIN
+  SELECT RAISE(ABORT, 'plan ' || new.id || ' cannot be ' || new.status || ': '
+    || CASE WHEN (SELECT status FROM requirement WHERE id = new.requirement_id) = 'cancelled'
+            THEN 'its requirement ' || new.requirement_id || ' is cancelled, reopen the requirement first'
+            ELSE 'its project ' || (SELECT project_id FROM requirement WHERE id = new.requirement_id)
+                 || ' is cancelled, reopen the project first' END);
+END;
+
+DROP TRIGGER IF EXISTS trg_plan_live_child_move;
+CREATE TRIGGER trg_plan_live_child_move BEFORE UPDATE OF status, requirement_id ON plan
+WHEN new.status NOT IN ('done', 'cancelled')
+ AND EXISTS (SELECT 1 FROM requirement r JOIN project p ON p.id = r.project_id
+                  WHERE r.id = new.requirement_id AND (r.status = 'cancelled' OR p.status = 'cancelled'))
+BEGIN
+  SELECT RAISE(ABORT, 'plan ' || new.id || ' cannot be ' || new.status || ': '
+    || CASE WHEN (SELECT status FROM requirement WHERE id = new.requirement_id) = 'cancelled'
+            THEN 'its requirement ' || new.requirement_id || ' is cancelled, reopen the requirement first'
+            ELSE 'its project ' || (SELECT project_id FROM requirement WHERE id = new.requirement_id)
+                 || ' is cancelled, reopen the project first' END);
+END;
+
+-- reopened plan: no claim, no start, no finish
+DROP TRIGGER IF EXISTS trg_plan_reopened;
+CREATE TRIGGER trg_plan_reopened AFTER UPDATE OF status ON plan
+WHEN old.status = 'cancelled' AND new.status = 'open'
+BEGIN
+  UPDATE plan SET claimed_by = NULL, started_at = NULL, finished_at = NULL WHERE id = new.id;
+END;
+
+-- a cancelled dependency still blocks: the plan cannot start while a plan it depends on, or a
+-- project its project depends on, is cancelled. Readiness stays a view (v_plans_ready)
+DROP TRIGGER IF EXISTS trg_plan_cancelled_dependency;
+CREATE TRIGGER trg_plan_cancelled_dependency BEFORE UPDATE OF status ON plan
+WHEN new.status = 'in-progress' AND old.status IS NOT 'in-progress'
+ AND EXISTS (SELECT 1 FROM v_unfinished_deps u
+              WHERE u.dep_status = 'cancelled'
+                AND ((u.level = 'plan' AND u.id = new.id)
+                     OR (u.level = 'project'
+                         AND u.id = (SELECT r.project_id FROM requirement r WHERE r.id = new.requirement_id))))
+BEGIN
+  SELECT RAISE(ABORT, 'plan ' || new.id || ' cannot start: a dependency of it is cancelled ('
+    || (SELECT group_concat(u.depends_on, ',') FROM v_unfinished_deps u
+         WHERE u.dep_status = 'cancelled'
+           AND ((u.level = 'plan' AND u.id = new.id)
+                OR (u.level = 'project'
+                    AND u.id = (SELECT r.project_id FROM requirement r WHERE r.id = new.requirement_id))))
+    || '), remove the dependency or reopen it');
+END;
+
+-- a plan cancelled: cancel what is below it, write the `cancelled` event after the `moved` event
+-- (declared before trg_plan_moved, so it fires after it), then delete the reason if this row was
+-- the one the caller named
+DROP TRIGGER IF EXISTS trg_plan_cancelled;
+CREATE TRIGGER trg_plan_cancelled AFTER UPDATE OF status ON plan
+WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
+BEGIN
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+         COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+         'cancelled', 'plan', new.id,
+         CASE WHEN c.key = new.id
+              THEN json_object('reason', c.reason, 'from', old.status, 'cascaded', json('{}'))
+              ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
+    FROM v_cancel_request c;
+  DELETE FROM guild_state
+   WHERE key = 'cancel'
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
 END;
 
 DROP TRIGGER IF EXISTS trg_plan_moved;

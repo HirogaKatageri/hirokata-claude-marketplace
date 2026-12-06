@@ -1,13 +1,18 @@
 #!/bin/bash
 # Schema check: applies schema.sql to a scratch board, walks one project through the whole
-# version 12 life (draft, proposed, approved, built, reviewed, documented), then tries to
-# break each rule. It also checks that the QA testing model of version 11 is gone. No model is involved and nothing is paid for. Exit 0 means every check
-# held. Usage: schema-check.sh
+# version 13 life (draft, proposed, approved, built, reviewed, documented), then tries to
+# break each rule. Then it checks cancelled work (cancel, cascade, reopen, the live-child
+# rule), the roll-up and the views over cancelled work, and the goal that closes by itself,
+# each on its own scratch board. It also checks that the QA testing model of version 11 is
+# gone. No model is involved and nothing is paid for. Exit 0 means every check held.
+# Usage: schema-check.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCHEMA="$(cd "$HERE/../.." && pwd)/schema.sql"
 TURSO="${TURSO:-$HOME/.turso/tursodb}"
-DB="$(mktemp -d)/guild.db"
+SCRATCH="$(mktemp -d)"
+DB="$SCRATCH/guild.db"
+TEMPLATE="$SCRATCH/template.db"
 fail=0
 
 run() { printf '%s\n' "PRAGMA foreign_keys = ON;" "$1" | "$TURSO" -q -m list "$DB" 2>&1; }
@@ -19,8 +24,9 @@ contains() { # name, needle, actual
 }
 
 "$TURSO" -q "$DB" < "$SCHEMA" > /dev/null 2>&1
+"$TURSO" -q "$TEMPLATE" < "$SCHEMA" > /dev/null 2>&1
 "$TURSO" -q "$DB" < "$SCHEMA" 2>&1 | grep -qi error && { echo "FAIL schema applies twice"; fail=1; } || echo "PASS schema applies twice"
-expect "version is 12" "12" "$(run "SELECT version FROM schema_version;")"
+expect "version is 13" "13" "$(run "SELECT version FROM schema_version;")"
 
 NOW="strftime('%Y-%m-%dT%H:%M:%SZ','now')"
 run "
@@ -105,8 +111,10 @@ run "UPDATE project SET reviewed_by='reviewer', reviewed_at=$NOW, review_rounds=
 contains "documentation needs a review first" "CHECK" "$(run "INSERT INTO project (id,goal_id,title,documented_at,created_at,updated_at) VALUES ('PROJ-009','GOAL-001','x',$NOW,$NOW,$NOW);")"
 expect "reviewed project waits for the librarian" "PROJ-001" "$(run "SELECT id FROM v_projects_to_document;")"
 expect "goal not complete before documentation" "" "$(run "SELECT id FROM v_goals_complete;")"
+expect "goal still open before documentation" "in-progress" "$(run "SELECT status FROM goal WHERE id='GOAL-001';")"
 run "UPDATE project SET documented_at=$NOW WHERE id='PROJ-001';" > /dev/null
-expect "goal complete once documented" "GOAL-001" "$(run "SELECT id FROM v_goals_complete;")"
+expect "goal closes by itself once its project is documented" "done" "$(run "SELECT status FROM goal WHERE id='GOAL-001';")"
+expect "a goal the board closed leaves v_goals_complete" "" "$(run "SELECT id FROM v_goals_complete;")"
 
 # ---- a requirement stop
 run "
@@ -152,7 +160,7 @@ for src in review execution discovered requirement user; do
   expect "an issue with source $src is accepted" "1" "$(run "SELECT COUNT(*) FROM issue WHERE id='ISSUE-0$n';")"
 done
 expect "v_brief has no coverage_due row" "0" "$(run "SELECT COUNT(*) FROM v_brief WHERE fact = 'coverage_due';")"
-expect "v_brief numbering runs 1 to 26 with no gap" "26|1|26" "$(run "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
+expect "v_brief numbering runs 1 to 27 with no gap" "27|1|27" "$(run "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
 expect "v_brief has no empty value" "0" "$(run "SELECT COUNT(*) FROM v_brief WHERE value IS NULL;")"
 bad=""
 for v in $(run "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name;"); do
@@ -161,5 +169,405 @@ for v in $(run "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name
 done
 expect "every view runs without error" "" "$bad"
 
-rm -rf "$(dirname "$DB")"
+# =====================================================================================
+# CANCELLED WORK (schema 13): cancel, cascade, reopen, the live-child rule
+# Every case runs on its own copy of an empty board, seeded the same way, so one case never
+# leaks into the next. `crun` writes to the case board. `cancel` writes the reason to
+# guild_state key cancel and then sets the status, as board-sql.md says.
+# =====================================================================================
+T0="2026-01-01T00:00:00Z"
+SEED="
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-001','g','c','$T0','$T0');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-002','g2','c','$T0','$T0');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-001','GOAL-001','p1','approved','user','$T0','$T0','$T0');
+INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-002','GOAL-001','p2 draft','$T0','$T0');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-001','PROJ-001','r1','$T0','$T0');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-002','PROJ-001','r2','$T0','$T0');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-003','PROJ-002','r3','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-001','REQ-001','running','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-002','REQ-001','finished','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-003','REQ-002','open','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-004','REQ-003','in a draft project','$T0','$T0');
+UPDATE plan SET status='in-progress', claimed_by='dev', started_at='$T0' WHERE id='PLAN-001';
+UPDATE plan SET status='in-progress', claimed_by='dev', started_at='$T0' WHERE id='PLAN-002';
+UPDATE plan SET status='done', finished_at='$T0' WHERE id='PLAN-002';
+UPDATE guild_state SET value='tester' WHERE key='actor';
+"
+scn() { CDB="$SCRATCH/case-$RANDOM.db"; cp "$TEMPLATE" "$CDB"; crun "$SEED" > /dev/null; }
+crun() { printf '%s\n' "PRAGMA foreign_keys = ON;" "$1" | "$TURSO" -q -m list "$CDB" 2>&1; }
+cancelhex() { # table id hex-of-reason
+  crun "INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','$2','reason',CAST(x'$3' AS TEXT)));
+UPDATE $1 SET status='cancelled' WHERE id='$2' RETURNING id;"
+}
+cancel() { cancelhex "$1" "$2" "$(printf '%s' "$3" | xxd -p | tr -d '\n')"; }
+ev() { crun "SELECT $2 FROM event WHERE subject_type='$1' AND $3 ORDER BY id;"; }
+st() { crun "SELECT status FROM $1 WHERE id='$2';"; }
+longreason() { python3 -I -c "print('x' * $1, end='')"; }
+
+# ---- cancel each level with a reason, one event with reason, from, by (actor) ----
+scn
+expect "cancel a plan with a reason" "PLAN-003" "$(cancel plan PLAN-003 'no longer needed')"
+expect "the plan is cancelled" "cancelled" "$(st plan PLAN-003)"
+expect "the cancelled event keeps reason and from" "no longer needed|open|tester" \
+  "$(ev plan "json_extract(payload,'\$.reason')||'|'||json_extract(payload,'\$.from')||'|'||actor" "subject_id='PLAN-003' AND verb='cancelled'")"
+expect "exactly one cancelled event" "1" "$(ev plan "COUNT(*)" "subject_id='PLAN-003' AND verb='cancelled'")"
+expect "the moved event comes before the cancelled event" "moved,cancelled" \
+  "$(crun "SELECT group_concat(verb, ',') FROM (SELECT verb FROM event WHERE subject_id='PLAN-003' AND verb IN ('moved','cancelled') ORDER BY id);")"
+expect "the plan keeps no cascade note" "{}" "$(ev plan "json_extract(payload,'\$.cascaded')" "subject_id='PLAN-003' AND verb='cancelled'")"
+expect "the cancel key is gone after the call" "0" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='cancel';")"
+contains "a reason is never reused" "cancel needs a reason" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-001';")"
+expect "the refused cancel left the plan running" "in-progress" "$(st plan PLAN-001)"
+
+scn
+expect "cancel a requirement" "REQ-002" "$(cancel requirement REQ-002 'dropped')"
+expect "a requirement cancel cancels its open plan" "cancelled" "$(st plan PLAN-003)"
+expect "the requirement event counts the plan" "{\"plans\":1}" "$(ev requirement "json_extract(payload,'\$.cascaded')" "subject_id='REQ-002' AND verb='cancelled'")"
+expect "the plan event names the row that was cancelled directly" "REQ-002" "$(ev plan "json_extract(payload,'\$.by')" "subject_id='PLAN-003' AND verb='cancelled'")"
+expect "the plan event keeps the reason of the cascade" "dropped" "$(ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
+scn
+expect "cancel a project" "PROJ-002" "$(cancel project PROJ-002 'not wanted')"
+expect "a draft project cancel cascades to its requirement and plan" "cancelled|cancelled" "$(crun "SELECT (SELECT status FROM requirement WHERE id='REQ-003')||'|'||(SELECT status FROM plan WHERE id='PLAN-004');")"
+expect "a project with no approval can be cancelled" "" "$(crun "SELECT approved_by FROM project WHERE id='PROJ-002';")"
+expect "the project event counts what went with it" "{\"requirements\":1,\"plans\":1}" "$(ev project "json_extract(payload,'\$.cascaded')" "subject_id='PROJ-002' AND verb='cancelled'")"
+scn
+expect "cancel a goal" "GOAL-002" "$(cancel goal GOAL-002 'abandoned')"
+expect "the goal is cancelled" "cancelled" "$(st goal GOAL-002)"
+
+# ---- a reason of 1 to 500 characters, no NUL ----
+scn
+contains "a blank reason is refused" "cancel needs a reason" "$(cancel plan PLAN-003 '   ')"
+contains "a missing reason is refused" "cancel needs a reason" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-003';")"
+contains "an empty reason is refused" "cancel needs a reason" "$(cancelhex plan PLAN-003 '')"
+contains "a reason for another row is refused" "cancel needs a reason" "$(crun "INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','PLAN-001','reason','why'));
+UPDATE plan SET status='cancelled' WHERE id='PLAN-003';")"
+contains "a NUL character in the reason is refused" "cancel needs a reason" "$(cancelhex plan PLAN-003 '610062')"
+contains "501 characters are refused" "cancel needs a reason" "$(cancel plan PLAN-003 "$(longreason 501)")"
+expect "nothing changed after the refusals" "open" "$(st plan PLAN-003)"
+expect "500 characters are accepted" "PLAN-003" "$(cancel plan PLAN-003 "$(longreason 500)")"
+scn
+expect "the reason is stored trimmed" "padded" "$(cancel plan PLAN-003 '  padded  ' >/dev/null; ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
+scn
+expect "a text with a pipe and a quote is kept as written" "a|b \"c\" it's" "$(cancel plan PLAN-003 "a|b \"c\" it's" >/dev/null; ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
+
+# ---- done and cancelled rows cannot be cancelled ----
+scn
+contains "a done plan cannot be cancelled" "done plan cannot be cancelled" "$(cancel plan PLAN-002 'x')"
+cancel plan PLAN-003 'first' > /dev/null
+contains "a cancelled plan cannot be cancelled again" "already cancelled" "$(cancel plan PLAN-003 'again')"
+scn
+crun "UPDATE goal SET status='done' WHERE id='GOAL-002';" > /dev/null
+contains "a done goal cannot be cancelled" "done goal cannot be cancelled" "$(cancel goal GOAL-002 'x')"
+
+# ---- cascade: a done child stays done, a running plan keeps its claim ----
+scn
+cancel goal GOAL-001 'drop the whole goal' > /dev/null
+expect "the cascade reaches every live row" "cancelled|cancelled|cancelled|cancelled|cancelled|cancelled|cancelled" \
+  "$(crun "SELECT (SELECT status FROM goal WHERE id='GOAL-001')||'|'||(SELECT status FROM project WHERE id='PROJ-001')||'|'||(SELECT status FROM project WHERE id='PROJ-002')||'|'||(SELECT status FROM requirement WHERE id='REQ-001')||'|'||(SELECT status FROM requirement WHERE id='REQ-002')||'|'||(SELECT status FROM requirement WHERE id='REQ-003')||'|'||(SELECT status FROM plan WHERE id='PLAN-001');")"
+expect "a done plan stays done" "done" "$(st plan PLAN-002)"
+expect "a running plan is cancelled and keeps its claim" "cancelled|dev|$T0" "$(crun "SELECT status||'|'||claimed_by||'|'||started_at FROM plan WHERE id='PLAN-001';")"
+expect "the goal event counts the cascade by level" "{\"projects\":2,\"requirements\":3,\"plans\":3}" "$(ev goal "json_extract(payload,'\$.cascaded')" "subject_id='GOAL-001' AND verb='cancelled'")"
+expect "a cascaded row has by and no cascaded note" "GOAL-001|" "$(ev project "json_extract(payload,'\$.by')||'|'||COALESCE(json_extract(payload,'\$.cascaded'),'')" "subject_id='PROJ-001' AND verb='cancelled'")"
+expect "every cancelled row has one cancelled event" "9" "$(crun "SELECT COUNT(*) FROM event WHERE verb='cancelled';")"
+expect "every cancelled event follows its moved event" "0" \
+  "$(crun "SELECT COUNT(*) FROM event c WHERE c.verb='cancelled' AND NOT EXISTS (SELECT 1 FROM event m WHERE m.verb='moved' AND m.subject_type=c.subject_type AND m.subject_id=c.subject_id AND json_extract(m.payload,'\$.to')='cancelled' AND m.id < c.id);")"
+scn
+cancel project PROJ-001 'drop the project' > /dev/null
+expect "a project cancel leaves its goal alone" "in-progress" "$(st goal GOAL-001)"
+expect "the other project is untouched" "draft" "$(st project PROJ-002)"
+scn
+cancel plan PLAN-004 'a plan of a draft project may be cancelled' > /dev/null
+expect "a plan of an unapproved project is cancelled" "cancelled" "$(st plan PLAN-004)"
+scn
+expect "a running plan can be cancelled" "PLAN-001" "$(cancel plan PLAN-001 'stop it')"
+expect "its claim stays on the row" "dev" "$(crun "SELECT claimed_by FROM plan WHERE id='PLAN-001';")"
+
+# ---- reopen ----
+scn
+crun "UPDATE plan SET status='in-progress', claimed_by='dev', started_at='$T0' WHERE id='PLAN-003';" > /dev/null
+cancel plan PLAN-003 'x' > /dev/null
+expect "a cancelled plan reopens to open and loses its claim" "open||" "$(crun "UPDATE plan SET status='open' WHERE id='PLAN-003' RETURNING status||'|'||COALESCE(claimed_by,'')||'|'||COALESCE(started_at,'');")"
+scn
+cancel plan PLAN-001 'x' > /dev/null
+contains "a cancelled plan moves only to open" "cancelled plan moves only to open" "$(crun "UPDATE plan SET status='in-progress' WHERE id='PLAN-001';")"
+contains "a cancelled plan cannot be done" "moves only to open" "$(crun "UPDATE plan SET status='done' WHERE id='PLAN-001';")"
+scn
+cancel requirement REQ-002 'x' > /dev/null
+contains "a plan cannot be reopened under a cancelled requirement" "REQ-002 is cancelled, reopen the requirement first" "$(crun "UPDATE plan SET status='open' WHERE id='PLAN-003';")"
+expect "a requirement reopens to open" "open" "$(crun "UPDATE requirement SET status='open' WHERE id='REQ-002' RETURNING status;")"
+expect "its plan stays cancelled until reopened" "cancelled" "$(st plan PLAN-003)"
+expect "then the plan reopens" "open" "$(crun "UPDATE plan SET status='open' WHERE id='PLAN-003' RETURNING status;")"
+scn
+cancel requirement REQ-001 'x' > /dev/null
+contains "a cancelled requirement moves only to open" "moves only to open" "$(crun "UPDATE requirement SET status='in-progress' WHERE id='REQ-001';")"
+scn
+crun "UPDATE project SET reviewed_by='rev', reviewed_at='$T0', documented_at='$T0', status='in-progress' WHERE id='PROJ-001';" > /dev/null
+cancel project PROJ-001 'x' > /dev/null
+expect "a cancelled project reopens to draft with approval, review and documentation cleared" "draft|||||" \
+  "$(crun "UPDATE project SET status='draft' WHERE id='PROJ-001' RETURNING status||'|'||COALESCE(approved_by,'')||'|'||COALESCE(approved_at,'')||'|'||COALESCE(reviewed_by,'')||'|'||COALESCE(reviewed_at,'')||'|'||COALESCE(documented_at,'');")"
+expect "its requirements stay cancelled until each is reopened" "cancelled" "$(st requirement REQ-001)"
+scn
+cancel project PROJ-001 'x' > /dev/null
+contains "a cancelled project moves only to draft" "moves only to draft" "$(crun "UPDATE project SET status='approved' WHERE id='PROJ-001';")"
+contains "a cancelled project cannot be proposed" "moves only to draft" "$(crun "UPDATE project SET status='proposed' WHERE id='PROJ-001';")"
+scn
+cancel goal GOAL-001 'x' > /dev/null
+contains "a project cannot be reopened under a cancelled goal" "GOAL-001 is cancelled, reopen the goal first" "$(crun "UPDATE project SET status='draft' WHERE id='PROJ-001';")"
+expect "a goal reopens to open" "open" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-001' RETURNING status;")"
+expect "a goal reopen reopens nothing below" "cancelled" "$(st project PROJ-001)"
+expect "a goal reopen writes the ordinary moved event" "cancelled -> open" "$(crun "SELECT phrase FROM v_recent_activity WHERE subject_id='GOAL-001' AND verb='moved' ORDER BY id DESC LIMIT 1;")"
+contains "a cancelled goal moves only to open" "moves only to open" "$(cancel goal GOAL-002 'x' >/dev/null; crun "UPDATE goal SET status='in-progress' WHERE id='GOAL-002';")"
+scn
+crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-003','GOAL-001','p3 done','done','user','$T0','$T0','$T0');" > /dev/null
+cancel goal GOAL-001 'x' > /dev/null
+expect "a done project stays done under a cancelled goal" "done" "$(st project PROJ-003)"
+expect "a goal with a done project reopens to in-progress" "in-progress" \
+  "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-001'; SELECT status FROM goal WHERE id='GOAL-001';")"
+scn
+crun "UPDATE goal SET status='done' WHERE id='GOAL-002';" > /dev/null
+expect "a done goal reopens to open" "open" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-002' RETURNING status;")"
+scn
+crun "UPDATE plan SET status='in-progress', claimed_by='dev' WHERE id='PLAN-003';" > /dev/null
+contains "a goal in progress cannot move back to open" "cannot move back to open" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-001';")"
+expect "the goal is still in progress" "in-progress" "$(st goal GOAL-001)"
+expect "an open goal set to open is a no-op" "open" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-002' RETURNING status;")"
+
+# ---- a cancelled parent takes no live child; done and cancelled children may sit there ----
+scn
+cancel goal GOAL-002 'x' > /dev/null
+contains "a live project cannot be created under a cancelled goal" "GOAL-002 is cancelled, reopen the goal first" "$(crun "INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-009','GOAL-002','x','$T0','$T0');")"
+contains "a live project cannot be moved under a cancelled goal" "is cancelled" "$(crun "UPDATE project SET goal_id='GOAL-002' WHERE id='PROJ-002';")"
+expect "a project that is cancelled may be created under a cancelled goal" "PROJ-008" "$(crun "INSERT INTO project (id,goal_id,title,status,created_at,updated_at) VALUES ('PROJ-008','GOAL-002','x','cancelled','$T0','$T0') RETURNING id;")"
+expect "a done project may be created under a cancelled goal" "PROJ-007" "$(crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-007','GOAL-002','x','done','user','$T0','$T0','$T0') RETURNING id;")"
+scn
+cancel project PROJ-002 'x' > /dev/null
+contains "a live requirement cannot be created under a cancelled project" "PROJ-002 is cancelled, reopen the project first" "$(crun "INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-009','PROJ-002','x','$T0','$T0');")"
+contains "a live requirement cannot be moved under a cancelled project" "is cancelled" "$(crun "UPDATE requirement SET project_id='PROJ-002' WHERE id='REQ-002';")"
+expect "a done requirement may sit under a cancelled project" "REQ-008" "$(crun "INSERT INTO requirement (id,project_id,title,status,created_at,updated_at) VALUES ('REQ-008','PROJ-002','x','done','$T0','$T0') RETURNING id;")"
+scn
+cancel requirement REQ-002 'x' > /dev/null
+contains "a live plan cannot be created under a cancelled requirement" "is cancelled" "$(crun "INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-009','REQ-002','x','$T0','$T0');")"
+contains "a live plan cannot be moved under a cancelled requirement" "is cancelled" "$(crun "UPDATE plan SET requirement_id='REQ-002' WHERE id='PLAN-001';")"
+expect "a cancelled plan may be created under a cancelled requirement" "PLAN-008" "$(crun "INSERT INTO plan (id,requirement_id,title,status,created_at,updated_at) VALUES ('PLAN-008','REQ-002','x','cancelled','$T0','$T0') RETURNING id;")"
+scn
+cancel project PROJ-002 'x' > /dev/null
+contains "a live plan cannot be created under a requirement of a cancelled project" "is cancelled" "$(crun "INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-009','REQ-003','x','$T0','$T0');")"
+
+# ---- a cancelled dependency still blocks ----
+scn
+crun "INSERT INTO plan_dependency (plan_id,depends_on) VALUES ('PLAN-003','PLAN-001');" > /dev/null
+cancel plan PLAN-001 'x' > /dev/null
+contains "a plan cannot start while a plan it depends on is cancelled" "a dependency of it is cancelled (PLAN-001)" "$(crun "UPDATE plan SET status='in-progress', claimed_by='dev' WHERE id='PLAN-003';")"
+expect "the plan stayed open" "open" "$(st plan PLAN-003)"
+crun "DELETE FROM plan_dependency WHERE plan_id='PLAN-003' AND depends_on='PLAN-001';" > /dev/null
+expect "it starts once the dependency is removed" "in-progress" "$(crun "UPDATE plan SET status='in-progress', claimed_by='dev' WHERE id='PLAN-003' RETURNING status;")"
+scn
+crun "INSERT INTO project_dependency (project_id,depends_on) VALUES ('PROJ-001','PROJ-002');" > /dev/null
+cancel project PROJ-002 'x' > /dev/null
+contains "a plan cannot start while a project its project depends on is cancelled" "a dependency of it is cancelled (PROJ-002)" "$(crun "UPDATE plan SET status='in-progress', claimed_by='dev' WHERE id='PLAN-003';")"
+
+# =====================================================================================
+# ROLL-UP, PROGRESS AND VIEWS OVER CANCELLED WORK
+# =====================================================================================
+scn
+cancel plan PLAN-001 'x' > /dev/null
+expect "progress leaves a cancelled plan out of the total and the done count" "1|1|1" \
+  "$(crun "SELECT plans_total||'|'||plans_done||'|'||plans_cancelled FROM v_requirement_progress WHERE id='REQ-001';")"
+expect "the last live plan cancelled finishes the requirement when one plan is done" "done" "$(st requirement REQ-001)"
+expect "the project is not done while a requirement is live" "in-progress" "$(st project PROJ-001)"
+scn
+cancel plan PLAN-003 'x' > /dev/null
+expect "a requirement whose plans are all cancelled is not done" "open" "$(st requirement REQ-002)"
+expect "progress shows 0 of 0 and 1 cancelled" "0|0|1" "$(crun "SELECT plans_total||'|'||plans_done||'|'||plans_cancelled FROM v_requirement_progress WHERE id='REQ-002';")"
+scn
+cancel requirement REQ-002 'x' > /dev/null
+expect "a cancelled requirement alone does not finish the project" "in-progress" "$(st project PROJ-001)"
+cancel plan PLAN-001 'x' > /dev/null
+expect "the last live requirement done finishes the project, cancelled work left out" "done" "$(st project PROJ-001)"
+expect "project progress counts 1 of 1 and 1 cancelled" "1|1|1" "$(crun "SELECT requirements_total||'|'||requirements_done||'|'||requirements_cancelled FROM v_project_progress WHERE id='PROJ-001';")"
+scn
+cancel requirement REQ-001 'x' > /dev/null
+cancel requirement REQ-002 'x' > /dev/null
+expect "a project with only cancelled requirements is not done" "in-progress" "$(st project PROJ-001)"
+expect "and nothing is done by the roll-up" "0" "$(crun "SELECT COUNT(*) FROM requirement WHERE status='done';")"
+scn
+cancel requirement REQ-001 'x' > /dev/null
+expect "a requirement reopened from cancelled ends done when a plan is done and the rest are cancelled" "done" "$(crun "UPDATE requirement SET status='open' WHERE id='REQ-001'; SELECT status FROM requirement WHERE id='REQ-001';")"
+expect "its cancelled plan stays cancelled" "cancelled" "$(st plan PLAN-001)"
+scn
+cancel requirement REQ-002 'x' > /dev/null
+expect "a requirement reopened from cancelled with only cancelled plans ends open" "open" "$(crun "UPDATE requirement SET status='open' WHERE id='REQ-002'; SELECT status FROM requirement WHERE id='REQ-002';")"
+scn
+crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-003','GOAL-001','done one','done','user','$T0','$T0','$T0');" > /dev/null
+cancel project PROJ-001 'x' > /dev/null
+cancel project PROJ-002 'x' > /dev/null
+expect "a goal with one done project and cancelled ones shows 1 of 1 and the cancelled count" "1|1|2" "$(crun "SELECT projects_total||'|'||projects_done||'|'||projects_cancelled FROM v_goal_progress WHERE id='GOAL-001';")"
+
+# ---- a cancelled dependency blocks ----
+scn
+crun "INSERT INTO plan_dependency (plan_id,depends_on) VALUES ('PLAN-003','PLAN-001');" > /dev/null
+expect "a plan that waits on a running plan is blocked" "PLAN-003" "$(crun "SELECT id FROM v_plans_blocked;")"
+cancel plan PLAN-001 'x' > /dev/null
+expect "a plan that depends on a cancelled plan is not ready" "" "$(crun "SELECT id FROM v_plans_ready WHERE id='PLAN-003';")"
+expect "it is blocked and the reason names the cancelled plan" "PLAN-003|plan-deps:PLAN-001" "$(crun "SELECT id||'|'||wait FROM v_plans_blocked;")"
+expect "the unfinished dependency says it is cancelled" "plan|PLAN-003|PLAN-001|cancelled" "$(crun "SELECT level||'|'||id||'|'||depends_on||'|'||dep_status FROM v_unfinished_deps;")"
+scn
+crun "INSERT INTO project_dependency (project_id,depends_on) VALUES ('PROJ-001','PROJ-002');" > /dev/null
+cancel project PROJ-002 'x' > /dev/null
+expect "a project that depends on a cancelled project is not ready" "" "$(crun "SELECT id FROM v_projects_ready;")"
+expect "its plans are blocked by the project dependency" "PROJ-002" "$(crun "SELECT DISTINCT substr(wait, 14) FROM v_plans_blocked;")"
+expect "the dependency is listed as cancelled" "project|PROJ-001|PROJ-002|cancelled" "$(crun "SELECT level||'|'||id||'|'||depends_on||'|'||dep_status FROM v_unfinished_deps;")"
+
+# ---- the views skip cancelled work ----
+SEED2="
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-004','PROJ-002','no plans','$T0','$T0');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-003','no projects','c','$T0','$T0');
+INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-004','GOAL-002','draft, no requirement','$T0','$T0');
+INSERT INTO project (id,goal_id,title,status,created_at,updated_at) VALUES ('PROJ-005','GOAL-002','proposed','proposed','$T0','$T0');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-005','PROJ-005','r5','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-005','REQ-005','p5','$T0','$T0');
+INSERT INTO issue (id,project_id,requirement_id,plan_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-001','PROJ-001','REQ-001','PLAN-001','execution','failed','dev','$T0','$T0');
+INSERT INTO issue (id,project_id,requirement_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-002','PROJ-002','REQ-003','review','x','rev','$T0','$T0');
+"
+ALLVIEWS="SELECT 'v_plans_ready', COUNT(*) FROM v_plans_ready
+UNION ALL SELECT 'v_plans_blocked', COUNT(*) FROM v_plans_blocked
+UNION ALL SELECT 'v_plans_running', COUNT(*) FROM v_plans_running
+UNION ALL SELECT 'v_plans_stuck', COUNT(*) FROM v_plans_stuck
+UNION ALL SELECT 'v_plans_out_of_turn', COUNT(*) FROM v_plans_out_of_turn
+UNION ALL SELECT 'v_projects_to_propose', COUNT(*) FROM v_projects_to_propose
+UNION ALL SELECT 'v_projects_proposed', COUNT(*) FROM v_projects_proposed
+UNION ALL SELECT 'v_projects_ready', COUNT(*) FROM v_projects_ready
+UNION ALL SELECT 'v_open_issues', COUNT(*) FROM v_open_issues
+UNION ALL SELECT 'v_issues_without_fix', COUNT(*) FROM v_issues_without_fix
+UNION ALL SELECT 'v_goals_without_projects', COUNT(*) FROM v_goals_without_projects
+UNION ALL SELECT 'v_projects_without_requirements', COUNT(*) FROM v_projects_without_requirements
+UNION ALL SELECT 'v_requirements_without_plans', COUNT(*) FROM v_requirements_without_plans
+UNION ALL SELECT 'v_plans_without_capabilities', COUNT(*) FROM v_plans_without_capabilities"
+scn
+crun "$SEED2 INSERT INTO plan_capability VALUES ('PLAN-005','rust'); UPDATE plan SET status='in-progress' WHERE id='PLAN-003';" > /dev/null
+crun "UPDATE project SET status='proposed' WHERE id='PROJ-005';" >/dev/null
+expect "before any cancel the views list the open work" "PLAN-004|PROJ-004|GOAL-003|REQ-004|ISSUE-001|ISSUE-002|PROJ-005" \
+  "$(crun "SELECT (SELECT group_concat(id,'+') FROM v_plans_without_capabilities WHERE id='PLAN-004')||'|'||(SELECT id FROM v_projects_without_requirements WHERE id='PROJ-004')||'|'||(SELECT id FROM v_goals_without_projects WHERE id='GOAL-003')||'|'||(SELECT id FROM v_requirements_without_plans WHERE id='REQ-004')||'|'||(SELECT id FROM v_open_issues WHERE id='ISSUE-001')||'|'||(SELECT id FROM v_open_issues WHERE id='ISSUE-002')||'|'||(SELECT id FROM v_projects_proposed WHERE id='PROJ-005');")"
+cancel goal GOAL-001 'x' > /dev/null
+cancel goal GOAL-003 'x' > /dev/null
+cancel project PROJ-004 'x' > /dev/null
+cancel project PROJ-005 'x' > /dev/null
+expect "no view lists cancelled work (GOAL-002 waits: all of its projects are cancelled)" "v_goals_without_projects|1
+v_issues_without_fix|0
+v_open_issues|0
+v_plans_blocked|0
+v_plans_out_of_turn|0
+v_plans_ready|0
+v_plans_running|0
+v_plans_stuck|0
+v_plans_without_capabilities|0
+v_projects_proposed|0
+v_projects_ready|0
+v_projects_to_propose|0
+v_projects_without_requirements|0
+v_requirements_without_plans|0" "$(crun "SELECT * FROM ($ALLVIEWS) ORDER BY 1;" | sed 's/^\(v_[a-z_]*\)|\(.*\)$/\1|\2/')"
+expect "the only goal without projects is the live one" "GOAL-002" "$(crun "SELECT id FROM v_goals_without_projects;")"
+expect "cancelled work is not in v_goals_complete, review or document lists" "0" "$(crun "SELECT (SELECT COUNT(*) FROM v_goals_complete)+(SELECT COUNT(*) FROM v_projects_to_review)+(SELECT COUNT(*) FROM v_projects_to_document);")"
+scn
+crun "INSERT INTO plan_capability VALUES ('PLAN-004','rust');" > /dev/null
+expect "a draft project with a written requirement is proposable" "PROJ-002|1|1" "$(crun "SELECT id||'|'||requirements||'|'||plans FROM v_projects_to_propose;")"
+cancel requirement REQ-003 'x' > /dev/null
+expect "a draft project with only cancelled requirements is not fully written" "" "$(crun "SELECT id FROM v_projects_to_propose;")"
+expect "and it is a project without requirements" "PROJ-002" "$(crun "SELECT id FROM v_projects_without_requirements;")"
+scn
+crun "INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-006','PROJ-002','x','$T0','$T0'); INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-006','REQ-006','x','$T0','$T0'); INSERT INTO plan_capability VALUES ('PLAN-006','rust'); INSERT INTO plan_capability VALUES ('PLAN-004','rust');" > /dev/null
+cancel requirement REQ-003 'x' > /dev/null
+expect "a live written requirement beside a cancelled one is still proposable, counting live work only" "PROJ-002|1|1" "$(crun "SELECT id||'|'||requirements||'|'||plans FROM v_projects_to_propose;")"
+
+# ---- the feed and the brief ----
+scn
+cancel goal GOAL-001 'x' > /dev/null
+expect "the feed reads a cancel as from -> cancelled" "in-progress -> cancelled" "$(crun "SELECT phrase FROM v_recent_activity WHERE verb='cancelled' AND subject_id='GOAL-001';")"
+expect "the brief has 27 facts" "27|1|27" "$(crun "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
+expect "the brief counts cancelled work as its own fact" "9" "$(crun "SELECT value FROM v_brief WHERE fact='work_cancelled';")"
+expect "the brief counts leave cancelled work out" "1|0|0" "$(crun "SELECT (SELECT value FROM v_brief WHERE fact='goals_open')||'|'||(SELECT value FROM v_brief WHERE fact='projects_open')||'|'||(SELECT value FROM v_brief WHERE fact='requirements_open');")"
+expect "no brief fact is empty" "0" "$(crun "SELECT COUNT(*) FROM v_brief WHERE value IS NULL;")"
+bad=""
+for v in $(crun "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name;"); do
+  out="$(crun "SELECT * FROM $v;")"
+  case "$out" in *"×"*|*rror*) bad="$bad $v" ;; esac
+done
+expect "every view runs without error on a board with cancelled work" "" "$bad"
+
+# =====================================================================================
+# THE GOAL THAT CLOSES BY ITSELF (auto_close)
+# =====================================================================================
+GSEED="
+INSERT INTO goal (id,title,success_criteria,status,created_at,updated_at) VALUES ('GOAL-010','auto','c','in-progress','$T0','$T0');
+INSERT INTO goal (id,title,success_criteria,status,auto_close,created_at,updated_at) VALUES ('GOAL-011','standing','c','in-progress',0,'$T0','$T0');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-010','GOAL-010','a','in-progress','user','$T0','$T0','$T0');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-011','GOAL-011','s','in-progress','user','$T0','$T0','$T0');
+"
+gscn() { scn; crun "$GSEED" > /dev/null; }
+finish() { crun "UPDATE project SET status='done' WHERE id='$1'; UPDATE project SET reviewed_by='rev', reviewed_at='$T0' WHERE id='$1';" > /dev/null; }
+document() { crun "UPDATE project SET documented_at='$T0' WHERE id='$1';" > /dev/null; }
+
+gscn
+expect "auto_close is true by default" "1" "$(crun "SELECT auto_close FROM goal WHERE id='GOAL-010';")"
+expect "auto_close refuses a value that is not 0 or 1" "CHECK" "$(crun "UPDATE goal SET auto_close=2 WHERE id='GOAL-010';" | grep -o CHECK | head -1)"
+expect "a goal with a project in progress is in progress" "in-progress" "$(st goal GOAL-010)"
+finish PROJ-010
+expect "a done project not yet documented keeps the goal open" "in-progress" "$(st goal GOAL-010)"
+expect "the goal is not complete yet" "" "$(crun "SELECT id FROM v_goals_complete WHERE id='GOAL-010';")"
+document PROJ-010
+expect "the goal closes when its last project is documented" "done" "$(st goal GOAL-010)"
+expect "the board writes a normal moved event for it" "moved|in-progress|done" "$(crun "SELECT verb||'|'||json_extract(payload,'\$.from')||'|'||json_extract(payload,'\$.to') FROM event WHERE subject_id='GOAL-010' ORDER BY id DESC LIMIT 1;")"
+expect "the actor of that event is the actor of the call" "tester" "$(crun "SELECT actor FROM event WHERE subject_id='GOAL-010' ORDER BY id DESC LIMIT 1;")"
+expect "a complete goal with the switch on is not listed" "" "$(crun "SELECT id FROM v_goals_complete WHERE id='GOAL-010';")"
+
+gscn
+finish PROJ-011
+document PROJ-011
+expect "a goal with auto_close 0 is not closed by the board" "in-progress" "$(st goal GOAL-011)"
+expect "but v_goals_complete lists it with its switch" "GOAL-011|0" "$(crun "SELECT id||'|'||auto_close FROM v_goals_complete;")"
+expect "the owner can close it by hand" "done" "$(crun "UPDATE goal SET status='done' WHERE id='GOAL-011' RETURNING status;")"
+expect "closing by hand keeps the switch" "0" "$(crun "SELECT auto_close FROM goal WHERE id='GOAL-011';")"
+expect "reopening keeps the switch" "0" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-011'; SELECT auto_close FROM goal WHERE id='GOAL-011';")"
+expect "a reopened goal whose work is done goes in progress" "in-progress" "$(st goal GOAL-011)"
+
+gscn
+expect "setting the switch writes no event and changes no status" "0|in-progress" \
+  "$(n=$(crun "SELECT COUNT(*) FROM event;"); crun "UPDATE goal SET auto_close=0 WHERE id='GOAL-010';" >/dev/null; echo "$(( $(crun "SELECT COUNT(*) FROM event;") - n ))|$(st goal GOAL-010)")"
+finish PROJ-010
+document PROJ-010
+expect "setting the switch back closes nothing" "in-progress" "$(crun "UPDATE goal SET auto_close=1 WHERE id='GOAL-010'; SELECT status FROM goal WHERE id='GOAL-010';")"
+expect "it is listed as complete and open" "GOAL-010|1" "$(crun "SELECT id||'|'||auto_close FROM v_goals_complete;")"
+crun "UPDATE project SET documented_at=NULL WHERE id='PROJ-010'; UPDATE project SET documented_at='$T0' WHERE id='PROJ-010';" > /dev/null
+expect "a project change fires the close again" "done" "$(st goal GOAL-010)"
+expect "a reopened complete goal is not closed again until a project changes" "in-progress" \
+  "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-010'; SELECT status FROM goal WHERE id='GOAL-010';")"
+
+gscn
+expect "a goal with no projects is not closed" "open" "$(st goal GOAL-002)"
+crun "INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-020','empty','c','$T0','$T0');" > /dev/null
+expect "a goal with no project is not complete" "" "$(crun "SELECT id FROM v_goals_complete WHERE id='GOAL-020';")"
+gscn
+cancel project PROJ-010 'x' > /dev/null
+expect "a goal whose projects are all cancelled is not closed" "in-progress|" "$(crun "SELECT status FROM goal WHERE id='GOAL-010';")|$(crun "SELECT id FROM v_goals_complete WHERE id='GOAL-010';")"
+gscn
+crun "INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-012','GOAL-010','draft','$T0','$T0');" > /dev/null
+finish PROJ-010
+document PROJ-010
+expect "a goal with one project still draft is not closed" "in-progress" "$(st goal GOAL-010)"
+cancel project PROJ-012 'dropped' > /dev/null
+expect "cancelling its last live project closes a goal that has a done and documented project" "done" "$(st goal GOAL-010)"
+gscn
+cancel goal GOAL-010 'x' > /dev/null
+crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-013','GOAL-010','done','done','user','$T0','$T0','$T0');" > /dev/null
+document PROJ-013 2>/dev/null
+expect "a cancelled goal is never closed by the board" "cancelled" "$(st goal GOAL-010)"
+gscn
+expect "a project documented before it is done is refused" "CHECK" "$(crun "UPDATE project SET documented_at='$T0' WHERE id='PROJ-010';" | grep -o CHECK | head -1)"
+gscn
+crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-014','GOAL-010','done 2','in-progress','user','$T0','$T0','$T0');" > /dev/null
+finish PROJ-010
+document PROJ-010
+finish PROJ-014
+expect "a goal waits for every done project to be documented" "in-progress" "$(st goal GOAL-010)"
+
+rm -rf "$SCRATCH"
 [ "$fail" = 0 ] && echo "ALL CHECKS HELD" || { echo "SOME CHECKS FAILED"; exit 1; }

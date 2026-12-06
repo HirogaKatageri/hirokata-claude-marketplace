@@ -1,15 +1,24 @@
 #!/bin/bash
-# Upgrade check: builds a seeded schema version 11 board from the frozen schema-v11.sql, runs
-# skills/check-in/scripts/upgrade-11-to-12.sh on it and checks what is left. It also runs the
-# upgrade a second time, an interrupted upgrade, and every refusal. No model is involved, no
-# app is started and nothing is paid for. Exit 0 means every check held. Usage: upgrade-check.sh
+# Upgrade check, two parts. No model is involved, no app is started and nothing is paid for.
+#   Part A (history, kept): builds a seeded schema version 11 board from the frozen schema-v11.sql,
+#     runs skills/check-in/scripts/upgrade-11-to-12.sh on it (by hand now, against the frozen
+#     skills/check-in/scripts/schema-v12.sql) and checks what is left.
+#   Part B: builds a seeded schema version 12 board from schema-v12.sql, runs
+#     skills/check-in/scripts/upgrade-12-to-13.sh on it and checks the backup, every row, the
+#     new auto_close column, the rerun, an interrupted run and every refusal. It ends with the
+#     whole chain, a version 11 board upgraded by hand to 12 and then to 13.
+# Both parts run the upgrade a second time, an interrupted upgrade and the refusals.
+# Exit 0 means every check held. Usage: upgrade-check.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="$(cd "$HERE/../.." && pwd)"
 V11="$HERE/schema-v11.sql"
-V12="$PLUGIN/schema.sql"
+V12="$PLUGIN/skills/check-in/scripts/schema-v12.sql"   # the frozen version 12 schema
+V13="$PLUGIN/schema.sql"
 UPGRADE="$PLUGIN/skills/check-in/scripts/upgrade-11-to-12.sh"
 UPGRADE_SQL="$PLUGIN/skills/check-in/scripts/upgrade-11-to-12.sql"
+UPGRADE13="$PLUGIN/skills/check-in/scripts/upgrade-12-to-13.sh"
+UPGRADE13_SQL="$PLUGIN/skills/check-in/scripts/upgrade-12-to-13.sql"
 TURSO="${TURSO:-$HOME/.turso/tursodb}"
 export TURSO
 # KEEP_DIR=<empty dir> keeps the boards it builds there, so another check can read them.
@@ -164,7 +173,7 @@ q "$B" "DELETE FROM issue WHERE id = 'ISSUE-091'; DELETE FROM event WHERE subjec
 # the upgrade SQL builds the same issue table as schema.sql
 a="$(sed -n '/^CREATE TABLE IF NOT EXISTS issue (/,/^) STRICT;/p' "$V12" | sed 's/CREATE TABLE IF NOT EXISTS issue (/CREATE TABLE issue_v12 (/')"
 b="$(sed -n '/^CREATE TABLE issue_v12 (/,/^) STRICT;/p' "$UPGRADE_SQL")"
-expect "upgrade-11-to-12.sql copies the issue table of schema.sql" "$a" "$b"
+expect "upgrade-11-to-12.sql copies the issue table of schema-v12.sql" "$a" "$b"
 
 # ======================================================================================
 # 2. Running it again (criterion 6)
@@ -366,13 +375,288 @@ contains "an older backup: the closing line warns before a restore" "Check what 
 case "$out" in *"To go back to version 11"*) echo "FAIL an older backup: no plain go-back line"; fail=1 ;; *) echo "PASS an older backup: no plain go-back line" ;; esac
 
 # ======================================================================================
-# 6. Applying schema.sql alone over a version 11 board leaves it at 11 (the skills read the
-#    version first and send an 11 board to the upgrade)
+# 6. Applying a schema alone over an older board leaves its version where it was (the skills read
+#    the version first and send the board to the upgrade)
 # ======================================================================================
 P="$ROOT/plain"
 make_board "$P"
 "$TURSO" -q "$P/.guild/guild.db" < "$V12" > /dev/null 2>&1
-expect "schema.sql alone leaves a version 11 board at version 11" "11" "$(q "$P" "SELECT version FROM schema_version;")"
+expect "schema-v12.sql alone leaves a version 11 board at version 11" "11" "$(q "$P" "SELECT version FROM schema_version;")"
+
+
+# ======================================================================================
+# PART B. Version 12 to version 13
+# ======================================================================================
+up13() { (cd "$1" && bash "$UPGRADE13" 2>&1; echo "exit=$?"); }
+
+# A version 12 board, made from the frozen schema-v12.sql, with work in every table.
+make_board12() { # DIR
+  mkdir -p "$1/.guild"
+  printf 'version: 7\nbackend: local\n' > "$1/.guild/config.yaml"
+  printf 'guild.db\nguild.db-*\nguild.db.*\ndashboard.html\n' > "$1/.guild/.gitignore"
+  "$TURSO" -q "$1/.guild/guild.db" < "$V12" > /dev/null 2>&1
+  q "$1" "
+UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
+INSERT INTO goal (id,title,body,success_criteria,priority,created_at,updated_at) VALUES ('GOAL-001','finished goal','with | a pipe and a \"quote\"','c1',2,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-002','running goal','c2','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-003','complete but open','c3','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-004','nothing yet','c4','2026-01-04T00:00:00Z','2026-01-04T00:00:00Z');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-001','GOAL-001','p1','approved','user','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-002','GOAL-002','p2','approved','user','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-003','GOAL-003','p3','approved','orchestrator','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-004','GOAL-002','p4 draft','2026-01-04T00:00:00Z','2026-01-04T00:00:00Z');
+INSERT INTO requirement (id,project_id,title,body,created_at,updated_at) VALUES ('REQ-001','PROJ-001','r1','criteria','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-002','PROJ-002','r2','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-003','PROJ-003','r3','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-004','PROJ-004','r4','2026-01-04T00:00:00Z','2026-01-04T00:00:00Z');
+INSERT INTO plan (id,requirement_id,title,body,files,created_at,updated_at) VALUES ('PLAN-001','REQ-001','a','plan; body;','[\"a.ts\"]','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO plan (id,requirement_id,title,files,created_at,updated_at) VALUES ('PLAN-002','REQ-002','b','[]','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+INSERT INTO plan (id,requirement_id,title,files,created_at,updated_at) VALUES ('PLAN-003','REQ-003','c','[]','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+INSERT INTO plan (id,requirement_id,kind,title,files,created_at,updated_at) VALUES ('PLAN-004','REQ-002','fix','d','[]','2026-01-04T00:00:00Z','2026-01-04T00:00:00Z');
+INSERT INTO plan (id,requirement_id,title,files,created_at,updated_at) VALUES ('PLAN-005','REQ-004','e','[]','2026-01-05T00:00:00Z','2026-01-05T00:00:00Z');
+INSERT INTO plan_capability VALUES ('PLAN-001','implement');
+INSERT INTO plan_capability VALUES ('PLAN-002','rust');
+INSERT INTO plan_capability VALUES ('PLAN-003','rust');
+INSERT INTO plan_dependency (plan_id,depends_on) VALUES ('PLAN-004','PLAN-002');
+INSERT INTO project_dependency (project_id,depends_on) VALUES ('PROJ-002','PROJ-001');
+UPDATE plan SET status='in-progress', claimed_by='developer', started_at='2026-02-01T00:00:00Z' WHERE id='PLAN-001';
+UPDATE plan SET status='done', finished_at='2026-02-02T00:00:00Z' WHERE id='PLAN-001';
+UPDATE project SET reviewed_by='reviewer', reviewed_at='2026-02-03T00:00:00Z', review_rounds=1, documented_at='2026-02-04T00:00:00Z' WHERE id='PROJ-001';
+UPDATE plan SET status='in-progress', claimed_by='developer', started_at='2026-02-05T00:00:00Z' WHERE id='PLAN-002';
+UPDATE plan SET status='in-progress', claimed_by='developer', started_at='2026-02-05T00:00:00Z' WHERE id='PLAN-003';
+UPDATE plan SET status='done', finished_at='2026-02-06T00:00:00Z' WHERE id='PLAN-003';
+UPDATE project SET reviewed_by='reviewer', reviewed_at='2026-02-07T00:00:00Z', review_rounds=1, documented_at='2026-02-08T00:00:00Z' WHERE id='PROJ-003';
+INSERT INTO plan_log (plan_id,ts,agent,entry) VALUES ('PLAN-002','2026-02-05T00:00:01Z','developer','started; code line;');
+INSERT INTO issue (id,project_id,requirement_id,plan_id,source,severity,status,title,body,file,line,found_by,fix_plan_id,fix_ref,created_at,updated_at)
+ VALUES ('ISSUE-001','PROJ-002','REQ-002','PLAN-002','review','minor','in-progress','an issue','body','src/a.ts',12,'reviewer','PLAN-004','','2026-02-09T00:00:00Z','2026-02-09T00:00:00Z');
+INSERT INTO issue (id,project_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-002','PROJ-002','user','user issue','user','2026-02-10T00:00:00Z','2026-02-10T00:00:00Z');
+INSERT INTO doc (slug,project_id,title,body,kind,author,created_at,updated_at) VALUES ('doc-one','PROJ-001','One','Body one','technical','librarian','2026-02-04T00:00:00Z','2026-02-04T00:00:00Z');
+INSERT INTO doc (slug,title,body,created_at,updated_at) VALUES ('doc-two','Two','Body two','2026-02-04T00:00:00Z','2026-02-04T00:00:00Z');
+UPDATE doc SET body = 'Body one, revised' WHERE slug = 'doc-one';
+INSERT INTO doc_tag VALUES ('doc-one','checkout');
+INSERT INTO doc_edge (from_slug,rel,to_slug,note,created_by,created_at) VALUES ('doc-one','relates-to','doc-two','a note','librarian','2026-02-04T00:00:00Z');
+UPDATE goal SET status='done' WHERE id='GOAL-001';
+" > /dev/null
+}
+snapshot12() { # DIR: every row of every table but the new column, as text
+  q "$1" "
+SELECT json_object('i',id,'t',title,'b',body,'s',success_criteria,'st',status,'p',priority,'c',created_at,'u',updated_at) FROM goal ORDER BY id;
+SELECT json_object('i',id,'g',goal_id,'t',title,'b',body,'st',status,'p',priority,'ab',approved_by,'aa',approved_at,'sh',shape,'rb',reviewed_by,'ra',reviewed_at,'rr',review_rounds,'d',documented_at,'c',created_at,'u',updated_at) FROM project ORDER BY id;
+SELECT json_object('i',id,'p',project_id,'t',title,'b',body,'st',status,'pr',priority,'c',created_at,'u',updated_at) FROM requirement ORDER BY id;
+SELECT json_object('i',id,'r',requirement_id,'k',kind,'t',title,'b',body,'f',files,'st',status,'pr',priority,'cb',claimed_by,'sa',started_at,'fa',finished_at,'c',created_at,'u',updated_at) FROM plan ORDER BY id;
+SELECT json_object('p',plan_id,'c',capability) FROM plan_capability ORDER BY plan_id, capability;
+SELECT json_object('p',plan_id,'d',depends_on) FROM plan_dependency ORDER BY plan_id, depends_on;
+SELECT json_object('p',project_id,'d',depends_on) FROM project_dependency ORDER BY project_id, depends_on;
+SELECT json_object('i',id,'p',plan_id,'ts',ts,'a',agent,'e',entry) FROM plan_log ORDER BY id;
+SELECT json_object('i',id,'p',project_id,'r',requirement_id,'pl',plan_id,'so',source,'sv',severity,'st',status,'t',title,'b',body,'f',file,'l',line,'by',found_by,'fp',fix_plan_id,'fr',fix_ref,'c',created_at,'u',updated_at) FROM issue ORDER BY id;
+SELECT json_object('s',slug,'p',project_id,'t',title,'b',body,'k',kind,'st',status,'a',author,'c',created_at,'u',updated_at) FROM doc ORDER BY slug;
+SELECT json_object('s',slug,'t',tag) FROM doc_tag ORDER BY slug, tag;
+SELECT json_object('f',from_slug,'r',rel,'t',to_slug,'n',note,'by',created_by,'c',created_at) FROM doc_edge ORDER BY from_slug, rel, to_slug;
+SELECT json_object('s',slug,'t',title,'b',body,'st',status,'r',replaced_at) FROM doc_revision ORDER BY id;
+SELECT json_object('i',id,'ts',ts,'a',actor,'v',verb,'t',subject_type,'s',subject_id,'p',payload) FROM event ORDER BY id;
+SELECT key||'='||value FROM guild_state WHERE key IN ('last-checkin','actor') ORDER BY key;"
+}
+fingerprint13() { { snapshot12 "$1"; q "$1" "SELECT version FROM schema_version;"; } | sha256sum | cut -d' ' -f1; }
+objects13="SELECT type||':'||name||':'||COALESCE(sql,'') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name;"
+
+B2="$ROOT/b-main"
+make_board12 "$B2"
+expect "seed 12: the board is at version 12" "12" "$(q "$B2" "SELECT version FROM schema_version;")"
+expect "seed 12: it has no auto_close column" "0" "$(q "$B2" "SELECT COUNT(*) FROM pragma_table_info('goal') WHERE name='auto_close';")"
+expect "seed 12: it has several goals, one done" "4|1" "$(q "$B2" "SELECT COUNT(*)||'|'||SUM(status='done') FROM goal;")"
+expect "seed 12: GOAL-003 is complete but still open (the old board never closed it)" "GOAL-003" "$(q "$B2" "SELECT id FROM v_goals_complete;")"
+expect "seed 12: it has an event history" "yes" "$(q "$B2" "SELECT CASE WHEN COUNT(*) > 30 THEN 'yes' ELSE 'no' END FROM event;")"
+events12="$(q "$B2" "SELECT COUNT(*)||'|'||MAX(id) FROM event;")"
+snap12="$(snapshot12 "$B2")"
+goal_status12="$(q "$B2" "SELECT group_concat(id||':'||status, ',') FROM (SELECT id, status FROM goal ORDER BY id);")"
+
+out="$(up13 "$B2")"
+expect "12-13: the upgrade exits 0" "exit=0" "$(code "$out")"
+contains "12-13: it says where the backup is" ".guild/guild.v12.db" "$out"
+[ -f "$B2/.guild/guild.v12.db" ] && echo "PASS 12-13: the backup file exists" || { echo "FAIL 12-13: the backup file exists"; fail=1; }
+expect "12-13: the backup reports version 12" "12" "$(qf "$B2/.guild/guild.v12.db" "SELECT version FROM schema_version;")"
+expect "12-13: the backup is the old board (every row the same)" "$snap12" "$(q2() { printf '%s\n' "$2" | "$TURSO" -q -m list "$1" 2>&1; }; mkdir -p "$ROOT/bk"; rm -rf "$ROOT/bk/.guild"; mkdir -p "$ROOT/bk/.guild"; cp "$B2/.guild/guild.v12.db" "$ROOT/bk/.guild/guild.db"; snapshot12 "$ROOT/bk")"
+backup12_sum="$(sum "$B2/.guild/guild.v12.db")"
+expect "12-13: the board is at version 13" "13" "$(q "$B2" "SELECT version FROM schema_version WHERE id = 1;")"
+expect "12-13: foreign_key_check is empty" "" "$(q "$B2" "PRAGMA foreign_key_check;")"
+expect "12-13: every row of every table is the same" "$snap12" "$(snapshot12 "$B2")"
+expect "12-13: auto_close is 1 on every goal" "4|4" "$(q "$B2" "SELECT COUNT(*)||'|'||SUM(auto_close = 1) FROM goal;")"
+expect "12-13: the event count and the newest event id are the same" "$events12" "$(q "$B2" "SELECT COUNT(*)||'|'||MAX(id) FROM event;")"
+expect "12-13: no goal moved (a done goal stays done, a complete open goal stays open)" "$goal_status12" "$(q "$B2" "SELECT group_concat(id||':'||status, ',') FROM (SELECT id, status FROM goal ORDER BY id);")"
+expect "12-13: the upgrade is recorded in guild_state" "12|13|.guild/guild.v12.db" "$(q "$B2" "SELECT json_extract(value,'\$.from')||'|'||json_extract(value,'\$.to')||'|'||json_extract(value,'\$.backup') FROM guild_state WHERE key='upgrade-v13';")"
+expect "12-13: the backup is kept out of git" "1" "$(grep -cxF 'guild.v*' "$B2/.guild/.gitignore")"
+expect "12-13: the work and fresh copies are gone" "" "$(find "$B2/.guild" \( -name '*work*' -o -name '*fresh*' -o -name '*.tmp*' \) -print)"
+expect "12-13: v_brief has 27 facts" "27|1|27" "$(q "$B2" "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
+expect "12-13: v_goals_complete still lists the complete goal, with its switch" "GOAL-003|1" "$(q "$B2" "SELECT id||'|'||auto_close FROM v_goals_complete;")"
+
+# a fresh 13 board and the upgraded board are the same board
+F2="$ROOT/b-fresh"
+mkdir -p "$F2/.guild"
+"$TURSO" -q "$F2/.guild/guild.db" < "$V13" > /dev/null 2>&1
+expect "12-13: a fresh version 13 board is at 13" "13" "$(q "$F2" "SELECT version FROM schema_version;")"
+expect "12-13: the upgraded board has the same tables, views, triggers, indexes and checks as a fresh 13 board" "$(q "$F2" "$objects13")" "$(q "$B2" "$objects13")"
+expect "12-13: the goal table has the same columns" "$(q "$F2" "SELECT group_concat(name||':'||type||':'||\"notnull\"||':'||COALESCE(dflt_value,'')||':'||pk, ',') FROM pragma_table_info('goal');")" "$(q "$B2" "SELECT group_concat(name||':'||type||':'||\"notnull\"||':'||COALESCE(dflt_value,'')||':'||pk, ',') FROM pragma_table_info('goal');")"
+for t in goal project requirement plan; do
+  a="$(sed -n "/^CREATE TABLE IF NOT EXISTS $t (/,/^) STRICT;/p" "$V13" | sed "s/CREATE TABLE IF NOT EXISTS $t (/CREATE TABLE ${t}_v13 (/")"
+  b="$(sed -n "/^CREATE TABLE ${t}_v13 (/,/^) STRICT;/p" "$UPGRADE13_SQL")"
+  expect "12-13: upgrade-12-to-13.sql copies the $t table of schema.sql" "$a" "$b"
+done
+expect "12-13: the upgraded board refuses a bad cancelled word (CHECK of the new status list)" "CHECK" "$(q "$B2" "UPDATE goal SET status='bogus' WHERE id='GOAL-004';" | grep -o CHECK | head -1)"
+expect "12-13: a goal created without auto_close has it true" "1" "$(q "$B2" "INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-009','n','c',$NOW,$NOW); SELECT auto_close FROM goal WHERE id='GOAL-009';")"
+q "$B2" "INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','PLAN-005','reason','dropped after the upgrade')); UPDATE plan SET status='cancelled' WHERE id='PLAN-005';" > /dev/null
+expect "12-13: a cancel works on the upgraded board" "cancelled|dropped after the upgrade" "$(q "$B2" "SELECT status FROM plan WHERE id='PLAN-005';")|$(q "$B2" "SELECT json_extract(payload,'\$.reason') FROM event WHERE verb='cancelled' AND subject_id='PLAN-005';")"
+q "$B2" "UPDATE project SET documented_at='2026-03-01T00:00:00Z' WHERE id='PROJ-002' AND 0;" > /dev/null
+
+# running it again
+B3="$ROOT/b-again"
+make_board12 "$B3"; up13 "$B3" > /dev/null
+fp_before="$(fingerprint13 "$B3")"
+board_sum="$(sum "$B3/.guild/guild.db")"
+b3_backup="$(sum "$B3/.guild/guild.v12.db")"
+out="$(up13 "$B3")"
+expect "12-13: a second run exits 0" "exit=0" "$(code "$out")"
+contains "12-13: a second run says already at version 13" "already at version 13" "$out"
+expect "12-13: a second run leaves the backup alone" "$b3_backup" "$(sum "$B3/.guild/guild.v12.db")"
+expect "12-13: a second run changes nothing" "$fp_before" "$(fingerprint13 "$B3")"
+expect "12-13: a second run leaves the board file as it was" "$board_sum" "$(sum "$B3/.guild/guild.db")"
+
+# an interrupted upgrade: a backup and a half-made work copy are left behind
+I2="$ROOT/b-interrupted"
+make_board12 "$I2"
+snap_i2="$(snapshot12 "$I2")"
+(cd "$I2" && qf ".guild/guild.db" "VACUUM INTO '.guild/guild.v12.db';" > /dev/null 2>&1)
+(cd "$I2" && qf ".guild/guild.db" "VACUUM INTO '.guild/guild.v13-work.db';" > /dev/null 2>&1)
+"$TURSO" -q -m list "$I2/.guild/guild.v13-work.db" < "$UPGRADE13_SQL" > /dev/null 2>&1   # a stale, half-made copy
+(cd "$I2" && qf ".guild/guild.db" "VACUUM INTO '.guild/guild.v13-fresh.db';" > /dev/null 2>&1)
+expect "12-13 interrupted: the live board is still at version 12" "12" "$(q "$I2" "SELECT version FROM schema_version;")"
+i2_backup="$(sum "$I2/.guild/guild.v12.db")"
+out="$(up13 "$I2")"
+expect "12-13 interrupted: the next run completes" "exit=0" "$(code "$out")"
+contains "12-13 interrupted: it keeps the existing backup" "Keeping the existing backup" "$out"
+expect "12-13 interrupted: the existing backup was not overwritten" "$i2_backup" "$(sum "$I2/.guild/guild.v12.db")"
+expect "12-13 interrupted: the board is at version 13" "13" "$(q "$I2" "SELECT version FROM schema_version;")"
+expect "12-13 interrupted: every row is the same, nothing doubled or lost" "$snap_i2" "$(snapshot12 "$I2")"
+expect "12-13 interrupted: no work copy is left" "" "$(find "$I2/.guild" \( -name '*work*' -o -name '*fresh*' -o -name '*.tmp*' \) -print)"
+
+# a run that is killed (SIGKILL) after the SQL ran on the copy and before the swap: the live board is
+# untouched and the next run finishes. TURSO is a wrapper that kills the runner when it is asked to
+# build the fresh board it compares with.
+K2="$ROOT/b-killed"
+make_board12 "$K2"
+cat > "$ROOT/kill.sh" <<WRAP
+#!/bin/bash
+for a in "\$@"; do last="\$a"; done
+if [ "\$last" = ".guild/guild.v13-fresh.db" ]; then pkill -9 -f "upgrade-12-to-13.sh"; sleep 5; fi
+exec "$TURSO" "\$@"
+WRAP
+chmod +x "$ROOT/kill.sh"
+before="$(sum "$K2/.guild/guild.db")"
+out="$(cd "$K2" && TURSO="$ROOT/kill.sh" bash "$UPGRADE13" 2>&1; echo "exit=$?")"
+expect "12-13 killed: the run did not finish" "137" "${out##*exit=}"
+expect "12-13 killed: the live board is still at version 12" "12" "$(q "$K2" "SELECT version FROM schema_version;")"
+expect "12-13 killed: the live board file is unchanged" "$before" "$(sum "$K2/.guild/guild.db")"
+[ -f "$K2/.guild/guild.v13-work.db" ] && echo "PASS 12-13 killed: a work copy was left behind" || { echo "FAIL 12-13 killed: a work copy was left behind"; fail=1; }
+out="$(up13 "$K2")"
+expect "12-13 killed: the next run completes" "exit=0" "$(code "$out")"
+expect "12-13 killed: the board is at version 13" "13" "$(q "$K2" "SELECT version FROM schema_version;")"
+expect "12-13 killed: nothing is left over" "" "$(find "$K2/.guild" \( -name '*work*' -o -name '*fresh*' -o -name '*.tmp*' \) -print)"
+
+# a board with no goals
+E2="$ROOT/b-empty"
+mkdir -p "$E2/.guild"
+printf 'version: 7\nbackend: local\n' > "$E2/.guild/config.yaml"
+"$TURSO" -q "$E2/.guild/guild.db" < "$V12" > /dev/null 2>&1
+out="$(up13 "$E2")"
+expect "12-13: an empty version 12 board upgrades" "exit=0" "$(code "$out")"
+expect "12-13: an empty board ends at version 13" "13" "$(q "$E2" "SELECT version FROM schema_version;")"
+[ -f "$E2/.guild/guild.v12.db" ] && echo "PASS 12-13: an empty board still gets the backup" || { echo "FAIL 12-13: an empty board still gets the backup"; fail=1; }
+
+# refusals: the board is not touched and no backup is made
+refuse13() { # NAME DIR WANTED_EXIT [NEEDLE]
+  local dir="$2" before out
+  before="$(sum "$dir/.guild/guild.db")"
+  out="$(up13 "$dir")"
+  expect "$1: exit code" "exit=$3" "$(code "$out")"
+  [ -z "${4:-}" ] || contains "$1: message" "$4" "$out"
+  expect "$1: the board file is unchanged" "$before" "$(sum "$dir/.guild/guild.db")"
+}
+K3="$ROOT/b-kumiai"
+make_board12 "$K3"
+printf 'version: 7\nbackend: kumiai\nkumiai:\n  url: https://example.invalid\n  workspace: ws-1\n' > "$K3/.guild/config.yaml"
+refuse13 "12-13 a kumiai config" "$K3" 2 "local boards only"
+[ ! -e "$K3/.guild/guild.v12.db" ] && echo "PASS 12-13 a kumiai config: no backup was made" || { echo "FAIL 12-13 a kumiai config: no backup was made"; fail=1; }
+V11B="$ROOT/b-v11"
+make_board "$V11B"
+refuse13 "12-13 a version 11 board" "$V11B" 3 "upgrade-11-to-12.sh"
+[ ! -e "$V11B/.guild/guild.v12.db" ] && echo "PASS 12-13 a version 11 board: no backup was made" || { echo "FAIL 12-13 a version 11 board: no backup was made"; fail=1; }
+V10B="$ROOT/b-v10"
+make_board12 "$V10B"
+q "$V10B" "UPDATE schema_version SET version = 10 WHERE id = 1;" > /dev/null
+refuse13 "12-13 a version 10 board" "$V10B" 3 "older than 11"
+V14B="$ROOT/b-v14"
+make_board12 "$V14B"
+q "$V14B" "UPDATE schema_version SET version = 14 WHERE id = 1;" > /dev/null
+refuse13 "12-13 a version 14 board" "$V14B" 3 "only takes version 12 to version 13"
+NC="$ROOT/b-noconfig"
+make_board12 "$NC"
+rm "$NC/.guild/config.yaml"
+refuse13 "12-13 no config" "$NC" 2 "No guild here"
+WB="$ROOT/b-wrongbackup"
+make_board12 "$WB"
+cp "$F2/.guild/guild.db" "$WB/.guild/guild.v12.db"   # a backup that reports version 13
+wb="$(sum "$WB/.guild/guild.v12.db")"
+refuse13 "12-13 a backup that reports version 13" "$WB" 5 "never overwritten"
+expect "12-13 a backup that reports version 13: the backup is not replaced" "$wb" "$(sum "$WB/.guild/guild.v12.db")"
+expect "12-13 a backup that reports version 13: the board is still version 12" "12" "$(q "$WB" "SELECT version FROM schema_version;")"
+CL="$ROOT/b-cloud"
+make_board12 "$CL"
+printf 'version: 7\ndb:\n  mode: cloud\n  url: libsql://example.invalid\n' > "$CL/.guild/config.yaml"
+refuse13 "12-13 a cloud config" "$CL" 2 "mode: cloud"
+
+# the board changes between the copy and the swap: exit 4, nothing changed
+X2="$ROOT/b-changed"
+make_board12 "$X2"
+cat > "$ROOT/wrap13.sh" <<WRAP
+#!/bin/bash
+for a in "\$@"; do last="\$a"; done
+if [ "\$last" = ".guild/guild.v13-work.db" ] && [ ! -e "$ROOT/wrap13.done" ]; then
+  : > "$ROOT/wrap13.done"
+  printf '%s\n' "INSERT INTO guild_state (key, value) VALUES ('late-write', 'x');" | "$TURSO" -q -m list .guild/guild.db > /dev/null 2>&1
+fi
+exec "$TURSO" "\$@"
+WRAP
+chmod +x "$ROOT/wrap13.sh"
+out="$(cd "$X2" && TURSO="$ROOT/wrap13.sh" bash "$UPGRADE13" 2>&1; echo "exit=$?")"
+expect "12-13 a board changed before the swap: exit code" "exit=4" "$(code "$out")"
+contains "12-13 a board changed before the swap: message" "changed while the upgrade was running" "$out"
+expect "12-13 a board changed before the swap: still version 12" "12" "$(q "$X2" "SELECT version FROM schema_version;")"
+expect "12-13 a board changed before the swap: it upgrades on the next run and keeps the late write" "exit=0|x" "$(code "$(up13 "$X2")")|$(q "$X2" "SELECT value FROM guild_state WHERE key='late-write';")"
+
+# .gitignore with no final newline
+G2="$ROOT/b-ignore"
+make_board12 "$G2"
+printf 'dashboard.html' > "$G2/.guild/.gitignore"
+out="$(up13 "$G2")"
+expect "12-13 a .gitignore without a final newline: exit 0 and its own line" "exit=0|dashboard.html|guild.v*" "$(code "$out")|$(paste -sd'|' "$G2/.guild/.gitignore")"
+
+# schema.sql applied to a version 12 board without the upgrade leaves it at 12 (the skills read the
+# version first and send it to the upgrade)
+P2="$ROOT/b-plain"
+make_board12 "$P2"
+"$TURSO" -q "$P2/.guild/guild.db" < "$V13" > /dev/null 2>&1
+expect "schema.sql alone leaves a version 12 board at version 12" "12" "$(q "$P2" "SELECT version FROM schema_version;")"
+
+# the whole chain: a version 11 board, upgraded by hand to 12 and then to 13
+C2="$ROOT/b-chain"
+make_board "$C2"
+out="$(up "$C2")"
+expect "chain: 11 to 12 by hand exits 0" "exit=0" "$(code "$out")"
+out="$(up13 "$C2")"
+expect "chain: 12 to 13 exits 0" "exit=0" "$(code "$out")"
+expect "chain: the board is at version 13" "13" "$(q "$C2" "SELECT version FROM schema_version;")"
+expect "chain: both backups exist" "yes" "$([ -f "$C2/.guild/guild.v11.db" ] && [ -f "$C2/.guild/guild.v12.db" ] && echo yes || echo no)"
+expect "chain: the board is a fresh 13 board" "$(q "$F2" "$objects13")" "$(q "$C2" "$objects13")"
+expect "chain: foreign_key_check is empty" "" "$(q "$C2" "PRAGMA foreign_key_check;")"
 
 # ======================================================================================
 # 7. The clean-tree command of a shift: the one in shift/SKILL.md and the one in
