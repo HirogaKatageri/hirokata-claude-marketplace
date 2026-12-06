@@ -7,7 +7,12 @@ triggers — rather than in a program that wraps it.
 There is no guild command line. `tursodb` already runs SQL, so every member reaches the board the
 same way: it loads the `guild:warehouse` skill and writes SQL.
 
-> **Version 11 is a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
+> **Plugin version 11.2.0. Local board schema version 12.** The two numbers differ on purpose: the
+> plugin version moves with the plugin, and the schema version moves only when the board's tables
+> change. A board at schema version 11 is upgraded by check-in, which backs it up first. See
+> [`docs/migration-v11-2.md`](docs/migration-v11-2.md).
+>
+> **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
 > boards. See [`docs/migration-v11.md`](docs/migration-v11.md).
 
@@ -71,7 +76,8 @@ The board is local by default (`backend: local`, `tursodb`). With `backend: kumi
 shared Kumiai workspace served as MCP tools (contract 3.x) and no `tursodb` is needed. The plugin
 ships the `kumiai` server: sign in with `/mcp`, then say "check in" and pick the workspace.
 `skills/warehouse/references/kumiai.md` is the tool guide. A Kumiai workspace of guild 10 is not
-converted: start a new workspace.
+converted: start a new workspace. A Kumiai board needs no upgrade to schema 12: the Kumiai server
+was not changed (see [`docs/migration-v11-2.md`](docs/migration-v11-2.md)).
 
 ---
 
@@ -83,7 +89,7 @@ converted: start a new workspace.
 | **project** | A piece one agent can build. **The unit of approval, execution and review.** | `draft` → `proposed` → `approved` → `in-progress` → `done` |
 | **requirement** | One thing the project must do, with acceptance criteria | `open` → `in-progress` → `done` |
 | **plan** | How part of a requirement is built. Names its capabilities. Kind `build` or `fix`. | `open` → `in-progress` → `done` |
-| **issue** | A review finding, a failed plan, a QA find, or a requirement found wrong | `open` → `in-progress` → `done` or `wontfix` |
+| **issue** | A review finding, a failed plan, a find made while building, or a requirement found wrong | `open` → `in-progress` → `done` or `wontfix` |
 | **doc** | What was built and why, written after review | `draft`, `current`, `superseded`, `rejected` |
 
 - A project is `draft` while requirements and plans are written, `proposed` when it waits for you,
@@ -128,7 +134,6 @@ wins. Adding an agent file that declares a capability is the whole of hiring.
 | `reviewer` | reviews a finished project through six lenses | `review` |
 | `librarian` | documents a reviewed project | `document` |
 | `researcher` | documentation and technology lookups | `research` |
-| `qa-strategist`, `qa-tester` | independent QA: risk map, end-to-end specs | `qa-planning`, `qa-execution`, `e2e` |
 
 ---
 
@@ -144,15 +149,13 @@ wins. Adding an agent file that declares a capability is the whole of hiring.
 | `guild:validate` | Runs `docs/expectations.md` against the live board and reports each failure with the offending rows. |
 | `guild:warehouse` | The reference every member loads before touching guild data. |
 | `guild:review-lenses` | The reviewer's procedure and the six lenses. |
-| `guild:qa` | A QA pass: risk-based coverage, end-to-end specs, issues filed to the board. |
 | `guild:comprehensive-review` | A review of a set of changes before a pull request. |
 | `guild:verify-and-fix` | Diagnoses a reported error, then applies a test-driven fix. |
 | `guild:release` | Stamps the changelog, snapshots done projects and creates an annotated tag. Does not push. |
 | `guild:best-practices` | Stack-agnostic best-practice references: testing, Svelte, Rust. |
 | `guild:create-workflow` | Generates a CI or script workflow file. |
 
-Agent-facing skills that specialists pre-load: `guild:qa-mindset`, `guild:qa-artifacts`,
-`guild:svelte-core`, `guild:svelte-build-deploy`, `guild:svelte-advanced`,
+Agent-facing skills that specialists pre-load: `guild:svelte-core`, `guild:svelte-build-deploy`, `guild:svelte-advanced`,
 `guild:svelte-env-vars-check`. The six `guild:rust-*` reference skills (`rust-core`,
 `rust-async`, `rust-backend`, `rust-cli`, `rust-testing`, `rust-observability`) are not
 pre-loaded: `developer-rust` loads each one only when its plans touch the topic.
@@ -176,13 +179,14 @@ board is healthy.
 ## Files
 
 ```
-schema.sql                the schema, views and triggers (schema version 11)
+schema.sql                the schema, views and triggers (schema version 12)
 agents/                   the roster
 skills/                   check-in, shift, new-goal, brief, dashboard, validate, warehouse, ...
 docs/architecture.md      the design and its limits
 docs/expectations.md      the rules as SQL assertions, and docs/expectations-fixtures.md
-docs/migration-v11.md     what was removed and what replaced it
-evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh
+docs/migration-v11.md     what was removed and what replaced it (version 10 to 11)
+docs/migration-v11-2.md   the board upgrade from schema 11 to 12, its backup and how to restore
+evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh and upgrade-check.sh
 CHANGELOG.md
 ```
 
@@ -190,9 +194,10 @@ CHANGELOG.md
 
 ```bash
 plugins/guild/evals/board/schema-check.sh     # applies the schema to a scratch board and tries to break each rule
+plugins/guild/evals/board/upgrade-check.sh    # upgrades a seeded schema 11 board and checks what is kept
 ```
 
-It needs only `tursodb`, costs nothing and takes a second. The model-driven evals in `evals/`
+They need only `tursodb` and cost nothing. The model-driven evals in `evals/`
 (`board/run.sh`, `triggers/`, `behaviour/`) cost money and are run on request.
 
 ## License

@@ -24,7 +24,7 @@ say what it is for, and its links say how it relates to the rest of the library.
 
 ## The board
 
-The library is three tables on `.guild/guild.db`, schema version 11, local board:
+The library is three tables on `.guild/guild.db`, schema version 12, local board:
 
 | Table | What it holds |
 |---|---|

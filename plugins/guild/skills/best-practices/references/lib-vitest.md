@@ -59,7 +59,7 @@ export default defineConfig({
    });
    ```
 2. **Test through the DOM, not the component's internals.** Do not read `$state` from the component. Click, type and read what the user sees.
-3. **Server logic runs in the `server` project.** Load functions and actions are plain functions: call them with a small fake event, or cover them end to end with Playwright ([`lib-playwright.md`](lib-playwright.md)).
+3. **Server logic runs in the `server` project.** Load functions and actions are plain functions: call them with a small fake event.
 4. **Test reactive modules with `$effect.root`.** For `.svelte.ts` logic outside a component, wrap the code in `$effect.root(() => {...})`, call `flushSync()` after writes, then run the returned cleanup.
 5. **Await every async assertion.** In Vitest 5 an unawaited `resolves`, `rejects` or `toMatchFileSnapshot` fails the test.
 

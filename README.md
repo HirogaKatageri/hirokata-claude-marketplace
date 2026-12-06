@@ -4,7 +4,7 @@ A curated collection of Claude Code plugins for enhanced development workflows. 
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
-| [**guild**](plugins/guild) | 11.0.0 | Agent orchestration on a SQLite board whose rules live in the schema. One approval per project, one agent builds it |
+| [**guild**](plugins/guild) | 11.2.0 | Agent orchestration on a SQLite board whose rules live in the schema. One approval per project, one agent builds it |
 | [**software**](plugins/software-project) | 1.1.1 | Task classification by clean-architecture phase, plan splitting, conventional commits, daily handoff reports |
 | [**research**](plugins/research) | 1.0.0 | Multi-perspective deep research, after Stanford's STORM method |
 | [**storytelling**](plugins/storytelling) | 1.0.0 | Six storytelling frameworks for making a message land |
@@ -99,7 +99,7 @@ guild status
 
 ## How to Use the Guild Plugin
 
-The Guild plugin (v11.0.0) runs agents against a board in one database. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
+The Guild plugin (v11.2.0, local board schema version 12) runs agents against a board in one database. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
 
 **The plugin is a schema and a set of skills, not a program.** `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger.
 
@@ -114,6 +114,8 @@ goal -> project manager -> projects and requirements   (with you)
 ```
 
 **Version 11 is a breaking change.** It does not read version 10 boards: check-in archives the old board and starts a new one. What was removed and what replaced it is in [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md). The Kumiai backend returns in 11.1 and follows the version 11 model. The free schema check is `plugins/guild/evals/board/schema-check.sh`.
+
+**Plugin 11.2.0 and schema 12.** The plugin version and the board schema version differ on purpose: the schema version moves only when the board's tables change. A local board at schema version 11 is upgraded by check-in, which backs it up to `.guild/guild.v11.db` first. A Kumiai board needs nothing. See [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md).
 
 ### Setting Up
 
@@ -148,7 +150,6 @@ To leave it running while you are away, say **work a shift**. To only read the s
 | `guild:brief` | What you must decide, what is building, what failed. Read-only | "guild status", "where are we" |
 | `guild:dashboard` | The board as one offline page | "show the dashboard" |
 | `guild:validate` | Runs the rules in `docs/expectations.md` against the board | "validate the guild" |
-| `guild:qa` | An independent QA pass | "run a QA pass" |
 | `guild:comprehensive-review` | Review a set of changes before a pull request | "review my changes" |
 | `guild:verify-and-fix` | Diagnose an error, then a test-driven fix | "debug this" |
 | `guild:release` | Stamp the changelog and tag. Does not push | "cut a release" |
@@ -164,7 +165,6 @@ To leave it running while you are away, say **work a shift**. To only read the s
 | `guild:reviewer` | Independent review of a finished project through six lenses |
 | `guild:librarian` | Documents a reviewed project |
 | `guild:researcher` | Documentation and technology lookups |
-| `guild:qa-strategist`, `guild:qa-tester` | Independent QA |
 
 Full detail: [`plugins/guild/README.md`](plugins/guild/README.md).
 

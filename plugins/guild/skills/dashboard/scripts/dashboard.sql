@@ -1,4 +1,4 @@
--- guild dashboard data, schema version 11. Read-only: one SELECT, one row, one column.
+-- guild dashboard data, schema version 12. Read-only: one SELECT, one row, one column.
 -- The three replace() calls at the end escape & < > inside the engine, so the value can sit
 -- in a script element. Empty sections come out as [] (json_group_array), never null.
 SELECT replace(replace(replace(json_object(
@@ -54,13 +54,6 @@ SELECT replace(replace(replace(json_object(
                     FROM issue i
                    ORDER BY CASE WHEN i.status IN ('open','in-progress') THEN 0 ELSE 1 END,
                             rank, i.created_at, i.id)),
-  'coverage', (SELECT json_group_array(json_object('id',id,'area',area,'risk',risk,
-              'spec',COALESCE(spec_path,''),'last',COALESCE(last_inspected_at,''),
-              'notes',COALESCE(notes,'')))
-            FROM (SELECT * FROM coverage ORDER BY id)),
-  'coverage_due', (SELECT json_group_array(json_object('id',id,'due',interval_days,
-              'since',COALESCE(days_since,-1)))
-            FROM (SELECT * FROM v_coverage_due)),
   'docs', (SELECT json_group_array(json_object('slug',slug,'project',COALESCE(project_id,''),
               'title',title,'kind',kind,'status',status,'author',author,'tags',tags,
               'edges',edges,'created',created_at,'updated',updated_at))

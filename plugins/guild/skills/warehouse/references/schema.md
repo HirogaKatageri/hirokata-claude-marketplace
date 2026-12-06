@@ -1,6 +1,6 @@
 # The warehouse, room by room
 
-Schema version 11. The file is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. It is the source of truth:
+Schema version 12. The file is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. It is the source of truth:
 this page says what each table is for and what the database promises.
 
 ```
@@ -17,11 +17,14 @@ approval and no agent pin.
 
 ## Bookkeeping
 
-- `schema_version` has one row. A board below 11 is archived and started again: version 11 does
-  not migrate older boards.
+- `schema_version` has one row. A board at 11 is upgraded to 12 by
+  `skills/check-in/scripts/upgrade-11-to-12.sh` (see `docs/migration-v11-2.md`). A board below 11
+  is archived and started again: version 11 did not migrate older boards. Never apply
+  `schema.sql` to a version 11 board before the upgrade.
 - `guild_state` holds `last-checkin` (when the last session started, `'null'` before the first)
   and `actor` (who is writing now). Every trigger copies `actor` into `event.actor`. It is a
-  label. Nothing checks it.
+  label. Nothing checks it. A board that went through the upgrade also has `upgrade-v12`, a JSON
+  record the upgrade wrote (G11 reads its `event_gap`).
 
 ## Direction and work
 
@@ -71,15 +74,8 @@ the new approval answers the issue.
 
 | Table | What it is for |
 |---|---|
-| `issue` | Every known problem, always tied to a project. `source` is `review`, `execution`, `discovered`, `requirement`, `qa` or `user`. Status `open`, `in-progress`, `done`, `wontfix`. `fix_plan_id` names the `fix` plan. `fix_ref` is a commit, a pull request, or `user approved`. |
+| `issue` | Every known problem, always tied to a project. `source` is `review`, `execution`, `discovered`, `requirement` or `user`. Status `open`, `in-progress`, `done`, `wontfix`. `fix_plan_id` names the `fix` plan. `fix_ref` is a commit, a pull request, or `user approved`. |
 | `event` | The history. Triggers write it. Never edit or delete it. |
-
-## Quality areas
-
-`coverage` lists what the product is made of, with a `risk` and a last visit. `inspection` is a
-pass over some of it, and `inspection_coverage` gives the verdict per area. A defect a pass finds
-is an `issue` with source `qa`. `v_coverage_due` lists areas past their interval (high 14 days,
-medium 30, low 90).
 
 ## The library
 
@@ -162,7 +158,6 @@ script that writes.
 | Which goals are ready for a person to close? | `v_goals_complete` |
 | How far along is it? | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` |
 | Which issues are open? Which need a fix plan? | `v_open_issues`, `v_issues_without_fix` |
-| Which quality areas are due? | `v_coverage_due` |
 | Which docs are live, related, tagged, linked? | `v_doc_current`, `v_doc_related`, `v_doc_tags`, `v_doc_neighbors` |
 | What happened lately? | `v_recent_activity` |
 | The whole board in one list | `v_brief` |

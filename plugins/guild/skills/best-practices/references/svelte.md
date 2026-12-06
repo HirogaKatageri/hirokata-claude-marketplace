@@ -276,25 +276,11 @@ Follow whatever setup the project already has — jsdom + `@testing-library/svel
 - To test effects outside a component, wrap them in `$effect.root(() => { ... })`, call `flushSync()` after state changes, and call the returned cleanup.
 - To test bindings, context, or snippet props, render a small wrapper test component.
 
-### Playwright (E2E)
-
-```ts
-// src/routes/home.e2e.ts
-import { expect, test } from '@playwright/test';
-
-test('home page', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-});
-```
-
-Set it up with `npx sv add playwright`. Its `webServer` config builds and runs the preview server (`npm run build && npm run preview`, port 4173) before the tests, and `testMatch` only picks up `*.e2e.{ts,js}` files — name E2E tests accordingly (or follow the project's existing config). More: [`lib-playwright.md`](lib-playwright.md).
-
 ### Test boundaries
 
 - Pure functions in plain modules → Vitest (server project).
 - Components → Vitest browser mode (or the project's existing component-test setup).
-- Routes (load functions, form actions) → call the exported functions directly with mock event objects, or cover with Playwright.
+- Routes (load functions, form actions) → call the exported functions directly with mock event objects.
 - Don't unit-test the framework — trust SvelteKit's primitives.
 
 ## Error Handling
@@ -418,7 +404,6 @@ One page per library, each checked against its current docs and version. Read th
 | Drizzle ORM | [`lib-drizzle.md`](lib-drizzle.md) |
 | Better Auth | [`lib-better-auth.md`](lib-better-auth.md) |
 | Vitest | [`lib-vitest.md`](lib-vitest.md) |
-| Playwright | [`lib-playwright.md`](lib-playwright.md) |
 
 ## Hygiene Checklist Before Marking a Task Done
 

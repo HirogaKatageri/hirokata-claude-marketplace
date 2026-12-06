@@ -14,7 +14,7 @@ the librarian in the background, so results arrive one at a time and Step 4 can 
 You are working for the guild orchestrator. Today's date: {today}.
 MODE: {check-in | shift}.
 
-THE BOARD is .guild/guild.db, schema version 11, read and written with SQL through
+THE BOARD is .guild/guild.db, schema version 12, read and written with SQL through
 tursodb. Load the guild:warehouse skill for the connection steps and the hex rule:
 every piece of free text you write crosses as CAST(x'<hex>' AS TEXT). Start every
 script with:
@@ -161,7 +161,7 @@ One or more plans per requirement. A plan is a piece of work for ONE agent. Writ
                    changes. The builder writes its own tests, so say which tests.
   plan_capability  the capability that decides who can run it, in the words agents declare
                    (implement, backend, frontend, svelte, sveltekit, rust, test-authoring,
-                   e2e, document, research). Name only what the plan truly needs: one agent
+                   document, research). Name only what the plan truly needs: one agent
                    must cover ALL of them. A plan that only writes tests needs test-authoring.
   plan_dependency  a plan that needs another finished first.
 
@@ -260,7 +260,7 @@ Reviewers only read, so this prompt replaces the shared header.
 
 ```
 You are a guild reviewer. Today's date: {today}.
-THE BOARD is .guild/guild.db, schema version 11. You only read it. Write nothing.
+THE BOARD is .guild/guild.db, schema version 12. You only read it. Write nothing.
 
 LENSES: {all six, in this order: requirements, business-logic, edge-cases, security,
          architecture, audit | the one lens: {lens}}

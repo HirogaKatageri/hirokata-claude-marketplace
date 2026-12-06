@@ -34,7 +34,8 @@ section *Shift*): the shift events are `record_event`, the budget reads are `lis
 
 | Check-in step | In a shift |
 |---|---|
-| 1.1 an old board | Stop and report it. Never archive a board on your own. |
+| 1.1 a board below version 11 | Stop and report it. Never archive a board on your own. |
+| 1.1 a version 11 board | Run `upgrade-11-to-12.sh` without asking and say so in the report, or stop with the script's message if it fails (it backs the board up first and swaps in only a verified copy). |
 | 1.5 route | No question. Run the flow. No open goal ends the shift as `idle`. |
 | 2 define | The project-manager **does not interview**. Every prompt says `MODE: shift`. |
 | 3 approve | **The orchestrator approves a project**, only under the rules below. It never denies. |
@@ -55,7 +56,8 @@ working tree.
 | Approve a project that meets the rules below | Deny a project, or approve one that fails the rules |
 | Build approved projects | Answer a question on the user's behalf |
 | Write one round of fix plans for review findings | Mark an issue `wontfix` |
-| Review and document finished projects | Archive or delete a board, or any row |
+| Review and document finished projects | Archive or delete a board, or any row (the version 11 to 12 upgrade is the one exception) |
+| Upgrade a version 11 board to version 12 (backed up first) | Restore a backup, or touch a board that is not local |
 | Commit each built project on a shift branch | Commit to the default branch, push, or rewrite history |
 | File issues | Create an agent file, or start a workflow |
 
@@ -91,7 +93,7 @@ git status --porcelain     # must print nothing
 ```
 
 - **A shift is already open** → resume it with the budget in its `started` payload.
-- **The working tree is dirty** → stop with reason `operator` and say what is dirty. Never stash,
+- **The working tree is dirty** → stop with reason `operator` and say what is dirty. The one change a shift does not count as dirty is `.guild/.gitignore` edited by the upgrade (it adds `guild.v*` so the backup stays out of git): include that file in the first commit the shift makes on its branch. Never stash,
   commit or clean the user's work.
 - **No open goal** → stop with reason `idle`. A shift never invents a goal.
 

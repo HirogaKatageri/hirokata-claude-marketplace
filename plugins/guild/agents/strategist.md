@@ -30,7 +30,7 @@ Your dispatch prompt gives you one of three jobs:
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 11, local board. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 12, local board. Load the `guild:warehouse`
 skill before your first query.
 
 ```bash
@@ -197,10 +197,12 @@ The union of the capabilities column is the vocabulary. The guild's own agents d
 | `implement` + `backend`, `frontend` | developer |
 | `implement` + `frontend`, `svelte`, `sveltekit` | developer-svelte |
 | `implement` + `backend`, `rust`, `test-authoring` | developer-rust |
-| `test-authoring` | test-writer, qa-tester, developer-rust |
-| `e2e` | qa-tester |
+| `test-authoring` | test-writer, developer-rust |
 | `document` | librarian |
 | `research` | researcher |
+
+No plan ever needs an end-to-end or browser-driven test: never plan one, and never name a
+capability for it.
 
 Every capability you name is **required**: one agent must declare **all** of them to run the
 plan. Name the smallest set that is true of the work. A Svelte page needs `implement` and

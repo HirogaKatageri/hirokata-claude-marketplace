@@ -349,7 +349,7 @@ at the source, not with a smarter regex on the reader.
 
 - **It must keep its newlines** (a document body) → make the transport unambiguous with
   a **length prefix**. Emit a header line `@@MARK@@ <linecount> <id>` followed by exactly
-  that many lines, and have the reader consume by *count*, never by inspection.
+  that many lines, and have the reader consume by *count*, never by eye.
   Compute the count in SQL from the very string being emitted:
   `(length(b) - length(replace(b, char(10), '')) + 1)`.
   **The header's own fields are part of the header** — flatten the id too. An unflattened

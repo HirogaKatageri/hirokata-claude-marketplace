@@ -1,11 +1,13 @@
-# Guild expectation fixtures (schema version 11)
+# Guild expectation fixtures (schema version 12)
 
 An expectation in `expectations.md` means something only against a known board. These are those
-boards. Each fixture is one SQL seed that loads into a fresh schema 11 board on its own. No fixture
+boards. Each fixture is one SQL seed that loads into a fresh schema 12 board on its own. No fixture
 needs another one loaded first.
 
-Healthy fixtures (every one except `messy`) must return zero rows for every assertion. `messy`
-is the opposite: it holds on purpose the faults listed under it.
+Healthy fixtures (every one except `messy` and `upgrade-gap`) must return zero rows for every
+assertion. `messy` is the opposite: it holds on purpose the faults listed under it. `upgrade-gap` is
+the second exception: its first block fires G11 on purpose, and the section says what each block
+must return.
 
 ## Loading one
 
@@ -34,7 +36,7 @@ A new board. `schema.sql` and nothing else.
 SELECT (SELECT version FROM schema_version), (SELECT COUNT(*) FROM goal), (SELECT COUNT(*) FROM event);
 ```
 
-Expected: `11|0|0`.
+Expected: `12|0|0`.
 
 ## drafting
 
@@ -296,3 +298,26 @@ assertion returns nothing on `messy`. Their faults are injected one at a time in
 described in section 1 of `expectations.md`.
 
 Sanity: `SELECT COUNT(*) FROM project;` Expected: `4`.
+
+## upgrade-gap
+
+Not a board that stays healthy: it shows that G11 accepts the one gap the version 11 to 12 upgrade
+records, and no other. Load it into a fresh schema 12 board. The second and third statements are
+run one after the other, and G11 is run after each.
+
+```sql
+PRAGMA foreign_keys = ON;
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-001','One','c','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-002','Two','c','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO goal (id,title,success_criteria,created_at,updated_at) VALUES ('GOAL-003','Three','c','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+DELETE FROM event WHERE id = 2;
+```
+
+G11 fires `event-id-gap` (2 rows are missing one id). Then record the gap as the upgrade does:
+
+```sql
+INSERT INTO guild_state (key, value) VALUES ('upgrade-v12', '{"from":11,"to":12,"events_removed":1,"event_gap":1,"qa_issues_converted":0}');
+```
+
+G11 returns nothing. Then delete one more event, `DELETE FROM event WHERE id = 1;`: G11 fires again,
+because two ids are now missing and only one is recorded.

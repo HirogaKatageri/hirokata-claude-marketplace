@@ -28,7 +28,7 @@ The strategist plans **how** each requirement is built. You decide **what** must
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 11, local board. Load the `guild:warehouse`
+The board is `.guild/guild.db`, schema version 12, local board. Load the `guild:warehouse`
 skill before your first query. It has the connection steps and the hex rule.
 
 ```bash

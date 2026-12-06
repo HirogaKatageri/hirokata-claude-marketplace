@@ -5,7 +5,7 @@ description: >
   local tursodb board by default, or with the Kumiai MCP tools when the project's
   .guild/config.yaml says `backend: kumiai`. Load this before touching anything in the guild database:
   goals, projects, requirements, plans, plan capabilities, plan dependencies,
-  issues, work logs, project approval, coverage, or the event feed. Also load it
+  issues, work logs, project approval, or the event feed. Also load it
   for the LIBRARY: documentation, decisions and ADRs, how a doc relates to
   another, what superseded what, and tags. Also for the board, the brief,
   "what's next", "what moved", roster gaps, or a capability match. The roster

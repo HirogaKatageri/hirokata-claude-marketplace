@@ -9,10 +9,10 @@ description: >
   "sveltekit seo", "sveltekit 3 migration", "svelte deprecations", "svelte 4 to 5
   migration"), or for a library commonly used in Svelte projects ("shadcn-svelte",
   "bits-ui", "tailwind with svelte", "superforms", "tanstack query svelte", "drizzle
-  with sveltekit", "better-auth sveltekit", "vitest svelte", "playwright sveltekit"),
+  with sveltekit", "better-auth sveltekit", "vitest svelte"),
   or for Rust ("rust best practices", "rust api design", "rust clippy lints", "rust
   project layout", "rust dependencies", "rust performance", "rust deprecations").
-  Not for running a QA pass (use qa) or reviewing a change set (use comprehensive-review).
+  Not for reviewing a change set (use comprehensive-review).
 version: 1.5.0
 ---
 
@@ -30,7 +30,7 @@ rewrite a project's working conventions to match a reference.
 | Area | Read | Covers |
 |---|---|---|
 | Testing (unit and integration) | `references/testing.md` | What to test and what not to; structure and naming; the test-double boundary; test data and isolation; suite speed; determinism; reporting failures; a finish checklist |
-| Svelte 5 / SvelteKit 3 | `references/svelte.md` | Supported versions; state management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest and playwright; error handling; migration and compatibility; official tooling; a hygiene checklist |
+| Svelte 5 / SvelteKit 3 | `references/svelte.md` | Supported versions; state management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest; error handling; migration and compatibility; official tooling; a hygiene checklist |
 | Svelte and SvelteKit deprecations | `references/svelte-deprecations.md` | Every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in and its replacement. Pairs with `svelte.md` |
 | Svelte and SvelteKit migrations | `references/svelte-migrations.md` | Before and after code for each deprecated pattern: Svelte 4 → 5, SvelteKit 2 → 3, the codemods, and the behaviour changes with no compile error. Pairs with `svelte-deprecations.md` |
 | Rust | `references/rust.md` | Supported versions; the core rules; the senior review checklist; an index of the `rust-*.md` pages below |
@@ -55,7 +55,6 @@ One page per library commonly used in Svelte and SvelteKit projects. Each states
 | Drizzle ORM | `references/lib-drizzle.md` | Server-only `db`, `drizzle-kit` flows, `sv add drizzle` layout, 0.45 vs 1.0 RC |
 | Better Auth | `references/lib-better-auth.md` | Server instance, hooks and `locals`, `sveltekitCookies`, trusted origins |
 | Vitest | `references/lib-vitest.md` | Client and server projects, Vitest 5 changes, `vitest-browser-svelte` |
-| Playwright | `references/lib-playwright.md` | SvelteKit config, locators, web-first assertions, traces |
 
 ### Agent practices
 
@@ -70,8 +69,6 @@ also ask for one.
 | `developer-svelte` | `references/developer-svelte.md` | Exploring a Svelte project; Svelte 5 implementation principles; the validation checklist. Pairs with `svelte.md` |
 | `developer-rust` | `references/developer-rust.md` | The senior mindset; exploring a Rust project; which `rust-*` skill to load; implementation principles; the tests it writes; the validation commands. Pairs with `rust.md` |
 | `test-writer` | `references/test-writer.md` | Test structure; doubles per level; conventions; what not to test. Pairs with `testing.md` |
-| `qa-strategist` | `references/qa-strategist.md` | The strategist's emphasis on the `qa-mindset` pillars; surveying the product surface |
-| `qa-tester` | `references/qa-tester.md` | Explore then automate; running the app; what to assert under the hybrid oracle rule; authoring e2e specs. Defers to `qa-mindset` for the discipline |
 | `researcher` | `references/researcher.md` | Tools and what to weigh when researching |
 | `librarian` | `references/librarian.md` | Which document kind a finding becomes; the decision test; the ADR and page shapes |
 | `project-manager` | `references/project-manager.md` | Scope; what to uncover; questioning approach; communication style |
@@ -96,8 +93,8 @@ also ask for one.
 ## Coexistence with Other Skills
 
 - **Testing in a Svelte project:** read both references. Where they differ on framework details
-  (vitest, playwright, component testing), `references/svelte.md` wins, and the tool pages
-  `references/lib-vitest.md` and `references/lib-playwright.md` win over both for tool details;
+  (vitest, component testing), `references/svelte.md` wins, and the tool page
+  `references/lib-vitest.md` wins over both for tool details;
   `references/testing.md` still governs the general rules (isolation, determinism, the
   test-double boundary).
 - **Testing in a Rust project:** read `references/testing.md` for the general rules and
@@ -110,9 +107,6 @@ also ask for one.
 - **Writing Svelte code:** the best-practice reference covers cross-cutting choices only. The
   component model, routing and deployment live in `guild:svelte-core`,
   `guild:svelte-build-deploy` and `guild:svelte-advanced`.
-- **Product QA and e2e passes:** `guild:qa` and `guild:qa-mindset` own the discipline: pillars,
-  hybrid oracle, what-if catalog. `references/qa-strategist.md` and `references/qa-tester.md` add
-  only what those two agents do with it, and point back at `qa-mindset`.
 - **Reviewing a change set:** `guild:comprehensive-review` runs the `reviewer` agent, and
   `guild:review-lenses` holds the checklist for each lens. There is no reviewer page here.
 

@@ -74,9 +74,6 @@ With `--only`, use exactly the named ids instead — and verify each is `done` b
 
 Empty set → stop with `No completed projects to release since the last release.`
 
-A QA pass project (`guild:qa`) is a project like any other: once it is `done` it is in scope.
-Leave it out with `--only` when it is not worth a changelog line.
-
 ## Step 3 — the pre-release gate
 
 For every project in scope, one query answers the whole gate:
@@ -101,7 +98,7 @@ SELECT id, status, requirements_total, requirements_done, open_issues, after_don
   ```
   These issues in included projects are still open:
     ISSUE-013 (critical, review): {title}
-    ISSUE-021 (major, qa, fix in progress): {title}
+    ISSUE-021 (major, discovered, fix in progress): {title}
   The release will note them. Continue? (yes / no)
   ```
 
@@ -265,7 +262,7 @@ the writes. Flatten a title before it goes into the changelog, as above.
   content.
 - **IDs are derived, never counters** — nothing is reset at a release.
 - **CHANGELOG.md lives at repo root**, not inside `.guild/`.
-- **`doc`, `doc_tag`, `doc_edge`, `doc_revision`, `coverage`, `.guild/docs/` and `.guild/qa/` are
+- **`doc`, `doc_tag`, `doc_edge`, `doc_revision` and `.guild/docs/` are
   evergreen** — a release never touches them. Requirements, plans, plan logs and issues stay on
   the board; a release names projects, it does not copy their contents.
 - **One commit, one tag**, both created in step 7.
