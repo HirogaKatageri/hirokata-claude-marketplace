@@ -102,8 +102,8 @@ f=.guild/.gitignore; all=$(git status --porcelain --untracked-files=all)
 
 It prints nothing when the tree is clean. The tree counts as clean when `git status --porcelain`
 prints nothing, or prints only `.guild/.gitignore` and the whole difference from HEAD in that file
-is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrade from
-schema 11 to 12 makes that change, and it can be left by an earlier shift that ended without a
+is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrades from
+schema 11 to 12 and from 12 to 13 make that change, and it can be left by an earlier shift that ended without a
 commit.
 
 - **A shift is already open** → resume it with the budget in its `started` payload.

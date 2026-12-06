@@ -156,10 +156,12 @@ fi
 # The backup and the work copy are board files: keep them out of git like guild.db.
 if [ ! -f .guild/.gitignore ]; then
   printf 'guild.v*\n' > .guild/.gitignore
+  echo "Changed .guild/.gitignore: added guild.v* so the backup stays out of git. Commit that file."
 elif ! grep -qxF 'guild.v*' .guild/.gitignore; then
   # A file with no final newline would get the line glued to its last one.
   if [ -s .guild/.gitignore ] && [ -n "$(tail -c 1 .guild/.gitignore)" ]; then printf '\n' >> .guild/.gitignore; fi
   printf 'guild.v*\n' >> .guild/.gitignore
+  echo "Changed .guild/.gitignore: added guild.v* so the backup stays out of git. Commit that file."
 fi
 
 # ---- 4. the work copy -----------------------------------------------------------------
