@@ -52,12 +52,19 @@ section of its id, and returns nothing on a healthy board):
 
 | Breach name | Id | What it means |
 |---|---|---|
-| `cancelled-no-event` | G9 | A goal, project, requirement or plan is `cancelled` with no `cancelled` event that has a reason. **A cancelled row without a `cancelled` event is a breach.** |
-| `cancelled-event-without-move` | G9 | A `cancelled` event with no move to `cancelled` before it: written by hand, or twice. |
+| `cancelled-no-event` | G9 | A goal, project, requirement or plan is `cancelled` with no `cancelled` event that has a reason: its status was set by hand, or the row was inserted as cancelled. **A cancelled row without a `cancelled` event is a breach.** |
+| `cancelled-event-without-move` | G9 | A `cancelled` event with no move to `cancelled` before it: written by hand, or twice. **Local only.** |
 | `cancelled-parent-live-child` | G5 | A cancelled goal, project or requirement has a child that is not done or cancelled. |
-| `goal-complete-not-closed` | G5 | A goal with `auto_close` 1 is complete (`v_goals_complete`) and still open: the board lagged, or a status was set by hand. |
+| `progress-counts-cancelled` | G5 | A progress view (`v_requirement_progress`, `v_project_progress`, `v_goal_progress`) counts cancelled work in its total, or its cancelled count differs from the tables. **Local only.** |
+| `cancelled-work-listed` | G5 | `v_plans_ready` or `v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project. **Local only.** |
 | `requirement-done-no-plans`, `project-done-no-requirements` | G5 | Done needs at least one done child: a requirement whose plans are all cancelled is not done, and neither is a project whose requirements are all cancelled. |
 | `schema-version` | G2 | The board is not at version 13. A version 12 board fails here, and the detail points to `upgrade-12-to-13.sh`. |
+
+**Some assertions are local only.** The rows marked "Local only" above, and the done-plan exemption in G6
+(a done plan of a project that was approved before is not out of turn), run on the local board and are
+not in the Kumiai list. On Kumiai, `check_invariants` does not run them, so `validate` on a Kumiai board reports
+them as **not checked on Kumiai** and never as passed. Their detail is in `docs/expectations.md`
+(*Two version numbers, kept apart*).
 
 **Cancelled work is legal.** It is not held to the rules of work that runs: a cancelled plan needs no
 builder, a cancelled project needs no approval or review, a cancelled requirement needs no plan, and
@@ -169,7 +176,9 @@ with an empty string for NULL, printed verbatim; `checked` lists the ids that ra
 the ids the server cannot run, each with a reason: `G2.version`, `G4.bad-timestamp` and `G11.id-gap`
 always, `S.clean-tree` and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`.
 Run the `skipped` ids that are files or git yourself, from the project directory, and report the
-rest as not checked. The same reporting rules apply: name the target (the workspace), say it was
+rest as not checked. Also list the local-only breach names (`cancelled-event-without-move`,
+`progress-counts-cancelled`, `cancelled-work-listed`) as "not checked on Kumiai": the server does not
+run them, so a passing run says nothing about them. The same reporting rules apply: name the target (the workspace), say it was
 read-only, print the rows, and end a passing run with what was not checked.
 
 When a skill ran just before (a release, a shift), take `fingerprint` before it and again after,

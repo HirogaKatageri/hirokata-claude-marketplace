@@ -564,16 +564,18 @@ close nothing here by default.
 SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
-`v_goals_complete` lists every complete goal that is still open, with its switch:
+`v_goals_complete` lists every complete goal that is still open, with its switch. A row can be a
+standing goal (`auto_close` 0, which the board leaves to a person) or a goal with `auto_close` 1 that
+the board has not closed. The second kind is not a fault: the board closes a goal only when a project
+changes, so a goal that was complete before the upgrade, or one you reopened, stays open. Offer every
+row the same way.
 
-- **`auto_close` is 1 (on):** the board should have closed it. It is a **board fault**: report it in
-  the wrap-up and do not close it by hand. (A status set by hand, or a board that lags.)
-- **`auto_close` is 0 (off):** a standing goal that looks complete. The board leaves it to a person.
-  **Check-in only:** for each, show the goal, its `success_criteria` and its projects, then
-  `AskUserQuestion`: **Close the goal** (read the goal first, because the board may have closed
-  it: `UPDATE goal SET status = 'done' WHERE id = ? AND status <> 'done' RETURNING id, status`) ·
-  **More is needed** (ask what is missing, spawn `guild:project-manager` with *projects* and the
-  answer, go to Step 2) · **Not now**.
+**Check-in only:** for each row, show the goal, its `success_criteria` and its projects, then
+`AskUserQuestion`: **Close the goal** (read the goal first, because the board may have closed
+it: `UPDATE goal SET status = 'done' WHERE id = ? AND status IN ('open', 'in-progress') RETURNING
+id, status`. Zero rows back means the goal was already closed or cancelled: read it, tell the user,
+write nothing) · **More is needed** (ask what is missing, spawn `guild:project-manager` with
+*projects* and the answer, go to Step 2) · **Not now**.
 
 A shift never closes a goal. It lists the rows in its report, "close it by hand if you agree".
 
@@ -595,8 +597,7 @@ Goals
 **Put these at the top, when any is non-empty:**
 
 - projects waiting for approval (`v_projects_proposed`), the stopped ones first
-- standing goals that look complete (`v_goals_complete` with `auto_close` 0), and any complete goal
-  with `auto_close` 1 that is still open, which is a board fault
+- complete goals that are still open (standing goals, and goals the board has not closed)
 - stuck plans, with their issue (`v_plans_stuck`)
 - plans nobody can run, with the missing capability. The fix is an agent file that declares it.
 - open issues left after the second review, for the user

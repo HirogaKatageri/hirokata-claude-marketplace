@@ -409,6 +409,7 @@ for so long.
 | `printf('%03d', 7)` → `PLAN-007` | ✅ |
 | `replace` / `length` / `substr` / `trim` / `lower` / `abs` / `hex` / `instr` / `quote` | ✅ deeply nested `replace()` chains fine (36 levels tested) |
 | `COALESCE`, `NULLIF(x,'')`, `CAST(x AS INTEGER)`, `char(10)` | ✅ |
+| `trim(X, Y)` with multi-byte characters in `Y`, built with `char(n)` | ✅ `trim(char(160)||'é'||char(160), char(160))` gives `é`. `v_cancel_request` trims a reason this way |
 | `GLOB` with a negated class `'*[^A-Za-z0-9_.-]*'` | ✅ (`-` last in the class is a literal) |
 | `json_object` / `json_extract` / `json_valid` | ✅ `json_object` escapes control chars → one row is one line |
 | `AUTOINCREMENT`, `CREATE INDEX` (incl. `IF NOT EXISTS`, `DESC`, composite) | ✅ |

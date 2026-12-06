@@ -70,6 +70,7 @@ SELECT replace(replace(replace(json_object(
   'activity', (SELECT json_group_array(json_object('ts',ts,'actor',actor,'verb',verb,
               'type',subject_type,'subject',subject_id,'title',subject_title,'phrase',phrase))
             FROM (SELECT * FROM v_recent_activity LIMIT 200)),
+  -- one row per cancelled row, with its latest cancel
   'cancelled', (SELECT json_group_array(json_object('ts',ts,'actor',actor,'type',subject_type,
               'id',subject_id,'title',subject_title,'reason',reason,'with',json(with_rows),'by',by))
             FROM (SELECT a.ts, a.actor, a.subject_type, a.subject_id, a.subject_title,
@@ -78,6 +79,8 @@ SELECT replace(replace(replace(json_object(
                          COALESCE(json_extract(a.payload,'$.by'),'') AS by
                     FROM v_recent_activity a
                    WHERE a.verb = 'cancelled'
+                     AND a.id = (SELECT MAX(c.id) FROM event c WHERE c.verb = 'cancelled'
+                                  AND c.subject_type = a.subject_type AND c.subject_id = a.subject_id)
                      AND ((a.subject_type = 'goal' AND EXISTS (SELECT 1 FROM goal x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
                        OR (a.subject_type = 'project' AND EXISTS (SELECT 1 FROM project x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
                        OR (a.subject_type = 'requirement' AND EXISTS (SELECT 1 FROM requirement x WHERE x.id = a.subject_id AND x.status = 'cancelled'))

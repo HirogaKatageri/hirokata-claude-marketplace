@@ -488,6 +488,12 @@ expect "12-13: the backup is kept out of git" "1" "$(grep -cxF 'guild.v*' "$B2/.
 expect "12-13: the work and fresh copies are gone" "" "$(find "$B2/.guild" \( -name '*work*' -o -name '*fresh*' -o -name '*.tmp*' \) -print)"
 expect "12-13: v_brief has 27 facts" "27|1|27" "$(q "$B2" "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
 expect "12-13: v_goals_complete still lists the complete goal, with its switch" "GOAL-003|1" "$(q "$B2" "SELECT id||'|'||auto_close FROM v_goals_complete;")"
+contains "12-13: the upgrade names the complete goal it left open" "GOAL-003  complete but open" "$out"
+contains "12-13: and says to close it by hand" "Close each by hand if you agree" "$out"
+# a hand close on a copy, so the board the later checks use stays as the upgrade left it
+rm -rf "$ROOT/b-close"; mkdir -p "$ROOT/b-close/.guild"; cp "$B2/.guild/guild.db" "$ROOT/b-close/.guild/guild.db"
+expect "12-13: the owner closes that goal by hand, with the guarded statement" "GOAL-003|done" "$(q "$ROOT/b-close" "UPDATE goal SET status='done' WHERE id='GOAL-003' AND status IN ('open','in-progress') RETURNING id||'|'||status;")"
+expect "12-13: the hand close wrote a moved event" "moved|in-progress|done" "$(q "$ROOT/b-close" "SELECT verb||'|'||json_extract(payload,'\$.from')||'|'||json_extract(payload,'\$.to') FROM event WHERE subject_id='GOAL-003' ORDER BY id DESC LIMIT 1;")"
 
 # a fresh 13 board and the upgraded board are the same board
 F2="$ROOT/b-fresh"

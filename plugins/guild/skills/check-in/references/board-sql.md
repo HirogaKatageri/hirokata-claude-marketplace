@@ -302,7 +302,8 @@ RETURNING slug, status;
 ## Cancel work
 
 Work that will not be built is cancelled with a reason, never renamed and never left open. The
-reason (1 to 500 characters after trimming, no NUL) is kept in the `cancelled` event of every row
+reason is 1 to 500 characters after trimming (spaces, tabs, line breaks and the other Unicode
+spaces, such as the no-break space), with no NUL. It is kept in the `cancelled` event of every row
 that was cancelled. Only the orchestrator, or the user, cancels. Write the reason in the same script,
 just before the move. The key must be the id of the row you cancel:
 
@@ -314,7 +315,11 @@ VALUES ('cancel', json_object('key', 'PROJ-003', 'reason', CAST(x'<hex>' AS TEXT
 UPDATE project SET status = 'cancelled'
  WHERE id = 'PROJ-003' AND status NOT IN ('done', 'cancelled')
 RETURNING id, status;
+DELETE FROM guild_state WHERE key = 'cancel';
 ```
+
+The last line is harmless when the board already deleted the reason. It matters when the cancel
+changed nothing: a refused cancel leaves its reason behind, and a later cancel would reuse it.
 
 Use the table of the level: `goal`, `project`, `requirement` or `plan`. Zero rows back, or an error
 line, means nothing was cancelled (a done row, a cancelled row, or a reason the database refused).

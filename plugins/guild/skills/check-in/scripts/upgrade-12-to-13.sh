@@ -264,6 +264,14 @@ else
 fi
 echo "  goals:         $goals (auto_close is 1 on every one: set it to 0 on a standing goal)"
 echo "  nothing was closed, cancelled or moved by the upgrade"
+# Read only. A goal that was complete before the upgrade stays open: the board closes a goal only
+# when a project changes. The titles are printed, never put into a command.
+complete="$(sql "$DB" "SELECT id || '  ' || replace(replace(title, char(10), ' '), char(13), ' ') FROM v_goals_complete;")" || complete=""
+if [ -n "$complete" ]; then
+  echo "These goals are complete and stay open, because the upgrade closes no goal:"
+  printf '%s\n' "$complete" | sed 's/^/  /'
+  echo "  Close each by hand if you agree, or set auto_close to 0 if it must stay open."
+fi
 if [ "$backup_kept" = 1 ]; then
   echo "The backup is older than this run. Check what it holds before you restore it: mv $BACKUP $DB"
 else

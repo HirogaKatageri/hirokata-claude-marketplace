@@ -32,10 +32,19 @@ like when it ends) and as a **check** (run section 3 after every skill, then tha
 **13** (G2 wants 13). The Kumiai server (contract 4.0.0) keeps its own copy of these assertions and
 runs them as `check_invariants` in Postgres. Its copy is the one reviewed in the contract's section
 7.1 and follows the schema **12** expectations plus cancelled work and the goal that closes itself,
-so the ids and breach names below are the same on both sides, and a change to an assertion here is a
-change Kumiai has to mirror. The ones that cannot run there (`G2.version`, `G4.bad-timestamp`,
-`G11.id-gap`, and by process `S.clean-tree`, `S6`, `B1`, `D1`, `D2`) come back in `skipped`, with the
-reason, and `guild:validate` runs the ones that are files or git itself. The processes of
+so the ids and breach names below are the same on both sides, except these, which are local only
+(they run on the local board, and `check_invariants` on Kumiai does not return them):
+
+- `cancelled-event-without-move` (G9): a `cancelled` event with no move to `cancelled` before it.
+- `progress-counts-cancelled` (G5): a progress view counts cancelled work.
+- `cancelled-work-listed` (G5): `v_plans_ready` or `v_plans_blocked` lists cancelled work.
+- the done-plan exemption of G6 and `v_plans_out_of_turn`: a done plan of a project that was approved
+  before is not out of turn. Kumiai's view may still list such a plan.
+
+A change to any other assertion here is a change Kumiai has to mirror. The ones that cannot run
+there (`G2.version`, `G4.bad-timestamp`, `G11.id-gap`, and by process `S.clean-tree`, `S6`, `B1`,
+`D1`, `D2`) come back in `skipped`, with the reason, and `guild:validate` runs the ones that are
+files or git itself. The processes of
 `check_invariants` are `check-in`, `shift`, `brief` and `dashboard`. Before and after comparisons use
 the `fingerprint` tool in place of the SQL fingerprint.
 
@@ -157,9 +166,15 @@ The triggers roll a plan up to its requirement, project and goal. These rows mea
 by hand, or a trigger did not run. A row is **finished** when it has at least one done child and
 every child is done or cancelled, so a requirement whose plans are all cancelled is not done, and
 neither is a project whose requirements are all cancelled (`requirement-done-no-plans`,
-`project-done-no-requirements`). A goal the board can close is `v_goals_complete`: while its
-`auto_close` is 1 it must not be left open (`goal-complete-not-closed`). A cancelled parent has no
-live child (`cancelled-parent-live-child`), and done children under it are fine.
+`project-done-no-requirements`). A complete goal that is still open is not a breach, whatever its
+`auto_close` says: the board closes a goal only when a project changes, so the owner closes it by
+hand (`v_goals_complete` lists it). A cancelled parent has no live child
+(`cancelled-parent-live-child`), and done children under it are fine. The last two breaches read a
+view and compare it with a count straight from the tables, so they return nothing while the views
+are right. `progress-counts-cancelled`: a progress view counts cancelled work in its total, or its
+cancelled count differs from the tables (the detail is the view, the total and cancelled counts it
+shows, then the counts the tables hold). `cancelled-work-listed`: `v_plans_ready` or
+`v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project.
 
 ```sql
 SELECT 'requirement-done-plan-not-done' AS breach, r.id AS row_id, pl.id AS detail FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'done' AND pl.status NOT IN ('done', 'cancelled')
@@ -171,21 +186,30 @@ UNION ALL SELECT 'project-done-no-requirements', p.id, '' FROM project p WHERE p
 UNION ALL SELECT 'project-not-closed', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status = 'done') AND NOT EXISTS (SELECT 1 FROM requirement r WHERE r.project_id = p.id AND r.status NOT IN ('done', 'cancelled'))
 UNION ALL SELECT 'goal-open-project-started', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'open' AND p.status IN ('in-progress', 'done')
 UNION ALL SELECT 'goal-done-project-not-done', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'done' AND p.status NOT IN ('done', 'cancelled')
-UNION ALL SELECT 'goal-complete-not-closed', id, title FROM v_goals_complete WHERE auto_close = 1
 UNION ALL SELECT 'cancelled-parent-live-child', g.id, p.id FROM goal g JOIN project p ON p.goal_id = g.id WHERE g.status = 'cancelled' AND p.status NOT IN ('done', 'cancelled')
 UNION ALL SELECT 'cancelled-parent-live-child', p.id, r.id FROM project p JOIN requirement r ON r.project_id = p.id WHERE p.status = 'cancelled' AND r.status NOT IN ('done', 'cancelled')
-UNION ALL SELECT 'cancelled-parent-live-child', r.id, pl.id FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'cancelled' AND pl.status NOT IN ('done', 'cancelled');
+UNION ALL SELECT 'cancelled-parent-live-child', r.id, pl.id FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'cancelled' AND pl.status NOT IN ('done', 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_requirement_progress ' || v.plans_total || '/' || v.plans_cancelled || ' want ' || (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status = 'cancelled') FROM v_requirement_progress v WHERE v.plans_total <> (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status <> 'cancelled') OR v.plans_cancelled <> (SELECT COUNT(*) FROM plan pl WHERE pl.requirement_id = v.id AND pl.status = 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_project_progress ' || v.requirements_total || '/' || v.requirements_cancelled || ' want ' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled') FROM v_project_progress v WHERE v.requirements_total <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') OR v.requirements_cancelled <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled')
+UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_goal_progress ' || v.projects_total || '/' || v.projects_cancelled || ' want ' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled') FROM v_goal_progress v WHERE v.projects_total <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') OR v.projects_cancelled <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled')
+UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_ready' FROM v_plans_ready x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled'
+UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_blocked' FROM v_plans_blocked x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled';
 ```
 
 ### G6 — No plan out of turn
 
 A plan moves only while its project is approved or running. `v_plans_out_of_turn` is the schema's
 own list. The second branch catches a plan that moved in a project nobody ever approved. A cancelled
-plan is never out of turn: it may be cancelled in a project that was never approved.
+plan is never out of turn: it may be cancelled in a project that was never approved. A **done** plan
+is not out of turn when its project was approved before and was sent back (reopened from cancelled,
+or back to `draft` after a stop): the project has an `approved` event, and the done plan was built
+while it was approved. A plan that is running there, or any plan past `open` in a project with no
+`approved` event, still fires. This exemption is a local reading: Kumiai's view may still list such a
+plan.
 
 ```sql
 SELECT 'plan-out-of-turn' AS breach, plan_id AS row_id, project_id || ' ' || project_status || ' ' || plan_status AS detail FROM v_plans_out_of_turn
-UNION ALL SELECT 'plan-moved-in-unapproved-project', pl.id, p.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status NOT IN ('open', 'cancelled') AND p.approved_at IS NULL;
+UNION ALL SELECT 'plan-moved-in-unapproved-project', pl.id, p.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status NOT IN ('open', 'cancelled') AND p.approved_at IS NULL AND NOT (pl.status = 'done' AND EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved'));
 ```
 
 ### G7 — Reviewer independence
@@ -212,7 +236,8 @@ UNION ALL SELECT 'issue-done-fix-not-done', i.id, i.fix_plan_id FROM issue i JOI
 Triggers write the events. A missing event means a column was written without its status move.
 The last branches check what wrote events and under which actor. Every cancelled row needs one
 `cancelled` event with a reason, written by the trigger after its `moved` event
-(`cancelled-no-event`), and a `cancelled` event needs a move to `cancelled` before it
+(`cancelled-no-event`; this is also what catches a row inserted as `cancelled`, which the board does
+not refuse), and a `cancelled` event needs a move to `cancelled` before it
 (`cancelled-event-without-move`), which catches one written by hand. A move out of `cancelled` to
 `draft` by the orchestrator stands. Events of the removed testing discipline (subject types
 `coverage` and `inspection`, verb `inspected`) are legacy: old events keep them, and no board

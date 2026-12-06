@@ -116,7 +116,7 @@ rows.
 | block | what it holds |
 |---|---|
 | `direction` | open goals with project progress, `cancelled` (their cancelled projects) and `success_criteria` |
-| `goals-complete` | complete goals that are still open. `auto_close` 0 is a standing goal: it waits for the owner. `auto_close` 1 means the board lagged, a fault |
+| `goals-complete` | complete goals that are still open. Both wait for the owner: `auto_close` 0 is a standing goal, `auto_close` 1 is a goal the board has not closed yet (after the upgrade or a reopen) |
 | `decide` | proposed projects, **stopped ones first** (`stops` above 0) |
 | `stops` | the open requirement issues behind each stopped project |
 | `review` · `document` | done projects with no review yet, reviewed ones with no docs yet |
@@ -143,17 +143,17 @@ Points that are easy to get wrong:
 - **Cancelled work is not open work.** Say "N cancelled" beside the goal, project, requirement and
   plan counts you quote, and never count it as open, ready or waiting. Name the reason of the latest
   cancels. The progress totals already leave it out.
-- **A complete goal with `auto_close` 0 waits for the owner.** Say "it looks complete: close it by
-  hand if you agree". A complete goal with `auto_close` 1 that is still open is a board fault: say
-  so, and do not tell the user to close it.
+- **A complete goal that is still open waits for the owner.** Say "it looks complete: close it by
+  hand if you agree". This holds whatever its `auto_close` is: a goal with `auto_close` 1 stays open
+  after the upgrade or a reopen, because the board closes a goal only when a project changes.
 - **A verb you do not know is data.** The event vocabulary is open. Use the printed
   transition and name the `actor`.
 - **`ready` with nothing `running` and `building` not empty** means a check-in would start
   work now. That is the headline.
 
-The number of facts in `## brief` is stated once, in the comment above `v_brief` in `schema.sql`
-(27 on a local board, 26 on Kumiai, which has no `work_cancelled` fact: it reads the cancelled counts
-from the progress views). Never quote that number.
+The number of facts in `## brief` is stated once, in the comment above `v_brief` in `schema.sql`.
+It differs between a local board and Kumiai, which has no `work_cancelled` fact: it reads the
+cancelled counts from the progress views. Never quote that number.
 
 ## Step 4 — narrate it
 
@@ -165,7 +165,7 @@ announce empty categories.
    `success_criteria` only when it helps. If `direction` is empty, say so plainly.
 2. **What you must decide.** Every `decide` row, stopped projects first. Name the project, its
    requirement and plan counts. For a stopped one, name the wrong requirement and the issue.
-   Also name `review` and the `goals-complete` rows with `auto_close` 0 here: a person has to
+   Also name `review` and every `goals-complete` row here: a person has to
    rule on them ("close it by hand if you agree").
    Nothing behind a proposed project moves until the user approves it.
 3. **What is being built.** Each `building` project with its shape (`single`, `parallel`,

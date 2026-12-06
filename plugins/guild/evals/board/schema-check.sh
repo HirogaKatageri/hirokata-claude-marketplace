@@ -203,6 +203,12 @@ cancel() { cancelhex "$1" "$2" "$(printf '%s' "$3" | xxd -p | tr -d '\n')"; }
 ev() { crun "SELECT $2 FROM event WHERE subject_type='$1' AND $3 ORDER BY id;"; }
 st() { crun "SELECT status FROM $1 WHERE id='$2';"; }
 longreason() { python3 -I -c "print('x' * $1, end='')"; }
+DOC="$(cd "$HERE/../.." && pwd)/docs/expectations.md"
+# assertion ID: the first SQL block of that section of expectations.md, without the last `;`, so
+# the check runs the text of the doc and not a copy of it
+assertion() { awk -v id="$1" '$0 ~ "^### " id " " {f=1; next} f && /^```sql$/ && !c {c=1; next} c && /^```$/ {exit} c {print}' "$DOC" | sed '$ s/;[[:space:]]*$//'; }
+# breaches ID: the breach name and row id of every row that assertion returns, sorted, in one line
+breaches() { crun "SELECT COALESCE(group_concat(x, ','), '') FROM (SELECT breach||':'||row_id AS x FROM ($(assertion "$1")) ORDER BY x);"; }
 
 # ---- cancel each level with a reason, one event with reason, from, by (actor) ----
 scn
@@ -215,7 +221,7 @@ expect "the moved event comes before the cancelled event" "moved,cancelled" \
   "$(crun "SELECT group_concat(verb, ',') FROM (SELECT verb FROM event WHERE subject_id='PLAN-003' AND verb IN ('moved','cancelled') ORDER BY id);")"
 expect "the plan keeps no cascade note" "{}" "$(ev plan "json_extract(payload,'\$.cascaded')" "subject_id='PLAN-003' AND verb='cancelled'")"
 expect "the cancel key is gone after the call" "0" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='cancel';")"
-contains "a reason is never reused" "cancel needs a reason" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-001';")"
+contains "after a cancel that happened, a second cancel with no new reason is refused" "cancel needs a reason" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-001';")"
 expect "the refused cancel left the plan running" "in-progress" "$(st plan PLAN-001)"
 
 scn
@@ -245,9 +251,32 @@ contains "501 characters are refused" "cancel needs a reason" "$(cancel plan PLA
 expect "nothing changed after the refusals" "open" "$(st plan PLAN-003)"
 expect "500 characters are accepted" "PLAN-003" "$(cancel plan PLAN-003 "$(longreason 500)")"
 scn
+# the whitespace of JavaScript trim(): no-break space, the Unicode spaces and the byte order mark count as blank
+scn
+contains "a reason of one no-break space is refused" "cancel needs a reason" "$(cancelhex plan PLAN-003 'c2a0')"
+contains "a reason of an ideographic space and a narrow no-break space is refused" "cancel needs a reason" "$(cancelhex plan PLAN-003 'e38080e280af')"
+contains "a reason of a byte order mark and a line separator is refused" "cancel needs a reason" "$(cancelhex plan PLAN-003 'efbbbfe280a8')"
+expect "nothing changed after the Unicode-space refusals" "open" "$(st plan PLAN-003)"
+expect "a reason between two no-break spaces is accepted" "PLAN-003" "$(cancelhex plan PLAN-003 'c2a06f6bc2a0')"
+expect "and its event reason is exactly ok" "ok" "$(ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
+scn
+expect "a zero width space (not trimmed by JavaScript) alone is a reason" "PLAN-003" "$(cancelhex plan PLAN-003 'e2808b')"
+expect "the zero width space is kept as written" "8203" "$(crun "SELECT unicode(json_extract(payload,'\$.reason')) FROM event WHERE subject_id='PLAN-003' AND verb='cancelled';")"
+scn
 expect "the reason is stored trimmed" "padded" "$(cancel plan PLAN-003 '  padded  ' >/dev/null; ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
 scn
 expect "a text with a pipe and a quote is kept as written" "a|b \"c\" it's" "$(cancel plan PLAN-003 "a|b \"c\" it's" >/dev/null; ev plan "json_extract(payload,'\$.reason')" "subject_id='PLAN-003' AND verb='cancelled'")"
+
+# ---- a refused cancel leaves its reason behind: the caller deletes it ----
+scn
+contains "a cancel of a done plan is refused" "done plan cannot be cancelled" "$(cancel plan PLAN-002 'old reason')"
+expect "the refused cancel left its reason behind" "1" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='cancel';")"
+expect "the recipe's delete removes it" "0" "$(crun "DELETE FROM guild_state WHERE key='cancel'; SELECT COUNT(*) FROM guild_state WHERE key='cancel';")"
+contains "a later cancel with no new reason is refused" "cancel needs a reason" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-003';")"
+expect "the live plan was not cancelled" "open" "$(st plan PLAN-003)"
+scn
+cancel plan PLAN-002 'old reason' > /dev/null
+expect "a guarded cancel that changes no row leaves its reason behind too" "0|1" "$(crun "UPDATE plan SET status='cancelled' WHERE id='PLAN-002' AND status NOT IN ('done','cancelled') RETURNING id;" | wc -l)|$(crun "SELECT COUNT(*) FROM guild_state WHERE key='cancel';")"
 
 # ---- done and cancelled rows cannot be cancelled ----
 scn
@@ -331,12 +360,52 @@ contains "a goal in progress cannot move back to open" "cannot move back to open
 expect "the goal is still in progress" "in-progress" "$(st goal GOAL-001)"
 expect "an open goal set to open is a no-op" "open" "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-002' RETURNING status;")"
 
+# ---- a done plan of a project that was approved before is not out of turn after a reopen ----
+# PROJ-002 is approved by the board (so it has an `approved` event), builds PLAN-004 to done while
+# REQ-010 keeps the project running, and is then cancelled and reopened, or stopped and sent back.
+APPROVED2="UPDATE project SET status='proposed' WHERE id='PROJ-002';
+UPDATE project SET status='approved', approved_by='user', approved_at='$T0', shape='single' WHERE id='PROJ-002';
+INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES ('REQ-010','PROJ-002','r10','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-010','REQ-010','open one','$T0','$T0');
+UPDATE plan SET status='in-progress', claimed_by='dev', started_at='$T0' WHERE id='PLAN-004';
+UPDATE plan SET status='done', finished_at='$T0' WHERE id='PLAN-004';"
+scn
+crun "$APPROVED2" > /dev/null
+expect "an approved project with a done plan is running" "in-progress|done" "$(crun "SELECT (SELECT status FROM project WHERE id='PROJ-002')||'|'||(SELECT status FROM plan WHERE id='PLAN-004');")"
+cancel project PROJ-002 'dropped for now' > /dev/null
+crun "UPDATE project SET status='draft' WHERE id='PROJ-002';" > /dev/null
+expect "a reopened project is a draft with its done plan" "draft|done|" "$(crun "SELECT (SELECT status FROM project WHERE id='PROJ-002')||'|'||(SELECT status FROM plan WHERE id='PLAN-004')||'|'||COALESCE((SELECT approved_at FROM project WHERE id='PROJ-002'),'');")"
+expect "without the exemption the done plan would be listed" "PLAN-004" "$(crun "SELECT pl.id FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE p.status = 'draft' AND pl.status NOT IN ('open', 'cancelled');")"
+expect "ISSUE-002: the done plan of a reopened project is not out of turn" "" "$(crun "SELECT plan_id FROM v_plans_out_of_turn;")"
+expect "ISSUE-002: and G6 fires nothing for it" "" "$(breaches G6)"
+# the real fault still fires: a plan written by hand past open in this reopened project
+crun "INSERT INTO plan (id,requirement_id,title,status,claimed_by,started_at,created_at,updated_at) VALUES ('PLAN-011','REQ-003','by hand','in-progress','dev','$T0','$T0','$T0');" > /dev/null
+expect "a running plan of a reopened project is still out of turn" "PLAN-011" "$(crun "SELECT plan_id FROM v_plans_out_of_turn;")"
+expect "and G6 fires both breaches for it" "plan-moved-in-unapproved-project:PLAN-011,plan-out-of-turn:PLAN-011" "$(breaches G6)"
+scn
+crun "$APPROVED2
+UPDATE plan SET status='in-progress', claimed_by='dev', started_at='$T0' WHERE id='PLAN-010';
+UPDATE plan SET status='open', claimed_by=NULL, started_at=NULL WHERE id='PLAN-010';
+UPDATE project SET status='proposed' WHERE id='PROJ-002';" > /dev/null
+expect "a stopped project is proposed and its done plan stays done" "proposed|done" "$(crun "SELECT (SELECT status FROM project WHERE id='PROJ-002')||'|'||(SELECT status FROM plan WHERE id='PLAN-004');")"
+expect "a stopped project has no plan out of turn and G6 is quiet" "|" "$(crun "SELECT COALESCE((SELECT group_concat(plan_id) FROM v_plans_out_of_turn),'');")|$(breaches G6)"
+crun "UPDATE project SET status='draft' WHERE id='PROJ-002';" > /dev/null
+expect "a stopped project sent back to draft has no plan out of turn" "" "$(crun "SELECT plan_id FROM v_plans_out_of_turn;")"
+expect "and G6 is quiet for it" "" "$(breaches G6)"
+# a project nobody approved: a plan written straight to done or in-progress still fires
+scn
+crun "INSERT INTO plan (id,requirement_id,title,status,claimed_by,started_at,finished_at,created_at,updated_at) VALUES ('PLAN-012','REQ-003','done by hand','done','dev','$T0','$T0','$T0','$T0');
+INSERT INTO plan (id,requirement_id,title,status,claimed_by,started_at,created_at,updated_at) VALUES ('PLAN-013','REQ-003','running by hand','in-progress','dev','$T0','$T0','$T0');" > /dev/null
+expect "a project nobody approved lists both plans" "PLAN-012|PLAN-013" "$(crun "SELECT group_concat(plan_id,'|') FROM (SELECT plan_id FROM v_plans_out_of_turn ORDER BY plan_id);")"
+expect "G6 fires both breaches for both plans" "plan-moved-in-unapproved-project:PLAN-012,plan-moved-in-unapproved-project:PLAN-013,plan-out-of-turn:PLAN-012,plan-out-of-turn:PLAN-013" "$(breaches G6)"
+
 # ---- a cancelled parent takes no live child; done and cancelled children may sit there ----
 scn
 cancel goal GOAL-002 'x' > /dev/null
 contains "a live project cannot be created under a cancelled goal" "GOAL-002 is cancelled, reopen the goal first" "$(crun "INSERT INTO project (id,goal_id,title,created_at,updated_at) VALUES ('PROJ-009','GOAL-002','x','$T0','$T0');")"
 contains "a live project cannot be moved under a cancelled goal" "is cancelled" "$(crun "UPDATE project SET goal_id='GOAL-002' WHERE id='PROJ-002';")"
 expect "a project that is cancelled may be created under a cancelled goal" "PROJ-008" "$(crun "INSERT INTO project (id,goal_id,title,status,created_at,updated_at) VALUES ('PROJ-008','GOAL-002','x','cancelled','$T0','$T0') RETURNING id;")"
+expect "validate catches a project inserted as cancelled (G9 cancelled-no-event)" "PROJ-008" "$(crun "SELECT COALESCE(group_concat(row_id, ','), '') FROM (SELECT row_id FROM ($(assertion G9)) WHERE breach = 'cancelled-no-event' ORDER BY row_id);")"
 expect "a done project may be created under a cancelled goal" "PROJ-007" "$(crun "INSERT INTO project (id,goal_id,title,status,approved_by,approved_at,created_at,updated_at) VALUES ('PROJ-007','GOAL-002','x','done','user','$T0','$T0','$T0') RETURNING id;")"
 scn
 cancel project PROJ-002 'x' > /dev/null
@@ -348,6 +417,7 @@ cancel requirement REQ-002 'x' > /dev/null
 contains "a live plan cannot be created under a cancelled requirement" "is cancelled" "$(crun "INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-009','REQ-002','x','$T0','$T0');")"
 contains "a live plan cannot be moved under a cancelled requirement" "is cancelled" "$(crun "UPDATE plan SET requirement_id='REQ-002' WHERE id='PLAN-001';")"
 expect "a cancelled plan may be created under a cancelled requirement" "PLAN-008" "$(crun "INSERT INTO plan (id,requirement_id,title,status,created_at,updated_at) VALUES ('PLAN-008','REQ-002','x','cancelled','$T0','$T0') RETURNING id;")"
+expect "validate catches a plan inserted as cancelled (G9 cancelled-no-event)" "PLAN-008" "$(crun "SELECT COALESCE(group_concat(row_id, ','), '') FROM (SELECT row_id FROM ($(assertion G9)) WHERE breach = 'cancelled-no-event' ORDER BY row_id);")"
 scn
 cancel project PROJ-002 'x' > /dev/null
 contains "a live plan cannot be created under a requirement of a cancelled project" "is cancelled" "$(crun "INSERT INTO plan (id,requirement_id,title,created_at,updated_at) VALUES ('PLAN-009','REQ-003','x','$T0','$T0');")"
@@ -478,6 +548,37 @@ crun "INSERT INTO requirement (id,project_id,title,created_at,updated_at) VALUES
 cancel requirement REQ-003 'x' > /dev/null
 expect "a live written requirement beside a cancelled one is still proposable, counting live work only" "PROJ-002|1|1" "$(crun "SELECT id||'|'||requirements||'|'||plans FROM v_projects_to_propose;")"
 
+# ---- assertions that prove the views skip cancelled work (G5: progress-counts-cancelled, cancelled-work-listed) ----
+G5NEW="SELECT breach||':'||row_id AS x FROM ($(assertion G5)) WHERE breach IN ('progress-counts-cancelled','cancelled-work-listed') ORDER BY x"
+scn
+crun "$SEED2 INSERT INTO plan_capability VALUES ('PLAN-005','rust'); UPDATE project SET status='proposed' WHERE id='PROJ-005';" > /dev/null
+crun "INSERT INTO plan_dependency (plan_id,depends_on) VALUES ('PLAN-003','PLAN-001');" > /dev/null
+cancel plan PLAN-001 'x' > /dev/null
+cancel plan PLAN-003 'x' > /dev/null
+cancel requirement REQ-003 'x' > /dev/null
+cancel project PROJ-005 'x' > /dev/null
+cancel goal GOAL-003 'x' > /dev/null
+expect "a board with cancelled work at every level fires neither new G5 breach" "0" "$(crun "SELECT COUNT(*) FROM ($G5NEW);")"
+# a copy where the views count and list cancelled work (as the cancel-faults fixture does)
+crun "DROP VIEW v_requirement_progress;
+CREATE VIEW v_requirement_progress AS
+SELECT r.id, r.project_id, r.status, r.priority, COALESCE(COUNT(pl.id), 0) AS plans_total,
+       COALESCE(SUM(CASE WHEN pl.status = 'done' THEN 1 ELSE 0 END), 0) AS plans_done, r.title,
+       COALESCE(SUM(CASE WHEN pl.status = 'cancelled' THEN 1 ELSE 0 END), 0) AS plans_cancelled
+  FROM requirement r LEFT JOIN plan pl ON pl.requirement_id = r.id
+ GROUP BY r.id, r.project_id, r.status, r.priority, r.title;
+DROP VIEW v_plans_ready;
+CREATE VIEW v_plans_ready AS
+SELECT pl.id, pl.requirement_id, r.project_id, p.goal_id, pl.kind, pl.priority, '-' AS needs, pl.files, pl.title
+  FROM plan pl JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id
+ WHERE p.status IN ('approved', 'in-progress') AND pl.status IN ('open', 'cancelled');" > /dev/null
+expect "a progress view that counts cancelled plans fires progress-counts-cancelled for each requirement with a cancelled plan" "progress-counts-cancelled:REQ-001,progress-counts-cancelled:REQ-002,progress-counts-cancelled:REQ-003,progress-counts-cancelled:REQ-005" "$(crun "SELECT group_concat(x, ',') FROM ($G5NEW) WHERE x LIKE 'progress-counts-cancelled:%';")"
+expect "a plan view that lists cancelled plans fires cancelled-work-listed" "cancelled-work-listed:PLAN-001,cancelled-work-listed:PLAN-003" "$(crun "SELECT group_concat(x, ',') FROM ($G5NEW) WHERE x LIKE 'cancelled-work-listed:%';")"
+scn
+crun "DROP VIEW v_project_progress; CREATE VIEW v_project_progress AS SELECT p.id, p.goal_id, p.status, p.priority, COALESCE(p.shape, '-') AS shape, (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements_total, 0 AS requirements_done, 0 AS open_issues, '-' AS after_done, p.title, (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id AND r.status = 'cancelled') AS requirements_cancelled FROM project p;" > /dev/null
+cancel requirement REQ-003 'x' > /dev/null
+expect "a project view that counts a cancelled requirement fires progress-counts-cancelled" "progress-counts-cancelled:PROJ-002" "$(crun "SELECT group_concat(x, ',') FROM ($G5NEW);")"
+
 # ---- the feed and the brief ----
 scn
 cancel goal GOAL-001 'x' > /dev/null
@@ -485,6 +586,29 @@ expect "the feed reads a cancel as from -> cancelled" "in-progress -> cancelled"
 expect "the brief has 27 facts" "27|1|27" "$(crun "SELECT COUNT(*)||'|'||MIN(ord)||'|'||MAX(ord) FROM v_brief;")"
 expect "the brief counts cancelled work as its own fact" "9" "$(crun "SELECT value FROM v_brief WHERE fact='work_cancelled';")"
 expect "the brief counts leave cancelled work out" "1|0|0" "$(crun "SELECT (SELECT value FROM v_brief WHERE fact='goals_open')||'|'||(SELECT value FROM v_brief WHERE fact='projects_open')||'|'||(SELECT value FROM v_brief WHERE fact='requirements_open');")"
+# a plan cancelled, reopened and cancelled again has two cancelled events: brief and dashboard show the latest
+scn
+cancel plan PLAN-003 'first' > /dev/null
+crun "UPDATE plan SET status='open' WHERE id='PLAN-003';" > /dev/null
+cancel plan PLAN-003 'second' > /dev/null
+expect "the plan has two cancelled events" "2" "$(ev plan "COUNT(*)" "subject_id='PLAN-003' AND verb='cancelled'")"
+PLUGIN_DIR="$(cd "$HERE/../.." && pwd)"
+brief_out="$(crun "$(cat "$PLUGIN_DIR/skills/brief/scripts/brief.sql")")"
+expect "the brief lists the plan once, with the newer reason" "1|1|0" "$(printf '%s\n' "$brief_out" | grep '"kind":"recent"' | grep -c '"id":"PLAN-003"')|$(printf '%s\n' "$brief_out" | grep -c '"reason":"second"')|$(printf '%s\n' "$brief_out" | grep -c 'first')"
+dash_out="$(crun "$(cat "$PLUGIN_DIR/skills/dashboard/scripts/dashboard.sql")")"
+expect "the dashboard lists the plan once, with the newer reason" "1|1|0" "$(printf '%s\n' "$dash_out" | grep -o '"cancelled":\[.*\]' | grep -o '"id":"PLAN-003"' | wc -l | tr -d ' ')|$(printf '%s\n' "$dash_out" | grep -o '"reason":"second"' | wc -l | tr -d ' ')|$(printf '%s\n' "$dash_out" | grep -c 'first')"
+# the same on Kumiai: dashboard-kumiai.py cancelled() on hand-made rows (one plan, two cancel events, status cancelled)
+expect "dashboard-kumiai.py keeps one row for the plan, with the newer reason" "1|second" "$(python3 -I -c "
+import importlib.util
+spec = importlib.util.spec_from_file_location('dk', '$PLUGIN_DIR/skills/dashboard/scripts/dashboard-kumiai.py')
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+class F:
+    def __init__(self, d): self.d = d
+    def get(self, n): return self.d.get(n, [])
+ev = lambda i, ts, why: {'id': i, 'ts': ts, 'verb': 'cancelled', 'subject_type': 'plan', 'subject_id': 'PLAN-003', 'actor': 'o', 'payload': {'reason': why}}
+rows = m.cancelled(F({'plans': [{'id': 'PLAN-003', 'status': 'cancelled', 'title': 't'}], 'cancel_events': [ev(5, '2026-01-01T00:00:01Z', 'first'), ev(9, '2026-01-01T00:00:09Z', 'second')]}))
+print(str(len(rows)) + '|' + rows[0]['reason'])
+")"
 expect "no brief fact is empty" "0" "$(crun "SELECT COUNT(*) FROM v_brief WHERE value IS NULL;")"
 bad=""
 for v in $(crun "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name;"); do
@@ -540,6 +664,31 @@ crun "UPDATE project SET documented_at=NULL WHERE id='PROJ-010'; UPDATE project 
 expect "a project change fires the close again" "done" "$(st goal GOAL-010)"
 expect "a reopened complete goal is not closed again until a project changes" "in-progress" \
   "$(crun "UPDATE goal SET status='open' WHERE id='GOAL-010'; SELECT status FROM goal WHERE id='GOAL-010';")"
+
+# A complete goal with the switch on can stay open (after a reopen, or the 12-to-13 upgrade): it is not
+# a fault, it waits for the owner, who closes it by hand.
+gscn
+finish PROJ-010
+document PROJ-010
+expect "the board closed it, so it is done" "done" "$(st goal GOAL-010)"
+crun "UPDATE goal SET status='open' WHERE id='GOAL-010';" > /dev/null
+expect "a reopened complete goal with the switch on stays open" "in-progress" "$(st goal GOAL-010)"
+expect "it is listed as complete with its switch on" "GOAL-010|1" "$(crun "SELECT id||'|'||auto_close FROM v_goals_complete;")"
+n=$(crun "SELECT COUNT(*) FROM event WHERE subject_id='GOAL-010' AND verb='moved';")
+expect "the owner closes it by hand with the guarded statement" "GOAL-010|done" "$(crun "UPDATE goal SET status='done' WHERE id='GOAL-010' AND status IN ('open','in-progress') RETURNING id||'|'||status;")"
+expect "the hand close writes one more moved event, from in-progress to done" "1|in-progress|done" "$(crun "SELECT ((SELECT COUNT(*) FROM event WHERE subject_id='GOAL-010' AND verb='moved') - $n)||'|'||json_extract(payload,'\$.from')||'|'||json_extract(payload,'\$.to') FROM event WHERE subject_id='GOAL-010' AND verb='moved' ORDER BY id DESC LIMIT 1;")"
+expect "it leaves the complete list once closed" "" "$(crun "SELECT id FROM v_goals_complete WHERE id='GOAL-010';")"
+
+# the close-a-goal statement of check-in Step 7 is guarded by status IN ('open','in-progress')
+GCLOSE="UPDATE goal SET status='done' WHERE id='GOAL-010' AND status IN ('open','in-progress') RETURNING id||'|'||status;"
+gscn
+cancel goal GOAL-010 'x' > /dev/null
+expect "the guarded close of a cancelled goal returns no row and raises no error" "" "$(crun "$GCLOSE")"
+expect "the cancelled goal is still cancelled" "cancelled" "$(st goal GOAL-010)"
+gscn
+finish PROJ-010
+expect "the guarded close of a goal in progress returns it as done" "GOAL-010|done" "$(crun "$GCLOSE")"
+expect "a goal that is already done returns no row" "" "$(crun "$GCLOSE")"
 
 gscn
 expect "a goal with no projects is not closed" "open" "$(st goal GOAL-002)"

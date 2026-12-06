@@ -45,7 +45,7 @@ section *Shift*): the shift events are `record_event`, the budget reads are `lis
 | 4.4 `NEEDS INPUT:` | Cannot be answered. The plan is recorded as **failed**, with the questions as the reason. |
 | 4.5 a requirement stop | The project goes to `proposed` and **waits for the user**. A shift never approves it again. |
 | 5.4 fix round | One round, as in check-in: the done project goes back to `in-progress` first, clearing `reviewed_by`, `reviewed_at` and `documented_at`, then the fix plans run. What is left waits for the user. |
-| 7 goals complete | The board closes goals by itself (`auto_close` on). A shift never closes one by hand. It lists the complete goals with the switch off ("close it by hand if you agree"), and reports a complete goal with the switch on that is still open as a board fault. |
+| 7 goals complete | A shift never closes a goal by hand. It lists every complete goal that is still open, with its switch ("close it by hand if you agree"). |
 | dropped work | A shift cancels and reopens nothing on its own. It never renames work and never leaves dropped work open without saying so: it lists work that looks dropped in the report, for the user to cancel (check-in's *Dropped work*). |
 
 ## Before you walk away — what you are authorizing
@@ -317,8 +317,8 @@ Say it in this order, naming things rather than counting them:
 1. **Why it stopped**, in one sentence.
 2. **What waits on the user**: projects it would not approve and which rule failed, stopped
    projects with the requirement a builder found wrong, issues left after the second review, stuck
-   plans with their quarantine folder, standing goals that look complete (`auto_close` off,
-   "close it by hand if you agree"), and a complete goal with the switch on that is still open, a board fault.
+   plans with their quarantine folder, every complete goal that is still open, with its
+   switch ("close it by hand if you agree").
 3. **What got done**: projects built with their commits, reviewed and documented, docs written.
 4. **What it would do next.**
 

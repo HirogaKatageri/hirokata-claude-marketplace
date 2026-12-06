@@ -92,12 +92,19 @@
 --       INSERT OR REPLACE INTO guild_state (key, value)
 --       VALUES ('cancel', json_object('key', '<ROW-ID>', 'reason', CAST(x'<hex>' AS TEXT)))
 --       UPDATE <table> SET status = 'cancelled' WHERE id = '<ROW-ID>'
---     A reason is 1 to 500 characters after trimming and holds no NUL character. A
+--     A reason is 1 to 500 characters after trimming (the whitespace JavaScript `trim()`
+--     removes, the no-break space and the other Unicode spaces too) and holds no NUL character. A
 --     missing, blank, long or NUL reason, or a key for another row, refuses the cancel.
---     The board deletes the `cancel` row when the cancel is done, so a reason is never
---     reused.
+--     The board deletes the `cancel` row when the cancel happens. A cancel that changes no
+--     row (a done or cancelled row, a refused reason) leaves it behind, so the caller deletes
+--     it in the same script: DELETE FROM guild_state WHERE key = 'cancel';
+--     Always write a new reason before a cancel.
 --   * WHICH ROWS. A done row cannot be cancelled and a cancelled row cannot be cancelled
 --     again. Anything else can: a running plan is cancelled and keeps its claim.
+--   * AN INSERT AS `cancelled`. A row can still be inserted with the status `cancelled`: the
+--     board refuses a live child under a cancelled parent, not a cancelled insert. Such a row
+--     has no reason and no `cancelled` event. Never do it: create the row live and cancel it.
+--     `guild:validate` reports it (`cancelled-no-event`, G9).
 --   * CASCADE. Cancelling a goal cancels every project of it that is not done or
 --     cancelled, and what is below them. A project cancels its requirements and plans, a
 --     requirement its plans. Done children stay done. It is one statement: all or nothing.
@@ -231,8 +238,9 @@ WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 --   cancel        NOT seeded. The reason for the cancel about to be written, as
 --                 json_object('key', '<ROW-ID>', 'reason', CAST(x'<hex>' AS TEXT)). The
 --                 caller writes it in the same script just before the UPDATE that sets
---                 `cancelled`, and the board deletes it when the cancel is done. Absent
---                 means "no reason", and a cancel is refused. See the view v_cancel_request.
+--                 `cancelled`, and the board deletes it when the cancel happens (a cancel
+--                 that changes no row leaves it, so the caller deletes it). Absent means "no
+--                 reason", and a cancel is refused. See the view v_cancel_request.
 --   upgrade-v12   written only by the 11 to 12 upgrade. JSON with the fields from, to, at (when),
 --                 backup (the backup file), events_removed (testing events deleted), event_gap
 --                 (how many of them sat below the newest kept event; G11 accepts exactly that gap)
@@ -614,19 +622,26 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 -- ------------------------------------------------------------------------------------
 -- v_cancel_request — the reason waiting in guild_state key cancel, read by the cancel guards
 -- ------------------------------------------------------------------------------------
--- `key` is the row the caller named. `reason` is trimmed. `ok` is 1 when the reason is 1 to
--- 500 characters and holds no NUL character. One row, or none when the key is absent or its
--- value is not JSON. The guards refuse a cancel with no ok row for the row (or its cancelled
--- ancestor). It is the one definition of a valid reason.
+-- `key` is the row the caller named. `reason` is trimmed of the whitespace that JavaScript
+-- `trim()` removes (space, tab, line breaks, vertical tab, form feed, the no-break space and the
+-- other Unicode spaces, and the byte order mark), so a reason of only no-break spaces is blank, as
+-- on Kumiai. The set is written once, as `ws`. `ok` is 1 when the reason is 1 to 500 characters and
+-- holds no NUL character. One row, or none when the key is absent or its value is not JSON. The
+-- guards refuse a cancel with no ok row for the row (or its cancelled ancestor). It is the one
+-- definition of a valid reason, and the `cancelled` event keeps the trimmed `reason`.
 DROP VIEW IF EXISTS v_cancel_request;
 CREATE VIEW v_cancel_request AS
 SELECT json_extract(j, '$.key') AS key,
-       trim(CAST(json_extract(j, '$.reason') AS TEXT), ' ' || char(9) || char(10) || char(13)) AS reason,
+       trim(CAST(json_extract(j, '$.reason') AS TEXT), ws) AS reason,
        CASE WHEN json_type(j, '$.reason') = 'text'
              AND instr(CAST(json_extract(j, '$.reason') AS TEXT), char(0)) = 0
-             AND length(trim(CAST(json_extract(j, '$.reason') AS TEXT), ' ' || char(9) || char(10) || char(13))) BETWEEN 1 AND 500
+             AND length(trim(CAST(json_extract(j, '$.reason') AS TEXT), ws)) BETWEEN 1 AND 500
             THEN 1 ELSE 0 END AS ok
-  FROM (SELECT CASE WHEN json_valid(value) THEN value END AS j
+  FROM (SELECT CASE WHEN json_valid(value) THEN value END AS j,
+               ' ' || char(9) || char(10) || char(11) || char(12) || char(13) || char(160) || char(5760)
+               || char(8192) || char(8193) || char(8194) || char(8195) || char(8196) || char(8197)
+               || char(8198) || char(8199) || char(8200) || char(8201) || char(8202) || char(8232)
+               || char(8233) || char(8239) || char(8287) || char(12288) || char(65279) AS ws
           FROM guild_state WHERE key = 'cancel')
  WHERE j IS NOT NULL;
 
@@ -875,8 +890,10 @@ SELECT p.id, p.goal_id, p.priority, p.reviewed_at,
 -- triggers (trg_project_closes_goal, trg_project_documented_closes_goal) read it.
 --   * auto_close 1: the board closes the goal at once, so it leaves this list
 --   * auto_close 0: a standing goal. It stays here, so a person can say "looks complete, close
---     it by hand if you agree". A complete goal with auto_close 1 that is still listed is a
---     board fault: `guild:validate` reports it (goal-complete-not-closed).
+--     it by hand if you agree".
+-- A complete goal with auto_close 1 can stay listed after the 12-to-13 upgrade or after a
+-- reopen, because the trigger fires only when a project changes. It waits for the owner, who
+-- closes it by hand if they agree.
 -- `auto_close` is the last column, as on Kumiai.
 DROP VIEW IF EXISTS v_goals_complete;
 CREATE VIEW v_goals_complete AS
@@ -1000,7 +1017,10 @@ SELECT p.id AS project_id, p.reviewed_by, pl.id AS plan_id
 -- Plans that moved while their project could not be building: any plan past `open` in a
 -- draft project, or running in a proposed one. Must be empty. A requirement stop resets
 -- running plans to `open` before it moves the project back to `proposed`. A cancelled plan is
--- never out of turn.
+-- never out of turn. A done plan of a project that was approved before (reopened from
+-- cancelled, or sent back to draft after a stop) is not out of turn either: the old `approved`
+-- event tells it from a project nobody ever approved. A plan that is running there, or any
+-- plan in a project that was never approved, still shows.
 -- STATUS LIST: the project statuses named below are the ones that cannot build yet
 DROP VIEW IF EXISTS v_plans_out_of_turn;
 CREATE VIEW v_plans_out_of_turn AS
@@ -1008,7 +1028,9 @@ SELECT pl.id AS plan_id, r.project_id, p.status AS project_status, pl.status AS 
   FROM plan pl
   JOIN requirement r ON r.id = pl.requirement_id
   JOIN project p     ON p.id = r.project_id
- WHERE (p.status = 'draft'    AND pl.status NOT IN ('open', 'cancelled'))
+ WHERE (p.status = 'draft'    AND pl.status NOT IN ('open', 'cancelled')
+        AND NOT (pl.status = 'done' AND EXISTS (SELECT 1 FROM event e
+                  WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'approved')))
     OR (p.status = 'proposed' AND pl.status = 'in-progress');
 
 -- ------------------------------------------------------------------------------------

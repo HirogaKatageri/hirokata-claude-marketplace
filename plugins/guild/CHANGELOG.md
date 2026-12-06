@@ -32,6 +32,9 @@ purpose: the schema version moves only when the board's tables change). Migratio
   `upgrade-11-to-12.sh`, then by check-in.
 - **Dropped work is cancelled with a reason, not renamed.** The old habit of renaming it with a
   `[DROPPED]` prefix, or of leaving it open, is gone from every skill and agent.
+- **Work dropped with the old `[DROPPED]` prefix is live work after the upgrade.** Cancel it with a
+  reason and take the prefix off: see *After the upgrade: work dropped with `[DROPPED]`* in
+  [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
 - **Goals close by themselves.** A goal is closed by the board when every project is done or
   cancelled, at least one is done and every done project is documented, unless the goal's
   `auto_close` is false (a standing goal). Before, only a person closed a goal.
@@ -50,7 +53,7 @@ purpose: the schema version moves only when the board's tables change). Migratio
   `requirements_cancelled`, `plans_cancelled`). The local `v_brief` has 27 facts (a new
   `work_cancelled`); Kumiai has 26.
 - `guild:brief` and `guild:dashboard` show "N cancelled" beside their counts and the reason of the
-  latest cancels, and say a complete goal with `auto_close` off waits for the owner.
+  latest cancels, and say a complete goal that is still open waits for the owner.
 - `skills/check-in/scripts/upgrade-12-to-13.sh` and `.sql`, and `schema-v12.sql` (the frozen version
   12 schema that the by-hand 11-to-12 script applies).
 - `kumiai.md` 4.24 to 4.27: cancel with a reason, reopen, the goal switch, and how to import a
@@ -65,9 +68,10 @@ purpose: the schema version moves only when the board's tables change). Migratio
   (SQLSTATE 40P01 and 40001). `claim_plan` is refused on a done project. `update_goal` on an open
   goal changes nothing, and an in-progress goal is never moved back to `open`. `check_invariants`
   runs the processes `check-in`, `shift`, `brief` and `dashboard`.
-- `guild:check-in` and `guild:shift`: Step 7 offers to close only a complete goal whose `auto_close`
-  is off, and reports a complete goal with the switch on that is still open as a board fault. A shift
-  never closes or cancels anything, and lists the work it thinks was dropped.
+- `guild:check-in` and `guild:shift`: Step 7 offers every complete goal that is still open to the
+  owner, whatever its `auto_close` says (the board closes a goal only when a project changes, so a goal
+  complete before the upgrade, or one that was reopened, waits for a hand close). A shift never closes
+  or cancels anything, and lists the work it thinks was dropped.
 - The agents tell their members that cancelled work is not work to do. Only the orchestrator and
   the user cancel or reopen work.
 - `import_guild` into Kumiai reads `schema_version` 12 files. See the import part of `kumiai.md`

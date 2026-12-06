@@ -446,7 +446,7 @@ INSERT INTO project (id,goal_id,title,body,status,approved_by,approved_at,create
 UPDATE project SET reviewed_by = 'reviewer', reviewed_at = '2026-01-02T00:00:00Z', review_rounds = 1, documented_at = '2026-01-03T00:00:00Z', shape = 'single' WHERE id = 'PROJ-007';
 INSERT INTO goal (id,title,success_criteria,status,auto_close,created_at,updated_at) VALUES
  ('GOAL-001','Cancelled with no event','Anything','cancelled',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
- ('GOAL-002','Complete, switch on, still open','Anything','in-progress',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+ ('GOAL-002','Complete, switch on, left for the owner','Anything','in-progress',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  ('GOAL-003','Running','Anything','in-progress',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  ('GOAL-005','Closed by hand in a shift','Anything','done',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  ('GOAL-006','Closed by the board in a shift','Anything','done',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
@@ -467,7 +467,27 @@ INSERT INTO event (ts,actor,verb,subject_type,subject_id,payload) VALUES
  ('2026-02-03T00:00:02Z','user','approved','project','PROJ-006','{}'),
  ('2026-02-03T00:00:03Z','orchestrator','moved','project','PROJ-006','{"from":"cancelled","to":"draft"}'),
  ('2026-02-03T00:00:04Z','user','approved','project','PROJ-006','{}');
+-- two views that count and list cancelled work, on purpose (the column names and order stay)
+DROP VIEW v_requirement_progress;
+CREATE VIEW v_requirement_progress AS
+SELECT r.id, r.project_id, r.status, r.priority,
+       COALESCE(COUNT(pl.id), 0) AS plans_total,
+       COALESCE(SUM(CASE WHEN pl.status = 'done' THEN 1 ELSE 0 END), 0) AS plans_done,
+       r.title,
+       COALESCE(SUM(CASE WHEN pl.status = 'cancelled' THEN 1 ELSE 0 END), 0) AS plans_cancelled
+  FROM requirement r LEFT JOIN plan pl ON pl.requirement_id = r.id
+ GROUP BY r.id, r.project_id, r.status, r.priority, r.title;
+DROP VIEW v_plans_ready;
+CREATE VIEW v_plans_ready AS
+SELECT pl.id, pl.requirement_id, r.project_id, p.goal_id, pl.kind, pl.priority, '-' AS needs, pl.files, pl.title
+  FROM plan pl
+  JOIN requirement r ON r.id = pl.requirement_id
+  JOIN project p     ON p.id = r.project_id
+ WHERE p.status IN ('approved', 'in-progress') AND r.status <> 'cancelled' AND pl.status IN ('open', 'cancelled');
 ```
+
+The last two statements replace `v_requirement_progress` and `v_plans_ready` with versions that count
+and list cancelled plans. The fixture does this on purpose, to make the two new G5 breaches fire.
 
 It must return exactly these rows, and no others:
 
@@ -477,8 +497,9 @@ It must return exactly these rows, and no others:
 | G5 | `project-done-no-requirements`, PROJ-003 and PROJ-007 | done, and no requirement is done (PROJ-003: its only requirement is cancelled. PROJ-007 has none at all, it is the minimal row) |
 | G5 | `project-not-closed`, PROJ-004 | REQ-004 is done and every other requirement is cancelled, so it should be done |
 | G5 | `goal-done-project-not-done`, GOAL-006 and PROJ-008 | the goal is done and PROJ-008 is a draft |
-| G5 | `goal-complete-not-closed`, GOAL-002 | complete, `auto_close` 1, still open |
 | G5 | `cancelled-parent-live-child`, GOAL-001 and PROJ-001, PROJ-002 and REQ-001, REQ-002 and PLAN-001 | a live child under a cancelled parent, at each level |
+| G5 | `progress-counts-cancelled`, REQ-004 and REQ-005 | the replaced `v_requirement_progress` counts their cancelled plans in `plans_total` |
+| G5 | `cancelled-work-listed`, PLAN-004 | the replaced `v_plans_ready` lists a cancelled plan of an approved project |
 | G9 | `approved-no-event`, PROJ-003, PROJ-004 and PROJ-007 | written without an `approved` event (noise from the minimal rows) |
 | G9 | `cancelled-no-event`, GOAL-001, PROJ-002, REQ-002, REQ-003, REQ-005 and PLAN-003 | cancelled with no `cancelled` event (PLAN-003: the reason is blank) |
 | G9 | `cancelled-event-without-move`, PLAN-002 (2 events) and PLAN-004 (1 event) | a `cancelled` event written by hand twice, and once with no move |
@@ -487,6 +508,9 @@ It must return exactly these rows, and no others:
 | C3.b | `started-project-no-shape`, PROJ-003 | done with no shape (noise from the minimal rows) |
 | C6 | `documented-no-docs`, PROJ-007, and `goal-done-project-undocumented`, GOAL-006 and PROJ-008 | PROJ-008 is not cancelled and not documented. A cancelled project would **not** be listed |
 | S4 | `shift-closed-a-goal`, GOAL-005 | the goal moved to done in a shift with no project event just before it. GOAL-006 moved one second after a `documented` event of its project and is **not** listed |
+
+GOAL-002 is complete with `auto_close` 1 and still open, and fires **nothing**: the board closes a goal only
+when a project changes, so the owner closes it by hand.
 
 Sanity: `SELECT COUNT(*) FROM goal;` Expected: `5`.
 

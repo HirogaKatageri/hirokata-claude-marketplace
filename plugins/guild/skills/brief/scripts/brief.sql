@@ -6,8 +6,9 @@ SELECT '## direction';    SELECT json_object('id',id,'status',status,'p',priorit
                                  'cancelled',projects_cancelled,
                                  'criteria',success_criteria,'title',title)
                             FROM v_goal_progress WHERE status NOT IN ('done','cancelled');
--- complete goals still open. auto_close 1 here means the board lagged (report it). auto_close 0
--- is a standing goal: close it by hand if the owner agrees.
+-- complete goals still open. Both kinds wait for the owner: auto_close 0 is a standing goal, and
+-- auto_close 1 is a goal the board has not closed (it closes a goal only when a project changes).
+-- Say "it looks complete: close it by hand if you agree".
 SELECT '## goals-complete'; SELECT json_object('id',id,'auto_close',auto_close,
                                  'criteria',success_criteria,'title',title)
                             FROM v_goals_complete;
@@ -78,7 +79,9 @@ SELECT '## to-write';     SELECT json_object('kind','goal-without-projects','id'
                           UNION ALL
                           SELECT json_object('kind','ready-to-propose','id',id,'title',title)
                             FROM v_projects_to_propose;
--- cancelled work: one counts row, then the rows cancelled directly (not by a cascade), newest first
+-- cancelled work: one counts row, then the rows cancelled directly (not by a cascade), newest first.
+-- One row per cancelled row, with its latest cancel: a row cancelled, reopened and cancelled again
+-- shows only the newer reason. The direct-cancel test (no `by`) is applied to that latest event.
 SELECT '## cancelled';    SELECT json_object('kind','counts',
                                  'goals',(SELECT COUNT(*) FROM goal WHERE status = 'cancelled'),
                                  'projects',(SELECT COUNT(*) FROM project WHERE status = 'cancelled'),
@@ -91,6 +94,8 @@ SELECT '## cancelled';    SELECT json_object('kind','counts',
                                  'with',COALESCE(json_extract(payload,'$.cascaded'),json('{}')))
                             FROM v_recent_activity a
                            WHERE verb = 'cancelled' AND json_extract(payload,'$.by') IS NULL
+                             AND a.id = (SELECT MAX(c.id) FROM event c WHERE c.verb = 'cancelled'
+                                          AND c.subject_type = a.subject_type AND c.subject_id = a.subject_id)
                              AND ((subject_type = 'goal' AND EXISTS (SELECT 1 FROM goal x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
                                OR (subject_type = 'project' AND EXISTS (SELECT 1 FROM project x WHERE x.id = a.subject_id AND x.status = 'cancelled'))
                                OR (subject_type = 'requirement' AND EXISTS (SELECT 1 FROM requirement x WHERE x.id = a.subject_id AND x.status = 'cancelled'))

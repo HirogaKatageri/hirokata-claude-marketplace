@@ -364,9 +364,10 @@ Step 7 closes nothing by default. Read the goals the board left to a person:
 read_view v_goals_complete
 ```
 
-A row with `auto_close` true should not be there: the board closes it at once. Report it (the board
-lagged or a status was set by hand). A row with `auto_close` false is a standing goal that looks
-complete. **Check-in only:** show it and ask whether to close it. If yes, read the goal first
+A row with `auto_close` true can be there too: after the server's migration that added the switch, or
+after a reopen, a complete goal stays open, because the board closes a goal only when a project
+changes. It is not a fault. A row with `auto_close` false is a standing goal that looks complete.
+**Check-in only:** show each row the same way and ask whether to close it. If yes, read the goal first
 (`get {"type": "goal", "key": "GOAL-003"}`), because the board may have closed it, then:
 
 ```text

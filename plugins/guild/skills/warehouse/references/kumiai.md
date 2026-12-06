@@ -386,8 +386,8 @@ Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_
 
 Gone (do not read them): `v_plans_pending_approval`, `v_coverage_due` (gone with 4.0.0), and every
 view of contract 1.x that named tasks, the graph, gates, findings or bugs. Cancelled work leaves
-the counts of `v_brief` and of the open, ready and `without` views, and `v_brief` has 26 facts here
-(the local board has 27: one more, `work_cancelled`).
+the counts of `v_brief` and of the open, ready and `without` views. `v_brief` has no `work_cancelled`
+fact here, which the local board has.
 
 `v_plans_ready` is the dispatch set: open plans of an approved or running project with nothing
 holding them (their own dependencies and their project's dependencies are done). Cancelled plans,
@@ -755,7 +755,7 @@ Page to the end (0.3) before you decide none is open. Pair rows by `subject_id`.
 
 | Question | Call |
 |---|---|
-| the numbers | `read_view v_brief` (26 facts here: `generated_at`, `actor`, counts of goals, projects, plans, issues, docs and cancelled work) |
+| the numbers | `read_view v_brief` (the facts: `generated_at`, `actor`, counts of goals, projects, plans, issues, docs and cancelled work) |
 | goals with no project | `read_view v_goals_without_projects` |
 | drafts that wait for a requirement or a plan | `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities` |
 | drafts ready to propose | `v_projects_to_propose` |

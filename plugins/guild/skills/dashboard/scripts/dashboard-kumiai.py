@@ -237,7 +237,9 @@ def payload_of(row):
 
 
 def cancelled(files):
-    """Cancel events of work that is still cancelled, newest first, with the reason."""
+    """The latest cancel event of each row that is still cancelled, newest first, with the reason.
+
+    A row cancelled, reopened and cancelled again has two cancel events: only the newer one counts."""
     status_of = {}
     title_of = {}
     for kind, name in (("goal", "goals"), ("project", "projects"), ("requirement", "requirements")):
@@ -250,9 +252,13 @@ def cancelled(files):
     events = sorted(files.get("cancel_events"), key=lambda r: (text(r, "ts"), number(r, "id")),
                     reverse=True)
     out = []
+    seen = set()
     for row in events:
         key = (row.get("subject_type"), row.get("subject_id"))
-        if row.get("verb", "cancelled") != "cancelled" or status_of.get(key) != "cancelled":
+        if row.get("verb", "cancelled") != "cancelled" or key in seen:
+            continue
+        seen.add(key)
+        if status_of.get(key) != "cancelled":
             continue
         data = payload_of(row)
         out.append({"ts": text(row, "ts"), "actor": text(row, "actor"), "type": key[0],

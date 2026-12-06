@@ -56,8 +56,7 @@ error, and the old tables would keep their old rules.
    `updated_at` changes, and no goal is closed or reopened by the upgrade. A row `upgrade-v13` in
    `guild_state` records the upgrade.
 4. Checks the copy: version 13, no broken foreign key, every row and every event as before, the
-   same tables, views, triggers and indexes as a fresh version 13 board, and `v_brief` runs
-   (27 facts).
+   same tables, views, triggers and indexes as a fresh version 13 board, and `v_brief` runs.
 5. Only then replaces `.guild/guild.db` with the copy.
 
 The live board is never edited in place. If the upgrade stops part way, the board is still at
@@ -81,15 +80,75 @@ UPDATE goal SET auto_close = 0 WHERE id = 'GOAL-003' RETURNING id, auto_close;
 
 Do it before the last project of that goal is documented. A goal that was `done` stays done.
 
+A goal that was already complete before the upgrade stays open: the upgrade closes no goal, and the
+board closes a goal only when a project changes. `v_goals_complete` lists it. Close it by hand if you
+agree:
+
+```sql
+UPDATE goal SET status = 'done' WHERE id = 'GOAL-00N' AND status IN ('open', 'in-progress') RETURNING id, status;
+```
+
+The upgrade names such goals when it ends. The same holds for a goal you reopen.
+
+## After the upgrade: work dropped with `[DROPPED]`
+
+Before 11.3.0, work that would not be built was renamed with a `[DROPPED]` prefix and left open. After
+the upgrade those rows are live work again: they show up as open, ready or waiting. Cancel them, with
+a reason, and take the prefix off. Do these steps in this order.
+
+1. **Standing goals first.** Cancelling the last open project of a goal can close the goal. Switch
+   `auto_close` off on a standing goal before you cancel anything under it (the section above).
+2. **Find the rows.** Look in all four tables:
+
+   ```sql
+   SELECT 'goal' AS level, id, status, title FROM goal WHERE title LIKE '[DROPPED]%'
+   UNION ALL SELECT 'project', id, status, title FROM project WHERE title LIKE '[DROPPED]%'
+   UNION ALL SELECT 'requirement', id, status, title FROM requirement WHERE title LIKE '[DROPPED]%'
+   UNION ALL SELECT 'plan', id, status, title FROM plan WHERE title LIKE '[DROPPED]%';
+   ```
+
+3. **Cancel each one with a reason, at the highest level that was dropped.** A project cancels its
+   requirements and plans that are not done, and a goal cancels its projects. Use the recipe of
+   `skills/check-in/references/board-sql.md` (*Cancel work*): write the `cancel` row with the reason,
+   then the move, then delete the `cancel` row. Keep the reason on one line, without a single quote.
+   This is one full example for a project:
+
+   ```sql
+   PRAGMA foreign_keys = ON;
+   UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
+   INSERT OR REPLACE INTO guild_state (key, value)
+   VALUES ('cancel', json_object('key', 'PROJ-004', 'reason', 'Dropped before 11.3.0'));
+   UPDATE project SET status = 'cancelled'
+    WHERE id = 'PROJ-004' AND status NOT IN ('done', 'cancelled')
+   RETURNING id, status;
+   DELETE FROM guild_state WHERE key = 'cancel';
+   ```
+
+   Use the table of the level for a goal, a requirement or a plan. Zero rows back, or an error line,
+   means nothing was cancelled.
+4. **Take the prefix off.** `[DROPPED]` is 9 characters, so the title starts at the 10th. `ltrim`
+   removes the space after it:
+
+   ```sql
+   UPDATE project SET title = ltrim(substr(title, 10))
+    WHERE id = 'PROJ-004' AND title LIKE '[DROPPED]%'
+   RETURNING id, title;
+   ```
+
+   Do the same for every row you cancelled, with its own table.
+
+On a Kumiai board these are the same data steps (contract 8.2): `update_project` with `status:
+cancelled` and a `reason`, then `update_project` with the new `title`. A requirement or plan has its
+own `update_*` call.
+
 ## What changes in behaviour
 
 - **Cancel, do not rename.** Work that will not be built is cancelled with a reason of 1 to 500
   characters. The reason is kept in the `cancelled` event. Cancel a whole project at the project: the
   cascade cancels its requirements and plans that are not done. Work you want back is reopened
   (a project returns to `draft` and needs your approval again).
-- **Goals close by themselves** unless `auto_close` is off. Check-in offers to close only a
-  complete standing goal, and reports a complete goal with the switch on that is still open as a
-  board fault. A shift never closes a goal.
+- **Goals close by themselves** unless `auto_close` is off. Check-in offers every complete goal that
+  is still open to you, whatever its switch says. A shift never closes a goal.
 - **The fix round.** A done project goes back to `in-progress` first, clearing `reviewed_by`,
   `reviewed_at` and `documented_at`, then the fix plans run. A plan cannot start in a done project.
 - **The brief and the dashboard** show "N cancelled" beside their counts, and the reasons of the

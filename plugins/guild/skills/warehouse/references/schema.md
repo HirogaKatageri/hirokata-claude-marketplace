@@ -73,11 +73,17 @@ open. The history stays.
 - **How.** Write the reason, then move the status. The reason crosses as the `guild_state` key
   `cancel`, `json_object('key', '<ROW-ID>', 'reason', CAST(x'<hex>' AS TEXT))`, written in the same
   script just before the `UPDATE`. `board-sql.md` has the recipe. The reason is 1 to 500
-  characters after trimming, with no NUL character. A missing, blank, long or NUL reason, or a key
+  characters after trimming (spaces, tabs, line breaks and the other Unicode spaces, such as the
+  no-break space), with no NUL character. A missing, blank, long or NUL reason, or a key
   for another row, refuses the cancel and nothing changes. The board deletes the key when the cancel
-  is done, so a reason is never reused.
+  happens. A cancel that changes no row (a done or cancelled row, a refused reason) leaves it
+  behind, so the caller deletes it in the same script (`DELETE FROM guild_state WHERE key =
+  'cancel';`) and writes a new reason before the next cancel.
 - **Which rows.** A `done` row cannot be cancelled and a cancelled row cannot be cancelled again.
   A running plan can be cancelled and keeps its claim.
+- **Never insert a row as `cancelled`.** The board accepts it, but the row has no reason and no
+  `cancelled` event. Create the row live, then cancel it. `guild:validate` reports such a row
+  (`cancelled-no-event`).
 - **Cascade.** Cancelling a goal cancels its projects that are not done or cancelled, and what is
   below them. A project cancels its requirements and plans, a requirement its plans. Done children
   stay done.
@@ -207,6 +213,10 @@ script that writes.
 ## Views that must always be empty
 
 `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
+
+A done plan of a project that was approved before and then reopened or sent back to draft is not
+listed in `v_plans_out_of_turn`: the old `approved` event shows it was built in turn. A running plan
+there, or any plan past `open` in a project nobody approved, is still listed.
 
 ---
 

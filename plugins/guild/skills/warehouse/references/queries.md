@@ -220,8 +220,11 @@ VALUES ('cancel', json_object('key', 'PROJ-001', 'reason', <hex>));
 
 UPDATE project SET status = 'cancelled'
  WHERE id = 'PROJ-001' AND status NOT IN ('done', 'cancelled') RETURNING id, status;
+
+DELETE FROM guild_state WHERE key = 'cancel';
 ```
 
+The last line keeps a refused cancel from leaving its reason behind (`board-sql.md`, *Cancel work*).
 Cancelling a project cancels its requirements and plans (do not cancel them one by one). Read
 what it did from the `cancelled` events:
 
@@ -290,7 +293,8 @@ UPDATE project SET documented_at = <now>
  WHERE id = 'PROJ-001' AND reviewed_at IS NOT NULL AND documented_at IS NULL
 RETURNING id, documented_at;
 
--- the board closes a complete goal by itself. Only a goal with auto_close = 0 waits for a person
+-- the board closes a complete goal when a project changes. A complete goal still listed waits for a person
+-- (a standing goal, or one the board has not closed). Zero rows back: it was already closed or cancelled
 SELECT id, success_criteria, auto_close FROM v_goals_complete;
 UPDATE goal SET status = 'done' WHERE id = 'GOAL-001' AND status IN ('open', 'in-progress') RETURNING id, status;
 
