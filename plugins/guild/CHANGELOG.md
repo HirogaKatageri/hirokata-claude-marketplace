@@ -16,6 +16,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.4.1] - 2026-12-07
+
+A patch release. It fixes ISSUE-009, which the review of 11.4.0 found. There is no behaviour change
+besides this, no schema change (the local schema stays at version 13) and nothing to upgrade by hand.
+A local board and a Kumiai 4.0.0 server are not affected: they have no refused finishing call.
+
+### Fixed
+- **A project the owner sent back now gets its docs refreshed.** In 11.4.0 the guild skipped the
+  librarian whenever the docs of a project already existed and read back. After a Send back that was
+  wrong: the old docs described the first round, and the fix round ended with no new documentation.
+  The librarian is now skipped only when the project has at least one doc, every doc has an
+  `updated_at` at or after the project's `reviewed_at`, and the three reads read back. Then the guild
+  retries the finishing call once. In every other case the librarian runs. A project the owner sent
+  back always gets the librarian in its fix round. The rule is written once, in
+  `skills/check-in/references/board-kumiai.md` (*Close the documentation*); check-in Steps 1.3 and 6,
+  the shift table and `kumiai.md` 4.14 point to it. `evals/board/kumiai-41-check.sh` checks the rule.
+- The plugin version is 11.4.1 in every place that carries it. 11.4.0 stays as history.
+
 ## [11.4.0] - 2026-12-07
 
 The plugin learns the project status `for-human-review` that Kumiai 4.1.0 adds. This is a minor,
@@ -35,7 +53,8 @@ local schema stays at version 13 and `schema.sql` is unchanged, because no table
 - **A refused finishing call is retried without a new librarian.** A refusal leaves the project
   `done` and reviewed with `documented_at` empty. When its docs already exist and read back, the next
   session makes the finishing call once more and does not write the docs again. A second refusal is
-  reported in the server's words, with no fallback to a plain `documented_at` stamp.
+  reported in the server's words, with no fallback to a plain `documented_at` stamp. *(The rule for "docs already exist" was too wide: it is replaced by a time rule in
+  11.4.1, see above.)*
 - **Waiting and sent-back projects.** A waiting project is frozen: the guild adds no plan, spawns
   no agent for it and never moves it. The owner clears it with Mark done or Send back (a reason is
   required); the guild does neither.

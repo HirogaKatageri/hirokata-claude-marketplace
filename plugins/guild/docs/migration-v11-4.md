@@ -1,4 +1,4 @@
-# Plugin 11.4.0: Kumiai 4.1 and the For Human Review status
+# Plugin 11.4.0 (patched in 11.4.1): Kumiai 4.1 and the For Human Review status
 
 Plugin version 11.4.0 teaches the guild one new thing: the project status `for-human-review`, which
 Kumiai 4.1.0 adds. This page says who sees a difference, what the difference is, and what you do
@@ -28,10 +28,13 @@ is always `done`.
   in the host and be at most 500 characters. **An address the server would refuse is left out and
   reported**, never corrected, so that it cannot cost the whole finishing call.
 - **A refused finishing call is retried, not redone.** If the server refuses the call, the project
-  stays `done` and reviewed, with `documented_at` empty. The next session sees that its docs already
-  exist and read back, so it does not start a new librarian. It makes the finishing call again, once.
-  A second refusal is reported in the server's words, and the guild never falls back to a plain
-  `documented_at` stamp.
+  stays `done` and reviewed, with `documented_at` empty. The next session starts no new librarian
+  only when the project has at least one doc and every doc is at least as new as the project's
+  `reviewed_at` (and the docs read back). Then it makes the finishing call again, once. In every
+  other case the librarian runs. **A project you sent back always gets its docs refreshed** in the
+  fix round. A second refusal is reported in the server's words, and the guild never falls back to a
+  plain `documented_at` stamp. (This time rule is from 11.4.1; 11.4.0 skipped the librarian whenever
+  docs existed, which was wrong after a Send back. Nothing to upgrade by hand.)
 - **It is not done.** The brief, the dashboard and the reports say "N for review". The goal that holds
   the project does not close. A project or plan that depends on it stays blocked. The guild adds no
   plan to it, starts no agent for it and does not move it.

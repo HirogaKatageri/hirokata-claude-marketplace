@@ -1,6 +1,6 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 13, plugin version 11.4.0)
+**Status:** current (local board schema version 13, plugin version 11.4.1)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
 [`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
@@ -15,7 +15,7 @@
 The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
 forgets a step still cannot break a rule that the engine holds.
 
-The schema version (13) and the plugin version (11.4.0) differ on purpose: the plugin version moves
+The schema version (13) and the plugin version (11.4.1) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
 removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
 switch `auto_close`. The guild does not plan, write or ask for tests that

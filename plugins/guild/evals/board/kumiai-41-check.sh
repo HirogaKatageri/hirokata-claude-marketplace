@@ -27,6 +27,7 @@ expect() { # name, expected, actual
 contains() { # name, needle, actual
   case "$3" in *"$2"*) echo "PASS $1" ;; *) echo "FAIL $1"; echo "  want to contain: $2"; echo "  got: $3"; fail=1 ;; esac
 }
+flat() { tr '\n' ' ' | tr -s ' '; } # one line, so a needle does not depend on where a line wraps
 absent() { # name, needle, actual
   case "$3" in *"$2"*) echo "FAIL $1"; echo "  must not contain: $2"; fail=1 ;; *) echo "PASS $1" ;; esac
 }
@@ -218,9 +219,35 @@ contains "board-kumiai.md pull_request_url rule names a host" "with a host" "$cl
 contains "board-kumiai.md pull_request_url rule names a control character" "control character" "$close"
 contains "board-kumiai.md pull_request_url rule names an @ in the host" 'an @ in the host' "$close"
 contains "board-kumiai.md retries the finishing call without the librarian" "A project whose finishing call was refused before" "$close"
-contains "board-kumiai.md retry says not to spawn the librarian again" "do not spawn the librarian again" "$close"
+retry="$(section "$BOARD_KUMIAI" '^[*][*]A project whose finishing call was refused before' '^[*][*]finish-as `done`')"
+contains "retry paragraph skips the librarian by the time rule, naming reviewed_at" "\`reviewed_at\`" "$retry"
+contains "retry paragraph compares the doc updated_at" "\`updated_at\`" "$retry"
+contains "retry paragraph asks that every doc is at or after reviewed_at" "**every doc** of the project has an" "$(printf '%s' "$retry" | flat)"
+contains "retry paragraph says at or after the project's reviewed_at (a flipped comparison fails)" "at or after the project's \`reviewed_at\`" "$(printf '%s' "$retry" | flat)"
+absent "retry paragraph never says before the project's reviewed_at for a skip" "\`updated_at\` before the project's \`reviewed_at\`" "$(printf '%s' "$retry" | flat)"
+contains "retry paragraph says to compare the times as times, not as text" "compare them as times, not as text" "$(printf '%s' "$retry" | flat)"
+contains "retry paragraph needs at least one doc" "at least one doc" "$retry"
+contains "retry paragraph skips the librarian only under that rule" "**Skip the librarian** only when" "$retry"
+contains "retry paragraph spawns the librarian when a doc is older than reviewed_at" "**Spawn the librarian**" "$retry"
+contains "retry paragraph says a sent back project always gets the librarian" "A project the owner sent back always gets the librarian" "$retry"
+contains "retry paragraph names the sent-back event newer than the docs" "\`sent-back\` event newer than its docs" "$retry"
+contains "retry paragraph keeps the refusal rule for the same session" "A refused call in this same session follows the refusal rule" "$retry"
+absent "retry paragraph no longer skips on docs that merely exist" "docs of its own that read back" "$retry"
+contains "board-kumiai.md After a Send back says the fix round ends with new docs" "ends with a new documentation" "$(section "$BOARD_KUMIAI" '^## After a Send back' '^## Reopen for fixes')"
+contains "board-kumiai.md After a Send back points at the same direction (at or after reviewed_at)" "only when every doc is at or after \`reviewed_at\`" "$(section "$BOARD_KUMIAI" '^## After a Send back' '^## Reopen for fixes' | flat)"
+contains "kumiai.md 4.14 restates the same direction (at or after reviewed_at)" "\`updated_at\` at or after the project's \`reviewed_at\`" "$(cat "$KUMIAI_MD" | flat)"
 contains "check-in Step 6 points to the retry" "retry the call once instead" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md")"
+contains "check-in Step 6 skips the librarian only when every doc is as new as the review" "every doc of the project is as new as the review" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md" | flat)"
+absent "check-in Step 6 never says newer than reviewed_at for the skip" "every doc of the project is newer than" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md" | flat)"
+contains "check-in Step 6 says a sent back project gets its docs refreshed" "owner sent back always gets its docs refreshed" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md")"
+absent "check-in no longer skips the librarian on docs that merely exist" "docs already exist and read back" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md")"
+contains "check-in Step 1.3 says the fix round ends with new docs" "The
+fix round ends with new docs" "$(section "$PLUGIN_DIR/skills/check-in/SKILL.md" '^### 1[.]3 ' '^### 1[.]4 ')"
 contains "shift row 6 points to the retry" "the shift retries the call once" "$(cat "$PLUGIN_DIR/skills/shift/SKILL.md")"
+contains "shift row 6 skips the librarian only when every doc is as new as the review" "every doc of the project is as new as the review" "$(cat "$PLUGIN_DIR/skills/shift/SKILL.md" | flat)"
+absent "shift row 6 never says newer than reviewed_at for the skip" "every doc of the project is newer than" "$(cat "$PLUGIN_DIR/skills/shift/SKILL.md" | flat)"
+contains "shift row 6 says a sent back project gets its docs refreshed" "owner sent back always gets its docs refreshed" "$(cat "$PLUGIN_DIR/skills/shift/SKILL.md")"
+absent "shift no longer skips the librarian on docs that merely exist" "docs already exist and read back" "$(cat "$PLUGIN_DIR/skills/shift/SKILL.md")"
 for f in check-in/SKILL.md shift/SKILL.md; do
   body="$(cat "$PLUGIN_DIR/skills/$f")"
   contains "$f points to Close the documentation" "Close the documentation" "$body"
@@ -280,7 +307,7 @@ mkt_guild="$(python3 -I -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
 print([p['version'] for p in d['plugins'] if p['name'] == 'guild'][0])" "$REPO/.claude-plugin/marketplace.json")"
-expect "plugin.json version is 11.4.0" "11.4.0" "$version"
+expect "plugin.json version is 11.4.1" "11.4.1" "$version"
 expect "marketplace.json top version equals plugin.json" "$version" "$mkt_top"
 expect "marketplace.json guild entry version equals plugin.json" "$version" "$mkt_guild"
 contains "root README table row carries the version" "| $version |" "$(grep -F '[**guild**]' "$REPO/README.md")"
