@@ -11,7 +11,7 @@ project status `for-human-review`, and section 0.6 says how a session finds out 
 it. The model is goal, project, requirement, plan. The user approves a **project** once. A plan has
 no approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.4.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+**Plugin 11.4.1 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
 refuses a 3.x server (section 0.6). On a 4.1 or later server it may also finish a project in
 `for-human-review`; on a 4.0.0 server it finishes it as `done`. A Kumiai workspace needs no upgrade
 from the plugin: the server holds the board. Section 4.15 says which tools of the 3.0.0 server are
@@ -776,6 +776,11 @@ update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
   source of that call, its rules and what a refusal does; it is not copied here.
 
 The server refuses a `documented_at` on a project that was not reviewed.
+
+The librarian is skipped only when every doc of the project has an `updated_at` at or after the
+project's `reviewed_at` (the doc row carries `created_at` and `updated_at`); a project the owner sent
+back always gets its docs refreshed. The rule is written once, in `board-kumiai.md` § *Close the
+documentation*.
 
 ### 4.15 Tools the plugin no longer uses
 

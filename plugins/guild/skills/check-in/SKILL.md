@@ -270,8 +270,9 @@ Plans already `done` stay done. A resumed run only does what the board says is l
 `board-kumiai.md` § *After a Send back*: a project that is `in-progress` with `reviewed_at` empty,
 whose latest `sent-back` event is newer than its latest `moved` event. File each reason once. Then
 route each project: at `review_rounds` 2 it goes to the owner with its open issues; otherwise it goes
-to Step 5.4 when an open issue has no fix plan yet, or to Step 4 when its fix plans already exist. A
-local board and a 4.0.x server skip this. A shift runs this step too.
+to Step 5.4 when an open issue has no fix plan yet, or to Step 4 when its fix plans already exist. The
+fix round ends with new docs: the librarian runs again (Step 6). A local board and a 4.0.x server skip
+this. A shift runs this step too.
 
 ### 1.4 Report
 
@@ -610,9 +611,9 @@ prompt. It writes docs for the project, tags them and links them to related docs
 back, then close the documentation (`board-sql.md` § *Close the documentation*) and append a line to
 `CHANGELOG.md` under `## [Unreleased]`:
 `- {project title} ({PROJ-id}): {one sentence on what now works}`.
-On Kumiai 4.1 or later, skip the librarian when the project's docs already exist and read back (an
-earlier finishing call was refused): retry the call once instead, see `board-kumiai.md` § *Close the
-documentation*.
+On Kumiai 4.1 or later, skip the librarian only when every doc of the project is as new as the review
+(an earlier finishing call was refused): retry the call once instead. A project the
+owner sent back always gets its docs refreshed. See `board-kumiai.md` § *Close the documentation*.
 
 **On Kumiai 4.1 or later** (finish-as `for-human-review`, Step 1.1b) closing the documentation is the
 one call of `board-kumiai.md` § *Close the documentation*: it sets `status: for-human-review` and

@@ -4,7 +4,7 @@ A curated collection of Claude Code plugins for enhanced development workflows. 
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
-| [**guild**](plugins/guild) | 11.4.0 | Agent orchestration on a SQLite board whose rules live in the schema. One approval per project, one agent builds it |
+| [**guild**](plugins/guild) | 11.4.1 | Agent orchestration on a SQLite board whose rules live in the schema. One approval per project, one agent builds it |
 | [**software**](plugins/software-project) | 1.1.1 | Task classification by clean-architecture phase, plan splitting, conventional commits, daily handoff reports |
 | [**research**](plugins/research) | 1.0.0 | Multi-perspective deep research, after Stanford's STORM method |
 | [**storytelling**](plugins/storytelling) | 1.0.0 | Six storytelling frameworks for making a message land |
@@ -99,7 +99,7 @@ guild status
 
 ## How to Use the Guild Plugin
 
-The Guild plugin (v11.4.0, local board schema version 13) runs agents against a board in one database. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
+The Guild plugin (v11.4.1, local board schema version 13) runs agents against a board in one database. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
 
 **The plugin is a schema and a set of skills, not a program.** `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger.
 
@@ -115,7 +115,7 @@ goal -> project manager -> projects and requirements   (with you)
 
 **Version 11 is a breaking change.** It does not read version 10 boards: check-in archives the old board and starts a new one. What was removed and what replaced it is in [`plugins/guild/docs/migration-v11.md`](plugins/guild/docs/migration-v11.md). The Kumiai backend returns in 11.1 and follows the version 11 model. The free schema check is `plugins/guild/evals/board/schema-check.sh`.
 
-**Plugin 11.4.0, schema 13 and Kumiai contract 4.x.** The plugin version and the board schema version differ on purpose: the schema version moves only when the board's tables change. A local board at schema version 12 is upgraded by check-in, which backs it up to `.guild/guild.v12.db` first. The Kumiai backend needs a server with contract 4. Dropped work is now cancelled with a reason, and a goal closes itself unless it is a standing goal. See [`plugins/guild/docs/migration-v12-1.md`](plugins/guild/docs/migration-v12-1.md).
+**Plugin 11.4.1, schema 13 and Kumiai contract 4.x.** The plugin version and the board schema version differ on purpose: the schema version moves only when the board's tables change. A local board at schema version 12 is upgraded by check-in, which backs it up to `.guild/guild.v12.db` first. The Kumiai backend needs a server with contract 4. Dropped work is now cancelled with a reason, and a goal closes itself unless it is a standing goal. See [`plugins/guild/docs/migration-v12-1.md`](plugins/guild/docs/migration-v12-1.md).
 
 **Finishing a project (Kumiai 4.1 and local boards).** On a Kumiai server with contract 4.1 or later, a reviewed and documented project is finished as `for-human-review`: it waits for you to Mark done or Send back in Kumiai, and the guild never clears it. On a local `tursodb` board, and on a Kumiai 4.0.0 server, nothing changes: the project is finished as `done`, as before. The local board has no schema 14 and gets no such status, and the schema version stays 13 because no table changed. The status is for projects only. Nothing needs upgrading. See [`plugins/guild/docs/migration-v11-4.md`](plugins/guild/docs/migration-v11-4.md).
 

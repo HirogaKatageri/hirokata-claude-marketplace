@@ -7,7 +7,7 @@ triggers — rather than in a program that wraps it.
 There is no guild command line. `tursodb` already runs SQL, so every member reaches the board the
 same way: it loads the `guild:warehouse` skill and writes SQL.
 
-> **Plugin version 11.4.0. Local board schema version 13. Kumiai contract 4.x.** The plugin and
+> **Plugin version 11.4.1. Local board schema version 13. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves only when the board's tables change. A board at schema version 12 is upgraded by check-in,
 > which backs it up to `.guild/guild.v12.db` first. The plugin needs a Kumiai server with contract 4:

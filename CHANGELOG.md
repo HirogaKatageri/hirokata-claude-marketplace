@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Guild Plugin v11.4.1 — a project the owner sent back gets its docs refreshed (ISSUE-009).** The
+  librarian is now skipped only when the project has at least one doc and every doc is at least as
+  new as the project's `reviewed_at`; otherwise it runs. No schema change, nothing to upgrade.
+  Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Added
 - **Guild Plugin v11.4.0 — the Kumiai 4.1 status `for-human-review` (local board schema 13, unchanged).**
   On a Kumiai server with contract 4.1 or later, a reviewed and documented project now waits for its

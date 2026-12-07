@@ -275,6 +275,8 @@ Kumiai 4.1 or later only. The owner's Send back leaves a project `in-progress`, 
 `reviewed_by`, `reviewed_at` and `documented_at` empty and `review_rounds` kept (Step 5.4 says what
 to do with it). The guild never makes the Send back itself. Check-in finds it in Step 1.3, and a
 shift finds it the same way, because a shift runs Steps 1.1 to 1.3.
+The fix round after a Send back ends with a new documentation: the librarian runs again (see
+*Close the documentation*, which skips it only when every doc is at or after `reviewed_at`).
 
 A project is **sent back and not yet settled** when all three hold:
 
@@ -394,11 +396,28 @@ update_project {"actor": "orchestrator", "key": "PROJ-002", "expect_status": "do
 
 **A project whose finishing call was refused before** (Kumiai 4.1 or later). A refused call leaves
 the project `done` and reviewed with `documented_at` empty, so it shows in `v_projects_to_document`
-again in the next session. When such a project already has docs of its own that read back (the three
-`list` reads above), do not spawn the librarian again over them. Make the finishing call again, once
-in this session, under the same refusal rule: a second refusal is reported in the server's words, and
-there is no fallback to a plain `documented_at` stamp. Append the `CHANGELOG.md` line only when it is
-not already there for this project. A local board and a 4.0.x server have no such refusal and keep
+again in the next session. Its docs were already written, so a new librarian is not always needed.
+The one rule is time: the librarian always writes after the review, so docs written after
+`reviewed_at` belong to this project's documentation step, and only the finishing call was refused.
+Read `reviewed_at` from the project row and `updated_at` from each doc row (both are ISO-8601 UTC
+times: compare them as times, not as text; the doc rows are the first `list` read above). Then:
+
+- **Skip the librarian** only when there is at least one doc, **every doc** of the project has an
+  `updated_at` at or after the project's `reviewed_at`, and the three `list` reads above read back.
+  Do not spawn the librarian again over them. Make the finishing call again, once in this session,
+  under the same refusal rule: a second refusal is reported in the server's words, and there is no
+  fallback to a plain `documented_at` stamp. Append the `CHANGELOG.md` line only when it is not
+  already there for this project.
+- **Spawn the librarian** as for a first documentation in every other case: no doc at all, or at least
+  one doc with an `updated_at` before `reviewed_at`.
+- **A project the owner sent back always gets the librarian.** This is the plain case, and it follows
+  from the time rule: the Send back cleared `reviewed_at`, the fix round ended in a new review with a
+  newer `reviewed_at`, and the docs of the first documentation are older than it. So the fix round
+  ends with refreshed docs, and the old docs are never kept as they were. A project with a
+  `sent-back` event newer than its docs gets the librarian for the same reason.
+
+A refused call in this same session follows the refusal rule above and nothing more: it is reported,
+there is no new retry, and no fallback. A local board and a 4.0.x server have no such refusal and keep
 their flow.
 
 **finish-as `done`** (a Kumiai 4.0.x server): the call stamps `documented_at` alone and the project
