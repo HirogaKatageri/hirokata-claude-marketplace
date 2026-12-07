@@ -59,6 +59,7 @@ section of its id, and returns nothing on a healthy board):
 | `cancelled-work-listed` | G5 | `v_plans_ready` or `v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project. **Local only.** |
 | `requirement-done-no-plans`, `project-done-no-requirements` | G5 | Done needs at least one done child: a requirement whose plans are all cancelled is not done, and neither is a project whose requirements are all cancelled. |
 | `schema-version` | G2 | The board is not at version 13. A version 12 board fails here, and the detail points to `upgrade-12-to-13.sh`. |
+| `for-human-review-unsound` | G5 | **Kumiai 4.1 or later only.** A project that waits for human review lacks `reviewed_by`, `reviewed_at` or `documented_at`, or its goal is `done` or `cancelled`, or a requirement or plan of it is still live. The local board has no such status, so this breach exists only on a Kumiai server. |
 
 **Some assertions are local only.** The rows marked "Local only" above, and the done-plan exemption in G6
 (a done plan of a project that was approved before is not out of turn), run on the local board and are
@@ -161,13 +162,14 @@ Not checked here: who moved a status, whether the user decided, whether the rost
 ## On Kumiai
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6 and 4.23). Call `whoami` once:
-`contract` must start with `4.`. Use one tool prefix and the workspace of `.guild/config.yaml`. It is
+`contract` must be a 4.x contract, and the warehouse's `contract-gate.py` decides it: run it after
+the `whoami` and keep its word as **finish-as** for this run (0.6). Use one tool prefix and the workspace of `.guild/config.yaml`. It is
 read-only: the calls are `check_invariants` and `fingerprint`.
 
 | Invocation | Call |
 |---|---|
 | `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
-| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`. A process the server does not know is `VALIDATION`: report it, never guess another name. There is no `qa` and no `release` process any more (contract 4.0.0): never ask for them |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`. A process the server does not know is `VALIDATION`: report it, never guess another name. There is no `qa` and no `release` process any more (gone with 4.0.0): never ask for them |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
 Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);
@@ -175,6 +177,12 @@ Read the answer by its fields: `ok` is false when any failure exists (nothing is
 with an empty string for NULL, printed verbatim; `checked` lists the ids that ran; `skipped` lists
 the ids the server cannot run, each with a reason: `G2.version`, `G4.bad-timestamp` and `G11.id-gap`
 always, `S.clean-tree` and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`.
+A failure named `for-human-review-unsound` (G5, Kumiai 4.1 or later) is reported like any other, with its
+rows and one line on what it means: the project that waits is not sound (a stamp is missing, its goal
+is closed, or something under it is live). It is closed by the owner (Mark done, Send back or cancel)
+or by repairing the goal or child that changed, never by the guild writing the board. Never work
+around it. A local board has no such status, so no local invariant is added or changed.
+
 Run the `skipped` ids that are files or git yourself, from the project directory, and report the
 rest as not checked. Also list the local-only breach names (`cancelled-event-without-move`,
 `progress-counts-cancelled`, `cancelled-work-listed`) as "not checked on Kumiai": the server does not

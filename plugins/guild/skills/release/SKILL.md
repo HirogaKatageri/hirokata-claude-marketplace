@@ -28,7 +28,7 @@ DB=.guild/guild.db
 
 **Backend.** `backend:` in `.guild/config.yaml` — absent means `local`, and the SQL below is the
 local path. On `backend: kumiai` there is no SQL: load `guild:warehouse` → `references/kumiai.md`
-(sections 0.1 to 0.6), check `whoami` (`contract` starts with `4.`, see 0.6), and use the calls of **On
+(sections 0.1 to 0.6), check `whoami` (`contract` must be a 4.x contract, and `contract-gate.py` decides it; see 0.6), and use the calls of **On
 Kumiai** at the end of this page. The changelog and git steps are the same on both backends.
 
 ## Arguments
@@ -36,6 +36,9 @@ Kumiai** at the end of this page. The changelog and git steps are the same on bo
 - `--dry-run` — print the full plan, write nothing, run no git command
 - `--only PROJ-NNN[,PROJ-MMM]` — release only the named projects (default: every `done`
   project not already recorded in a previous release)
+
+A project that waits for human review (Kumiai 4.1 or later, status `for-human-review`) is not `done`,
+so it is not released until its owner marks it done.
 
 ## Step 1 — preconditions
 

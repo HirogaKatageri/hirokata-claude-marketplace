@@ -29,7 +29,7 @@ Use them as a **contract** (before a skill is written, its section says what the
 like when it ends) and as a **check** (run section 3 after every skill, then that skill's section).
 
 **Two version numbers, kept apart.** This file checks the LOCAL board, which is at schema version
-**13** (G2 wants 13). The Kumiai server (contract 4.0.0) keeps its own copy of these assertions and
+**13** (G2 wants 13). The Kumiai server (contract 4.x) keeps its own copy of these assertions and
 runs them as `check_invariants` in Postgres. Its copy is the one reviewed in the contract's section
 7.1 and follows the schema **12** expectations plus cancelled work and the goal that closes itself,
 so the ids and breach names below are the same on both sides, except these, which are local only
@@ -175,6 +175,15 @@ are right. `progress-counts-cancelled`: a progress view counts cancelled work in
 cancelled count differs from the tables (the detail is the view, the total and cancelled counts it
 shows, then the counts the tables hold). `cancelled-work-listed`: `v_plans_ready` or
 `v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project.
+
+**A breach that exists only on Kumiai 4.1 or later.** On a Kumiai 4.1 or later server a project can
+wait for human review (status `for-human-review`), and the server's `check_invariants` holds it to the
+breach `for-human-review-unsound` inside G5: the project is missing `reviewed_by`, `reviewed_at` or
+`documented_at`, its goal is `done` or `cancelled`, or a requirement or plan of it is still live. The
+database keeps this rule true, so the breach should fire only when a goal or a child changed by another
+path. The local board has no such status (it is at schema 13 and stays there), so **no local
+invariant is added or changed** and no SQL block here mentions it. `guild:validate` on a Kumiai board
+shows the breach with its rows when the server returns it.
 
 ```sql
 SELECT 'requirement-done-plan-not-done' AS breach, r.id AS row_id, pl.id AS detail FROM requirement r JOIN plan pl ON pl.requirement_id = r.id WHERE r.status = 'done' AND pl.status NOT IN ('done', 'cancelled')
@@ -405,6 +414,16 @@ UNION ALL SELECT 'fix-plan-after-second-review', pl.id, p.id FROM plan pl JOIN r
 UNION ALL SELECT 'reopened-without-fix-plan', p.id, p.status FROM project p WHERE p.status IN ('approved', 'in-progress') AND p.review_rounds >= 1 AND NOT EXISTS (SELECT 1 FROM plan pl JOIN requirement r ON r.id = pl.requirement_id WHERE r.project_id = p.id AND pl.kind = 'fix' AND pl.status NOT IN ('done', 'cancelled'))
  AND NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = 'project' AND e.subject_id = p.id AND e.verb = 'moved' AND json_extract(e.payload, '$.from') = 'cancelled');
 ```
+
+**After a Send back (Kumiai 4.1 or later only; a local board has no such move).** The owner can send a
+project that waits for human review back to `in-progress`. It keeps `review_rounds`, so it can already be
+at the cap of two rounds, and then the fix round that `more-than-two-rounds` and
+`fix-plan-after-second-review` forbid is not allowed. The guild does not write one: it puts every open
+issue, with the Send back reason, in front of the owner and never loops (owner decision, ISSUE-094).
+The check-in's Step 5.4 holds that one statement. Until the project has a fix plan,
+`reopened-without-fix-plan` names it: that is expected after a Send back and not a fault of the guild.
+A Send back is a move from `for-human-review`, not from `done`, so `second-fix-round` does not count it.
+No SQL block above changes.
 
 ### C6 — Document, then goals
 

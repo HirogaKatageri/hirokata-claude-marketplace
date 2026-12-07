@@ -90,7 +90,9 @@ is computed in the browser at view time.
 ### Step 2 on Kumiai
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6). Call `whoami` once: `contract`
-must start with `4.` (0.6 says what to tell the user otherwise). Use one tool prefix and the workspace of `.guild/config.yaml`, and call
+must be a 4.x contract, and the warehouse's `contract-gate.py` decides it: run it after the `whoami`
+and keep its word as **finish-as** for this run (0.6 says what to tell the user when it refuses).
+Use one tool prefix and the workspace of `.guild/config.yaml`, and call
 **read tools only** (`read_view`, `list`). Page every read to the end (`next_offset`). Save the
 `rows` of each call to one file of one scratch directory (`/tmp/guild-dash/<name>.json`, one file per
 name), as it came back:
@@ -117,6 +119,13 @@ name), as it came back:
 | `undocumented` | `read_view v_projects_to_document` |
 | `activity` | `read_view v_recent_activity` with `limit` 200 |
 | `cancel_events` | `list event` with `where` `{"verb": "cancelled"}`, newest first, `limit` 200 |
+| `for_human_review` | **only when finish-as is `for-human-review` (Kumiai 4.1 or later):** `read_view v_projects_for_human_review` (oldest first; `waiting_since`, `pull_request_url`) |
+| `sent_back_events` | **only when finish-as is `for-human-review`:** `list event` with `where` `{"verb": "sent-back"}`, newest first, `limit` 200 (the payload is an object or a JSON string with the `reason`) |
+
+On a 4.0.0 server and on a local board these two files are **not read and not saved**: the script
+takes the missing file as "this server has no such status" and prints exactly what 11.3.0 printed.
+A missing column is read as zero, never as an error: `v_goal_progress` carries `projects_for_review`
+only on 4.1 or later.
 
 A call that fails stops the build and is reported: never save an empty file for it, because the
 page would show a board that lost a key. Then:
@@ -129,7 +138,12 @@ grep -c '<' /tmp/guild-data.json      # must be 0
 
 The script prints the same keys, in the same order, as `dashboard.sql`, and escapes `<`, `>` and
 `&` itself. It exits non-zero and prints nothing when a file is not a list of rows. Compare the
-key list with the one in `dashboard.sql` and stop on any difference.
+key list with the one in `dashboard.sql` and stop on any difference. **One difference is allowed, on
+Kumiai 4.1 or later only:** when `for_human_review.json` was saved, the script appends exactly one
+key, `for_review`, **last** (a list of `{id, goal, priority, waiting_since, pull_request_url,
+reviewed_at, documented_at, sent_back_reason, sent_back_at, title}`, oldest first), and appends the
+field `for_review` (a number) as the last field of every `goals` row. Any other extra or missing key
+is a stop. A `pull_request_url` that is not an https address comes out as `""`.
 
 ## Step 3 — write the page
 
@@ -195,8 +209,8 @@ Nothing printed is the passing result.
 
   | View | Answers | From |
   |------|---------|------|
-  | **Goals** | each open goal with its `success_criteria`, project progress with "N cancelled" beside it, and its projects listed under it. A standing goal (`auto_close` 0) is tagged as one. A goal in `goals_complete` is flagged "looks complete: close it by hand if you agree", whatever its `auto_close` is | `goals`, `goals_complete`, `projects` |
-  | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
+  | **Goals** | each open goal with its `success_criteria`, project progress with "N cancelled" beside it (and, on Kumiai 4.1 or later, "N for review" from the `for_review` field of the goal row, when above 0), and its projects listed under it. A standing goal (`auto_close` 0) is tagged as one. A goal in `goals_complete` is flagged "looks complete: close it by hand if you agree", whatever its `auto_close` is | `goals`, `goals_complete`, `projects` |
+  | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`, and on Kumiai 4.1 or later `for-human-review`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
   | **Requirements** | each requirement with its project, status and plan progress with "N cancelled" beside it | `requirements`, `projects` |
   | **Plans** | plans grouped by project and requirement, with `kind`, status, builder (`by`), capabilities (`needs`), what each waits on (`wait`, `depends_on`) and how long a running one has run. A plan with `stuck` above 0 is failed: show its issue. A cancelled plan is shown as cancelled, with its reason, and is never counted as open or waiting | `plans`, `issues`, `cancelled` |
   | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in | `issues` |
@@ -211,6 +225,16 @@ Nothing printed is the passing result.
   took along; a row with `by` was cancelled by its parent). Counts print "N cancelled" beside the
   open and done counts, in the summary tiles too. Cancelled rows are filtered out of the default
   view of each list and shown when the reader asks.
+- **A project that waits for human review reads as waiting** (Kumiai 4.1 or later, the `for_review`
+  key). It is its own project state: print the word `for-human-review` and the label "waiting for
+  human review" in a colour of its own (nothing depends on colour alone). It is **never drawn as
+  done and never as running**: it counts in neither the done nor the running totals, and its goal is
+  not drawn as complete. Beside each goal print "N for review". Add a waiting list (on the Projects
+  view and in the summary): each project with its `waiting_since`, its pull request address and
+  its last Send back reason when it has one (`sent_back_reason`, with `sent_back_at`). The address
+  is **text, never an `href`**: print it only when it is not empty (the script already empties
+  anything that is not https), and print no placeholder when there is none. On a 4.0.0 server and
+  on a local board there is no `for_review` key, and the page shows none of this.
 - **A project is approved once.** Show approval on the project, never on its plans: a plan
   has no approval and no pin.
 - **Stopped and stuck are warnings in the foreground.** Red is for `critical` issues and

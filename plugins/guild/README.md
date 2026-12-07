@@ -7,11 +7,14 @@ triggers — rather than in a program that wraps it.
 There is no guild command line. `tursodb` already runs SQL, so every member reaches the board the
 same way: it loads the `guild:warehouse` skill and writes SQL.
 
-> **Plugin version 11.3.0. Local board schema version 13. Kumiai contract 4.x.** The plugin and
+> **Plugin version 11.4.0. Local board schema version 13. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves only when the board's tables change. A board at schema version 12 is upgraded by check-in,
 > which backs it up to `.guild/guild.v12.db` first. The plugin needs a Kumiai server with contract 4:
 > with an older server, stay on plugin 11.2. See [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+> Plugin 11.4.0 adds one thing on a Kumiai 4.1 server and changes nothing elsewhere: see
+> [Finishing a project](#finishing-a-project-kumiai-41-and-local-boards) and
+> [`docs/migration-v11-4.md`](docs/migration-v11-4.md).
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -56,6 +59,8 @@ goal ─► project manager ─► projects ─► requirements      written WIT
    the database refuses it. Findings become issues. One round of fix plans runs with no new
    approval, then one more review. Anything left goes to you.
 7. **Docs.** The `librarian` documents the project after review, into a tagged, linked library.
+   Then the project is finished. How it is finished depends on the board: see
+   [Finishing a project](#finishing-a-project-kumiai-41-and-local-boards).
 8. **The board is the record.** Requirements, plans, progress, logs and issues are on the board,
    so you can see where things stand and a crashed run resumes where it stopped.
 
@@ -78,8 +83,8 @@ shared Kumiai workspace served as MCP tools (contract 4.x) and no `tursodb` is n
 ships the `kumiai` server: sign in with `/mcp`, then say "check in" and pick the workspace.
 `skills/warehouse/references/kumiai.md` is the tool guide. A Kumiai workspace of guild 10 is not
 converted: start a new workspace, or import a local board once into an empty workspace
-(`import_guild`, read the import part of `kumiai.md` first: the server reads schema 12 files, and it
-does not read the `auto_close` switch of a goal yet). A Kumiai board needs no upgrade: the server owns
+(`import_guild`, read the import part of `kumiai.md` first: a 4.1 or later server reads schema 12 and
+13 files and the `auto_close` switch of a goal; a 4.0.0 server reads schema 12 only). A Kumiai board needs no upgrade: the server owns
 its own schema (see [`docs/migration-v12-1.md`](docs/migration-v12-1.md)).
 
 ---
@@ -89,7 +94,7 @@ its own schema (see [`docs/migration-v12-1.md`](docs/migration-v12-1.md)).
 | Level | What it is | Status |
 |---|---|---|
 | **goal** | What you want, with `success_criteria` | `open` → `in-progress` → `done`, or `cancelled` |
-| **project** | A piece one agent can build. **The unit of approval, execution and review.** | `draft` → `proposed` → `approved` → `in-progress` → `done`, or `cancelled` |
+| **project** | A piece one agent can build. **The unit of approval, execution and review.** | `draft` → `proposed` → `approved` → `in-progress` → `done`, or `cancelled`. On Kumiai 4.1 or later a finished project may instead be `for-human-review`: not done, it waits for its owner |
 | **requirement** | One thing the project must do, with acceptance criteria | `open` → `in-progress` → `done`, or `cancelled` |
 | **plan** | How part of a requirement is built. Names its capabilities. Kind `build` or `fix`. | `open` → `in-progress` → `done`, or `cancelled` |
 | **issue** | A review finding, a failed plan, a find made while building, or a requirement found wrong | `open` → `in-progress` → `done` or `wontfix` |
@@ -146,6 +151,33 @@ wins. Adding an agent file that declares a capability is the whole of hiring.
 
 ---
 
+## Finishing a project: Kumiai 4.1 and local boards
+
+What happens after review and documentation depends on the board.
+
+- **A Kumiai server with contract 4.1 or later.** The guild finishes a reviewed and documented
+  project as `for-human-review`. It does this in the same update that stamps `documented_at`, and it
+  adds the pull request address when you gave one. The project then waits for you. You clear it in
+  Kumiai with **Mark done** or **Send back** (a reason is required). The guild never does either.
+  While it waits, the project is not done: it shows as "N for review", its goal does not close and
+  a project that depends on it stays blocked. You can still cancel it, with a reason.
+  The guild picks up your Send back at the start of the next check-in or shift (Step 1.3), files
+  your reason once and runs one fix round.
+  The pull request address is sent only when it is a full https address the server accepts; one it
+  would refuse is left out and reported. If the server refuses the finishing call, the next session
+  makes the call again without writing the docs again.
+- **A local `tursodb` board, and a Kumiai 4.0.0 server.** Nothing changes. The guild finishes a
+  reviewed and documented project as `done`, as before. The local board has no schema 14 and gets
+  no such status. The schema version stays 13 because no table changed.
+- **The status is for projects only.** A goal, a requirement and a plan never have it.
+- A Kumiai 3.x server is still refused.
+
+The guild decides this once per session from the contract the server reports, with
+`skills/warehouse/scripts/contract-gate.py`, which reads the whole `whoami` result on stdin. Nothing is set by hand. Nothing needs upgrading. See
+[`docs/migration-v11-4.md`](docs/migration-v11-4.md).
+
+---
+
 ## Skills
 
 | Skill | What it does |
@@ -196,7 +228,9 @@ docs/expectations.md      the rules as SQL assertions, and docs/expectations-fix
 docs/migration-v11.md     what was removed and what replaced it (version 10 to 11)
 docs/migration-v11-2.md   the board upgrade from schema 11 to 12, its backup and how to restore
 docs/migration-v12-1.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4.x gate, import, how to restore
-evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh and upgrade-check.sh
+docs/migration-v11-4.md   plugin 11.4.0: the Kumiai 4.1 status for-human-review, and what stays the same (no upgrade)
+skills/warehouse/scripts/contract-gate.py   reads a Kumiai contract and says how a project is finished
+evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh, upgrade-check.sh and kumiai-41-check.sh
 CHANGELOG.md
 ```
 
@@ -205,9 +239,10 @@ CHANGELOG.md
 ```bash
 plugins/guild/evals/board/schema-check.sh     # applies the schema to a scratch board and tries to break each rule
 plugins/guild/evals/board/upgrade-check.sh    # upgrades seeded schema 11 and 12 boards and checks what is kept
+plugins/guild/evals/board/kumiai-41-check.sh  # the Kumiai 4.1 gate, the dashboard, the plugin text and that the local board did not change
 ```
 
-They need only `tursodb` and cost nothing. The model-driven evals in `evals/`
+They need only `tursodb` (and `python3` for the Kumiai 4.1 check) and cost nothing. The model-driven evals in `evals/`
 (`board/run.sh`, `triggers/`, `behaviour/`) cost money and are run on request.
 
 ## License

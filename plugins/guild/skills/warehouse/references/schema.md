@@ -55,6 +55,16 @@ THIS IS THE ONE LIST of statuses. Other pages point here. A new status is added 
 
 A row is **live** when its status is not `done` and not `cancelled`.
 
+**Kumiai only (4.1 or later).** The project list above is the list of the local board, at schema 13.
+A Kumiai 4.1 or later server also has the project status `for-human-review` (`kumiai.md` 3.5): a
+project that is done, reviewed and documented and waits for a person to review and merge its pull
+request. It is **not done, not ready, not in `v_projects_to_review` or `v_projects_to_document`,
+and not lost**. The local board has none of it: no status, no `pull_request_url` column, no
+`sent-back` event, no `v_projects_for_human_review` view, no `projects_for_review` column in
+`v_goal_progress`, no `projects_for_human_review` fact in `v_brief`, and no `for-human-review-unsound`
+breach. The local schema is 13 and no schema 14 exists, so a local project ends `done`. Cancel is
+allowed from `for-human-review` on Kumiai, with a reason.
+
 A project goes `draft` (being written), `proposed` (waiting for the user), `approved`,
 `in-progress`, `done`. Columns that go with it:
 
@@ -246,4 +256,12 @@ there, or any plan past `open` in a project nobody approved, is still listed.
 
 All the "without", dispatch, proposal and "open" views leave cancelled work out. The progress
 views keep their old columns and append `plans_cancelled`, `requirements_cancelled` and
-`projects_cancelled`. On Kumiai 4.0.0 the same views hold the same rules (`kumiai.md`).
+`projects_cancelled`. On Kumiai 4.x the same views hold the same rules (`kumiai.md`); 4.1 and later
+add the status `for-human-review` and the reads that go with it, which the local schema does not
+have (`kumiai.md` 3.4 and 3.5).
+
+**The difference, in plain words.** On a local board the guild finishes a reviewed and documented
+project as `done`, and so it does on a Kumiai 4.0.0 server. Only on a Kumiai server of contract 4.1 or
+later does it finish the project as `for-human-review`, to wait for its owner to Mark done or Send
+back. The local board has no schema 14 and gets no such status, because the status is for Kumiai
+projects only. Nothing needs upgrading: see `docs/migration-v11-4.md`.

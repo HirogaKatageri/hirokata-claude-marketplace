@@ -61,7 +61,8 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
 3. **Let the triggers roll status up.** A plan starting moves its requirement, project and
    goal. The last plan closes its requirement and the last requirement closes its project, and
    the last project closes its goal unless the goal is a standing goal (`auto_close` off, Step 7).
-   Cancelled work counts as finished for that roll-up, but never finishes a parent by itself.
+   Cancelled work counts as finished for that roll-up, but never finishes a parent by itself. A
+   project that waits for human review (rule 10) is not done, so it never closes its goal.
 4. **Subagents cannot ask the user.** Only you can. An agent that needs the user ends its
    message with `NEEDS INPUT:` and a numbered list. You ask those exact questions, then
    `SendMessage` the answers to the **same** agent. Move nothing while one is open.
@@ -73,6 +74,13 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
 8. **The reviewer is never a builder.** The database refuses it, and you pick a fresh agent.
 9. **Dropped work is cancelled, with a reason.** Never rename it ("[DROPPED] ...") and never leave
    it open. See **Dropped work** below.
+10. **A project that waits for human review is frozen, and it is not done** (Kumiai 4.1 or later,
+    status `for-human-review`). You write no plan, requirement, claim, finish, `stop_project` or
+    status move on it, and you spawn no builder, strategist, reviewer or librarian for it. **Mark
+    done and Send back are the owner's**: you never send `status: done` or `status: in-progress`
+    for it, never send a `reason` for it except to cancel it, and never touch `reviewed_by`,
+    `reviewed_at` or `documented_at`. A goal that holds it is not complete, and a project or plan
+    that depends on it is blocked by it. Step 5.4 says what you do after an owner Send back.
 
 ## Dropped work — cancel it, with a reason
 
@@ -87,6 +95,9 @@ user): an agent reports that work is not needed and never moves a status.
 - **Work the user wants back is reopened**, not recreated: a goal, requirement or plan returns to
   `open`, a project to `draft` and needs approval again (Steps 2.1 and 3). Reopen the parent
   first.
+- **A project that waits for human review** (Kumiai 4.1 or later) is dropped like any project that
+  is not done: with the user present, and only when the user says to drop it, cancel it with a
+  reason of 1 to 500 characters. A shift never cancels it.
 - **Something depended on it?** The answer lists what waits (`waiting` on Kumiai, `v_unfinished_deps`
   with `dep_status` `cancelled` locally). Tell the user and remove the dependency or reopen the row.
 - The statuses of each level, and what each can be cancelled from, are in the warehouse's
@@ -154,11 +165,17 @@ stop at the first failure (recipes in the warehouse's `references/kumiai.md`, se
 0.6):
 
 a. A Kumiai tool is connected (**Backend** above), else stop with the `claude mcp add` line.
-b. `whoami {}`: `contract` must start with `4.` (the rule is the warehouse's `references/kumiai.md`
-   section 0.6). Any other major, or an unreadable value, stops with "this guild plugin needs a
-   Kumiai 4.x server and the server reports {contract}". A 3.x server also gets "use a Kumiai 4.x
-   server, or install the guild plugin 11.2 line for a 3.x server". An
-   `UNAUTHENTICATED` stops with "authenticate in `/mcp`".
+b. `whoami {}`: `contract` must be a 4.x contract (the rule, and the script that applies it, are the
+   warehouse's `references/kumiai.md` section 0.6). Run
+   `contract-gate.py` once: pass the whole `whoami` result on stdin (`kumiai.md` 0.6 shows the
+   command), never inside a double-quoted argument. Keep the word it prints for the whole session as
+   the fact **finish-as**: `for-human-review` on contract 4.1 or later, `done` on a 4.0.x server or
+   a minor it cannot read. Never read it from the plugin version or a config key, and never write it to the config or the board. A `refuse`
+   line stops with its message: any other major, or an unreadable value, stops with "this guild
+   plugin needs a Kumiai 4.x server and the server reports {contract}", and a 3.x server also gets
+   "use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server". An
+   `UNAUTHENTICATED` stops with "authenticate in `/mcp`". A shift runs through this step and keeps
+   the same answer.
 c. **No `.guild/config.yaml`, check-in only:** `AskUserQuestion` which backend holds the board
    (**local** or **kumiai**). For `kumiai` call `list_workspaces`, let the user pick one (or
    create one with `create_workspace`, named by the user), then write the config with `backend:
@@ -249,6 +266,13 @@ SELECT json_object('id', r.id, 'agent', r.claimed_by, 'minutes', r.minutes,
 
 Plans already `done` stay done. A resumed run only does what the board says is left.
 
+**Projects the owner sent back** (Kumiai 4.1 or later only). Find them with the rule of
+`board-kumiai.md` § *After a Send back*: a project that is `in-progress` with `reviewed_at` empty,
+whose latest `sent-back` event is newer than its latest `moved` event. File each reason once. Then
+route each project: at `review_rounds` 2 it goes to the owner with its open issues; otherwise it goes
+to Step 5.4 when an open issue has no fix plan yet, or to Step 4 when its fix plans already exist. A
+local board and a 4.0.x server skip this. A shift runs this step too.
+
 ### 1.4 Report
 
 ```sql
@@ -268,6 +292,17 @@ along (with "N cancelled" when work was cancelled); what waits on them (projects
 standing goals that look complete); the risks, worst first
 (critical issues, stuck plans, **projects stopped because a requirement was wrong**); what
 moved since the last check-in.
+
+**On Kumiai 4.1 or later** (finish-as `for-human-review`) a project may be waiting for human review.
+Name each one, since when (`waiting_since` of `v_projects_for_human_review`) and its pull request
+address when it has one, and say it waits for its owner. Offer nothing that clears it: Mark done and
+Send back are the owner's (rule 10). A dependent of such a project is blocked by it: name the status
+`for-human-review` (`dep_status` of `v_unfinished_deps`), and never start it.
+
+**On Kumiai, add one line for the contract:** "Kumiai contract 4.1.0: finished projects wait for
+human review" when finish-as is `for-human-review`, and "Kumiai contract 4.0.0: finished projects
+end done" when it is `done` (`references/board-kumiai.md`, *Set up and report*). A local board says
+nothing of it.
 
 ### 1.5 Route
 
@@ -401,6 +436,8 @@ SELECT pl.id, d.depends_on FROM plan_dependency d JOIN plan pl ON pl.id = d.plan
 | **parallel** | At least two plans have **separate files** (no path in common) **and** no dependency between them, and one builder would clearly be slower. | One builder per group of plans. A group is a chain of dependent plans, or plans that share files. At most **four** at once. A group that must wait for another waits for it. |
 | **workflow** | The project has **more than 12 plans or more than 4 capability groups**. | A dynamic workflow with one agent per group. **Check-in only:** ask first with `AskUserQuestion`, because a workflow starts many agents. If the user declines, or in a shift, use **parallel**. |
 
+A project waiting for human review is in none of these lists and gets no builder (rule 10).
+
 When unsure, choose **single**. A wrong parallel run costs a file collision. A wrong single run
 costs time.
 
@@ -531,6 +568,29 @@ Say it in one line: `PROJ-002 reviewed by reviewer: 1 critical, 3 major, 4 minor
 
 ### 5.4 Fix round
 
+**After a Send back** (Kumiai 4.1 or later) is the one statement, and every page points here. When
+the owner sends a waiting project back, it is `in-progress` with `reviewed_by`, `reviewed_at` and
+`documented_at` empty, and `review_rounds` kept. Step 1.3 is the one place it is found (*Projects the
+owner sent back*, and `board-kumiai.md` § *After a Send back*). Treat it as a reopened project that needs a fix plan:
+
+1. Read the reason from its latest `sent-back` event and file it, once, as an open issue of the
+   project with source `user`. Skip the filing when any `user` issue of the project with the same
+   reason was filed at or after the Send back (any status: a done one was already answered).
+2. **`review_rounds` is 0 or 1** → run the one fix round below, once: fix plans, builders, a **new**
+   reviewer who built nothing, then documentation. The project ends in `for-human-review` again on
+   Kumiai 4.1 or later (Step 6). The project is already `in-progress`, so there is nothing to
+   reopen but the requirement of each fix plan.
+3. **`review_rounds` is 2** → the cap is reached. Write **no** fix round and run **no** third review
+   (ISSUE-094). Put every open issue of the project, with the Send back reason, in front of the
+   owner and end for this project: in check-in, at the top of the wrap-up; in a shift, under *what
+   waits on the user*. Never raise `review_rounds` by hand, never close an issue to get past the cap.
+4. A project sent back and not yet given a fix plan is `reopened-without-fix-plan` in
+   `check_invariants`. That is expected and not a fault of the guild: say it waits for a fix plan
+   or, at the cap, for the owner.
+5. **Never send a Send back yourself.** Never send `status: in-progress` with the three stamps as
+   `null` for a project that waits (ISSUE-096). The step *Reopen for fixes* below that clears the
+   three stamps is only for a project that is `done`, never for one that waits.
+
 Spawn **one** `guild:strategist` with the *fix* prompt for the whole project. It writes `fix`
 plans with capabilities, one per issue or per cause. **They need no approval**: they serve
 requirements the user already approved. Link each issue to its fix plan, then reopen the project
@@ -547,9 +607,28 @@ roster covers is a roster gap. When the fixes are done, the project is reviewed 
 
 A reviewed project (`v_projects_to_document`) goes to `guild:librarian` with the *document*
 prompt. It writes docs for the project, tags them and links them to related docs. Read the docs
-back, then set `documented_at` (`board-sql.md` § *Close the documentation*) and append a line to
+back, then close the documentation (`board-sql.md` § *Close the documentation*) and append a line to
 `CHANGELOG.md` under `## [Unreleased]`:
 `- {project title} ({PROJ-id}): {one sentence on what now works}`.
+On Kumiai 4.1 or later, skip the librarian when the project's docs already exist and read back (an
+earlier finishing call was refused): retry the call once instead, see `board-kumiai.md` § *Close the
+documentation*.
+
+**On Kumiai 4.1 or later** (finish-as `for-human-review`, Step 1.1b) closing the documentation is the
+one call of `board-kumiai.md` § *Close the documentation*: it sets `status: for-human-review` and
+`documented_at` together, so the finished project waits for its owner instead of staying `done`.
+That page is the one source of the call, so it is not repeated here. Four rules hold:
+
+- Only you, the orchestrator, make it. The librarian never moves a status or sets `documented_at`,
+  and neither does a builder or a reviewer.
+- The steps around it do not change: read the docs back first (no doc, no call), append the
+  `CHANGELOG.md` line, and never move a project that was not reviewed.
+- A refusal from the server is reported to the user in the server's words. Never fall back to a
+  plain `documented_at` stamp on your own.
+- After it works, say the project is "waiting for human review", never "done". Step 7 closes no
+  goal over it.
+
+On a local board and on a 4.0.x server the project ends `done`, as before.
 
 ---
 
@@ -579,6 +658,10 @@ write nothing) · **More is needed** (ask what is missing, spawn `guild:project-
 
 A shift never closes a goal. It lists the rows in its report, "close it by hand if you agree".
 
+A goal that holds a project waiting for human review (Kumiai 4.1 or later) is **not complete**: the
+board does not close it, `v_goals_complete` does not list it, and you never offer to close it. Say
+that the goal waits on its project and on the owner.
+
 ---
 
 ## Step 8 — Wrap up
@@ -594,13 +677,21 @@ Goals
     PROJ-002 User registration — in progress, 3 of 5 requirements done
 ```
 
+**On Kumiai 4.1 or later** the first line of the summary gains `waiting for human review: {n}`, beside
+`reviewed` and `documented`, and a goal with such a project adds "{n} for review" to its line. On a
+local board and on a 4.0.x server the line has no such field.
+
 **Put these at the top, when any is non-empty:**
 
 - projects waiting for approval (`v_projects_proposed`), the stopped ones first
 - complete goals that are still open (standing goals, and goals the board has not closed)
 - stuck plans, with their issue (`v_plans_stuck`)
 - plans nobody can run, with the missing capability. The fix is an agent file that declares it.
-- open issues left after the second review, for the user
+- open issues left after the second review, for the user (on Kumiai 4.1 or later also a project sent
+  back that sits at the cap, with the Send back reason)
+- projects waiting for human review, each by name and since when (`v_projects_for_human_review`,
+  Kumiai 4.1 or later). They wait for their owner, never count as finished here, and nothing in
+  this session clears them
 - blocked plans, with what they wait on (`v_plans_blocked`)
 
 Then stamp the check-in, **last**:

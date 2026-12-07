@@ -5,15 +5,24 @@ Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: 
 and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local board (section 0.1).
 
 This guide serves **the guild model as Kumiai holds it** (the schema 12 model, with cancelled work
-and goals that close by themselves) and speaks **Kumiai contract 4.0.0** (`docs/guild-contract.md`
-in the kumiaikata repository, not in this plugin). The
-model is goal, project, requirement, plan. The user approves a **project** once. A plan has no
-approval of its own. Builders move the status of their own plans.
+and goals that close by themselves) and speaks **Kumiai contract 4.x** (`docs/guild-contract.md`
+in the kumiaikata repository, not in this plugin). Contract 4.1 or later adds one capability, the
+project status `for-human-review`, and section 0.6 says how a session finds out whether its server has
+it. The model is goal, project, requirement, plan. The user approves a **project** once. A plan has
+no approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.3.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
-refuses a 3.x server (section 0.6). A Kumiai workspace needs no upgrade from the plugin: the server
-holds the board. Section 4.15 says which tools of the 3.0.0 server are gone. The local board is at
-schema 13, the Kumiai model is called schema 12, and section 4.27 says how a local board gets in.
+**Plugin 11.4.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+refuses a 3.x server (section 0.6). On a 4.1 or later server it may also finish a project in
+`for-human-review`; on a 4.0.0 server it finishes it as `done`. A Kumiai workspace needs no upgrade
+from the plugin: the server holds the board. Section 4.15 says which tools of the 3.0.0 server are
+gone. The local board is at schema 13, the Kumiai model is called schema 12, and section 4.27 says
+how a local board gets in.
+
+**The difference, in plain words.** On a Kumiai server of contract 4.1 or later, a reviewed and
+documented project is finished as `for-human-review` and waits for its owner to Mark done or Send back;
+the guild never clears it. On a Kumiai 4.0.0 server, and on a local board, the guild finishes it as
+`done`, as before. The status is for projects only, the local board has no schema 14 and no such
+status, and nothing needs upgrading. See `docs/migration-v11-4.md`.
 
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
 named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
@@ -27,7 +36,7 @@ This guide is one file on purpose: its section numbers are fixed and other files
 Tools are written by bare name (`create_plan`). The callable prefix depends on how the server is
 connected: section 0.1 lists the three prefixes.
 
-The tools of 4.0.0: `whoami`, `list_workspaces`, `create_workspace`, `rename_workspace`,
+The tools of 4.x: `whoami`, `list_workspaces`, `create_workspace`, `rename_workspace`,
 `get_state`, `set_state`, `create_goal`, `update_goal`, `create_project`, `update_project`,
 `propose_project`, `approve_project`, `stop_project`, `delete_goal`, `delete_goals`,
 `delete_project`, `delete_projects`, `create_requirement`, `update_requirement`, `create_plan`,
@@ -205,7 +214,11 @@ changed meant somebody was first. Here `CONFLICT` means the same. `propose_proje
   cancelled: cancel it with the recipe in 4.24. The one list of statuses (and what each level
   cancels from and reopens to) is the local `references/schema.md`, section *Statuses*: it is the
   same list on Kumiai, so it is not repeated here.
-- **Projects:** `draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`. The web app of Kumiai also
+- **Projects:** `draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`, and on Kumiai 4.1
+  or later also `for-human-review` (3.5): a project that is done, reviewed and documented and waits
+  for its owner. It is **not done, not ready, not in `v_projects_to_review` or
+  `v_projects_to_document`, and not lost**. A skill that reads project states on a 4.0.0 server
+  never meets the word, and the local board (schema 13) has no such status. The web app of Kumiai also
   has `backlog`, `todo` and `blocked` for projects. On the guild surface `backlog` and `todo` read
   `draft` and `blocked` reads `in-progress`. A project made in the web app therefore shows up as
   a draft. Move it with the tools below like any other.
@@ -234,21 +247,63 @@ whoami {}
 ```json
 {"user": {"id": "...", "email": "...", "name": "..."},
  "team": {"id": "...", "name": "..."},
- "contract": "4.0.0"}
+ "contract": "4.1.0"}
 ```
 
 **The gate, in one rule:** `contract` is a string, and the part before its first `.` must be `4`. Read
 it as three numbers, dropping any suffix after the patch number (`4.1.0-rc.1` reads 4, 1, 0), and
-compare as numbers, never as text. Every skill states the short form ("needs a Kumiai 4.x server")
-and points here.
+compare as numbers, never as text (`4.10.0` is later than `4.1.0`). Every skill states the short form
+("needs a Kumiai 4.x server") and points here.
+
+**The decision is one script, run once per session.** The script holds the rule and the messages of
+the table below, so that they live in one place and can be tested without a server. Give it the whole
+`whoami` result on standard input:
+
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/contract-gate.py" --json - <<'WHOAMI'
+<the whoami result, as JSON on one line>
+WHOAMI
+```
+
+The heredoc delimiter is quoted, so nothing in the server's answer is expanded by the shell, and the
+JSON is pasted on one line, so it can never hold a line that is only `WHOAMI`. Never put the server's
+text inside a double-quoted argument: the shell would run `$(...)` and backticks in it. A missing or
+non-string `contract` is refused by the script as unreadable.
+
+It prints one line and exits 0 for `accept` and 1 for `refuse`:
+
+| Line | Exit | When | The session fact `finish-as` |
+|---|---|---|---|
+| `accept for-human-review` | 0 | major 4 and minor 1 or higher (`4.1.0`, `4.2.0`, `4.10.0`) | `for-human-review` |
+| `accept done` | 0 | major 4 and minor 0 (`4.0.0`, `4.0.7`), or a minor that cannot be read (`4`, `4.x`): the safe side | `done` |
+| `refuse <message>` | 1 | every other case: the message is the row of the table below | none: stop |
+
+- **`finish-as` is how this session finishes a reviewed and documented project.** The first skill of the
+  session that calls `whoami` runs the script once, keeps the word for the whole session and says it
+  in its report ("Kumiai contract 4.1.0: finished projects wait for human review" or "Kumiai
+  contract 4.0.0: finished projects end done"). A skill started by another (a shift runs through
+  check-in) takes the answer it was given. A skill that is the first of its session (brief,
+  dashboard, validate) runs the script after its own `whoami`.
+- **The first answer holds for the whole session.** If a later `whoami` answers differently, do not
+  change `finish-as`. If the server refuses a call that used the status, report the refusal
+  (4.14); do not retry it with guesses.
+- **It is read from the `whoami` of the session and from nothing else.** Never from the plugin version,
+  a config key or a guess. The plugin has no config key for it and writes it nowhere (not to
+  `.guild/config.yaml`, not to `guild_state`).
+- **A local board never calls `whoami` or the script.** Its `finish-as` is always `done`, and nothing
+  of the status exists there (the local schema is 13 and has no such status).
 
 | Major | What to do | What to tell the user |
 |---|---|---|
-| 4 | Continue. A minor above 0 may add tools: this guide names none of them, so do not call one. | nothing |
+| 4 | Continue. The script says whether the session may use `for-human-review` (minor 1 or higher) or may not (minor 0, or a minor it cannot read). A minor above 0 may add tools: this guide names the ones it uses and no others, so do not call one it does not name. | nothing |
 | 3 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`: use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server." |
 | 2 or 1 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, the older model where a plan needs its own approval (and, before 2, tasks). Upgrade the server." |
 | 5 or higher | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, which is newer than this plugin understands. Update the guild plugin." |
 | missing, not a string, or unreadable | Stop. Never guess a major. | "The Kumiai server returned a contract version I cannot read (`<contract>`). This guild plugin needs a Kumiai 4.x server." |
+
+A Kumiai **4.0.0** server is accepted but does not take the project status `for-human-review`: it
+refuses it. The guild therefore finishes a project as `done` there, exactly as it does on a local
+board. The same holds for a major 4 whose minor cannot be read.
 
 - `whoami` fails with `UNAUTHENTICATED`: stop and ask the user to log in with `/mcp`.
 - No Kumiai tool under any of the three prefixes: stop and say so (0.1). Never fall back to
@@ -263,7 +318,7 @@ and points here.
 | Local table | `type` of `get` and `list` | Key | Notes |
 |---|---|---|---|
 | `goal` | `goal` | `GOAL-001` | has `success_criteria` and `auto_close` (true or false, default true) |
-| `project` | `project` | `PROJ-001` | statuses of 0.5; `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`; `depends_on` |
+| `project` | `project` | `PROJ-001` | statuses of 0.5; `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`, and on 4.1 or later `pull_request_url`; `depends_on` |
 | `requirement` | `requirement` | `REQ-001` | `project` required |
 | `plan` | `plan` | `PLAN-001` | `kind` is `build` or `fix`; no approval, no agent pin |
 | `plan_capability` | `plan_capability` | `(plan, capability)` | a plain word, every one is required |
@@ -300,7 +355,7 @@ by guild keys.
 | file an issue | `create_issue` | reviewer through the orchestrator, builder, user | 4.11 |
 | link a fix plan and close an issue | `create_plan` (fix), `update_issue` | orchestrator | 4.12 |
 | record the review | `update_project` with `reviewed_by`, `reviewed_at`, `review_rounds` | orchestrator | 4.13 |
-| record the documentation | `update_project` with `documented_at` | orchestrator | 4.14 |
+| record the documentation | `update_project` with `documented_at` (finish-as `done`), or with `status: for-human-review` and `documented_at` in one call (finish-as `for-human-review`, 4.1 and later) | orchestrator | 4.14 |
 | write a doc with tags | `upsert_doc` | librarian | 4.16 |
 | link and unlink docs | `link`, `unlink` | librarian | 4.17 |
 | supersede a doc | `supersede_doc` | orchestrator | 4.18 |
@@ -338,6 +393,9 @@ Two rules hold for every row of the table:
   parent).
 - **Progress counts live work only.** The progress views leave cancelled work out of their totals
   and show it in a column of its own (3.4).
+
+The roll-up never moves a project into `for-human-review`: it still ends a project at `done`. Only the
+guild's finishing call does that (3.5, 4.14), and only on a 4.1 or later server.
 
 A plan cannot leave `open` unless its project is `approved` or `in-progress` and neither its
 requirement nor its project is cancelled. `claim_plan` checks that, and also that the plan is `open`
@@ -384,6 +442,19 @@ columns as the local view of the same name.
 
 Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
+**Kumiai 4.1 and later add** (the local schema 13 has none of these, and a 4.0.0 server answers
+`VALIDATION` for the view and has no such column or fact: ask only when finish-as is
+`for-human-review`, 0.6):
+
+| What | Detail |
+|---|---|
+| `v_projects_for_human_review` | the projects that wait, oldest first. Columns after `workspace_id`: `id, goal_id, priority, reviewed_at, documented_at, pull_request_url, waiting_since, title`. `waiting_since` is the time of the latest `moved` event to `for-human-review` |
+| `v_goal_progress.projects_for_review` | appended column: the projects of the goal that wait. A waiting project counts in `projects_total` and not in `projects_done`. A missing column reads as 0 |
+| `v_project_progress` | keeps its columns. A project that waits sorts between the running and the done ones |
+| `v_unfinished_deps.dep_status` | a project that waits is listed as a dependency with `dep_status` `for-human-review`: what depends on it stays blocked |
+| `v_brief` fact 27 | `projects_for_human_review`, the number of projects that wait. `v_brief` has **27 facts on 4.1 or later and 26 on 4.0.0**: never quote a fixed count, and use the fact only when it is there |
+| `v_goals_complete` | never lists a goal that holds a waiting project: it is not complete |
+
 Gone (do not read them): `v_plans_pending_approval`, `v_coverage_due` (gone with 4.0.0), and every
 view of contract 1.x that named tasks, the graph, gates, findings or bugs. Cancelled work leaves
 the counts of `v_brief` and of the open, ready and `without` views. `v_brief` has no `work_cancelled`
@@ -392,6 +463,45 @@ fact here, which the local board has.
 `v_plans_ready` is the dispatch set: open plans of an approved or running project with nothing
 holding them (their own dependencies and their project's dependencies are done). Cancelled plans,
 and plans of a cancelled requirement or project, are never in it or in `v_plans_blocked`.
+
+### 3.5 A project that waits for human review (Kumiai 4.1 and later)
+
+The project status `for-human-review` exists on a Kumiai server of contract 4.1 or later, for
+**projects only** (never a goal, requirement or plan). The local board, at schema 13, has no such
+status, no column and no view for it. A session may use it only when its finish-as is
+`for-human-review` (0.6).
+
+- **Entry.** `update_project` with `status: "for-human-review"`, only from `done`, and only when
+  `reviewed_by`, `reviewed_at` and `documented_at` are all set once the call is applied. The guild
+  makes the call once, in the same call that stamps `documented_at` (4.14). It is refused
+  (`CONFLICT`, nothing written) when the goal is `done` or `cancelled`, or when a requirement or a
+  plan of the project is still live. A `reason` with it is `VALIDATION`. The board never moves a
+  project into the status by itself.
+- **Frozen.** While it waits, no requirement or plan can be added, moved, claimed, started,
+  finished, cancelled or reopened, and `stop_project` is `CONFLICT`. The three stamps cannot be
+  cleared. A title or body edit, an issue and a plan log line still work on the server, but the
+  guild has no reason to make them. The guild spawns no agent for it.
+- **Exits, all the owner's.** Mark done (`status: done`, the stamps stay), Send back
+  (`status: in-progress` with a `reason` of 1 to 500 characters: the stamps are cleared by the
+  board, `review_rounds` and the approval are kept, and one `sent-back` event keeps the reason) and
+  cancel (`status: cancelled` with a `reason`, as for any project that is not done). The guild never
+  makes a Mark done or a Send back, and never sends the three stamps as `null` with a Send back
+  (ISSUE-096). It cancels one only when the user, present in a check-in, says to drop it.
+- **The `sent-back` event** has the subject type `project` and the payload `{reason}`. Only the
+  board writes it: `record_event` refuses the verb. Read the newest one with
+  `list {"type": "event", "where": {"subject_type": "project", "subject_id": "PROJ-002",
+  "verb": "sent-back"}, "order_by": [{"col": "id", "dir": "desc"}], "limit": 1}`; the payload comes
+  back as an object or as a JSON string. The guild finds a Send back by event ids (the latest
+  `sent-back` event of the project is newer than its latest `moved` event) and reads no key of the
+  `moved` payload. `check-in/references/board-kumiai.md` § *After a Send back* says how it finds one
+  and what the guild does with it.
+- **Not done.** It counts as `projects_total` and not as `projects_done`, the goal that holds it is
+  not complete and does not close, and a project or plan that depends on it stays blocked (`claim_plan`
+  names it with its status). A shift that sees a project sent back inside its window counts it as
+  started.
+- **Optional `pull_request_url`.** An https address with a host, no space or control character and no
+  `@` in the host, at most 500 characters. The guild sends it only when the owner gave one (4.14) and
+  never sends `null`; it leaves out an address that fails any part of the rule.
 
 ---
 
@@ -429,6 +539,12 @@ A new project is `draft`. `depends_on` lists projects that must be `done` first,
 Change a draft with `update_project {key, expect_status: "draft", ...}`. `update_project` also
 takes `depends_on`: the list replaces the old one, and leaving it out keeps it. A project in any status other than `draft` is never
 rewritten by the project manager: its requirements and plans are what the user approved.
+
+**On Kumiai 4.1 or later**, `update_project` takes more: `status: "for-human-review"` (only from
+`done`, with `reviewed_by`, `reviewed_at` and `documented_at` set once the call is applied) and
+`pull_request_url` (an https address with a host, no space or control character and no `@` in the host, at most 500 characters; `null` clears it, omitted keeps it).
+A `reason` is only for a cancel and for the owner's Send back, never for the guild's finishing call.
+The guild uses the status in one place, 4.14, and only when the session's finish-as says so (0.6).
 
 ### 4.3 Propose
 
@@ -643,18 +759,27 @@ goes to the user. Take the time from the `generated_at` fact of `v_brief`.
 
 ### 4.14 Record the documentation
 
-The librarian writes docs (4.16) and reports. The orchestrator then marks the project:
+The librarian writes docs (4.16) and reports. The orchestrator then marks the project, and the call
+depends on the session fact finish-as (0.6):
+
+- **finish-as `done`** (a 4.0.x server): `documented_at` alone, and the project stays `done`.
 
 ```json
 update_project {"workspace": "<ws>", "actor": "orchestrator", "key": "PROJ-002",
                 "documented_at": "2026-12-05T11:10:00Z"}
 ```
 
+- **finish-as `for-human-review`** (contract 4.1 or later): one call that sets `status:
+  "for-human-review"` and `documented_at` together, with `pull_request_url` only when an https
+  address that passes the whole rule (a host, no space or control character, no `@` in the host, at
+  most 500 characters) is known. `check-in/references/board-kumiai.md` § *Close the documentation* is the one
+  source of that call, its rules and what a refusal does; it is not copied here.
+
 The server refuses a `documented_at` on a project that was not reviewed.
 
 ### 4.15 Tools the plugin no longer uses
 
-Plugin 11.2.0 removed the QA discipline, and the Kumiai server followed with contract 4.0.0. The
+Plugin 11.2.0 removed the QA discipline, and the Kumiai server followed with 4.0.0. The
 tools `upsert_coverage`, `create_inspection`, `update_inspection` and `set_inspection_verdict` and
 the view `v_coverage_due` are **gone**: a call to one fails. There is no issue source `qa`. See
 [`../../../docs/migration-v11-2.md`](../../../docs/migration-v11-2.md).
@@ -763,6 +888,7 @@ Page to the end (0.3) before you decide none is open. Pair rows by `subject_id`.
 | what to build now | `v_projects_ready`, then `v_plans_ready` |
 | waiting, running, stuck | `v_plans_blocked`, `v_plans_running`, `v_plans_stuck` |
 | to review, to document | `v_projects_to_review`, `v_projects_to_document` |
+| waiting for human review (Kumiai 4.1 or later only) | `v_projects_for_human_review` (oldest first), and the fact `projects_for_human_review` of `v_brief` |
 | goals the board did not close (standing goals) that look complete | `v_goals_complete` (rows with `auto_close` false: the board leaves those to a person) |
 | standing goals | `list` with `type: goal` and `where: {"auto_close": false}` |
 | progress | `v_goal_progress`, `v_project_progress`, `v_requirement_progress` (their totals leave cancelled work out; read it in `projects_cancelled`, `requirements_cancelled`, `plans_cancelled`) |
@@ -787,11 +913,14 @@ fingerprint      {"workspace": "<ws>"}
 `check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
 `process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
 ids, then `S1` to `S5`), `brief` (`B2`) or `dashboard` (the globals only). The `qa` and `release`
-processes are gone with contract 4.0.0. Any other `process` is `VALIDATION`. It
-returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
+processes are gone with 4.0.0. Any other `process` is `VALIDATION`. It returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
 the assertions the server cannot run: `G2.version`, `G4.bad-timestamp` and `G11.id-gap` always, `S.clean-tree`
 and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing is advisory: `ok` is false
-when any failure exists. `fingerprint` returns a count, a highest key and a digest per table, and the event
+when any failure exists. **On Kumiai 4.1 or later** G5 also
+returns the breach `for-human-review-unsound`: a project that waits for human review lacks
+`reviewed_by`, `reviewed_at` or `documented_at`, its goal is `done` or `cancelled`, or a requirement
+or plan of it is live. Report it with its rows, never work around it. The local board has no such
+status and no such invariant (`docs/expectations.md` G5). `fingerprint` returns a count, a highest key and a digest per table, and the event
 count: take one before and one after a step that must not change the board, and compare whole
 entries.
 
@@ -926,9 +1055,15 @@ import_guild {"workspace": "<ws>", "actor": "user", "source": {"schema_version":
 Always run it with `dry_run: true` first: it does everything and rolls it back, and returns
 `{workspace, dry_run, counts, warnings}`. Read the `warnings`, then run it again without `dry_run`.
 
-**What the 4.0.0 server reads and refuses:**
+**What a Kumiai 4.x server reads and refuses:**
 
-- It reads `schema_version` **12 only**. A schema 11 file is refused with `VALIDATION` and the way
+- **A project that waits for human review** (`for-human-review`, Kumiai 4.1 or later) imports as the
+  file has it: the importer writes it as `done` and moves it once its requirements and plans are in,
+  and the database then checks the entry rule (a refusal is `VALIDATION`, naming the project). A local
+  board has no such status, so a local file holds none. `pull_request_url` is **never imported** (the
+  local board has no such column), so an imported waiting project has no address.
+- It reads `schema_version` **12** (guild plugin 11.2.x) and, since 4.1.0, **13** (11.3.0 and later;
+  a 4.0.0 server read 12 only). A schema 11 file is refused with `VALIDATION` and the way
   forward: upgrade the plugin and the local board, then import again. A guild 9 or 10 file is refused
   too: guild 11 is a fresh start.
 - A file that names a `coverage`, `inspection` or `inspection_coverage` table, an issue of source
@@ -942,26 +1077,19 @@ Always run it with `dry_run: true` first: it does everything and rolls it back, 
 - Keys are kept. Integer ids (plan log lines, events) are renumbered and every reference follows.
   The event feed is the file's own.
 
-**What a schema 13 board means.** Plugin 11.3.0 puts the local board at schema **13**: it adds
-`goal.auto_close`. Two things follow, and the second is not settled by the contract:
+**What a schema 13 board means.** Plugin 11.3.0 put the local board at schema **13**: it adds
+`goal.auto_close`. The local schema is still 13 in plugin 11.4.0 (no table changed). What happens
+depends on the server:
 
-1. **`auto_close` is lost.** The importer does not read the switch from the file (a server issue is
-   open for it), so **every imported goal gets `auto_close` true**. After an import, list the standing
-   goals of the local board and switch them off by hand on Kumiai:
-   `update_goal {key, auto_close: false}` (4.26). Do it **before** any project of the goal changes,
-   or the board may close it.
-2. **The number in the file.** The contract says the server reads `schema_version` 12 and does not say
-   what the exporter writes for a board at 13. If the file says 12, it imports: its rows are the local
-   rows. If it says 13, expect `VALIDATION` ("a `schema_version` other than 12"): report it to the
-   server owner with the message, and **do not edit the number by hand**, because the plugin has not
-   tested what the importer does with the changed file. Meanwhile import from a version 12 board: the
-   `.guild/guild.v12.db` that `upgrade-12-to-13.sh` leaves is one, or export before you upgrade. It
-   holds the work done up to the upgrade and nothing after it, so move to Kumiai from it only at once.
-
-Recommendation: when you will move to Kumiai, export the local board **before** you upgrade it to
-13 (or use the `guild.v12.db` backup), so the file says 12. Switch the standing goals off after the
-import. When the server owner confirms that the server reads schema 13 files, export from the 13
-board.
+1. **A Kumiai 4.1 or later server** reads schema 13 files and reads `auto_close` (1 is true, 0 is
+   false; a goal row with no key, as in a schema 12 file, takes true). An imported standing goal keeps
+   its switch. `goals_auto_close_off` of the result counts the goals imported with the switch off.
+2. **A Kumiai 4.0.0 server** reads schema 12 files only, and loses `auto_close`: every imported goal
+   gets true. Expect `VALIDATION` for a file that says 13: report it to the server owner with the
+   message, and **do not edit the number by hand**. Import from a version 12 board instead (the
+   `.guild/guild.v12.db` that `upgrade-12-to-13.sh` leaves is one, or export before you upgrade), and
+   switch the standing goals off by hand afterwards (`update_goal {key, auto_close: false}`, 4.26),
+   **before** any project of the goal changes, or the board may close it.
 
 After an import: `check_invariants {workspace}` (expect `ok: true`, `docs/expectations.md`), take
 `fingerprint`, and list the standing goals again.
@@ -984,7 +1112,11 @@ After an import: `check_invariants {workspace}` (expect `ok: true`, `docs/expect
 - Never widen a word the server refused. Fix the input.
 - Never move a status that roll-up moves (3.1).
 - Never rename dropped work ("[DROPPED] ...", "obsolete"): cancel it with a reason (4.24).
-- Never write a `cancelled` event: `record_event` refuses it, and the board writes it.
+- Never write a `cancelled` event: `record_event` refuses it, and the board writes it. The same
+  holds for `sent-back` (4.1 or later).
+- Never move a project that waits for human review: no Mark done, no Send back, no write under it
+  (3.5). Never use the status on a 4.0.0 server or on a local board, and never send
+  `pull_request_url` as `null` or build an address.
 - Never create a row `cancelled`, and never close a goal by hand before you read it: the board may
   have closed it (4.26).
 - Never delete work. The delete tools of goals and projects are for direction rows only, and are
