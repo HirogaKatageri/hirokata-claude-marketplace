@@ -16,6 +16,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [11.4.0] - 2026-12-07
+
+The plugin learns the project status `for-human-review` that Kumiai 4.1.0 adds. This is a minor,
+additive release: nothing is breaking. On a Kumiai server with contract 4.1 or later, a reviewed and
+documented project now waits for its owner. **On a local board, and on a Kumiai 4.0.0 server,
+nothing changes: the guild finishes a project as `done`, as before.** There is no schema 14: the
+local schema stays at version 13 and `schema.sql` is unchanged, because no table changed. A Kumiai
+3.x server is still refused. Migration note: [`docs/migration-v11-4.md`](docs/migration-v11-4.md).
+
+### Added
+- **One-call finishing into `for-human-review`.** On contract 4.1 or later, after review and
+  documentation, the guild makes one `update_project` call that sets `status: for-human-review`
+  and stamps `documented_at` together. It adds `pull_request_url` only when the owner gave an address
+  the server accepts: https, a host, no space or control character, no `@` in the host and at most
+  500 characters. An address that fails any part is left out and reported, never corrected. If the
+  server refuses the call, the guild reports it and writes nothing else.
+- **A refused finishing call is retried without a new librarian.** A refusal leaves the project
+  `done` and reviewed with `documented_at` empty. When its docs already exist and read back, the next
+  session makes the finishing call once more and does not write the docs again. A second refusal is
+  reported in the server's words, with no fallback to a plain `documented_at` stamp.
+- **Waiting and sent-back projects.** A waiting project is frozen: the guild adds no plan, spawns
+  no agent for it and never moves it. The owner clears it with Mark done or Send back (a reason is
+  required); the guild does neither.
+- **A named Send back step.** Check-in Step 1.3 finds a project the owner sent back (*Projects the
+  owner sent back*; a shift runs it too). The rule uses event ids only: the project is `in-progress`
+  and not reviewed, and its latest `sent-back` event is newer than its latest `moved` event. The
+  payload of the `moved` event is not read. The guild files the reason once as one open issue and
+  runs one fix round, then finishes the project again. At the round cap (two review rounds) the
+  guild runs no third review: it hands every open issue and the reason to the owner and does not loop.
+- **Reading the status.** `guild:brief`, `guild:dashboard`, the check-in and shift reports and
+  `guild:validate` show "N for review", the projects that wait and since when, and the dependents
+  that stay blocked. The dashboard reads two optional files and adds `for_review` fields last, so
+  its output on a 4.0.0 server is byte for byte as in 11.3.0. `guild:validate` reports the Kumiai
+  breach `for-human-review-unsound`. There is no local invariant for it.
+- **`skills/warehouse/scripts/contract-gate.py`.** One script reads the contract from `whoami` and
+  prints `accept for-human-review`, `accept done` or `refuse <message>`. Numbers are compared as
+  numbers (4.10.0 is later than 4.1.0). Every skill that calls `whoami` uses it. It reads the whole
+  `whoami` result on stdin (`--json -`), so a server-controlled contract string is never placed
+  inside a double-quoted shell argument.
+- **`evals/board/kumiai-41-check.sh`.** A free, offline check of the gate table, the dashboard on
+  4.0.0 and 4.1 data, the plugin text, the unchanged local board (`schema.sql` and schema version 13)
+  and one version in every place. It needs no model and no server.
+- `kumiai.md` 3.5, the section on a project that waits for human review.
+
+### Changed
+- **The 4.x gate now records whether the server takes the status.** It still accepts contract 4.x
+  and refuses 3.x, and it now also says how this session finishes a project (`finish-as`): 4.1 or
+  later gives `for-human-review`; 4.0.0, or a minor that cannot be read, gives `done`. The answer of
+  the first `whoami` holds for the whole session and is read from nothing else.
+- `kumiai.md` 4.27 (importing a local board) follows the 4.1 contract: a Kumiai 4.1 or later server
+  reads schema 13 files and the `auto_close` switch. A waiting project imports as the file has it,
+  and `pull_request_url` is never imported.
+- The summary line for projects that wait reads "waiting for human review: {n}" on every page that
+  states it.
+- The plugin version is 11.4.0 in every place that carries it. 11.3.0 stays as history where it
+  names the version that introduced something.
+
+### Not changed
+- **A local `tursodb` board, and a Kumiai 4.0.0 server:** a reviewed and documented project is
+  finished as `done`. `schema.sql`, the check-in scripts, `board-sql.md`, `brief.sql` and
+  `dashboard.sql` are as in 11.3.0.
+- Nothing needs upgrading. There is no schema step and no data step.
+
+### Not run
+- The model-driven evals (`evals/board/run.sh`, `evals/triggers/`, `evals/behaviour/`) and any
+  `check_invariants` call against a real Kumiai 4.1 server need a live model or server. They were
+  not run and are not claimed as passed. The offline checks passed: `schema-check.sh`,
+  `upgrade-check.sh` and `kumiai-41-check.sh`.
+
 ## [11.3.0] - 2026-12-06
 
 The plugin follows the Kumiai guild contract 4.0.0 and adds the `cancelled` status. The local board

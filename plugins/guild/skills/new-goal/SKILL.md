@@ -77,17 +77,21 @@ SELECT p.id, p.goal_id, p.status, p.title FROM project p
 
 Offer at most four options. Do not offer a project under a goal that is `done` or `cancelled`. A
 project that is `approved`, `in-progress`, `done` or `cancelled` cannot take a requirement: the user
-approved it as it is, or it is closed.
+approved it as it is, or it is closed. On Kumiai 4.1 or later a project in `for-human-review` cannot
+take one either: it is frozen while it waits for its owner, so it is not a project to offer (it is not
+done, not ready and not lost).
 
 **On Kumiai**, each read of this step is a call, and the check for an old board is `whoami`
-(`contract` must start with `4.`, see `references/kumiai.md` 0.6):
+(`contract` must be a 4.x contract, and `contract-gate.py` decides it; see
+`references/kumiai.md` 0.6):
 
 ```text
 read_view {"workspace": "<ws>", "view": "v_goal_progress", "where": {"status": ["open", "in-progress"]}}
 list {"workspace": "<ws>", "type": "project", "where": {"status": ["draft", "proposed", "approved", "in-progress"]}}
 ```
 
-`v_goal_progress` carries `success_criteria` and `title`.
+`v_goal_progress` carries `success_criteria` and `title` (and, on Kumiai 4.1 or later,
+`projects_for_review`: a goal with a project that waits for human review is not complete).
 
 ## Step 3 — A new goal
 

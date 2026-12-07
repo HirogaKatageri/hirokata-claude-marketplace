@@ -141,7 +141,9 @@ per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
   failing, stopping, review), the daily reads, §4 the whole library (write, tag, link,
   supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
   in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
-- **`references/kumiai.md`** — the Kumiai backend, contract 4.0.0: the same board as tools. Load it
+- **`references/kumiai.md`** — the Kumiai backend, contract 4.x (4.1 or later adds the project status
+  `for-human-review`; its section 0.6 and the script `scripts/contract-gate.py` say whether a session
+  may use it): the same board as tools. Load it
   when `backend: kumiai`, and only then. It maps each local operation to a call (its section 2) and
   has a recipe for each (its section 4). `queries.md`, `schema.md` and `tursodb-gotchas.md` still
   say what each rule is and why, and the rules are the same on Kumiai.

@@ -1,10 +1,11 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 13, plugin version 11.3.0)
+**Status:** current (local board schema version 13, plugin version 11.4.0)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
 [`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
-[`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0)
+[`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0) and
+[`migration-v11-4.md`](./migration-v11-4.md) (plugin 11.4.0, the Kumiai 4.1 status `for-human-review`, no upgrade)
 
 ---
 
@@ -14,7 +15,7 @@
 The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
 forgets a step still cannot break a rule that the engine holds.
 
-The schema version (13) and the plugin version (11.3.0) differ on purpose: the plugin version moves
+The schema version (13) and the plugin version (11.4.0) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
 removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
 switch `auto_close`. The guild does not plan, write or ask for tests that
@@ -70,6 +71,17 @@ The status words of each level are listed once, in the warehouse's `references/s
   person.
 - **project** — carries `approved_by`, `approved_at`, `shape`, `reviewed_by`, `reviewed_at`,
   `review_rounds`, `documented_at`.
+
+  Where `for-human-review` fits in its life cycle: `draft`, `proposed`, `approved`, `in-progress`,
+  `done`, then reviewed and documented. **On a Kumiai server of contract 4.1 or later only**, the
+  guild finishes a reviewed and documented project as `for-human-review`, in the same call that stamps
+  `documented_at`, instead of leaving it `done`. The project then waits for its owner. Its exits are
+  the owner's: Mark done (to `done`), Send back (to `in-progress`, with a reason) or cancel (with a
+  reason). The guild never makes the first two. It is **not done** for the goal and for what depends
+  on it: the goal does not close and a dependent project or plan stays blocked. While it waits, the
+  project is frozen. **The local board has no such status**: its schema is 13, no table changed for
+  it, there is no schema 14, and a local project ends `done`, as does a project on a Kumiai 4.0.0
+  server. See [`migration-v11-4.md`](./migration-v11-4.md).
 - **requirement** — with acceptance criteria in the body.
 - **plan** — kind `build` or `fix`; `files` is a JSON array.
 - **issue** — source `review`, `execution`, `discovered`, `requirement` or `user`.
@@ -152,7 +164,7 @@ plugins/guild/
 │   ├── release/  comprehensive-review/  verify-and-fix/  create-workflow/
 │   ├── best-practices/     # craft pages, one per agent
 │   └── svelte-*/           # specialist reference skills
-├── docs/                   # this file, expectations.md, expectations-fixtures.md, migration-v11.md, migration-v11-2.md
+├── docs/                   # this file, expectations.md, expectations-fixtures.md, and the migration notes: migration-v11.md, migration-v11-2.md, migration-v12-1.md, migration-v11-4.md
 └── evals/                  # trigger, behaviour and board checks; board/schema-check.sh and upgrade-check.sh are free
 ```
 

@@ -29,7 +29,10 @@ on this page has a call of the same name in `check-in/references/board-kumiai.md
 section *Shift*): the shift events are `record_event`, the budget reads are `list` and
 `fingerprint`, and the approval is `approve_project` with `actor` and `approved_by`
 `orchestrator`. The contract gate is check-in's Step 1.1b (a Kumiai 4.x server, `references/kumiai.md`
-0.6): a shift on any other major stops and reports it. A shift never sets up a board, on either backend.
+0.6): a shift on any other major stops and reports it. A shift reads nothing more of its own: it
+takes the session fact **finish-as** that check-in's Step 1.1b recorded (`for-human-review` on
+contract 4.1 or later, `done` on a 4.0.x server and on a local board) and keeps it for the whole
+shift. A shift never sets up a board, on either backend.
 
 ## What changes without the user
 
@@ -44,7 +47,10 @@ section *Shift*): the shift events are `record_event`, the budget reads are `lis
 | 4.1 workflow shape | Never. Use **parallel** instead. |
 | 4.4 `NEEDS INPUT:` | Cannot be answered. The plan is recorded as **failed**, with the questions as the reason. |
 | 4.5 a requirement stop | The project goes to `proposed` and **waits for the user**. A shift never approves it again. |
+| 6 document | On Kumiai 4.1 or later (finish-as `for-human-review`) the shift makes the one call of `board-kumiai.md` § *Close the documentation*, as check-in does, and the project waits for human review. A refusal goes in the morning report in the server's words, never retried as a plain `documented_at` stamp. A project whose docs already exist and read back (an earlier call was refused) gets no new librarian: the shift retries the call once, as that page says. On a local board and on a 4.0.x server the project ends `done`. |
 | 5.4 fix round | One round, as in check-in: the done project goes back to `in-progress` first, clearing `reviewed_by`, `reviewed_at` and `documented_at`, then the fix plans run. What is left waits for the user. |
+| 5.4 after a Send back | The shift finds it in check-in's Step 1.3 (*Projects the owner sent back*), which it runs, and acts as check-in's Step 5.4 says (the one statement): on Kumiai 4.1 or later a project the owner sent back is filed as a `user` issue and gets the one fix round when `review_rounds` is 0 or 1. At `review_rounds` 2 the shift writes no fix round and runs no third review: it lists the project, with every open issue and the Send back reason, under what waits on the user, and never loops. |
+| a project waiting for human review | A shift never marks it done, sends it back or cancels it, writes nothing under it and starts no agent for it. It lists it under what waits on the user. |
 | 7 goals complete | A shift never closes a goal by hand. It lists every complete goal that is still open, with its switch ("close it by hand if you agree"). |
 | dropped work | A shift cancels and reopens nothing on its own. It never renames work and never leaves dropped work open without saying so: it lists work that looks dropped in the report, for the user to cancel (check-in's *Dropped work*). |
 
@@ -58,7 +64,7 @@ working tree.
 | Write projects, requirements and plans for open goals | Create, change, cancel or close a goal |
 | Approve a project that meets the rules below | Deny a project, or approve one that fails the rules |
 | Build approved projects | Answer a question on the user's behalf |
-| Write one round of fix plans for review findings | Mark an issue `wontfix`, or cancel or reopen any work |
+| Write one round of fix plans for review findings | Mark an issue `wontfix`, or cancel or reopen any work, or clear a project that waits for human review (Mark done, Send back, cancel) |
 | Review and document finished projects | Archive or delete a board, or any row (the version 12 to 13 upgrade is the one exception) |
 | Upgrade a version 12 board to version 13 (backed up first) | Restore a backup, or touch a board that is not local |
 | Commit each built project on a shift branch | Commit to the default branch, push, or rewrite history |
@@ -204,6 +210,10 @@ git commit -m "$(printf 'feat(registration): sign-up form\n\nGuild-Project: PROJ
 Use Conventional Commits for the subject. If the agent reported touching other files, stage them
 too, and only when no running plan lists them. A fix round adds a second commit.
 
+On Kumiai 4.1 or later a project that ends waiting for human review counts as built, reviewed and
+documented: its done plans are committed as above, and it counts as one of the shift's projects for the
+budget (Step 4).
+
 ### 3.2 Quarantine a failed plan's edits
 
 When a plan fails, after filing its `execution` issue, move its partial edits aside so the next
@@ -266,7 +276,7 @@ with `infrastructure`. Write the key back every time.
 | 2 | `infrastructure` | the stall check fired, or an agent never reported back |
 | 3 | `max-projects` | projects started ≥ `max_projects` |
 | 4 | `max-minutes` | minutes ≥ `max_minutes` |
-| 5 | `needs-user` | nothing can run, and something waits on the user: projects the rules would not approve, stopped projects, issues left after the second review, stuck plans, standing goals that look complete |
+| 5 | `needs-user` | nothing can run, and something waits on the user: projects the rules would not approve, stopped projects, issues left after the second review, stuck plans, standing goals that look complete, projects that wait for human review |
 | 6 | `idle` | nothing can run and nothing waits on the user |
 | 7 | `operator` | the user ended it |
 
@@ -312,14 +322,22 @@ SELECT id, project_id, source, severity, title FROM v_open_issues;
 SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
+On Kumiai 4.1 or later also read `v_projects_for_human_review` (`board-kumiai.md`).
+
 Say it in this order, naming things rather than counting them:
 
 1. **Why it stopped**, in one sentence.
 2. **What waits on the user**: projects it would not approve and which rule failed, stopped
    projects with the requirement a builder found wrong, issues left after the second review, stuck
    plans with their quarantine folder, every complete goal that is still open, with its
-   switch ("close it by hand if you agree").
-3. **What got done**: projects built with their commits, reviewed and documented, docs written.
+   switch ("close it by hand if you agree"). On Kumiai 4.1 or later also every project that waits
+   for human review (by name, since when), and every project the owner sent back that sits at the
+   cap of two rounds, with its open issues and the Send back reason. A project sent back inside the
+   shift window counts as started for the budget (the contract's rule): the report says so when it
+   applies, and it is not a fault.
+3. **What got done**: projects built with their commits, reviewed and documented, docs written. A
+   project that ends waiting for human review is listed under what waits on the user, by name, and
+   not here as done.
 4. **What it would do next.**
 
 "PLAN-014 failed twice; its edits are in `.guild/quarantine/PLAN-014-…`" is a report. "1
@@ -335,7 +353,8 @@ opt-in. Set them up only when asked: `references/automation.md`.
 1. A shift is check-in without the user. Follow check-in. This page only lists the changes.
 2. Approve only under the Step 2 rules. Never deny, never answer for the user, never close a
    goal, never cancel work, never approve a project that came back from a stop.
-3. One fix round per project, as in check-in.
+3. One fix round per project, as in check-in, and none for a project sent back at the cap of two
+   rounds (it goes to the owner). Never clear a project that waits for human review.
 4. Commit each built project on the shift branch, its files only. Never push, never commit to
    the default branch.
 5. Quarantine a failed plan's edits. Never delete them.

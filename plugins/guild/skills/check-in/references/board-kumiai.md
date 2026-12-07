@@ -29,9 +29,11 @@ What changes from SQL, in short:
 
 ## Set up and report (Steps 1.1 to 1.4)
 
-**Connect and check** (Step 1.1), once per session: `whoami {}` and read `contract`. It must start
-with `4.`. Anything else is a stop with the message of `kumiai.md` section 0.6. Use one tool prefix
-for the run.
+**Connect and check** (Step 1.1), once per session: `whoami {}` and read `contract`. It must be a
+4.x contract. Run `contract-gate.py` on it (`kumiai.md` section 0.6) and keep its word for the whole
+session as **finish-as**: `for-human-review` on contract 4.1 or later, `done` on 4.0.x. A `refuse`
+line is a stop with that message. Use one tool prefix for the run. Never write finish-as to the
+config or to `guild_state`.
 
 **A guild 10 workspace on Kumiai.** There is no `schema_version` and no schema file to apply. A Kumiai
 workspace that holds guild 10 data (a plan with its own approval) is not converted: the user starts
@@ -48,6 +50,8 @@ list {"workspace": "<ws>", "type": "plan_log", "where": {"plan_id": "PLAN-014"},
 The row of `v_plans_running` has `id`, `claimed_by` and `minutes`. A plan with no log row never
 really started.
 
+On Kumiai 4.1 or later, Step 1.3 also finds the projects the owner sent back: § *After a Send back*.
+
 **Report** (Step 1.4):
 
 ```text
@@ -56,11 +60,17 @@ read_view v_goal_progress   where {"status": {"op": "<>", "value": "done"}}
 read_view v_open_issues
 read_view v_plans_stuck
 read_view v_recent_activity where {"ts": {"op": ">=", "value": "<last-checkin or empty>"}} limit 50
+read_view v_projects_for_human_review   only when finish-as is for-human-review
+read_view v_unfinished_deps where {"dep_status": "for-human-review"}   only when finish-as is for-human-review
 get_state {"workspace": "<ws>", "key": "last-checkin"}
 ```
 
 `last-checkin` has no row, or holds `null`, on a first check-in: read everything. A mark later than
 the server clock is refused (`kumiai.md` 4.20).
+
+Say the contract in the report: "Kumiai contract 4.1.0: finished projects wait for human review"
+(finish-as `for-human-review`) or "Kumiai contract 4.0.0: finished projects end done" (finish-as
+`done`).
 
 ---
 
@@ -259,7 +269,66 @@ update_project {"actor": "orchestrator", "key": "PROJ-002", "reviewed_by": "revi
 Read `review_rounds` with `get project` first, and send the new number. The server refuses a
 `reviewed_by` that built a plan of the project (`VALIDATION`).
 
+## After a Send back
+
+Kumiai 4.1 or later only. The owner's Send back leaves a project `in-progress`, with
+`reviewed_by`, `reviewed_at` and `documented_at` empty and `review_rounds` kept (Step 5.4 says what
+to do with it). The guild never makes the Send back itself. Check-in finds it in Step 1.3, and a
+shift finds it the same way, because a shift runs Steps 1.1 to 1.3.
+
+A project is **sent back and not yet settled** when all three hold:
+
+1. its status is `in-progress` and `reviewed_at` is empty;
+2. it has at least one `sent-back` event (subject type `project`, subject id the project);
+3. the id of its latest `sent-back` event is higher than the id of its latest `moved` event.
+
+The payload of the `moved` event is not read, only its id. The contract says a Send back writes the
+ordinary `moved` event and then one `sent-back` event, and every later move of the project (the
+reopen of a done project, the roll-up to `done`, the finishing call into `for-human-review`) writes a
+newer `moved` event. So a project that was sent back and then moved again fails condition 3 and is not
+found. A project with no `moved` event at all passes condition 3, which is the safe side: every action
+below can run again without harm.
+
+```text
+list {"type": "project", "where": {"status": "in-progress", "reviewed_at": {"op": "is_null"}}}
+list {"type": "event", "where": {"subject_type": "project", "subject_id": "PROJ-002",
+      "verb": "sent-back"}, "order_by": [{"col": "id", "dir": "desc"}], "limit": 1}
+list {"type": "event", "where": {"subject_type": "project", "subject_id": "PROJ-002",
+      "verb": "moved"}, "order_by": [{"col": "id", "dir": "desc"}], "limit": 1}
+```
+
+Run the second and third call for each project of the first. No `sent-back` row means the project was
+not sent back. Compare the two ids.
+
+The reason is in the `payload` of the `sent-back` row: an object `{"reason": ...}`, or a JSON string
+to parse. Only the board writes this event: `record_event` refuses `sent-back`. File the reason
+once, as an open issue of the project (source `user`, the title starts with "Sent back by the owner:"
+and the first line of the reason, the body holds the whole reason). Skip it when **any** issue of the
+project with source `user` and the same body was created at or after the `ts` of the `sent-back` row.
+Look at every status: a done issue means this Send back was already answered.
+
+```text
+list {"type": "issue", "where": {"project_id": "PROJ-002", "source": "user",
+      "created_at": {"op": ">=", "value": "<ts of the sent-back event>"}}}
+create_issue {"actor": "orchestrator", "source": "user", "severity": "major",
+              "project": "PROJ-002", "found_by": "user",
+              "title": "Sent back by the owner: <first line of the reason>",
+              "body": "<the whole reason>"}
+```
+
+Then route the project (Step 5.4 has the detail):
+
+- `review_rounds` 2: no fix round and no third review. Put every open issue of the project, with the
+  reason, in front of the owner.
+- `review_rounds` 0 or 1 and an open issue of the project has no fix plan: go to Step 5.4.
+- Its fix plans already exist and are open or running: Step 4 runs them as usual. The project is
+  `in-progress`, so `v_projects_ready` and `v_plans_ready` carry it. Never reopen the project itself.
+
 ## Reopen for fixes
+
+**Only for a project that is `done`. Never with a project that waits for human review**
+(ISSUE-096). A project the owner sent back is already `in-progress`: reopen only the requirement of
+each fix plan, and send no `update_project` with the three stamps as `null` for it.
 
 After the fix plans exist and are linked. They need no approval. Reopen each requirement of the
 fix plans, then the project:
@@ -287,13 +356,59 @@ list {"type": "doc_tag", "where": {"slug": [<the slugs>]}}
 list {"type": "knowledge_edge", "where": {"from_id": [<the slugs>]}}
 ```
 
-No doc at all means the documentation did not happen. Do not set `documented_at`. Report it.
+No doc at all means the documentation did not happen. Do not set `documented_at` and do not move
+the status. Report it. Only the orchestrator makes the call below, never the librarian, a builder or
+a reviewer. **Which call depends on the session fact finish-as** (`kumiai.md` 0.6):
+
+**finish-as `for-human-review`** (Kumiai contract 4.1 or later): one call, and only one. It sets the
+status and `documented_at` together, on a project that is `done` with `reviewed_by` and
+`reviewed_at` already set:
+
+```text
+update_project {"actor": "orchestrator", "key": "PROJ-002", "expect_status": "done",
+                "status": "for-human-review", "documented_at": "<now>",
+                "pull_request_url": "https://github.com/acme/app/pull/12"}
+```
+
+- **`pull_request_url` only when it is known.** The owner gave it (in the project body or in a
+  check-in answer), or `get project` already shows one on the project. The server takes only an
+  https address (the `https://` scheme) with a host, no space and no control character anywhere, no
+  `@` in the host, and at most 500 characters. An address that fails any part of that is left out of
+  the call: the server would refuse the whole finishing call, and the finishing would be lost for the
+  session. Leave the field out and say "the pull request address was not used" and why (none known,
+  not https, no host, too long, it has a space, a control character, or an @ in the host). Never
+  "fix" an address to make it pass. Never send `null`. Never invent, build or guess an address, never
+  open a pull request and never push.
+- **Nothing else rides on the call.** No `reason`, and never `reviewed_by`, `reviewed_at` or
+  `documented_at` as `null`. No call before it sets `documented_at` or the status.
+- **A refusal** (`CONFLICT` or `VALIDATION`: the goal is done or cancelled, a requirement or a plan
+  of the project is still live, the project was not reviewed) writes nothing else for this project.
+  Do not fall back to a plain `documented_at` stamp and do not move the status another way. Report
+  the refusal in the server's words (check-in: to the user; shift: in the morning report). Retry
+  once only when the `CONFLICT` says it was a deadlock (`kumiai.md` 0.4).
+- **After success the project is reported as "waiting for human review"**, never as `done`, in the
+  same session. It is frozen: the guild touches it no more (Step 5.4 says what the owner's Mark done
+  and Send back do).
+- **No retroactive move.** A project that was already `done` and documented before the server
+  reached 4.1 is left as it is. This call is made only in the same step that stamps `documented_at`.
+
+**A project whose finishing call was refused before** (Kumiai 4.1 or later). A refused call leaves
+the project `done` and reviewed with `documented_at` empty, so it shows in `v_projects_to_document`
+again in the next session. When such a project already has docs of its own that read back (the three
+`list` reads above), do not spawn the librarian again over them. Make the finishing call again, once
+in this session, under the same refusal rule: a second refusal is reported in the server's words, and
+there is no fallback to a plain `documented_at` stamp. Append the `CHANGELOG.md` line only when it is
+not already there for this project. A local board and a 4.0.x server have no such refusal and keep
+their flow.
+
+**finish-as `done`** (a Kumiai 4.0.x server): the call stamps `documented_at` alone and the project
+stays `done`, exactly as on a local board:
 
 ```text
 update_project {"actor": "orchestrator", "key": "PROJ-002", "documented_at": "<now>"}
 ```
 
-The server refuses it on a project that was not reviewed. When the librarian reports that a new doc
+The server refuses `documented_at` on a project that was not reviewed. When the librarian reports that a new doc
 replaces an old one, the `supersedes` edge is its write and the old doc's status is yours, in one
 call (the librarian's doc is left as written):
 
@@ -377,6 +492,9 @@ update_goal {"actor": "orchestrator", "key": "GOAL-003", "expect_status": "in-pr
 
 A shift never closes a goal. It lists the rows in its report.
 
+A goal that holds a project waiting for human review (Kumiai 4.1 or later) is not complete, so
+`v_goals_complete` does not list it and Step 7 never offers to close it.
+
 ---
 
 ## Wrap up (Step 8)
@@ -387,8 +505,15 @@ read_view v_goals_complete
 read_view v_plans_stuck
 read_view v_plans_blocked
 read_view v_open_issues
+read_view v_projects_for_human_review          only when finish-as is for-human-review
 set_state {"actor": "orchestrator", "key": "last-checkin", "value": "<now>"}
 ```
+
+On Kumiai 4.1 or later, name every project in `v_projects_for_human_review` by id and title and
+say since when it waits (`waiting_since`) and its pull request address when it has one. They go
+under what waits on the user, never in the count of finished projects, and the session summary line
+gains `waiting for human review: {n}` beside `reviewed` and `documented`. On a 4.0.0 server do not read the view and
+print no such line.
 
 Stamp `last-checkin` last, and write nothing after it.
 
@@ -441,7 +566,9 @@ record_event {"actor": "orchestrator", "verb": "ended", "subject_type": "shift",
 `reason` comes only from the table in `guild:shift`.
 
 **The morning report** reads `v_recent_activity` where `ts >=` the `started` event's `ts`, then
-`v_projects_proposed`, `v_plans_stuck`, `v_plans_blocked`, `v_open_issues` and `v_goals_complete`.
+`v_projects_proposed`, `v_plans_stuck`, `v_plans_blocked`, `v_open_issues` and `v_goals_complete`,
+and, on Kumiai 4.1 or later, `v_projects_for_human_review`: a project that waits is named under what
+waits on the user, since when, and is not counted as done.
 
 ---
 

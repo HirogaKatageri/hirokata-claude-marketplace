@@ -30,6 +30,19 @@ KEYS (the same order and field names as dashboard.sql, which the skill's Step 2 
   activity: ts actor verb type subject title phrase
   cancelled: ts actor type id title reason with by   (the work cancelled and still cancelled)
 
+KUMIAI 4.1 OR LATER ONLY (the contract has the project status `for-human-review`)
+  When for_human_review.json is in the directory, the island gets ONE extra key, appended last, and
+  every goals row gets one extra field, appended last. When the file is absent the output is exactly
+  the output of 11.3.0: no new key, no new field.
+  goals (extra last field): for_review     (the projects_for_review column of v_goal_progress; a
+                                            missing column reads 0)
+  for_review (extra last key): id goal priority waiting_since pull_request_url reviewed_at
+                               documented_at sent_back_reason sent_back_at title
+                               (the projects that wait for human review, oldest first, each with
+                               the reason and time of its latest Send back, "" when it was never
+                               sent back; a pull_request_url that does not start with https://, or
+                               has a space or control character, comes out as "")
+
 FILES READ (name.json in the directory, with the Kumiai call that makes each)
   brief                 read_view v_brief
   goals                 read_view v_goal_progress
@@ -52,6 +65,10 @@ FILES READ (name.json in the directory, with the Kumiai call that makes each)
   cancel_events         list event, where {"verb": "cancelled"}, newest first (a payload is an
                         object or a JSON string: reason, cascaded, by)
   goal_rows             list goal                 (auto_close, which v_goal_progress does not carry)
+  for_human_review      read_view v_projects_for_human_review   (Kumiai 4.1 or later only: save
+                        the file only then; its presence is how this script knows)
+  sent_back_events      list event, where {"verb": "sent-back"}, newest first (Kumiai 4.1 or later
+                        only, optional: a payload is an object or a JSON string with a reason)
 
 NOTES
   A project's stops are the open or in-progress `requirement` issues of issues.json. Plans are
@@ -219,11 +236,14 @@ def auto_close(files):
 
 
 def goals(files):
-    return mapped(files.get("goals"), {
+    fields = {
         "id": column("id"), "status": column("status"), "priority": count("priority"),
         "projects": count("projects_total"), "projects_done": count("projects_done"),
         "cancelled": count("projects_cancelled"), "auto_close": auto_close(files),
-        "criteria": column("success_criteria"), "title": column("title")})
+        "criteria": column("success_criteria"), "title": column("title")}
+    if files.exists("for_human_review"):  # Kumiai 4.1 or later: one more field, appended last
+        fields["for_review"] = count("projects_for_review")
+    return mapped(files.get("goals"), fields)
 
 
 def payload_of(row):
@@ -234,6 +254,41 @@ def payload_of(row):
         except json.JSONDecodeError:
             value = {}
     return value if isinstance(value, dict) else {}
+
+
+def safe_link(value):
+    """A pull request address is shown as text and only when it is https. Else "" (never a
+    javascript: or http: value, and never one with a space or a control character)."""
+    if not isinstance(value, str) or not value.startswith("https://"):
+        return ""
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return ""
+    return value
+
+
+def for_review(files):
+    """The projects that wait for human review, each with its latest Send back (Kumiai 4.1+)."""
+    latest = {}
+    events = sorted(files.get("sent_back_events"), key=lambda r: (text(r, "ts"), number(r, "id")),
+                    reverse=True)
+    for row in events:
+        if row.get("verb", "sent-back") != "sent-back":
+            continue
+        latest.setdefault(row.get("subject_id"), row)
+
+    def reason(row):
+        event = latest.get(row.get("id"))
+        value = payload_of(event).get("reason") if event else ""
+        return "" if value is None else str(value)
+
+    return mapped(files.get("for_human_review"), {
+        "id": column("id"), "goal": column("goal_id"), "priority": count("priority"),
+        "waiting_since": column("waiting_since"),
+        "pull_request_url": lambda row: safe_link(row.get("pull_request_url")),
+        "reviewed_at": column("reviewed_at"), "documented_at": column("documented_at"),
+        "sent_back_reason": reason,
+        "sent_back_at": lambda row: text(latest.get(row.get("id"), {}), "ts"),
+        "title": column("title")})
 
 
 def cancelled(files):
@@ -314,6 +369,8 @@ def main():
         fail("%s is not a directory" % sys.argv[1])
     files = Rows(sys.argv[1])
     document = {key: build(files) for key, build in KEYS.items()}
+    if files.exists("for_human_review"):  # Kumiai 4.1 or later: the one extra key, last
+        document["for_review"] = for_review(files)
     line = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
     line = line.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     sys.stdout.buffer.write((line + "\n").encode("utf-8"))

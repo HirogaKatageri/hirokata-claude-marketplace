@@ -79,8 +79,9 @@ instead of running a write, for example `SELECT body FROM requirement WHERE id =
 ### On Kumiai
 
 The board is the `kumiai` MCP server. Load `guild:warehouse` → `references/kumiai.md` (sections
-0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must start with `4.` (`references/kumiai.md` 0.6), else stop with the
-message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
+0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must be a 4.x contract, and the warehouse's
+`contract-gate.py` decides it (`references/kumiai.md` 0.6): run it after the `whoami` and keep its
+word as **finish-as** for this run, else stop with the message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
 tools (`whoami`, `read_view`, `get`, `list`, `get_state`): a brief writes nothing, and never
 stamps `last-checkin`. Page every read to the end (`next_offset`). Each block below is one
 `read_view` unless it says otherwise, with the same name and columns as the local view; the block
@@ -102,6 +103,11 @@ names are the ones Step 3 reads.
 | `to-write` | `read_view` of `v_goals_without_projects`, `v_projects_without_requirements`, `v_requirements_without_plans`, `v_plans_without_capabilities`, `v_projects_to_propose` |
 | `cancelled` | the counts: `v_goal_progress.projects_cancelled`, `v_project_progress.requirements_cancelled` and `v_requirement_progress.plans_cancelled` (sum each column), and `list` with `type: goal` and `where: {"status": "cancelled"}` for the cancelled goals. The latest reasons: `list` `type: event` `where` `{"verb": "cancelled"}`, newest first, `limit` 10, keeping the rows whose payload has no `by` (the row cancelled directly) |
 | `moved` | `read_view v_recent_activity` with `ts >=` the `last-checkin` of `get_state` (no row, or `null`, means read the last 30) |
+| `for-review` | **only when finish-as is `for-human-review` (Kumiai 4.1 or later):** `read_view v_projects_for_human_review` (oldest first; `id, goal_id, priority, reviewed_at, documented_at, pull_request_url, waiting_since, title`), and the goal's `projects_for_review` column of `v_goal_progress` (a missing column reads 0) |
+
+On a 4.0.0 server and on a local board the `for-review` block is **not read**, `projects_for_review`
+and the fact `projects_for_human_review` are not asked for, and nothing about review is printed: the
+brief is exactly the brief of 11.3.0.
 
 A `last-checkin` later than the `generated_at` fact of `v_brief` is refused: say so, and read the
 last 30 events. A block that the server did not answer is a gap to name, never an empty block.
@@ -153,7 +159,15 @@ Points that are easy to get wrong:
 
 The number of facts in `## brief` is stated once, in the comment above `v_brief` in `schema.sql`.
 It differs between a local board and Kumiai, which has no `work_cancelled` fact: it reads the
-cancelled counts from the progress views. Never quote that number.
+cancelled counts from the progress views. On Kumiai it is 27 facts on a 4.1 or later server (the
+27th is `projects_for_human_review`) and 26 on 4.0.0. Never quote that number, and work with either.
+
+- **A project that waits for human review is not done** (Kumiai 4.1 or later). Say "N for review"
+  beside its goal, and in a line of its own, with the count taken from the fact
+  `projects_for_human_review` of `v_brief`. Name each project, since when it waits
+  (`waiting_since`) and its pull request address when it has one, and say it waits for its owner,
+  who marks it done or sends it back. A goal that holds one is not complete: never say it looks
+  complete or offer to close it. Do not call such a project done, running or lost.
 
 ## Step 4 — narrate it
 
@@ -166,7 +180,8 @@ announce empty categories.
 2. **What you must decide.** Every `decide` row, stopped projects first. Name the project, its
    requirement and plan counts. For a stopped one, name the wrong requirement and the issue.
    Also name `review` and every `goals-complete` row here: a person has to
-   rule on them ("close it by hand if you agree").
+   rule on them ("close it by hand if you agree"). On Kumiai 4.1 or later also name every
+   `for-review` row: it waits for its owner and nothing in the guild moves it.
    Nothing behind a proposed project moves until the user approves it.
 3. **What is being built.** Each `building` project with its shape (`single`, `parallel`,
    `workflow` or `-` when not chosen yet), the plans running and who runs them. Call out any

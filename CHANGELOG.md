@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Guild Plugin v11.4.0 — the Kumiai 4.1 status `for-human-review` (local board schema 13, unchanged).**
+  On a Kumiai server with contract 4.1 or later, a reviewed and documented project now waits for its
+  owner, who clears it with Mark done or Send back; the guild never does either. A waiting project
+  is not done: goals do not close and dependents stay blocked. **On a local board and on a Kumiai
+  4.0.0 server nothing changes: a project is finished as `done`.** There is no schema 14, and
+  nothing needs upgrading. A Kumiai 3.x server is still refused. A shift or check-in finds an owner's
+  Send back at Step 1.3 by event ids; a pull request address the server would refuse is left out and
+  reported; a refused finishing call is retried without writing the docs again; and the contract
+  gate reads the `whoami` result on stdin. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v11-4.md`](plugins/guild/docs/migration-v11-4.md).
 - **Guild Plugin v11.3.0 — Kumiai contract 4.x, a cancelled status and goals that close
   themselves (local board schema 13).** Goals, projects, requirements and plans can be cancelled
   with a reason, and a goal has an `auto_close` switch. The plugin now accepts Kumiai contract 4.x
