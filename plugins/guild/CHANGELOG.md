@@ -16,6 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Svelte and Rust references refreshed to the releases of 2026-12-04 to 2026-12-07 (checked
+  2026-12-08).** `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
+  `best-practices/references/svelte.md` and `svelte-deprecations.md` now state SvelteKit 3.5.1
+  (Svelte 5.60.2 and Vite 8.4.1 are unchanged). 3.5.1 sends the correct `Content-Type` for assets
+  read with `read` in dev. `svelte-build-deploy/references/adapters.md` follows adapter-node 6.0.7
+  (static files up to 64 KiB are served without a stream), adapter-cloudflare 9.1.0 (`vite preview`
+  now runs the built Worker in workerd with the Cloudflare Vite plugin, which replaces
+  `wrangler dev` for testing a build) and adapter-netlify 7.1.1 (internal server files are written
+  to `.netlify/v1/sveltekit`; nothing changes in user config). No release adds a deprecated pattern.
+  `svelte-core`, `svelte-advanced` and `svelte-build-deploy` get patch bumps (1.1.2, 2.0.2, 2.0.2).
+  The Rust pages follow `hyper` 1.13.1 and `serde_json` 1.0.157; Rust 1.100.1 and every other crate
+  in the `rust-backend` version table were re-checked on crates.io and did not change. Sources:
+  the [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases), npm and crates.io.
+
 ## [11.5.0] - 2026-12-08
 
 The plugin follows Kumiai contract 4.2.0: **cancelling work now closes the issues of the cancelled work.**

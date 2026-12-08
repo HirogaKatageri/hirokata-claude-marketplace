@@ -51,8 +51,8 @@ Latest checked (December 2026, from crates.io and each crate's changelog):
 | axum-extra | 0.12.6 | `TypedHeader`, `Host`, `WithRejection`, cookies. |
 | tower | 0.5.3 | |
 | tower-http | 0.7.1 | 0.7 has breaking changes from 0.6, see `middleware.md`. |
-| hyper | 1.13.0 | axum hides it; you rarely touch it. |
-| serde / serde_json | 1.0.229 / 1.0.154 | |
+| hyper | 1.13.1 | axum hides it; you rarely touch it. |
+| serde / serde_json | 1.0.229 / 1.0.157 | |
 | sqlx | 0.9.1 | MSRV 1.94. Big changes from 0.8, see `data-and-persistence.md`. |
 | reqwest | 0.13.5 | rustls is now the default TLS; `query` and `form` are opt-in features. |
 | config | 0.15.27 | |

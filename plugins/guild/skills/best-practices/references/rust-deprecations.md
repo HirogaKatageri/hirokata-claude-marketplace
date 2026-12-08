@@ -73,7 +73,7 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 | `time` 0.1 | Removed from use | `time` 0.3, `jiff` or `chrono` | Old `chrono` versions pulled in `time` 0.1 |
 | `rusoto` | Unmaintained | `aws-sdk-*` (official AWS SDK) | — |
 | `tokio-core`, `futures` 0.1 | Removed from use | `tokio` 1 | — |
-| `hyper` 0.14 | Superseded | `hyper` 1 (1.13.0 checked) | Most services should use `axum` / `reqwest` instead of raw hyper |
+| `hyper` 0.14 | Superseded | `hyper` 1 (1.13.1 checked) | Most services should use `axum` / `reqwest` instead of raw hyper |
 | `actix-web` vs `axum` | Not deprecated | Keep whichever the project uses | The guild default for new services is axum |
 | `openssl` / `native-tls` | Not deprecated | `rustls` preferred in new code | Pure Rust, no system library |
 
