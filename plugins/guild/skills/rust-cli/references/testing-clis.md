@@ -6,7 +6,7 @@ writes. Snapshot tests keep help text and output from changing by accident.
 
 Latest checked (December 2026): assert_cmd 2.2.2, predicates 3.1.4, assert_fs 1.1.4,
 tempfile 3.27.0, insta 1.49.0 (and cargo-insta 1.49.0), insta-cmd 0.7.0, trycmd 1.2.1,
-snapbox 1.2.2, serde_json 1.0.154. assert_cmd 2.2 and trycmd 1.2 need Rust 1.85+. General
+snapbox 1.2.2, serde_json 1.0.157. assert_cmd 2.2 and trycmd 1.2 need Rust 1.85+. General
 testing (unit tests, proptest, nextest, coverage) is in `guild:rust-testing`; this file
 covers what is special about CLIs. Check `Cargo.lock` and use the test tools the project
 already has before adding any.

@@ -2,7 +2,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-08: Svelte 5.60.2, SvelteKit 3.5.1. No release since 2026-12-04 deprecates or removes an API. Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -149,7 +149,7 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 |---|---|---|---|
 | adapter-vercel `runtime: 'edge'` | Removed | adapter-vercel 7 (Kit 3) | A Node or Bun runtime (`nodejs24.x`, see `svelte-build-deploy/references/adapters.md`) |
 | adapter-cloudflare `event.platform.env` / `.ctx` / `.cf` / `.caches` | Removed | adapter-cloudflare 8 (Kit 3) | `import { env, waitUntil } from 'cloudflare:workers'`; `request.cf`; global `caches`. Run `wrangler types`. |
-| adapter-cloudflare Cloudflare Pages output, `fallback` option, `routes` option, `_routes.json` | Removed | adapter-cloudflare 9 | Workers with Static Assets only. Replace `fallback` with Wrangler's `assets.not_found_handling`; drop `pages_build_output_dir`; use `wrangler dev` / `wrangler deploy`. New `worker` option (default `true`); `main` is set automatically; `paths.assets` is rejected |
+| adapter-cloudflare Cloudflare Pages output, `fallback` option, `routes` option, `_routes.json` | Removed | adapter-cloudflare 9 | Workers with Static Assets only. Replace `fallback` with Wrangler's `assets.not_found_handling`; drop `pages_build_output_dir`; test the build with `vite preview` (runs in workerd since 9.1.0) and deploy with `wrangler deploy`. New `worker` option (default `true`); `main` is set automatically; `paths.assets` is rejected |
 | adapter-auto building for Cloudflare Pages | Changed | adapter-auto 9 | Builds for Cloudflare Workers |
 | `@sveltejs/adapter-cloudflare-workers` (Workers Sites) | Deprecated | — | `@sveltejs/adapter-cloudflare` |
 | adapter-node `ORIGIN` env var | Removed in 6.0.0, restored in 6.0.2 | adapter-node 6 (Kit 3) | Prefer `paths.origin` in config. Since 6.0.2 `ORIGIN` is read again when `paths.origin` is not set (adapter-bun 1.0.1+ too), so one build can serve an origin known only at startup |

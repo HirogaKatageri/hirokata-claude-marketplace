@@ -6,7 +6,7 @@ Cross-cutting guidance: how to choose the right primitives, keep apps fast and a
 
 This guidance targets **Svelte 5.60+** and **SvelteKit 3.5+**. Kit 3 needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+, `@sveltejs/vite-plugin-svelte` 7+ and TypeScript `^6.0.0 || ^7.1.0` — **TypeScript 7.0 is not supported**, so stay on 6.x until 7.1 ships. Svelte 6 is not released.
 
-Latest checked on 2026-12-04: `svelte` 5.60.2, `@sveltejs/kit` 3.5.0, `vite` 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `sv` 1.7.1, `svelte-check` 4.7.9 (see [Sources](#sources)).
+Latest checked on 2026-12-08: `svelte` 5.60.2, `@sveltejs/kit` 3.5.1, `vite` 8.4.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `sv` 1.7.1, `svelte-check` 4.7.9 (see [Sources](#sources)).
 
 Before writing code, read `package.json`:
 
@@ -424,4 +424,4 @@ Checked 2026-12-04.
 
 - Svelte: [CHANGELOG](https://github.com/sveltejs/svelte/blob/main/packages/svelte/CHANGELOG.md) (5.58.1 async `getAbortSignal`, 5.59.0 custom renderers, 5.60.1 `{@debug}` deprecated); docs [custom renderers](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/08-custom-renderers.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
 - SvelteKit: [CHANGELOG](https://github.com/sveltejs/kit/blob/main/packages/kit/CHANGELOG.md) (3.5.0 TypeScript 7.1+), [package.json](https://github.com/sveltejs/kit/blob/main/packages/kit/package.json) peer dependencies, [migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md).
-- Versions: `npm view <package> version` on 2026-12-04. Vitest: [migration to 5.0](https://github.com/vitest-dev/vitest/blob/main/docs/guide/migration/index.md). `sv` add-ons: [docs](https://github.com/sveltejs/cli/tree/main/documentation/docs/30-add-ons).
+- Versions: `npm view <package> version` on 2026-12-08. Vitest: [migration to 5.0](https://github.com/vitest-dev/vitest/blob/main/docs/guide/migration/index.md). `sv` add-ons: [docs](https://github.com/sveltejs/cli/tree/main/documentation/docs/30-add-ons).

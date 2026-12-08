@@ -5,7 +5,7 @@ what, output for people and for scripts, colors and progress. For stdin, prompts
 config files, see `cli-input-and-environment.md`.
 
 Latest checked (December 2026): anstream 1.0.1, owo-colors 4.4.2, indicatif 0.18.6,
-serde 1.0.229, serde_json 1.0.154, human-panic 2.0.8. If the project pins older versions,
+serde 1.0.229, serde_json 1.0.157, human-panic 2.0.8. If the project pins older versions,
 check `Cargo.lock` and follow those crates' docs.
 
 ## Exit codes
