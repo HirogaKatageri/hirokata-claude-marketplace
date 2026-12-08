@@ -182,7 +182,7 @@ UPDATE issue SET status = 'done'
 RETURNING id, status;
 ```
 
-An issue the user wants to drop: `status = 'wontfix'`, with the reason in its `body`.
+An issue the user wants to drop is closed with a reason: see **Close or reopen an issue** below.
 Check-in only.
 
 ---
@@ -326,8 +326,20 @@ line, means nothing was cancelled (a done row, a cancelled row, or a reason the 
 
 - **Cancel a whole project at the project.** The cascade cancels its requirements and plans that
   are not done, in one step. Never cancel them one by one. A goal cancels its projects the same way.
-- **Read what it did** from the events of the direct row (`cascaded` counts the rows by level) and
-  of the rows cancelled with it (`by` names the direct row):
+- **A cancel closes the issues of the cancelled work (version 14).** In the same statement, every
+  issue that is `open` or `in-progress` and whose own project, requirement or plan is cancelled
+  (directly or through the cascade) becomes `wontfix`. It gets the ordinary `moved` event and then a
+  `closed` event `{reason, from, via: "cancel", by}`, where `by` is the row you cancelled and the
+  reason reads `<KEY> was cancelled: <reason>` (cut to 500 characters). A goal closes none itself:
+  its projects do, and an issue on a `done` project stays as it is. A `done` or `wontfix` issue, one
+  linked only by `fix_plan_id` to a cancelled plan, and a closed issue's `fix_plan_id` and
+  `fix_ref` are left as they are. A cancel that changes nothing closes nothing. Do not close these
+  issues again and do not plan a fix for them. An issue filed after the cancel is not closed: it
+  stays `open`, `guild:validate` names it (`issue-open-on-cancelled-work`), and you close it with a
+  reason (below).
+- **Read what it did** from the events of the direct row (`cascaded` counts the rows by level,
+  `issues` is the number of issues closed, left out when zero) and of the rows cancelled with it
+  (`by` names the direct row):
 
 ```sql
 SELECT subject_type, subject_id, json_extract(payload, '$.reason') AS reason,
@@ -346,11 +358,81 @@ SELECT subject_type, subject_id, json_extract(payload, '$.reason') AS reason,
 Reopen with the reopen word of the level (`open` for a goal, requirement or plan, `draft` for a
 project), parent first. A child is refused while its parent is cancelled or done, and a reopen
 moves nothing below the row. A reopened project loses its approval: propose it (Step 2.1) and have
-it approved again (Step 3).
+it approved again (Step 3). A reopen of cancelled work reopens no issue: an issue a cancel closed
+stays `wontfix` until it is reopened by hand (below).
 
 ```sql
 UPDATE project SET status = 'draft' WHERE id = 'PROJ-003' AND status = 'cancelled'
 RETURNING id, status;
+```
+
+## Close or reopen an issue
+
+Two moves, written once here. They are the local equivalent of `close_issue` and of `reopen_issue`
+on a Kumiai 4.2.0 or later server, with the same guards and the same events. The Kumiai page
+(`board-kumiai.md`) says the same rule in the same words.
+
+**Close with a reason: the local equivalent of `close_issue`.** It closes an `open` or
+`in-progress` issue as `wontfix` with a required reason of 1 to 500 characters after trimming
+(spaces, tabs, line breaks and the other Unicode spaces), with no NUL character. Write the reason in
+the same script, just before the move, as for a cancel. The key must be the issue you close. The
+issue keeps its `fix_plan_id` and `fix_ref`, and an issue on cancelled work can be closed too.
+
+```sql
+PRAGMA foreign_keys = ON;
+UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
+INSERT OR REPLACE INTO guild_state (key, value)
+VALUES ('close', json_object('key', 'ISSUE-007', 'reason', CAST(x'<hex>' AS TEXT)));
+UPDATE issue SET status = 'wontfix' WHERE id = 'ISSUE-007'
+RETURNING id, status;
+DELETE FROM guild_state WHERE key = 'close';
+```
+
+The issue gets the ordinary `moved` event and a `closed` event `{reason, from, via: "hand"}` with
+the actor label. The board deletes the `close` row when the close happens. A refused close leaves it
+behind, so the last line deletes it: a later close would reuse it.
+
+- A blank, all-space, missing, over-long or NUL reason is refused, and nothing is written. The error
+  line says the close needs a reason.
+- An issue that is `done` or `wontfix` is refused, and the error line names its status
+  (`ISSUE-007 is done: only an open or in-progress issue can be closed`).
+- An error line, or zero rows back (no such issue), means nothing was closed. Do not add a status test to the
+  `WHERE`: the board's refusal is what names the status.
+- Never put the reason in the issue `body` for this. A plain `UPDATE issue SET status = 'wontfix'`
+  with no `close` row stays possible, as `update_issue` allows on Kumiai, and its `closed` event
+  then has no reason. Do not use it to drop an issue.
+- A move to `done` is unchanged: it needs a fix plan or a fix reference.
+
+**Reopen: the local equivalent of `reopen_issue`.** It moves a `done` or `wontfix` issue to `open`.
+No reason is needed: the history is the ordinary `moved` event, and a `done` issue keeps its
+`fix_plan_id` and `fix_ref`. An `open` or `in-progress` issue is refused, naming its status. The `reopen` row is what tells the board this move is a reopen, so an ordinary move of an
+open or in-progress issue is never refused:
+
+```sql
+PRAGMA foreign_keys = ON;
+UPDATE guild_state SET value = 'orchestrator' WHERE key = 'actor';
+INSERT OR REPLACE INTO guild_state (key, value) VALUES ('reopen', json_object('key', 'ISSUE-007'));
+UPDATE issue SET status = 'open' WHERE id = 'ISSUE-007'
+RETURNING id, status;
+DELETE FROM guild_state WHERE key = 'reopen';
+```
+
+A `done` or `wontfix` issue is refused while the issue's own project, requirement or plan is `cancelled`,
+however it is moved, and the error line names the row: reopen that work first (`issue ISSUE-007 cannot be
+reopened: its plan PLAN-014 is cancelled, reopen the plan first`). Reopen the work (Bring cancelled
+work back), then the issue. Reopening the work alone never reopens an issue.
+
+**An issue filed on cancelled work after the cancel stays open, and every list the guild reads
+(`v_open_issues`, the brief) hides it: find it and close it with a reason.** The board does not
+refuse such an issue, and a cancel closes only what is open when it happens. This read lists them
+(the invariant `issue-open-on-cancelled-work` of `docs/expectations.md` names the same issues).
+Close each row with the statements above, with a reason such as `PLAN-014 is cancelled: the issue
+was filed on cancelled work`:
+
+```sql
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
 ```
 
 ## Standing goal

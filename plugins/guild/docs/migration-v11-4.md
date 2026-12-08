@@ -4,6 +4,8 @@ Plugin version 11.4.0 teaches the guild one new thing: the project status `for-h
 Kumiai 4.1.0 adds. This page says who sees a difference, what the difference is, and what you do
 about it. **Nothing needs upgrading by hand.** There is no schema step and no data step, and the
 local schema stays at version 13.
+(Plugin 11.5.0 later moved the local schema to version 14 for a different reason: see
+[`migration-v11-5.md`](./migration-v11-5.md). Everything below is as 11.4.x wrote it.)
 
 ## Who sees a difference
 
@@ -64,7 +66,7 @@ is always `done`.
 - On a **local board** and on a **Kumiai 4.0.0 server** the guild finishes a project as `done` after
   review and documentation, exactly as in 11.3.0. A 4.0.0 server would refuse the new status, so the
   guild never sends it there.
-- **There is no schema 14.** The local schema stays at version 13 because no table changed.
+- **There is no schema 14 in this release.** The local schema stays at version 13 because no table changed. (Plugin 11.5.0 adds schema 14.)
   `schema.sql`, the check-in scripts, `board-sql.md`, `brief.sql` and `dashboard.sql` are as in 11.3.0.
   The local board has no such status, no pull request column and no view for it.
 - The status is for projects only. A goal, a requirement and a plan never have it.
@@ -94,7 +96,7 @@ plugin does not know.
 ## What was checked, and what was not
 
 Run for this release, free and offline: `evals/board/schema-check.sh`, `evals/board/upgrade-check.sh`
-and the new `evals/board/kumiai-41-check.sh` (the gate table of `contract-gate.py`, the dashboard on
+and the new `evals/board/kumiai-42-check.sh` (the gate table of `contract-gate.py`, the dashboard on
 4.0.0 and 4.1 data, the plugin text, that `schema.sql` and schema version 13 are unchanged, and one
 version in every place). Not run, because they need a live model or server: the model-driven evals
 (`evals/board/run.sh`, `evals/triggers/`, `evals/behaviour/`) and any `check_invariants` call against a

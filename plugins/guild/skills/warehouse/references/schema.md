@@ -1,6 +1,6 @@
 # The warehouse, room by room
 
-Schema version 13. The file is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. It is the source of truth:
+Schema version 14. The file is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. It is the source of truth:
 this page says what each table is for and what the database promises.
 
 ```
@@ -17,11 +17,13 @@ approval and no agent pin.
 
 ## Bookkeeping
 
-- `schema_version` has one row. A board at 12 is upgraded to 13 by
-  `skills/check-in/scripts/upgrade-12-to-13.sh` (see `docs/migration-v12-1.md`). A board at 11 is
-  upgraded to 12 by hand with `skills/check-in/scripts/upgrade-11-to-12.sh` (see
-  `docs/migration-v11-2.md`) and then to 13. A board below 11 is archived and started again.
-  Never apply `schema.sql` to a version 12 board before the upgrade.
+- `schema_version` has one row. A board at 13 is upgraded to 14 by
+  `skills/check-in/scripts/upgrade-13-to-14.sh` (see `docs/migration-v11-5.md`), a board at 12 is
+  upgraded to 13 by `skills/check-in/scripts/upgrade-12-to-13.sh` (see `docs/migration-v12-1.md`) and
+  then to 14, and a board at 11 is upgraded to 12 by hand with
+  `skills/check-in/scripts/upgrade-11-to-12.sh` (see `docs/migration-v11-2.md`) and then to 13 and
+  14. A board below 11 is archived and started again. Never apply `schema.sql` to a version 12 or 13
+  board before the upgrade.
 - `guild_state` holds `last-checkin` (when the last session started, `'null'` before the first)
   and `actor` (who is writing now). Every trigger copies `actor` into `event.actor`. It is a
   label. Nothing checks it. A cancel also writes the key `cancel` for a moment (see Cancelled
@@ -55,7 +57,12 @@ THIS IS THE ONE LIST of statuses. Other pages point here. A new status is added 
 
 A row is **live** when its status is not `done` and not `cancelled`.
 
-**Kumiai only (4.1 or later).** The project list above is the list of the local board, at schema 13.
+An issue is never cancelled itself. **A cancel of its project, requirement or plan closes it** as
+`wontfix` (the local board since schema 14, Kumiai from contract 4.2.0), and a reopen of that work
+reopens no issue. `board-sql.md` § *Close or reopen an issue* is the one way to close one by hand
+and to take one back.
+
+**Kumiai only (4.1 or later).** The project list above is the list of the local board, at schema 14.
 A Kumiai 4.1 or later server also has the project status `for-human-review` (`kumiai.md` 3.5): a
 project that is done, reviewed and documented and waits for a person to review and merge its pull
 request. It is **not done, not ready, not in `v_projects_to_review` or `v_projects_to_document`,

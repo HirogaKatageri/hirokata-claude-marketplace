@@ -7,14 +7,17 @@ triggers — rather than in a program that wraps it.
 There is no guild command line. `tursodb` already runs SQL, so every member reaches the board the
 same way: it loads the `guild:warehouse` skill and writes SQL.
 
-> **Plugin version 11.4.1. Local board schema version 13. Kumiai contract 4.x.** The plugin and
+> **Plugin version 11.5.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
-> moves only when the board's tables change. A board at schema version 12 is upgraded by check-in,
-> which backs it up to `.guild/guild.v12.db` first. The plugin needs a Kumiai server with contract 4:
+> moves with the board's rules (version 14 changes no table). A board at schema version 12 or 13 is
+> upgraded by check-in, which backs it up first (`.guild/guild.v12.db`, `.guild/guild.v13.db`). The plugin needs a Kumiai server with contract 4:
 > with an older server, stay on plugin 11.2. See [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
 > Plugin 11.4.0 adds one thing on a Kumiai 4.1 server and changes nothing elsewhere: see
 > [Finishing a project](#finishing-a-project-kumiai-41-and-local-boards) and
 > [`docs/migration-v11-4.md`](docs/migration-v11-4.md).
+> Plugin 11.5.0 follows Kumiai contract 4.2.0: cancelling work closes its issues, and an issue is
+> closed with a reason and reopened with `close_issue` and `reopen_issue` (a local board does the
+> same with a `close` request): see [`docs/migration-v11-5.md`](docs/migration-v11-5.md).
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -167,14 +170,32 @@ What happens after review and documentation depends on the board.
   would refuse is left out and reported. If the server refuses the finishing call, the next session
   makes the call again without writing the docs again.
 - **A local `tursodb` board, and a Kumiai 4.0.0 server.** Nothing changes. The guild finishes a
-  reviewed and documented project as `done`, as before. The local board has no schema 14 and gets
-  no such status. The schema version stays 13 because no table changed.
+  reviewed and documented project as `done`, as before. The local board gets no such status.
 - **The status is for projects only.** A goal, a requirement and a plan never have it.
 - A Kumiai 3.x server is still refused.
 
 The guild decides this once per session from the contract the server reports, with
 `skills/warehouse/scripts/contract-gate.py`, which reads the whole `whoami` result on stdin. Nothing is set by hand. Nothing needs upgrading. See
 [`docs/migration-v11-4.md`](docs/migration-v11-4.md).
+
+### Cancelling work closes its issues (Kumiai 4.2.0 and local schema 14)
+
+- **A cancel closes the issues of the cancelled work.** When a project, requirement or plan is
+  cancelled (a goal through its projects), the issues that are `open` or `in-progress` on that work
+  become `wontfix` in the same step, each with a `moved` and then a `closed` event that names the
+  row that was cancelled and why. They are no longer open work: the counts of open issues drop by
+  that many, and no fix plan is written for them. A done issue, a `wontfix` issue and an issue on a
+  project that is already `done` stay as they are.
+- **Close by hand with a reason, and take it back.** A Kumiai 4.2.0 server has `close_issue` (a reason
+  is required) and `reopen_issue`. A local board does the same with a `close` request row and a
+  `reopen` request row, in the same words (`skills/check-in/references/board-sql.md`). A reopen is
+  refused while the issue's work is cancelled. The `issue-open-on-cancelled-work` check names an
+  issue filed after a cancel.
+- **What you do.** On Kumiai, nothing. On a local board at schema 13, accept the upgrade that
+  check-in offers: `upgrade-13-to-14.sh` backs the board up to `.guild/guild.v13.db` and closes the
+  issues already open on cancelled work, with the actor `upgrade`. A Kumiai server below 4.2.0 keeps
+  the old way, and a 4.0.x or 4.1.x server is never sent the new tools. `for-human-review` stays a
+  Kumiai-only status. See [`docs/migration-v11-5.md`](docs/migration-v11-5.md).
 
 ---
 
@@ -220,7 +241,7 @@ board is healthy.
 ## Files
 
 ```
-schema.sql                the schema, views and triggers (schema version 13)
+schema.sql                the schema, views and triggers (schema version 14)
 agents/                   the roster
 skills/                   check-in, shift, new-goal, brief, dashboard, validate, warehouse, ...
 docs/architecture.md      the design and its limits
@@ -229,8 +250,9 @@ docs/migration-v11.md     what was removed and what replaced it (version 10 to 1
 docs/migration-v11-2.md   the board upgrade from schema 11 to 12, its backup and how to restore
 docs/migration-v12-1.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4.x gate, import, how to restore
 docs/migration-v11-4.md   plugin 11.4.0: the Kumiai 4.1 status for-human-review, and what stays the same (no upgrade)
-skills/warehouse/scripts/contract-gate.py   reads a Kumiai contract and says how a project is finished
-evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh, upgrade-check.sh and kumiai-41-check.sh
+docs/migration-v11-5.md   plugin 11.5.0: Kumiai 4.2.0, a cancel closes the issues of the cancelled work, the upgrade from schema 13 to 14, how to restore
+skills/warehouse/scripts/contract-gate.py   reads a Kumiai contract and says how a project is finished and how an issue is closed
+evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh, issue-close-check.sh, upgrade-check.sh and kumiai-42-check.sh
 CHANGELOG.md
 ```
 
@@ -238,11 +260,12 @@ CHANGELOG.md
 
 ```bash
 plugins/guild/evals/board/schema-check.sh     # applies the schema to a scratch board and tries to break each rule
-plugins/guild/evals/board/upgrade-check.sh    # upgrades seeded schema 11 and 12 boards and checks what is kept
-plugins/guild/evals/board/kumiai-41-check.sh  # the Kumiai 4.1 gate, the dashboard, the plugin text and that the local board did not change
+plugins/guild/evals/board/issue-close-check.sh # a cancel closes the issues of the cancelled work; close and reopen by hand; the new assertion
+plugins/guild/evals/board/upgrade-check.sh    # upgrades seeded schema 11, 12 and 13 boards and checks what is kept
+plugins/guild/evals/board/kumiai-42-check.sh  # the Kumiai 4.2 gate, the dashboard, the plugin text and the local board version
 ```
 
-They need only `tursodb` (and `python3` for the Kumiai 4.1 check) and cost nothing. The model-driven evals in `evals/`
+They need only `tursodb` (and `python3` for the Kumiai 4.2 check) and cost nothing. The model-driven evals in `evals/`
 (`board/run.sh`, `triggers/`, `behaviour/`) cost money and are run on request.
 
 ## License

@@ -3,6 +3,9 @@
 #
 #   bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-12-to-13.sh"
 #
+# It applies the frozen schema-v13.sql, not schema.sql, because schema.sql is version 14. A board
+# that ends at 13 goes on with upgrade-13-to-14.sh.
+#
 # Run it from the project root. It works only on `.guild/guild.db` in the current
 # directory and takes no argument, so it cannot touch a board it was not asked to.
 #
@@ -12,7 +15,7 @@
 #   3. backs the board up to `.guild/guild.v12.db` (never overwrites an existing backup) and
 #      adds `guild.v*` to `.guild/.gitignore`
 #   4. copies the board to `.guild/guild.v13-work.db`, runs upgrade-12-to-13.sql on the copy
-#      and applies schema.sql to it
+#      and applies schema-v13.sql to it
 #   5. verifies the copy: every row of every table is still there, only `goal.auto_close` is
 #      new (1 on every goal), no event was written, no goal moved, and the copy has the same
 #      tables, views, triggers and indexes as a fresh version 13 board
@@ -34,8 +37,7 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PLUGIN="$(cd "$HERE/../../.." && pwd)"
-SCHEMA="$PLUGIN/schema.sql"
+SCHEMA="$HERE/schema-v13.sql"   # the frozen version 13 schema: schema.sql is version 14 now
 UPGRADE_SQL="$HERE/upgrade-12-to-13.sql"
 
 CONFIG=".guild/config.yaml"
@@ -201,8 +203,8 @@ if [ "$rc" -ne 0 ]; then die 1 "The upgrade SQL failed on the copy ($out). The b
 case "$out" in *"×"*|*rror*) die 1 "The upgrade SQL failed on the copy ($out). The board was not changed." ;; esac
 
 out="$("$TURSO" -q -m list "$WORK" < "$SCHEMA" 2>&1)"; rc=$?
-if [ "$rc" -ne 0 ]; then die 1 "schema.sql failed on the copy ($out). The board was not changed."; fi
-case "$out" in *"×"*|*rror*) die 1 "schema.sql failed on the copy ($out). The board was not changed." ;; esac
+if [ "$rc" -ne 0 ]; then die 1 "schema-v13.sql failed on the copy ($out). The board was not changed."; fi
+case "$out" in *"×"*|*rror*) die 1 "schema-v13.sql failed on the copy ($out). The board was not changed." ;; esac
 
 # ---- 5. verify the copy ---------------------------------------------------------------
 # chk NAME EXPECTED SQL: run SQL on the copy and compare. A query that fails is a failure
@@ -228,10 +230,10 @@ digest_after="$(digest_of "$WORK")"
 chk "auto_close is 1 on every goal" "0" "SELECT COUNT(*) FROM goal WHERE auto_close IS NOT 1;"
 chk "no cancelled work exists yet" "0" "SELECT (SELECT COUNT(*) FROM goal WHERE status = 'cancelled') + (SELECT COUNT(*) FROM project WHERE status = 'cancelled') + (SELECT COUNT(*) FROM requirement WHERE status = 'cancelled') + (SELECT COUNT(*) FROM plan WHERE status = 'cancelled');"
 chk "no cancel is waiting" "0" "SELECT COUNT(*) FROM guild_state WHERE key = 'cancel';"
-# The copy is the board schema.sql describes: the same tables, views, triggers and indexes.
+# The copy is the board schema-v13.sql describes: the same tables, views, triggers and indexes.
 rm -f "$FRESH" "$FRESH-wal" "$FRESH-shm"
 out="$("$TURSO" -q -m list "$FRESH" < "$SCHEMA" 2>&1)"; rc=$?
-if [ "$rc" -ne 0 ]; then die 1 "schema.sql failed on a fresh board ($out). The board was not changed."; fi
+if [ "$rc" -ne 0 ]; then die 1 "schema-v13.sql failed on a fresh board ($out). The board was not changed."; fi
 objects_sql="SELECT type || ':' || name || ':' || COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name;"
 fresh_objects="$(sql "$FRESH" "$objects_sql" | cksum)"
 work_objects="$(sql "$WORK" "$objects_sql" | cksum)"

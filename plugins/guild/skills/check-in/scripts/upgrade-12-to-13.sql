@@ -3,7 +3,7 @@
 -- =====================================================================================
 -- Run only by skills/check-in/scripts/upgrade-12-to-13.sh, on a COPY of the board, never on
 -- the live file. The runner has already checked the version, made the backup and
--- copied the board; after this file it applies schema.sql to the copy (that recreates every
+-- copied the board; after this file it applies schema-v13.sql to the copy (that recreates every
 -- view, trigger and index), verifies the copy and only then swaps it in.
 --
 -- What it does, in order:
@@ -23,7 +23,7 @@
 --   5. sets the version to 13.
 --
 -- The four `CREATE TABLE <name>_v13` below must stay identical to `CREATE TABLE <name>` in
--- schema.sql (only the name differs). evals/board/upgrade-check.sh compares them.
+-- schema-v13.sql (only the name differs). evals/board/upgrade-check.sh compares them.
 -- Do not put a `;` at the end of a comment line: tursodb ends a statement there.
 -- =====================================================================================
 

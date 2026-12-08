@@ -30,16 +30,17 @@ section *Shift*): the shift events are `record_event`, the budget reads are `lis
 `fingerprint`, and the approval is `approve_project` with `actor` and `approved_by`
 `orchestrator`. The contract gate is check-in's Step 1.1b (a Kumiai 4.x server, `references/kumiai.md`
 0.6): a shift on any other major stops and reports it. A shift reads nothing more of its own: it
-takes the session fact **finish-as** that check-in's Step 1.1b recorded (`for-human-review` on
-contract 4.1 or later, `done` on a 4.0.x server and on a local board) and keeps it for the whole
-shift. A shift never sets up a board, on either backend.
+takes the session facts **finish-as** and **close-as** that check-in's Step 1.1b recorded
+(finish-as `for-human-review` on contract 4.1 or later, `done` on a 4.0.x server and on a local
+board; close-as `close-issue` on contract 4.2 or later, `update-issue` before) and keeps them for the
+whole shift. A shift never sets up a board, on either backend.
 
 ## What changes without the user
 
 | Check-in step | In a shift |
 |---|---|
 | 1.1 a board below version 11 | Stop and report it. Never archive a board on your own. |
-| 1.1 a version 12 board | Run `upgrade-12-to-13.sh` without asking and say so in the report, or stop with the script's message if it fails (it backs the board up first and swaps in only a verified copy). |
+| 1.1 a version 12 or 13 board | Run `upgrade-12-to-13.sh` (a 12 board) and then `upgrade-13-to-14.sh` without asking and say so in the report (the second closes the issues already open on cancelled work: say how many), or stop with the script's message if one fails (each backs the board up first and swaps in only a verified copy). |
 | 1.1 a version 11 board | Stop and report it, and name `upgrade-11-to-12.sh`, which is run by hand. A shift never runs it. |
 | 1.5 route | No question. Run the flow. No open goal ends the shift as `idle`. |
 | 2 define | The project-manager **does not interview**. Every prompt says `MODE: shift`. |
@@ -64,9 +65,10 @@ working tree.
 | Write projects, requirements and plans for open goals | Create, change, cancel or close a goal |
 | Approve a project that meets the rules below | Deny a project, or approve one that fails the rules |
 | Build approved projects | Answer a question on the user's behalf |
-| Write one round of fix plans for review findings | Mark an issue `wontfix`, or cancel or reopen any work, or clear a project that waits for human review (Mark done, Send back, cancel) |
-| Review and document finished projects | Archive or delete a board, or any row (the version 12 to 13 upgrade is the one exception) |
-| Upgrade a version 12 board to version 13 (backed up first) | Restore a backup, or touch a board that is not local |
+| Write one round of fix plans for review findings | Cancel or reopen any work, or clear a project that waits for human review (Mark done, Send back, cancel) |
+| Close an issue found open on cancelled work, with a reason (`close_issue` on Kumiai 4.2.0 or later, the old way before, the SQL of `board-sql.md` on a local board) | Mark an issue `wontfix` by hand for any other reason without the owner's word. The board closes the issues of cancelled work itself, and the user closes the rest with the tool (or the SQL) |
+| Review and document finished projects | Archive or delete a board, or any row (the version 12 to 13 and 13 to 14 upgrades are the exceptions) |
+| Upgrade a version 12 or 13 board to version 14 (backed up first) | Restore a backup, or touch a board that is not local |
 | Commit each built project on a shift branch | Commit to the default branch, push, or rewrite history |
 | File issues | Create an agent file, or start a workflow |
 
@@ -95,6 +97,11 @@ SELECT eo.subject_id, eo.ts, eo.payload FROM event eo
  ORDER BY eo.ts DESC, eo.id DESC LIMIT 1;
 
 SELECT fact, value FROM v_brief;
+
+-- issues filed on cancelled work: they stay open, and no list the guild reads shows them
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
 ```
 
 ```bash
@@ -109,7 +116,7 @@ f=.guild/.gitignore; all=$(git status --porcelain --untracked-files=all)
 It prints nothing when the tree is clean. The tree counts as clean when `git status --porcelain`
 prints nothing, or prints only `.guild/.gitignore` and the whole difference from HEAD in that file
 is added `guild.v*` lines (a new file that holds only `guild.v*` also counts). The upgrades from
-schema 11 to 12 and from 12 to 13 make that change, and it can be left by an earlier shift that ended without a
+schema 11 to 12, from 12 to 13 and from 13 to 14 make that change, and it can be left by an earlier shift that ended without a
 commit.
 
 - **A shift is already open** → resume it with the budget in its `started` payload.
@@ -119,6 +126,13 @@ commit.
   the upgrade. The shift puts that file in the first commit it makes on its branch. Never stash,
   commit or clean the user's work.
 - **No open goal** → stop with reason `idle`. A shift never invents a goal.
+- **An issue is filed on cancelled work** (the last query lists a row, or, on Kumiai 4.2.0 or later,
+  `check_invariants` returns the breach `issue-open-on-cancelled-work`; below 4.2.0 skip it) → close
+  each one without asking, with the close of check-in's `references/board-sql.md` (local) or
+  `references/board-kumiai.md` (Kumiai) and a reason such as "PLAN-014 is cancelled: the issue was
+  filed on cancelled work". It is the only write of the preflight, it is the orchestrator's, and it
+  is not a plain move to `wontfix` (S4 allows a close with a reason on cancelled work). Keep the
+  keys for the morning report.
 
 **Agree the budget before the first step.** Defaults: **3 projects** and **120 minutes**. If the
 user did not name one, ask once with `AskUserQuestion`, then never again. The budget is fixed when
@@ -323,6 +337,9 @@ SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
 On Kumiai 4.1 or later also read `v_projects_for_human_review` (`board-kumiai.md`).
+
+The issues the preflight closed on cancelled work go in the report too, by key, under what got done
+("Closed ISSUE-020: filed on cancelled work").
 
 Say it in this order, naming things rather than counting them:
 

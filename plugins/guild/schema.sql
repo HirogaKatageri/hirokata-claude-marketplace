@@ -1,5 +1,5 @@
 -- =====================================================================================
--- guild — THE SCHEMA IS THE TOOL                                   (schema version 13)
+-- guild — THE SCHEMA IS THE TOOL                                   (schema version 14)
 -- =====================================================================================
 --
 -- APPLY IT
@@ -11,15 +11,27 @@
 -- triggers are DROPPED AND RECREATED every time, so re-applying the file is how a rule
 -- changes. Seed rows are guarded by `WHERE NOT EXISTS`.
 --
--- VERSION 13 CHANGES VERSION 12 IN TWO WAYS. Goal, project, requirement and plan can be
+-- VERSION 14 CHANGES VERSION 13 IN ONE WAY. A cancel closes the `open` and `in-progress` issues of
+-- the cancelled work, as `wontfix`, and every move of an issue to `wontfix` writes a `closed`
+-- event (see CANCELLED WORK and THE EVENT below). Version 14 adds no table and no column. A
+-- version 13 board must be upgraded first with
+--   bash "<plugin>/skills/check-in/scripts/upgrade-13-to-14.sh"
+-- which check-in offers (see docs/migration-v11-5.md). It also closes the issues that are already
+-- open on cancelled work. NEVER APPLY THIS FILE TO A VERSION 13 BOARD BEFORE THAT: the triggers
+-- would be replaced, but the issues open on cancelled work would stay open, and the version would
+-- stay at 13. The frozen version 13 schema is skills/check-in/scripts/schema-v13.sql (the 12-to-13
+-- upgrade applies it), and the frozen version 12 schema is schema-v12.sql.
+-- The local board still has no project status for human review: that status is Kumiai only.
+--
+-- VERSION 13 CHANGED VERSION 12 IN TWO WAYS. Goal, project, requirement and plan can be
 -- `cancelled`, with a reason, a cascade and rules to reopen. A goal has a switch,
 -- `auto_close`, and the board closes a goal by itself when its work is finished. A version 12
 -- board must be upgraded first with
 --   bash "<plugin>/skills/check-in/scripts/upgrade-12-to-13.sh"
--- which check-in offers (see docs/migration-v12-1.md). NEVER APPLY THIS FILE TO A VERSION 12
--- BOARD BEFORE THAT: tursodb does not stop on an error, and the old tables would keep their
--- old CHECK lists, so `cancelled` would be refused and half of the rules would be missing.
--- Read `SELECT version FROM schema_version` first.
+-- which check-in offers (see docs/migration-v12-1.md) and then upgrade-13-to-14.sh. NEVER APPLY
+-- THIS FILE TO A VERSION 12 BOARD BEFORE THAT: tursodb does not stop on an error, and the old
+-- tables would keep their old CHECK lists, so `cancelled` would be refused and half of the rules
+-- would be missing. Read `SELECT version FROM schema_version` first.
 -- A board at version 11 is upgraded by hand with the 11-to-12 script (docs/migration-v11-2.md)
 -- and then by check-in. A board below 11 is a fresh start (docs/migration-v11.md): archive it
 -- and create a new one from this file.
@@ -108,10 +120,27 @@
 --   * CASCADE. Cancelling a goal cancels every project of it that is not done or
 --     cancelled, and what is below them. A project cancels its requirements and plans, a
 --     requirement its plans. Done children stay done. It is one statement: all or nothing.
+--   * ISSUES (version 14). A cancel of a project, requirement or plan (a goal through its
+--     projects) moves the `open` and `in-progress` issues of that work to `wontfix`, in the same
+--     statement: the issues whose own `project_id`, `requirement_id` or `plan_id` is the row being
+--     cancelled, directly or through the cascade. Each gets the ordinary `moved` event and then a
+--     `closed` event (see THE EVENT). An issue that is `done` or `wontfix`, one linked only by
+--     `fix_plan_id` to a cancelled plan, and one on a project that is `done` under a cancelled goal
+--     are not touched. A closed issue keeps its `fix_plan_id` and `fix_ref`. A reopen of cancelled
+--     work reopens no issue. An issue filed afterwards on cancelled work is not refused and stays
+--     open: `guild:validate` names it (`issue-open-on-cancelled-work`, G5), and it is closed by hand.
+--     A stale close or reopen request row (a refused close or reopen that was not deleted) does not
+--     stop a cancel: the close and reopen guards step aside for the update a cancel makes, and the
+--     issue reads as closed by the cancel (see the issue triggers below).
 --   * THE EVENT. Every row that becomes cancelled gets one `cancelled` event, after its own
 --     `moved` event. The payload is {reason, from}. The row cancelled directly adds
---     `cascaded` (the count by level, zero counts left out). Each row cancelled with it
---     adds `by` (the id of the row cancelled directly). Only this file writes that event.
+--     `cascaded` (the count by level: `projects`, `requirements`, `plans` and `issues`, zero counts
+--     left out). Each row cancelled with it adds `by` (the id of the row cancelled directly). Only
+--     this file writes that event. Each issue a cancel closes also gets a `closed` event, after
+--     its `moved` event: {reason, from, via: "cancel", by}, where `by` is the row cancelled
+--     directly and `reason` reads '<KEY> was cancelled: <reason>' (cut to 500 characters), with
+--     KEY the row cancelled directly. Only this file writes the `closed` event too, and SQL has no
+--     identity: its actor is the label in guild_state key actor.
 --   * REOPEN. A cancelled goal, requirement or plan moves only to `open`, a cancelled
 --     project only to `draft`. A done goal may move to `open` too. A reopen is refused while
 --     the parent is cancelled or done, and the message names the parent to reopen first.
@@ -229,7 +258,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) STRICT;
 
 INSERT INTO schema_version (id, version, applied_at)
-SELECT 1, 13, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+SELECT 1, 14, strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 
 -- Seeded keys:
@@ -247,6 +276,13 @@ WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 --                 and qa_issues_converted. A new board has no such row.
 --   upgrade-v13   written only by the 12 to 13 upgrade. JSON with the fields from, to, at (when)
 --                 and backup (the backup file). A new board has no such row.
+--   upgrade-v14   written only by the 13 to 14 upgrade. JSON with the fields from, to, at (when),
+--                 backup (the backup file) and issues_closed (the issues it closed on cancelled
+--                 work). A new board has no such row.
+--   close-on-upgrade  NOT seeded. Set and deleted by upgrade-13-to-14.sql around the one statement
+--                 that closes the issues already open on cancelled work: while it exists, the
+--                 trigger trg_issue_closed words the reason from the cancelled row. Never write it
+--                 by hand, and a board is never left with it.
 CREATE TABLE IF NOT EXISTS guild_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''
@@ -556,12 +592,15 @@ CREATE TABLE IF NOT EXISTS doc_revision (
 -- events. `verb` is open on purpose. The triggers below emit:
 --
 --   created  moved  approved  rejected  deleted  claimed  logged  reported
---   reviewed  documented  linked  unlinked  tagged  stopped  cancelled
+--   reviewed  documented  linked  unlinked  tagged  stopped  cancelled  closed
 --
 -- `payload` is JSON. A status change is {"from":"open","to":"in-progress"}. A `cancelled`
 -- event follows the `moved` event of the same row: {"reason","from"}, plus `cascaded` on the
--- row cancelled directly and `by` on a row cancelled with it. Nothing but the triggers of
--- this file may write it, and `guild:validate` (G9) catches one written by hand.
+-- row cancelled directly and `by` on a row cancelled with it. A `closed` event (subject `issue`)
+-- follows the `moved` event of an issue that goes from `open` or `in-progress` to `wontfix`:
+-- {"from","via"} with `via` `hand` or `cancel`, plus `reason` when one was given and `by` with
+-- `cancel`. Nothing but the triggers of this file may write either event, and `guild:validate`
+-- (G9) catches one written by hand.
 CREATE TABLE IF NOT EXISTS event (
   id           INTEGER PRIMARY KEY,
   ts           TEXT NOT NULL,
@@ -600,7 +639,7 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 -- Read the view instead of rewriting its logic.
 --
 -- INDEX OF VIEWS
---   cancel        v_cancel_request
+--   requests      v_request_reason · v_cancel_request · v_close_request · v_reopen_request
 --   blockers      v_unfinished_deps · v_plan_waits
 --   define        v_goals_without_projects · v_projects_without_requirements ·
 --                 v_requirements_without_plans · v_plans_without_capabilities ·
@@ -611,7 +650,7 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 --   after work    v_projects_to_review · v_projects_to_document · v_goals_complete
 --   progress      v_goal_progress · v_project_progress · v_requirement_progress
 --   records       v_open_issues · v_issues_without_fix · v_issue_mismatch ·
---                 v_review_conflicts · v_plans_out_of_turn
+--                 v_issue_cancelled_row · v_review_conflicts · v_plans_out_of_turn
 --   the library   v_doc_current · v_doc_neighbors · v_doc_related · v_doc_tags
 --   the feed      v_recent_activity · v_brief
 --
@@ -620,29 +659,66 @@ CREATE INDEX IF NOT EXISTS event_by_subject    ON event(subject_type, subject_id
 
 
 -- ------------------------------------------------------------------------------------
--- v_cancel_request — the reason waiting in guild_state key cancel, read by the cancel guards
+-- v_request_reason — the reason waiting in guild_state key cancel or close
 -- ------------------------------------------------------------------------------------
--- `key` is the row the caller named. `reason` is trimmed of the whitespace that JavaScript
--- `trim()` removes (space, tab, line breaks, vertical tab, form feed, the no-break space and the
--- other Unicode spaces, and the byte order mark), so a reason of only no-break spaces is blank, as
--- on Kumiai. The set is written once, as `ws`. `ok` is 1 when the reason is 1 to 500 characters and
--- holds no NUL character. One row, or none when the key is absent or its value is not JSON. The
--- guards refuse a cancel with no ok row for the row (or its cancelled ancestor). It is the one
--- definition of a valid reason, and the `cancelled` event keeps the trimmed `reason`.
-DROP VIEW IF EXISTS v_cancel_request;
-CREATE VIEW v_cancel_request AS
-SELECT json_extract(j, '$.key') AS key,
+-- One definition of a valid reason, shared by the cancel and the close of an issue. `request` is
+-- the guild_state key (`cancel` or `close`). `key` is the row the caller named. `reason` is trimmed
+-- of the whitespace that JavaScript `trim()` removes (space, tab, line breaks, vertical tab, form
+-- feed, the no-break space and the other Unicode spaces, and the byte order mark), so a reason of
+-- only no-break spaces is blank, as on Kumiai. The set is written once, as `ws`. `ok` is 1 when
+-- the reason is 1 to 500 characters and holds no NUL character. One row per request, or none when
+-- the key is absent or its value is not JSON. The `cancelled` and `closed` events keep the trimmed
+-- `reason`. Read it through v_cancel_request and v_close_request.
+DROP VIEW IF EXISTS v_request_reason;
+CREATE VIEW v_request_reason AS
+SELECT request,
+       json_extract(j, '$.key') AS key,
        trim(CAST(json_extract(j, '$.reason') AS TEXT), ws) AS reason,
        CASE WHEN json_type(j, '$.reason') = 'text'
              AND instr(CAST(json_extract(j, '$.reason') AS TEXT), char(0)) = 0
              AND length(trim(CAST(json_extract(j, '$.reason') AS TEXT), ws)) BETWEEN 1 AND 500
             THEN 1 ELSE 0 END AS ok
-  FROM (SELECT CASE WHEN json_valid(value) THEN value END AS j,
+  FROM (SELECT key AS request,
+               CASE WHEN json_valid(value) THEN value END AS j,
                ' ' || char(9) || char(10) || char(11) || char(12) || char(13) || char(160) || char(5760)
                || char(8192) || char(8193) || char(8194) || char(8195) || char(8196) || char(8197)
                || char(8198) || char(8199) || char(8200) || char(8201) || char(8202) || char(8232)
                || char(8233) || char(8239) || char(8287) || char(12288) || char(65279) AS ws
-          FROM guild_state WHERE key = 'cancel')
+          FROM guild_state WHERE key IN ('cancel', 'close'))
+ WHERE j IS NOT NULL;
+
+
+-- ------------------------------------------------------------------------------------
+-- v_cancel_request — the reason waiting in guild_state key cancel, read by the cancel guards
+-- ------------------------------------------------------------------------------------
+-- `key` is the row the caller named. The guards refuse a cancel with no ok row for the row (or its
+-- cancelled ancestor). The reason rule is v_request_reason.
+DROP VIEW IF EXISTS v_cancel_request;
+CREATE VIEW v_cancel_request AS
+SELECT key, reason, ok FROM v_request_reason WHERE request = 'cancel';
+
+
+-- ------------------------------------------------------------------------------------
+-- v_close_request — the reason waiting in guild_state key close, read by the issue guards
+-- ------------------------------------------------------------------------------------
+-- `key` is the issue the caller named. The same reason rule as a cancel. A close request that names
+-- an issue makes every status update of that issue a close by hand: it is refused unless the reason
+-- is ok, the issue is `open` or `in-progress` and the new status is `wontfix`.
+DROP VIEW IF EXISTS v_close_request;
+CREATE VIEW v_close_request AS
+SELECT key, reason, ok FROM v_request_reason WHERE request = 'close';
+
+
+-- ------------------------------------------------------------------------------------
+-- v_reopen_request — the issue waiting in guild_state key reopen, read by the issue guards
+-- ------------------------------------------------------------------------------------
+-- guild_state key reopen is json_object('key', '<ISSUE-ID>'). It has no reason. A reopen request
+-- that names an issue makes the status update of that issue a reopen: it is refused unless the
+-- issue is `done` or `wontfix` and the new status is `open`.
+DROP VIEW IF EXISTS v_reopen_request;
+CREATE VIEW v_reopen_request AS
+SELECT json_extract(j, '$.key') AS key
+  FROM (SELECT CASE WHEN json_valid(value) THEN value END AS j FROM guild_state WHERE key = 'reopen')
  WHERE j IS NOT NULL;
 
 
@@ -1004,6 +1080,37 @@ SELECT i.id, i.project_id,
  WHERE (i.requirement_id IS NOT NULL AND r.project_id  <> i.project_id)
     OR (i.plan_id        IS NOT NULL AND pr.project_id <> i.project_id);
 
+-- For each issue whose own plan, requirement or project is cancelled: the cancelled row, and the
+-- reason it was cancelled with. `level` is the most specific cancelled row (plan, then requirement,
+-- then project) and `row_id` is its id. `cancelled_key` is the row that was cancelled directly: the
+-- `by` of the latest `cancelled` event of the row, or the row itself when that event has no `by` or
+-- the row has no event. `reason` is the `reason` of that event and is NULL when there is none. An
+-- issue linked only by `fix_plan_id` to a cancelled plan is not listed. The trigger
+-- `trg_issue_closed` reads this view to word the reason of an issue the upgrade closes.
+DROP VIEW IF EXISTS v_issue_cancelled_row;
+CREATE VIEW v_issue_cancelled_row AS
+SELECT x.issue_id, x.level, x.row_id,
+       COALESCE(json_extract(e.payload, '$.by'), x.row_id) AS cancelled_key,
+       json_extract(e.payload, '$.reason') AS reason
+  FROM (SELECT i.id AS issue_id,
+               CASE WHEN EXISTS (SELECT 1 FROM plan pl WHERE pl.id = i.plan_id AND pl.status = 'cancelled')
+                      THEN 'plan'
+                    WHEN EXISTS (SELECT 1 FROM requirement r WHERE r.id = i.requirement_id AND r.status = 'cancelled')
+                      THEN 'requirement'
+                    WHEN EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id AND p.status = 'cancelled')
+                      THEN 'project' END AS level,
+               CASE WHEN EXISTS (SELECT 1 FROM plan pl WHERE pl.id = i.plan_id AND pl.status = 'cancelled')
+                      THEN i.plan_id
+                    WHEN EXISTS (SELECT 1 FROM requirement r WHERE r.id = i.requirement_id AND r.status = 'cancelled')
+                      THEN i.requirement_id
+                    WHEN EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id AND p.status = 'cancelled')
+                      THEN i.project_id END AS row_id
+          FROM issue i) x
+  LEFT JOIN event e ON e.id = (SELECT MAX(c.id) FROM event c
+                                WHERE c.verb = 'cancelled' AND c.subject_type = x.level
+                                  AND c.subject_id = x.row_id)
+ WHERE x.level IS NOT NULL;
+
 -- Projects reviewed by an agent that built a plan in them. Must be empty. The trigger
 -- `trg_project_reviewer_independent` refuses to write one.
 DROP VIEW IF EXISTS v_review_conflicts;
@@ -1279,6 +1386,11 @@ BEGIN
                                       WHERE e.id > (SELECT MAX(m.id) FROM event m
                                                      WHERE m.verb = 'moved' AND m.subject_type = 'goal' AND m.subject_id = new.id)
                                         AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'issues', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'goal' AND m.subject_id = new.id)
+                                        AND e.verb = 'closed' AND e.subject_type = 'issue'
                                         AND json_extract(e.payload, '$.by') = new.id), 0)))))
               ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
     FROM v_cancel_request c;
@@ -1450,6 +1562,7 @@ CREATE TRIGGER trg_project_cancelled AFTER UPDATE OF status ON project
 WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
 BEGIN
   UPDATE requirement SET status = 'cancelled' WHERE project_id = new.id AND status NOT IN ('done', 'cancelled');
+  UPDATE issue SET status = 'wontfix' WHERE project_id = new.id AND status IN ('open', 'in-progress');
   INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
   SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
@@ -1466,6 +1579,11 @@ BEGIN
                                       WHERE e.id > (SELECT MAX(m.id) FROM event m
                                                      WHERE m.verb = 'moved' AND m.subject_type = 'project' AND m.subject_id = new.id)
                                         AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'issues', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'project' AND m.subject_id = new.id)
+                                        AND e.verb = 'closed' AND e.subject_type = 'issue'
                                         AND json_extract(e.payload, '$.by') = new.id), 0)))))
               ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
     FROM v_cancel_request c;
@@ -1649,6 +1767,7 @@ CREATE TRIGGER trg_requirement_cancelled AFTER UPDATE OF status ON requirement
 WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
 BEGIN
   UPDATE plan SET status = 'cancelled' WHERE requirement_id = new.id AND status NOT IN ('done', 'cancelled');
+  UPDATE issue SET status = 'wontfix' WHERE requirement_id = new.id AND status IN ('open', 'in-progress');
   INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
   SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
@@ -1660,6 +1779,11 @@ BEGIN
                                       WHERE e.id > (SELECT MAX(m.id) FROM event m
                                                      WHERE m.verb = 'moved' AND m.subject_type = 'requirement' AND m.subject_id = new.id)
                                         AND e.verb = 'cancelled' AND e.subject_type = 'plan'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0),
+                 'issues', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'requirement' AND m.subject_id = new.id)
+                                        AND e.verb = 'closed' AND e.subject_type = 'issue'
                                         AND json_extract(e.payload, '$.by') = new.id), 0)))))
               ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
     FROM v_cancel_request c;
@@ -1840,12 +1964,19 @@ DROP TRIGGER IF EXISTS trg_plan_cancelled;
 CREATE TRIGGER trg_plan_cancelled AFTER UPDATE OF status ON plan
 WHEN new.status = 'cancelled' AND old.status IS NOT 'cancelled'
 BEGIN
+  UPDATE issue SET status = 'wontfix' WHERE plan_id = new.id AND status IN ('open', 'in-progress');
   INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
   SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
          'cancelled', 'plan', new.id,
          CASE WHEN c.key = new.id
-              THEN json_object('reason', c.reason, 'from', old.status, 'cascaded', json('{}'))
+              THEN json_object('reason', c.reason, 'from', old.status,
+                           'cascaded', json(json_patch('{}', json_object(
+                 'issues', NULLIF((SELECT COUNT(*) FROM event e
+                                      WHERE e.id > (SELECT MAX(m.id) FROM event m
+                                                     WHERE m.verb = 'moved' AND m.subject_type = 'plan' AND m.subject_id = new.id)
+                                        AND e.verb = 'closed' AND e.subject_type = 'issue'
+                                        AND json_extract(e.payload, '$.by') = new.id), 0)))))
               ELSE json_object('reason', c.reason, 'from', old.status, 'by', c.key) END
     FROM v_cancel_request c;
   DELETE FROM guild_state
@@ -1901,6 +2032,161 @@ BEGIN
           'reported', 'issue', new.id,
           json_object('project_id', new.project_id, 'plan_id', new.plan_id,
                       'source', new.source, 'severity', new.severity));
+END;
+
+-- ---- issue: close with a reason, reopen, and work that is cancelled (see CANCELLED WORK) ----
+-- close, the local equivalent of Kumiai's close_issue. The caller writes the request, then moves
+-- the issue:
+--   INSERT OR REPLACE INTO guild_state (key, value)
+--   VALUES ('close', json_object('key', '<ISSUE-ID>', 'reason', CAST(x'<hex>' AS TEXT)))
+--   UPDATE issue SET status = 'wontfix' WHERE id = '<ISSUE-ID>'
+-- While a close request names the issue, any status update of it must be a valid close. A reason
+-- is 1 to 500 characters after trimming and holds no NUL character (v_request_reason). A refused
+-- close leaves the request behind, so the caller deletes it in the same script:
+--   DELETE FROM guild_state WHERE key = 'close'
+-- With no request, a move to `wontfix` stays possible and its `closed` event has no reason.
+-- A cancel moves the issues of the cancelled work to `wontfix` with no request of its own, so the
+-- guards step aside for it: a stale request row (a refused close or reopen the caller did not
+-- delete) must never abort a later cancel. The update is "inside a cancel" when it moves an open or
+-- in-progress issue to `wontfix`, the issue is on cancelled work (v_issue_cancelled_row) and a valid
+-- cancel request waits (v_cancel_request) or the upgrade marker close-on-upgrade is set. The guards
+-- that can meet such an update (a close without a reason, a reopen of an open issue) carry that test
+-- as `AND NOT (...)`. The other guards cannot: they act on another move (a close source that is not
+-- open, a close or reopen word that is not `wontfix`, a reopen of a done issue).
+DROP TRIGGER IF EXISTS trg_issue_close_reason;
+CREATE TRIGGER trg_issue_close_reason BEFORE UPDATE OF status ON issue
+WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id)
+ AND NOT EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id AND c.ok)
+ AND NOT (old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
+          AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+          AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+               OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
+BEGIN
+  SELECT RAISE(ABORT, 'close needs a reason of 1 to 500 characters: write guild_state key close first (' || new.id || ')');
+END;
+
+DROP TRIGGER IF EXISTS trg_issue_close_source;
+CREATE TRIGGER trg_issue_close_source BEFORE UPDATE OF status ON issue
+WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id)
+ AND old.status NOT IN ('open', 'in-progress')
+BEGIN
+  SELECT RAISE(ABORT, new.id || ' is ' || old.status || ': only an open or in-progress issue can be closed');
+END;
+
+DROP TRIGGER IF EXISTS trg_issue_close_word;
+CREATE TRIGGER trg_issue_close_word BEFORE UPDATE OF status ON issue
+WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id)
+ AND old.status IN ('open', 'in-progress') AND new.status <> 'wontfix'
+BEGIN
+  SELECT RAISE(ABORT, 'a close moves an issue to wontfix: ' || new.id);
+END;
+
+-- reopen, the local equivalent of Kumiai's reopen_issue. The caller writes the request, then moves
+-- the issue, and deletes the request when the board refused:
+--   INSERT OR REPLACE INTO guild_state (key, value) VALUES ('reopen', json_object('key', '<ISSUE-ID>'))
+--   UPDATE issue SET status = 'open' WHERE id = '<ISSUE-ID>'
+--   DELETE FROM guild_state WHERE key = 'reopen'
+-- While a reopen request names the issue, the update must be a reopen of a `done` or `wontfix`
+-- issue to `open`, so an ordinary move of an open or in-progress issue is never mistaken for one.
+DROP TRIGGER IF EXISTS trg_issue_reopen_source;
+CREATE TRIGGER trg_issue_reopen_source BEFORE UPDATE OF status ON issue
+WHEN EXISTS (SELECT 1 FROM v_reopen_request r WHERE r.key = new.id)
+ AND old.status NOT IN ('done', 'wontfix')
+ AND NOT (old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
+          AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+          AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+               OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
+BEGIN
+  SELECT RAISE(ABORT, new.id || ' is ' || old.status || ': only a done or wontfix issue can be reopened');
+END;
+
+DROP TRIGGER IF EXISTS trg_issue_reopen_word;
+CREATE TRIGGER trg_issue_reopen_word BEFORE UPDATE OF status ON issue
+WHEN EXISTS (SELECT 1 FROM v_reopen_request r WHERE r.key = new.id)
+ AND old.status IN ('done', 'wontfix') AND new.status <> 'open'
+BEGIN
+  SELECT RAISE(ABORT, 'a reopen moves an issue to open: ' || new.id);
+END;
+
+-- A `done` or `wontfix` issue does not come back while its own plan, requirement or project is
+-- cancelled, however it is moved. The message names the row to reopen first. An issue closed by a
+-- cancel stays closed when the work is reopened: this is how it is taken back, after the work.
+DROP TRIGGER IF EXISTS trg_issue_reopen_parent;
+CREATE TRIGGER trg_issue_reopen_parent BEFORE UPDATE OF status ON issue
+WHEN old.status IN ('done', 'wontfix') AND new.status IN ('open', 'in-progress')
+ AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+BEGIN
+  SELECT RAISE(ABORT, 'issue ' || new.id || ' cannot be reopened: its '
+    || (SELECT w.level FROM v_issue_cancelled_row w WHERE w.issue_id = new.id) || ' '
+    || (SELECT w.row_id FROM v_issue_cancelled_row w WHERE w.issue_id = new.id) || ' is cancelled, reopen the '
+    || (SELECT w.level FROM v_issue_cancelled_row w WHERE w.issue_id = new.id) || ' first');
+END;
+
+-- An issue moved to `wontfix` from `open` or `in-progress` gets one `closed` event after its
+-- `moved` event (this trigger is declared before trg_issue_moved, so it fires after it). The
+-- payload is {reason, from, via} plus `by` with `cancel`. SQL has no identity: the actor is the
+-- label in guild_state key actor. Only this file writes the event.
+--   * via `cancel`: the cancel of work closed the issue. A cancel request is waiting in
+--     guild_state (key cancel, v_cancel_request) and the issue's own plan, requirement or project
+--     is cancelled. `by` is the key the caller named, the row cancelled directly. `reason` is
+--     '<KEY> was cancelled: <reason>' cut to 500 characters.
+--   * via `cancel`, by the upgrade: guild_state key close-on-upgrade is set by
+--     upgrade-13-to-14.sql around the one UPDATE that closes the issues already open on cancelled
+--     work. The reason is built from v_issue_cancelled_row: '<KEY> was cancelled: <reason>' when
+--     the latest `cancelled` event of the row has a reason, else '<KEY> is cancelled'. `by` is KEY.
+--   * via `hand`: a close by hand with a reason. A close request is waiting in guild_state (key
+--     close, v_close_request) and names this issue. `reason` is its reason. The trigger deletes the
+--     request.
+--   * via `hand`, no reason: any other move to `wontfix`, as `update_issue` allows on Kumiai.
+-- A stale cancel request (a cancel that changed no row and was not deleted) would make a plain
+-- move of an issue on cancelled work read as `cancel`: the caller deletes the request. A close
+-- request is checked first, so a close by hand with a reason reads as `hand`, except inside a
+-- cancel (the same test as the guards above): there a stale close request does not hide the cancel,
+-- and the issue reads `cancel`. When the issue closes, the trigger deletes the `close` and `reopen`
+-- requests that name it, so no stale request outlives the close.
+DROP TRIGGER IF EXISTS trg_issue_closed;
+CREATE TRIGGER trg_issue_closed AFTER UPDATE OF status ON issue
+WHEN old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
+BEGIN
+  INSERT INTO event (ts, actor, verb, subject_type, subject_id, payload)
+  VALUES (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+          COALESCE((SELECT value FROM guild_state WHERE key = 'actor'), 'orchestrator'),
+          'closed', 'issue', new.id,
+          CASE
+            WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id AND c.ok)
+             AND NOT (EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+                      AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+                           OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
+              THEN (SELECT json_object('reason', c.reason, 'from', old.status, 'via', 'hand')
+                      FROM v_close_request c WHERE c.key = new.id)
+            WHEN EXISTS (SELECT 1 FROM v_cancel_request c
+                          WHERE c.ok AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id))
+              THEN (SELECT json_object('reason', substr(c.key || ' was cancelled: ' || c.reason, 1, 500),
+                                       'from', old.status, 'via', 'cancel', 'by', c.key)
+                      FROM v_cancel_request c)
+            WHEN EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')
+             AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+              THEN (SELECT json_object('reason',
+                                       CASE WHEN w.reason IS NOT NULL AND length(trim(w.reason)) > 0
+                                            THEN substr(w.cancelled_key || ' was cancelled: ' || w.reason, 1, 500)
+                                            ELSE w.cancelled_key || ' is cancelled' END,
+                                       'from', old.status, 'via', 'cancel', 'by', w.cancelled_key)
+                      FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+            ELSE json_object('from', old.status, 'via', 'hand')
+          END);
+  DELETE FROM guild_state
+   WHERE key IN ('close', 'reopen')
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
+END;
+
+-- A reopen deletes the request that named the issue (a refused reopen leaves it: the caller deletes it)
+DROP TRIGGER IF EXISTS trg_issue_reopened;
+CREATE TRIGGER trg_issue_reopened AFTER UPDATE OF status ON issue
+WHEN old.status IN ('done', 'wontfix') AND new.status = 'open'
+BEGIN
+  DELETE FROM guild_state
+   WHERE key = 'reopen'
+     AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
 END;
 
 DROP TRIGGER IF EXISTS trg_issue_moved;

@@ -33,6 +33,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the `rust-backend` version table were re-checked on crates.io and did not change. Sources:
   the [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases), npm and crates.io.
 
+## [11.5.0] - 2026-12-08
+
+The plugin follows Kumiai contract 4.2.0: **cancelling work now closes the issues of the cancelled work.**
+This is a minor release for the plugin and a schema change for the local board (version 13 to version
+14, no table or column changes). **On Kumiai there is nothing to do.** On a local board, accept the
+upgrade that check-in offers: it backs the board up to `.guild/guild.v13.db` first. A plugin at
+11.4.x keeps working against a 4.2.0 server, and plugin 11.5.0 keeps the 11.4 behaviour against a
+server below 4.2.0. `for-human-review` stays a Kumiai-only status. Migration note:
+[`docs/migration-v11-5.md`](docs/migration-v11-5.md).
+
+### Added
+- **A cancel closes the issues of the cancelled work.** When a project, requirement or plan is
+  cancelled (and so a goal, through its projects), every issue that is `open` or `in-progress` and
+  names that work becomes `wontfix` in the same step. Each gets the ordinary `moved` event and then a
+  `closed` event `{reason, from, via, by}`; the reason reads `<KEY> was cancelled: <reason>`. The
+  `cancelled` event counts them (`cascaded.issues`). A done issue, a `wontfix` issue, an issue linked
+  only by `fix_plan_id` to a cancelled plan and an issue on a done project stay as they are, and a
+  reopen of cancelled work reopens no issue. On Kumiai this is the server's rule from contract 4.2.0
+  (`cascade.issues` in the result of a cancel); on a local board it is schema 14.
+- **Close an issue with a reason, and reopen it.** On Kumiai 4.2.0 or later the guild uses
+  `close_issue` (a reason of 1 to 500 characters is required) and `reopen_issue`. A local board does
+  the same with a `close` request row and a `reopen` request row, in the same words
+  (`skills/check-in/references/board-sql.md` and `board-kumiai.md`, section *Close or reopen an issue*).
+  A reopen is refused while the issue's own work is cancelled, naming the row. A plain move to
+  `wontfix` still works and writes a `closed` event with no reason.
+- **Local schema 14 and `upgrade-13-to-14.sh`.** The script works on a copy, verifies it, backs the
+  board up to `.guild/guild.v13.db` (never overwritten), closes the issues already open on cancelled
+  work (actor `upgrade`, each with a reason that names the cancelled row) and swaps the copy in only
+  when every check holds. A shift runs it without asking. `schema-v13.sql` is now a frozen copy of
+  the old schema, and `upgrade-12-to-13.sh` still ends at version 13.
+- **`issue-open-on-cancelled-work`** in `docs/expectations.md` (G5, local and Kumiai 4.2.0), and two
+  local-only G9 breaches (`closed-event-without-move`, `wontfix-move-without-closed`). The S4 rule
+  lets a shift close an issue it finds open on cancelled work, with a reason. New fixtures: the
+  `cancelled` fixture shows the closed issues, `cancel-faults` the breaches, `version-13` the old
+  version. `guild:validate` knows them.
+- **Evals.** `evals/board/issue-close-check.sh` (a cancel at each level, the reason, close and reopen
+  by hand, the guards, the breach and the G9 and S4 rules) and Part C of `evals/board/upgrade-check.sh`
+  (the 13 to 14 upgrade, its refusals, an interrupted and a killed run, a broken copy of the plugin, and the
+  chains 12 to 14 and 11 to 14). All free, no model.
+
+### Changed
+- **The contract gate prints two facts.** `contract-gate.py` prints `accept <finish-as> <close-as>`.
+  The first word is as before; the second is `close-issue` from contract 4.2 on and `update-issue`
+  before. Pages that read the first word are unchanged, and a minor it cannot read takes the safe side.
+- The counts of open issues (check-in, brief, dashboard, release, review lenses, the librarian) say
+  they drop by the issues a cancel closed, and no fix plan is written for a `wontfix` issue.
+- The brief, dashboard and new-goal skills run on a version 13 board and say in one line that
+  `/guild:check-in` upgrades it to 14. They still stop on version 12 and below.
+- `evals/board/kumiai-41-check.sh` is renamed `kumiai-42-check.sh` and extended: the 4.2 gate table
+  with mutants of the comparison, the shared close and reopen words of the two pages, the new shift
+  rule and the local schema 14.
+- The plugin version is 11.5.0 in every place that carries it. 11.4.1 stays as history.
+
+### Fixed
+- Check-in (Step 1.4) and the shift preflight now find an issue filed on cancelled work, which stays
+  open and which every list hides, and close it with a reason. A local board reads
+  `v_issue_cancelled_row`; Kumiai 4.2.0 or later reads the breach `issue-open-on-cancelled-work` of
+  `check_invariants`.
+- A stale close or reopen request no longer stops a later cancel. On a local board, a refused close
+  or reopen leaves its request row behind; the cancel of that issue's work used to abort with "close
+  needs a reason". The close and reopen guards now step aside for the update a cancel makes, the
+  issue reads as closed by the cancel, and the closing issue deletes any `close` or `reopen` row that
+  names it.
+
+### Importing a schema 14 board into Kumiai
+A schema 14 board has the tables of schema 13. Kumiai 4.2.0 reads schema 12 and 13 files only, so send
+the rows to `import_guild` with `schema_version` 13. The server closes the issues on cancelled work
+during the import anyway, so the result is the same as an upgraded board (`issues_closed` says how
+many).
+
 ## [11.4.1] - 2026-12-07
 
 A patch release. It fixes ISSUE-009, which the review of 11.4.0 found. There is no behaviour change
@@ -48,7 +118,7 @@ A local board and a Kumiai 4.0.0 server are not affected: they have no refused f
   retries the finishing call once. In every other case the librarian runs. A project the owner sent
   back always gets the librarian in its fix round. The rule is written once, in
   `skills/check-in/references/board-kumiai.md` (*Close the documentation*); check-in Steps 1.3 and 6,
-  the shift table and `kumiai.md` 4.14 point to it. `evals/board/kumiai-41-check.sh` checks the rule.
+  the shift table and `kumiai.md` 4.14 point to it. `evals/board/kumiai-42-check.sh` checks the rule.
 - The plugin version is 11.4.1 in every place that carries it. 11.4.0 stays as history.
 
 ## [11.4.0] - 2026-12-07
@@ -91,7 +161,7 @@ local schema stays at version 13 and `schema.sql` is unchanged, because no table
   numbers (4.10.0 is later than 4.1.0). Every skill that calls `whoami` uses it. It reads the whole
   `whoami` result on stdin (`--json -`), so a server-controlled contract string is never placed
   inside a double-quoted shell argument.
-- **`evals/board/kumiai-41-check.sh`.** A free, offline check of the gate table, the dashboard on
+- **`evals/board/kumiai-42-check.sh`.** A free, offline check of the gate table, the dashboard on
   4.0.0 and 4.1 data, the plugin text, the unchanged local board (`schema.sql` and schema version 13)
   and one version in every place. It needs no model and no server.
 - `kumiai.md` 3.5, the section on a project that waits for human review.
@@ -119,7 +189,7 @@ local schema stays at version 13 and `schema.sql` is unchanged, because no table
 - The model-driven evals (`evals/board/run.sh`, `evals/triggers/`, `evals/behaviour/`) and any
   `check_invariants` call against a real Kumiai 4.1 server need a live model or server. They were
   not run and are not claimed as passed. The offline checks passed: `schema-check.sh`,
-  `upgrade-check.sh` and `kumiai-41-check.sh`.
+  `upgrade-check.sh` and `kumiai-42-check.sh`.
 
 ## [11.3.0] - 2026-12-06
 

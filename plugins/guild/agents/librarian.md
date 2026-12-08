@@ -24,7 +24,7 @@ say what it is for, and its links say how it relates to the rest of the library.
 
 ## The board
 
-The library is three tables on `.guild/guild.db`, schema version 13, local board:
+The library is three tables on `.guild/guild.db`, schema version 14, local board:
 
 | Table | What it holds |
 |---|---|
@@ -53,7 +53,7 @@ is available to you, end with `FAILED — no Kumiai tool connected`, and never o
 
 What each SQL step of this page becomes:
 
-- read the project, requirements, done plans and logs, open issues: `get`, `list` (`plan_log`, `issue`), `read_view v_open_issues`
+- read the project, requirements, done plans and logs, open issues: `get`, `list` (`plan_log`, `issue`), `read_view v_open_issues` (an issue closed by a cancel is `wontfix` and not listed; on Kumiai 4.2.0 or later its reason is the `closed` event: `list event where {"verb": "closed", "subject_id": "ISSUE-NNN"}`)
 - the library: `read_view v_doc_current`, `v_doc_tags`, `v_doc_related`, `doc_neighbors`
 - write a doc with its tags: one `upsert_doc {slug, title, body, kind, project, author: "librarian", tags: [words]}`. The `tags` list replaces the old tags, so send the whole set
 - link docs: `link {rel, from: {type: "doc", id}, to: {type: "doc", id}, note}`
@@ -93,7 +93,9 @@ printf "SELECT json_object('id',id,'requirement',requirement_id,'title',title,'b
                            'status',status,'fix_ref',fix_ref)
    FROM issue WHERE project_id='$P' AND source='requirement';\n" | tursodb -q -m list "$DB"
 
-# what is still wrong
+# what is still wrong (an issue a cancel closed is `wontfix`: it is not listed here, and you may
+# name it as dropped work with its reason, from the `closed` event: SELECT json_extract(payload, '$.reason')
+# FROM event WHERE verb = 'closed' AND subject_type = 'issue' AND subject_id = 'ISSUE-NNN')
 printf "SELECT json_object('id',id,'severity',severity,'title',title)
    FROM v_open_issues WHERE project_id='$P';\n" | tursodb -q -m list "$DB"
 ```

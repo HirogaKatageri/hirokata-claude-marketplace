@@ -7,22 +7,30 @@ and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local 
 This guide serves **the guild model as Kumiai holds it** (the schema 12 model, with cancelled work
 and goals that close by themselves) and speaks **Kumiai contract 4.x** (`docs/guild-contract.md`
 in the kumiaikata repository, not in this plugin). Contract 4.1 or later adds one capability, the
-project status `for-human-review`, and section 0.6 says how a session finds out whether its server has
-it. The model is goal, project, requirement, plan. The user approves a **project** once. A plan has
+project status `for-human-review`. Contract 4.2.0 or later adds another: a cancel closes the issues of
+the cancelled work, and two tools, `close_issue` and `reopen_issue`, drop and take back an issue.
+Section 0.6 says how a session finds out whether its server has them. The model is goal, project,
+requirement, plan. The user approves a **project** once. A plan has
 no approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.4.1 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+**Plugin 11.5.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
 refuses a 3.x server (section 0.6). On a 4.1 or later server it may also finish a project in
-`for-human-review`; on a 4.0.0 server it finishes it as `done`. A Kumiai workspace needs no upgrade
+`for-human-review`; on a 4.0.0 server it finishes it as `done`. On a 4.2.0 or later server it closes
+an issue with `close_issue` and a reason, and a cancel closes the issues of the cancelled work; on a
+4.0.x or 4.1.x server it keeps the old way and never calls the new tools. A Kumiai workspace needs no upgrade
 from the plugin: the server holds the board. Section 4.15 says which tools of the 3.0.0 server are
-gone. The local board is at schema 13, the Kumiai model is called schema 12, and section 4.27 says
+gone. The local board is at schema 14, the Kumiai model is called schema 12, and section 4.27 says
 how a local board gets in.
 
 **The difference, in plain words.** On a Kumiai server of contract 4.1 or later, a reviewed and
 documented project is finished as `for-human-review` and waits for its owner to Mark done or Send back;
 the guild never clears it. On a Kumiai 4.0.0 server, and on a local board, the guild finishes it as
-`done`, as before. The status is for projects only, the local board has no schema 14 and no such
-status, and nothing needs upgrading. See `docs/migration-v11-4.md`.
+`done`, as before. The status is for projects only, the local board has no such status, and nothing
+on Kumiai needs upgrading. See `docs/migration-v11-4.md`. On a Kumiai server of contract 4.2.0 or
+later, cancelling work also closes its open and in-progress issues (as `wontfix`, with a reason), and
+the guild drops an issue with `close_issue` and takes it back with `reopen_issue`. On a 4.1 or older
+server it does neither: an issue is dropped with `update_issue` and a cancel closes none. See
+`docs/migration-v11-5.md`.
 
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
 named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
@@ -41,7 +49,8 @@ The tools of 4.x: `whoami`, `list_workspaces`, `create_workspace`, `rename_works
 `propose_project`, `approve_project`, `stop_project`, `delete_goal`, `delete_goals`,
 `delete_project`, `delete_projects`, `create_requirement`, `update_requirement`, `create_plan`,
 `update_plan`, `claim_plan`, `finish_plan`, `log_plan`, `set_plan_capabilities`,
-`add_plan_dependency`, `remove_plan_dependency`, `create_issue`, `update_issue`, `upsert_doc`, `link`, `unlink`,
+`add_plan_dependency`, `remove_plan_dependency`, `create_issue`, `update_issue`, `close_issue` and
+`reopen_issue` (added with 4.2.0: use them only when `close-as` says `close-issue`, 0.6), `upsert_doc`, `link`, `unlink`,
 `supersede_doc`, `doc_neighbors`, `record_event`, `read_view`, `get`, `list`, `search`,
 `search_docs`, `fingerprint`, `check_invariants`, `import_guild`, and four more that the plugin no
 longer uses (4.15). The board and card tools of Kumiai's own web app are on the same server and are
@@ -218,11 +227,14 @@ changed meant somebody was first. Here `CONFLICT` means the same. `propose_proje
   or later also `for-human-review` (3.5): a project that is done, reviewed and documented and waits
   for its owner. It is **not done, not ready, not in `v_projects_to_review` or
   `v_projects_to_document`, and not lost**. A skill that reads project states on a 4.0.0 server
-  never meets the word, and the local board (schema 13) has no such status. The web app of Kumiai also
+  never meets the word, and the local board (schema 14) has no such status. The web app of Kumiai also
   has `backlog`, `todo` and `blocked` for projects. On the guild surface `backlog` and `todo` read
   `draft` and `blocked` reads `in-progress`. A project made in the web app therefore shows up as
   a draft. Move it with the tools below like any other.
-- **Issues:** `open`, `in-progress`, `done`, `wontfix`, stored as they are.
+- **Issues:** `open`, `in-progress`, `done`, `wontfix`, stored as they are. On a server of contract
+  4.2.0 or later an issue is moved to `wontfix` three ways: `close_issue` with a reason (the way to
+  drop one), a cancel of its work (the board does it), and a plain `update_issue` with no reason (it is
+  allowed and its `closed` event has none, so do not use it to drop an issue). See 3.3 and 4.12.
 - **Who moves a status.**
   - A **builder** moves its own plans: `claim_plan`, `log_plan`, `finish_plan`. Nobody else
     claims or finishes a plan for it, so a crashed run resumes from the board.
@@ -247,12 +259,12 @@ whoami {}
 ```json
 {"user": {"id": "...", "email": "...", "name": "..."},
  "team": {"id": "...", "name": "..."},
- "contract": "4.1.0"}
+ "contract": "4.2.0"}
 ```
 
 **The gate, in one rule:** `contract` is a string, and the part before its first `.` must be `4`. Read
 it as three numbers, dropping any suffix after the patch number (`4.1.0-rc.1` reads 4, 1, 0), and
-compare as numbers, never as text (`4.10.0` is later than `4.1.0`). Every skill states the short form
+compare as numbers, never as text (`4.10.0` is later than `4.2.0` and `4.1.0`). Every skill states the short form
 ("needs a Kumiai 4.x server") and points here.
 
 **The decision is one script, run once per session.** The script holds the rule and the messages of
@@ -272,18 +284,27 @@ non-string `contract` is refused by the script as unreadable.
 
 It prints one line and exits 0 for `accept` and 1 for `refuse`:
 
-| Line | Exit | When | The session fact `finish-as` |
+| Line | Exit | When | The session facts `finish-as` and `close-as` |
 |---|---|---|---|
-| `accept for-human-review` | 0 | major 4 and minor 1 or higher (`4.1.0`, `4.2.0`, `4.10.0`) | `for-human-review` |
-| `accept done` | 0 | major 4 and minor 0 (`4.0.0`, `4.0.7`), or a minor that cannot be read (`4`, `4.x`): the safe side | `done` |
+| `accept for-human-review close-issue` | 0 | major 4 and minor 2 or higher (`4.2.0`, `4.2.0-rc.1`, `4.10.0`) | `for-human-review`, `close-issue` |
+| `accept for-human-review update-issue` | 0 | major 4 and minor 1 (`4.1.0`, `4.1.9`) | `for-human-review`, `update-issue` |
+| `accept done update-issue` | 0 | major 4 and minor 0 (`4.0.0`, `4.0.7`), or a minor that cannot be read (`4`, `4.x`): the safe side | `done`, `update-issue` |
 | `refuse <message>` | 1 | every other case: the message is the row of the table below | none: stop |
 
-- **`finish-as` is how this session finishes a reviewed and documented project.** The first skill of the
-  session that calls `whoami` runs the script once, keeps the word for the whole session and says it
-  in its report ("Kumiai contract 4.1.0: finished projects wait for human review" or "Kumiai
-  contract 4.0.0: finished projects end done"). A skill started by another (a shift runs through
-  check-in) takes the answer it was given. A skill that is the first of its session (brief,
-  dashboard, validate) runs the script after its own `whoami`.
+- **`finish-as` is how this session finishes a reviewed and documented project.** It is the first
+  word after `accept`. The first skill of the session that calls `whoami` runs the script once, keeps
+  the word for the whole session and says it in its report ("Kumiai contract 4.2.0: finished projects
+  wait for human review, issues are closed with a reason", "Kumiai contract 4.1.0: finished projects
+  wait for human review" or "Kumiai contract 4.0.0: finished projects end done"). A skill started by
+  another (a shift runs through check-in) takes the answer it was given. A skill that is the first of
+  its session (brief, dashboard, validate) runs the script after its own `whoami`.
+- **`close-as` is how this session drops an issue.** It is the second word after `accept`.
+  `close-issue` (contract 4.2.0 or later) means the tools `close_issue` and `reopen_issue`, with the
+  reason in the call and never in the issue body. `update-issue` (4.0.x and 4.1.x, and a minor that
+  cannot be read) means the old way: `update_issue` to `wontfix` with the reason in `body`, and the
+  new tools are never called. A page that does not close issues reads only `finish-as` and ignores the
+  second word. The two facts are kept the same way: for the whole session, from the first answer, and
+  never written to the config or the board.
 - **The first answer holds for the whole session.** If a later `whoami` answers differently, do not
   change `finish-as`. If the server refuses a call that used the status, report the refusal
   (4.14); do not retry it with guesses.
@@ -291,11 +312,13 @@ It prints one line and exits 0 for `accept` and 1 for `refuse`:
   a config key or a guess. The plugin has no config key for it and writes it nowhere (not to
   `.guild/config.yaml`, not to `guild_state`).
 - **A local board never calls `whoami` or the script.** Its `finish-as` is always `done`, and nothing
-  of the status exists there (the local schema is 13 and has no such status).
+  of the status exists there (the local schema is 14 and has no such status). Its issues are closed
+  with the SQL of `board-sql.md` § *Close or reopen an issue*, which is the local equivalent of
+  `close_issue` and `reopen_issue`.
 
 | Major | What to do | What to tell the user |
 |---|---|---|
-| 4 | Continue. The script says whether the session may use `for-human-review` (minor 1 or higher) or may not (minor 0, or a minor it cannot read). A minor above 0 may add tools: this guide names the ones it uses and no others, so do not call one it does not name. | nothing |
+| 4 | Continue. The script says whether the session may use `for-human-review` (minor 1 or higher) or may not (minor 0, or a minor it cannot read), and whether it may call `close_issue` and `reopen_issue` (minor 2 or higher) or must use `update_issue` (any lower minor, or a minor it cannot read). A minor above 0 may add tools: this guide names the ones it uses and no others, so do not call one it does not name. | nothing |
 | 3 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`: use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server." |
 | 2 or 1 | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, the older model where a plan needs its own approval (and, before 2, tasks). Upgrade the server." |
 | 5 or higher | Stop. | "This guild plugin needs a Kumiai 4.x server and the server reports `<contract>`, which is newer than this plugin understands. Update the guild plugin." |
@@ -354,6 +377,7 @@ by guild keys.
 | retry a failed plan | `create_issue` (execution), later `update_plan` | orchestrator | 4.10 |
 | file an issue | `create_issue` | reviewer through the orchestrator, builder, user | 4.11 |
 | link a fix plan and close an issue | `create_plan` (fix), `update_issue` | orchestrator | 4.12 |
+| drop an issue with a reason, and take it back | `close_issue` and `reopen_issue` (contract 4.2.0 or later), else `update_issue` | orchestrator, user | 4.12 |
 | record the review | `update_project` with `reviewed_by`, `reviewed_at`, `review_rounds` | orchestrator | 4.13 |
 | record the documentation | `update_project` with `documented_at` (finish-as `done`), or with `status: for-human-review` and `documented_at` in one call (finish-as `for-human-review`, 4.1 and later) | orchestrator | 4.14 |
 | write a doc with tags | `upsert_doc` | librarian | 4.16 |
@@ -424,6 +448,16 @@ Rules the server enforces: `project` is required; an `execution` issue names its
 not blank (for a requirement issue, `fix_ref` is `user approved`); a requirement or plan named by an
 issue must sit under the issue's project.
 
+**Issues and cancelled work (contract 4.2.0 or later).** A cancel of a project, requirement or plan
+(a goal through its projects) moves the `open` and `in-progress` issues of that work to `wontfix`,
+in the same transaction (4.24). Each gets the ordinary `moved` event and a `closed` event
+`{reason, from, via, by?}`. So `wontfix` has three causes: `close_issue` (`via` `hand`, with a
+reason), a cancel (`via` `cancel`, with `by`) and a plain `update_issue` (`via` `hand`, no reason).
+A `wontfix` issue is never open, never counted as open, and never gets a fix plan. An issue filed
+after a cancel, on cancelled work, is **not** closed (`create_issue` is not refused): it stays
+`open` and `check_invariants` names it (`issue-open-on-cancelled-work`, 4.23). A server below 4.2.0
+does none of this, so a `wontfix` issue there was closed by hand.
+
 ### 3.4 Views
 
 `read_view` takes these names. Statuses read in the guild's words. Every row carries the same
@@ -442,7 +476,7 @@ columns as the local view of the same name.
 
 Must always be empty: `v_issue_mismatch`, `v_review_conflicts`, `v_plans_out_of_turn`.
 
-**Kumiai 4.1 and later add** (the local schema 13 has none of these, and a 4.0.0 server answers
+**Kumiai 4.1 and later add** (the local schema 14 has none of these, and a 4.0.0 server answers
 `VALIDATION` for the view and has no such column or fact: ask only when finish-as is
 `for-human-review`, 0.6):
 
@@ -467,7 +501,7 @@ and plans of a cancelled requirement or project, are never in it or in `v_plans_
 ### 3.5 A project that waits for human review (Kumiai 4.1 and later)
 
 The project status `for-human-review` exists on a Kumiai server of contract 4.1 or later, for
-**projects only** (never a goal, requirement or plan). The local board, at schema 13, has no such
+**projects only** (never a goal, requirement or plan). The local board, at schema 14, has no such
 status, no column and no view for it. A session may use it only when its finish-as is
 `for-human-review` (0.6).
 
@@ -725,7 +759,32 @@ update_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
 ```
 
 A `done` issue needs its `fix_plan` or a non-blank `fix_ref` (a commit, a pull request, a release,
-or `user approved`). `wontfix` needs no reference. `v_issues_without_fix` lists open issues that
+or `user approved`). `wontfix` needs no reference.
+
+**Drop an issue with a reason, and take it back.** Which call depends on the session fact `close-as`
+(0.6). On `close-issue` (contract 4.2.0 or later):
+
+```json
+close_issue  {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
+              "expect_status": "open", "reason": "The importer was dropped, so there is nothing to fix."}
+reopen_issue {"workspace": "<ws>", "actor": "orchestrator", "key": "ISSUE-009",
+              "expect_status": "wontfix"}
+```
+
+`close_issue` closes an `open` or `in-progress` issue as `wontfix` with a required reason of 1 to 500
+characters after trimming, with no NUL character; the reason is never written into the issue body for
+this. It writes the `moved` event and a `closed` event `{reason, from, via: "hand"}`. The issue keeps
+its `fix_plan_id` and `fix_ref`, and an issue on cancelled work can be closed too. A blank, missing or
+too long reason is `VALIDATION`; a `done` or `wontfix` issue is `CONFLICT` and the message names its
+status. `reopen_issue` moves a `done` or `wontfix` issue to `open` with no reason: the history is the
+`moved` event. An `open` or `in-progress` issue is `CONFLICT` naming its status, and so is an issue
+whose own project, requirement or plan is cancelled (the message names the row to reopen first).
+Reopening the work alone never reopens an issue. `expect_status` guards the status you just read.
+Report a `CONFLICT`, never work around it. On `update-issue` (contract 4.0.x and 4.1.x) never call
+either tool: use `update_issue` with `status: "wontfix"` and the reason in `body`, as before. The
+local equivalent of both tools is `board-sql.md` § *Close or reopen an issue*.
+
+`v_issues_without_fix` lists open issues that
 still need a fix plan (not the requirement ones). **A fix plan in a project that is already `done`:** `claim_plan` is refused while the project is
 `done`. Before the fix plans run, the orchestrator reopens the requirement of each fix plan and
 moves the project back to `in-progress` in ONE call that also clears the review and documentation
@@ -842,8 +901,12 @@ record_event {"workspace": "<ws>", "actor": "orchestrator", "verb": "released",
 ```
 
 Triggers write the events of ordinary moves: `created`, `moved`, `approved`, `stopped`, `claimed`,
-`logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`, `cancelled` (and `record_event`
-refuses the verbs the board owns, `cancelled` included). Only write by hand
+`logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`, `cancelled` and, since 4.2.0,
+`closed` (and `record_event` refuses the verbs the board owns, `cancelled` and `closed` included).
+The `closed` event has the subject `issue`: it follows the `moved` event of an issue that goes from
+`open` or `in-progress` to `wontfix`, with the payload `{reason, from, via, by?}` (`reason` is left out
+for a plain `update_issue`, `via` is `hand` or `cancel`, `by` is the row cancelled directly and comes
+with `cancel`). Only write by hand
 what no move writes (`released`, the shift verbs of 4.21). `record_event` is not idempotent: after
 a timeout, read `event` for the verb and subject before you write again.
 
@@ -924,8 +987,13 @@ and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`. Nothing i
 when any failure exists. **On Kumiai 4.1 or later** G5 also
 returns the breach `for-human-review-unsound`: a project that waits for human review lacks
 `reviewed_by`, `reviewed_at` or `documented_at`, its goal is `done` or `cancelled`, or a requirement
-or plan of it is live. Report it with its rows, never work around it. The local board has no such
-status and no such invariant (`docs/expectations.md` G5). `fingerprint` returns a count, a highest key and a digest per table, and the event
+or plan of it is live. **On Kumiai 4.2.0 or later** G5 also returns the breach
+`issue-open-on-cancelled-work`: an issue that is `open` or `in-progress` while its own project,
+requirement or plan is `cancelled` (an issue filed after the cancel). Its rows are `[breach, issue key,
+detail]`, the detail naming the cancelled row. Close it with a reason (4.12). A server below 4.2.0 does
+not return it. Report each breach with its rows, never work around it. The local board has no
+`for-human-review` status and no such invariant, and has the second breach too
+(`docs/expectations.md` G5). `fingerprint` returns a count, a highest key and a digest per table, and the event
 count: take one before and one after a step that must not change the board, and compare whole
 entries.
 
@@ -960,15 +1028,18 @@ update_goal        {"workspace": "<ws>", "actor": "orchestrator", "key": "GOAL-0
   requirement its plans. Done children stay done and what is below them is not touched. It all lands
   or nothing does.
 - **The result** is the row with `cancel: {cascade, waiting}` next to it. `cascade` is the count of
-  rows cancelled with it, by level (`projects`, `requirements`, `plans`). `waiting` lists the keys of
+  rows cancelled with it, by level (`projects`, `requirements`, `plans`) and, on a server of contract
+  4.2.0 or later, `issues`: the number of issues the cancel closed (see the bullet "A cancel closes the
+  issues" below). `waiting` lists the keys of
   open plans and projects that **depend on** a plan or project this call cancelled. They stay
   blocked (4.25): tell the user, then remove the dependency, or reopen the cancelled row, or cancel
   the waiting row too.
 - **The event.** Every row that becomes cancelled gets one `cancelled` event after its own `moved`
   event, with the call's `actor`. The payload is `{reason, from}`. The row cancelled directly adds
-  `cascaded` (the count by level, a zero left out), and each row cancelled with it adds `by` (the
-  key of the row cancelled directly). **Only the board writes it: `record_event` refuses the verb
-  `cancelled`.** The reason of a row is the `reason` of its latest `cancelled` event:
+  `cascaded` (the count by level, `issues` included since 4.2.0, a zero left out), and each row
+  cancelled with it adds `by` (the key of the row cancelled directly). **Only the board writes it:
+  `record_event` refuses the verb `cancelled`.** The reason of a row is the `reason` of its latest
+  `cancelled` event:
 
   ```json
   list {"workspace": "<ws>", "type": "event",
@@ -976,6 +1047,18 @@ update_goal        {"workspace": "<ws>", "actor": "orchestrator", "key": "GOAL-0
         "order_by": [{"col": "id", "dir": "desc"}], "limit": 1}
   ```
 
+- **A cancel closes the issues of the cancelled work (contract 4.2.0 or later).** In the same
+  transaction every issue that is `open` or `in-progress` and whose own project, requirement or plan
+  is cancelled (directly or through the cascade) moves to `wontfix`. It gets the `moved` event and a
+  `closed` event `{reason, from, via: "cancel", by}` with the actor of the cancel, where `by` is the
+  row cancelled directly and the reason reads `<KEY> was cancelled: <reason>` (cut to 500
+  characters). The cancel of a goal closes none itself: its projects do, and an issue on a project that
+  is `done` stays as it is. A `done` or `wontfix` issue, one linked only by `fix_plan_id` to a cancelled
+  plan, and an issue with no project, requirement or plan of its own are left alone, and a closed issue
+  keeps its `fix_plan_id` and `fix_ref`. **Read `cascade.issues` of the result and do not close those
+  issues again, and never plan a fix for them.** On a server below 4.2.0 a cancel closes no issue: do
+  not expect `issues` in the result. An issue filed afterwards on cancelled work stays `open` until it
+  is closed by hand (4.12): `check_invariants` names it (4.23).
 - **Cancelling lets the roll-up run.** A cancelled plan counts as finished for its requirement, and a
   cancelled requirement for its project (3.1), so cancelling the last live child can finish the row
   above it, and the board can then close the goal (4.26).
@@ -994,6 +1077,8 @@ A cancelled row is brought back with the reopen word of its level, and only with
 - **A reopen writes only the ordinary `moved` event** and reopens nothing below the row. A cancelled
   row moves only to its reopen word (a cancelled project only to `draft`): anything else is
   `CONFLICT`. Only a cancelled row can be reopened (and a done goal). Any other row is `CONFLICT`.
+  **A reopen reopens no issue**: an issue a cancel closed stays `wontfix` until `reopen_issue` takes it
+  back, and that is refused while its work is still cancelled (4.12).
 - **A reopen is refused while the parent is cancelled or done**, so reopen from the top: a plan
   waits for its requirement, a requirement for its project, a project for its goal. The message names
   the parent to reopen first.
@@ -1058,7 +1143,8 @@ import_guild {"workspace": "<ws>", "actor": "user", "source": {"schema_version":
 ```
 
 Always run it with `dry_run: true` first: it does everything and rolls it back, and returns
-`{workspace, dry_run, counts, warnings}`. Read the `warnings`, then run it again without `dry_run`.
+`{workspace, dry_run, counts, goals_auto_close_off, issues_closed, warnings}`. Read the `warnings`
+and `issues_closed`, then run it again without `dry_run`.
 
 **What a Kumiai 4.x server reads and refuses:**
 
@@ -1083,7 +1169,7 @@ Always run it with `dry_run: true` first: it does everything and rolls it back, 
   The event feed is the file's own.
 
 **What a schema 13 board means.** Plugin 11.3.0 put the local board at schema **13**: it adds
-`goal.auto_close`. The local schema is still 13 in plugin 11.4.0 (no table changed). What happens
+`goal.auto_close`. The local schema was still 13 in plugin 11.4.0 (no table changed). What happens
 depends on the server:
 
 1. **A Kumiai 4.1 or later server** reads schema 13 files and reads `auto_close` (1 is true, 0 is
@@ -1095,6 +1181,19 @@ depends on the server:
    `.guild/guild.v12.db` that `upgrade-12-to-13.sh` leaves is one, or export before you upgrade), and
    switch the standing goals off by hand afterwards (`update_goal {key, auto_close: false}`, 4.26),
    **before** any project of the goal changes, or the board may close it.
+
+**What a schema 14 board means.** Plugin 11.5.0 put the local board at schema **14**. Version 14
+changes **no table and no column** (it adds a trigger, a view and a rule: a cancel closes the issues of
+the cancelled work), so the rows of a version 14 board are exactly the rows of a version 13 board. A
+Kumiai 4.2.0 server reads `schema_version` 12 and 13 only and refuses 14 (`VALIDATION`, naming the
+readable versions). **So a version 14 board is sent to `import_guild` marked as `schema_version` 13**:
+that is the one case where the number is written for the file, because the tables are those of 13. The
+server closes the issues that are `open` or `in-progress` on cancelled work during the import anyway
+(after the rows and events of the file are in, as the actor `import`, one `moved` and one `closed`
+event each, counted as `issues_closed` in the result, also with `dry_run`; `counts` stays the file's
+own rows), so a board that was never upgraded, or one that kept an issue open on cancelled work,
+gives the same result as an upgraded one. Read `issues_closed` in the dry run and tell the user. The file's `upgrade-v14`, `close-on-upgrade` and
+`actor-before-upgrade` `guild_state` keys are merged like any other key.
 
 After an import: `check_invariants {workspace}` (expect `ok: true`, `docs/expectations.md`), take
 `fingerprint`, and list the standing goals again.

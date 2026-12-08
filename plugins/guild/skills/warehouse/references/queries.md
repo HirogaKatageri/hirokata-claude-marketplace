@@ -1,6 +1,6 @@
 # The canonical queries
 
-Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 13)
+Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 14)
 applied. This page is for a local board. The statuses of every level are listed once, in
 `schema.md` (section Statuses). This page does not repeat that list. Read a view before you write your own version of its
 rule.
@@ -303,7 +303,8 @@ UPDATE goal SET auto_close = 0 WHERE id = 'GOAL-001' RETURNING id, auto_close;
 ```
 
 Fix plans need no new approval. `review_rounds` is kept when a project reopens. Close an issue
-you will not fix with `status = 'wontfix'` and the reason in `body`.
+you will not fix with a reason, and take it back, as `board-sql.md` § *Close or reopen an issue* says:
+the reason goes in a `close` request row, never in `body`.
 
 ---
 
@@ -476,6 +477,6 @@ of that match. If nobody covers a plan, report the gap. Never change the capabil
 - Do not write your own version of a rule a view holds.
 - Do not move a status that is not yours. A builder moves only its own plan.
 - Do not set `approved_by` unless the user approved, or a shift approved as `orchestrator`.
-- Do not delete rows. Close an issue with `wontfix`. Retire a doc with `superseded`.
+- Do not delete rows. Close an issue with `wontfix` and a reason. Retire a doc with `superseded`.
 - Do not build SQL with a shell `printf`. Use a quoted heredoc.
 - Do not trust a script that printed no error. Read the row back.

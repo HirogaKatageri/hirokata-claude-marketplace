@@ -1,6 +1,6 @@
 #!/bin/bash
 # Schema check: applies schema.sql to a scratch board, walks one project through the whole
-# version 13 life (draft, proposed, approved, built, reviewed, documented), then tries to
+# version 14 life (draft, proposed, approved, built, reviewed, documented), then tries to
 # break each rule. Then it checks cancelled work (cancel, cascade, reopen, the live-child
 # rule), the roll-up and the views over cancelled work, and the goal that closes by itself,
 # each on its own scratch board. It also checks that the QA testing model of version 11 is
@@ -26,7 +26,7 @@ contains() { # name, needle, actual
 "$TURSO" -q "$DB" < "$SCHEMA" > /dev/null 2>&1
 "$TURSO" -q "$TEMPLATE" < "$SCHEMA" > /dev/null 2>&1
 "$TURSO" -q "$DB" < "$SCHEMA" 2>&1 | grep -qi error && { echo "FAIL schema applies twice"; fail=1; } || echo "PASS schema applies twice"
-expect "version is 13" "13" "$(run "SELECT version FROM schema_version;")"
+expect "version is 14" "14" "$(run "SELECT version FROM schema_version;")"
 
 NOW="strftime('%Y-%m-%dT%H:%M:%SZ','now')"
 run "
@@ -170,7 +170,7 @@ done
 expect "every view runs without error" "" "$bad"
 
 # =====================================================================================
-# CANCELLED WORK (schema 13): cancel, cascade, reopen, the live-child rule
+# CANCELLED WORK (schema 13, kept in 14): cancel, cascade, reopen, the live-child rule
 # Every case runs on its own copy of an empty board, seeded the same way, so one case never
 # leaks into the next. `crun` writes to the case board. `cancel` writes the reason to
 # guild_state key cancel and then sets the status, as board-sql.md says.

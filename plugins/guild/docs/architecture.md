@@ -1,11 +1,12 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 13, plugin version 11.4.1)
+**Status:** current (local board schema version 14, plugin version 11.5.0)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
 [`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
 [`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0) and
-[`migration-v11-4.md`](./migration-v11-4.md) (plugin 11.4.0, the Kumiai 4.1 status `for-human-review`, no upgrade)
+[`migration-v11-4.md`](./migration-v11-4.md) (plugin 11.4.0, the Kumiai 4.1 status `for-human-review`, no upgrade) and
+[`migration-v11-5.md`](./migration-v11-5.md) (schema 13 to 14, plugin 11.5.0, a cancel closes the issues of the cancelled work)
 
 ---
 
@@ -15,10 +16,10 @@
 The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
 forgets a step still cannot break a rule that the engine holds.
 
-The schema version (13) and the plugin version (11.4.1) differ on purpose: the plugin version moves
+The schema version (14) and the plugin version (11.5.0) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
 removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
-switch `auto_close`. The guild does not plan, write or ask for tests that
+switch `auto_close`. Schema 14 adds no table: it adds the rule that a cancel closes the issues of the cancelled work, and the guarded close and reopen of an issue. The guild does not plan, write or ask for tests that
 drive a running app, and the board holds only goals, projects, requirements, plans, issues, docs and events.
 
 ## 2. Why version 11 looks the way it does
@@ -96,7 +97,13 @@ characters). The reason crosses in `guild_state` key `cancel` and is kept in the
 Cancelling a row cancels what is below it that is not done (the cascade), a live row under a
 cancelled parent is refused, and a reopen moves a row back (`open` for goal, requirement and plan,
 `draft` for a project, which needs approval again). Cancelled work counts as finished for the
-roll-up, and never finishes a parent by itself. A done row cannot be cancelled.
+roll-up, and never finishes a parent by itself. A done row cannot be cancelled. **Since schema 14 a
+cancel also closes the issues of the cancelled work:** every `open` and `in-progress` issue whose own
+project, requirement or plan is cancelled (directly or through the cascade) becomes `wontfix` in the
+same transaction, with a `moved` and then a `closed` event (`{reason, from, via: "cancel", by}`). An
+issue is dropped by hand the same way, with a reason, and taken back with a reopen that is refused
+while its work is cancelled (`board-sql.md` § *Close or reopen an issue*). This is Kumiai contract
+4.2.0 for the local board: the same rule, the same events, the same words.
 
 ## 4. What the database enforces
 
@@ -188,13 +195,15 @@ read. What fails is a member reading the process and doing something adjacent. S
 expectation in `expectations.md` is a SQL assertion that returns zero rows when the board is
 healthy and the offending rows when not, and `guild:validate` runs them.
 `evals/board/schema-check.sh` walks one project through its whole life on a scratch board and
-tries to break each rule. `evals/board/upgrade-check.sh` upgrades seeded version 11 and version 12
-boards and checks what is kept and what is removed. Both are free.
+tries to break each rule. `evals/board/upgrade-check.sh` upgrades seeded version 11, version 12 and version 13
+boards and checks what is kept and what is removed, and `evals/board/issue-close-check.sh` checks that
+a cancel closes the issues of the cancelled work and how an issue is closed and reopened by hand. All
+are free.
 
 ## 10. Status
 
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
-and each refusal fires. Not established: nothing has run a real project through the version 13
-schema end to end. The model-driven evals in `evals/` cost money and have not been run for this release. The
+and each refusal fires. Not established: no real project of the owner has run through the version 14
+schema end to end. The model-driven evals in `evals/` cost money and were run once for this release, on scratch projects, with the owner's permission: `claude plugin eval` passed 9 of 9 (8.01 USD), and `evals/board/run.sh` scored approvals 7/9, execute 14/17 and shift 19/23, with failures not caused by this change (see the log of PLAN-008). The
 Kumiai backend returns in 11.1 as a second door to the same board (contract 4.x, gate on the major version 4): the tools
 enforce the same rules in Postgres, and the model-driven evals have not run against it.

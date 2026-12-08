@@ -98,6 +98,11 @@ user): an agent reports that work is not needed and never moves a status.
 - **A project that waits for human review** (Kumiai 4.1 or later) is dropped like any project that
   is not done: with the user present, and only when the user says to drop it, cancel it with a
   reason of 1 to 500 characters. A shift never cancels it.
+- **A cancel closes the issues of the cancelled work** (the local board since version 14, Kumiai
+  from contract 4.2.0, close-as `close-issue`): every `open` or `in-progress` issue of it becomes
+  `wontfix`, with a `closed` event. Do not close them again and do not plan a fix for them. An issue
+  filed on cancelled work afterwards is closed by hand with a reason (`board-sql.md` or
+  `board-kumiai.md` § *Close or reopen an issue*). On a Kumiai server below 4.2.0 a cancel closes none.
 - **Something depended on it?** The answer lists what waits (`waiting` on Kumiai, `v_unfinished_deps`
   with `dep_status` `cancelled` locally). Tell the user and remove the dependency or reopen the row.
 - The statuses of each level, and what each can be cancelled from, are in the warehouse's
@@ -168,9 +173,12 @@ a. A Kumiai tool is connected (**Backend** above), else stop with the `claude mc
 b. `whoami {}`: `contract` must be a 4.x contract (the rule, and the script that applies it, are the
    warehouse's `references/kumiai.md` section 0.6). Run
    `contract-gate.py` once: pass the whole `whoami` result on stdin (`kumiai.md` 0.6 shows the
-   command), never inside a double-quoted argument. Keep the word it prints for the whole session as
-   the fact **finish-as**: `for-human-review` on contract 4.1 or later, `done` on a 4.0.x server or
-   a minor it cannot read. Never read it from the plugin version or a config key, and never write it to the config or the board. A `refuse`
+   command), never inside a double-quoted argument. Keep the two words it prints after `accept` for the
+   whole session. The first is the fact **finish-as**: `for-human-review` on contract 4.1 or later,
+   `done` on a 4.0.x server or a minor it cannot read. The second is the fact **close-as**:
+   `close-issue` on contract 4.2 or later (an issue is dropped with `close_issue` and a reason, and
+   taken back with `reopen_issue`), `update-issue` on 4.0.x and 4.1.x or a minor it cannot read (the
+   old way, and never the new tools). Never read them from the plugin version or a config key, and never write them to the config or the board. A `refuse`
    line stops with its message: any other major, or an unreadable value, stops with "this guild
    plugin needs a Kumiai 4.x server and the server reports {contract}", and a 3.x server also gets
    "use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server". An
@@ -206,28 +214,50 @@ printf 'guild.db\nguild.db-*\nguild.db.*\nguild.v*\ndashboard.html\n' > .guild/.
 SELECT version FROM schema_version WHERE id = 1;
 ```
 
-- **13** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
+- **14** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
   or trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
-- **12** → the board needs the upgrade to version 13 (`docs/migration-v12-1.md`). **Never
-  re-apply `schema.sql` to a 12 board first**: tursodb does not stop at an error, and the old
-  tables would keep their old CHECK lists, so `cancelled` would be refused. The upgrade backs the
-  board up to `.guild/guild.v12.db` (never overwriting a backup), adds the `cancelled` status and
-  the goal switch `auto_close` (true on every goal), changes no row, closes no goal, and can be
-  run again:
+- **13** → the board needs the upgrade to version 14 (`docs/migration-v11-5.md`). **Never
+  re-apply `schema.sql` to a 13 board first**: the new triggers would be in place, but the issues
+  already open on cancelled work would stay open and the version would stay at 13. Version 14 adds
+  no table and no column. From now on a cancel closes the `open` and `in-progress` issues of the
+  cancelled work as `wontfix`, with a `moved` and a `closed` event, and the upgrade closes the issues
+  that are already open on work that was cancelled before (each with a reason that names the
+  cancelled row, and the actor `upgrade`). It backs the board up to `.guild/guild.v13.db` (never
+  overwriting a backup), moves no goal, project, requirement or plan, keeps every fix plan and
+  `fix_ref`, and can be run again:
+
+  ```bash
+  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-13-to-14.sh"
+  ```
+
+  **Check-in only:** `AskUserQuestion`: **Upgrade to version 14** (say what the paragraph above
+  says, then run the script from the project root and show its output) or **Stop**. **A shift**
+  runs the script without asking, because it works on a copy and swaps in only a verified one,
+  and says so in its report. If the script exits with anything but 0, stop and show its message.
+  Exit 4 means another process holds the board: nothing was changed. After a successful upgrade,
+  re-apply the schema as for version 14 and go on. Tell the user how many issues it closed (the
+  script prints the number) and that the counts of open issues drop by that many.
+- **12** → the board needs the upgrade to version 13 (`docs/migration-v12-1.md`), then the one to
+  14. **Never re-apply `schema.sql` to a 12 board first**: tursodb does not stop at an error, and
+  the old tables would keep their old CHECK lists, so `cancelled` would be refused. The upgrade
+  backs the board up to `.guild/guild.v12.db` (never overwriting a backup), adds the `cancelled`
+  status and the goal switch `auto_close` (true on every goal), changes no row, closes no goal, and
+  can be run again:
 
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-12-to-13.sh"
   ```
 
-  **Check-in only:** `AskUserQuestion`: **Upgrade to version 13** (say what the paragraph above
-  says, then run the script from the project root and show its output) or **Stop**. **A shift**
-  runs the script without asking, because it works on a copy and swaps in only a verified one,
-  and says so in its report. If the script exits with anything but 0, stop and show its message.
-  Exit 4 means another process holds the board: nothing was changed. After a successful upgrade,
-  re-apply the schema as for version 13 and go on. Tell the user that a goal meant to stay open
-  forever (a standing goal) needs `auto_close` set to 0 (`board-sql.md` § *Standing goal*).
+  **Check-in only:** `AskUserQuestion`: **Upgrade to version 13, then 14** (say what the
+  paragraph above says, then run the script from the project root and show its output) or
+  **Stop**. **A shift** runs the script without asking, because it works on a copy and swaps in
+  only a verified one, and says so in its report. If the script exits with anything but 0, stop
+  and show its message. Exit 4 means another process holds the board: nothing was changed. After
+  a successful upgrade the board is at 13: do not re-apply `schema.sql`, go on as for a 13 board
+  (the upgrade to 14 above). Tell the user that a goal meant to stay open forever (a standing
+  goal) needs `auto_close` set to 0 (`board-sql.md` § *Standing goal*).
 - **11** → **stop and report.** A version 11 board is upgraded to 12 **by hand**, then check-in
-  upgrades it to 13: `bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"`
+  upgrades it to 13 and then to 14: `bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"`
   (`docs/migration-v11-2.md`), then check in again. Do not run it, and never apply `schema.sql`
   to an 11 board.
 - **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
@@ -286,7 +316,26 @@ SELECT json_object('ts', ts, 'actor', actor, 'verb', verb, 'type', subject_type,
   FROM v_recent_activity
  WHERE ts >= COALESCE(NULLIF((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null'), '')
  LIMIT 50;
+-- issues filed on cancelled work (they stay open, and v_open_issues leaves them out)
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
 ```
+
+**The issues of cancelled work are not open.** A cancel closes them as `wontfix` (the local board from
+schema 14, Kumiai from contract 4.2.0), so the counts of open issues drop by those issues. A
+`wontfix` issue is never fixed: do not plan a fix for it, and do not list it as a risk. (On a Kumiai
+server below 4.2.0 a cancel closes none, and the views already leave out an issue whose work is
+cancelled.) An issue filed on cancelled work afterwards stays open, and `v_open_issues` and the
+brief leave it out, so nothing else would ever close it. **Close it now.** The last query above lists
+each such issue on the local board (`v_issue_cancelled_row`). On Kumiai 4.2.0 or later (close-as
+`close-issue`) read `check_invariants` and take the rows of the breach `issue-open-on-cancelled-work`;
+below 4.2.0 there is no such breach, skip it. Close each row with the close of
+`references/board-sql.md` (local) or `references/board-kumiai.md` (Kumiai), with a reason such as
+"PLAN-014 is cancelled: the issue was filed on cancelled work" (1 to 500 characters), and say it in
+one line of the report ("Closed ISSUE-020, ISSUE-021: filed on cancelled work"). This is the one
+write of Step 1.4, and it is the orchestrator's: the orchestrator closes issues. Everything else in
+this step only reads.
 
 **Tell the user in four or five lines, do not paste rows:** which goals are open and how far
 along (with "N cancelled" when work was cancelled); what waits on them (projects to approve,
@@ -300,10 +349,11 @@ address when it has one, and say it waits for its owner. Offer nothing that clea
 Send back are the owner's (rule 10). A dependent of such a project is blocked by it: name the status
 `for-human-review` (`dep_status` of `v_unfinished_deps`), and never start it.
 
-**On Kumiai, add one line for the contract:** "Kumiai contract 4.1.0: finished projects wait for
-human review" when finish-as is `for-human-review`, and "Kumiai contract 4.0.0: finished projects
-end done" when it is `done` (`references/board-kumiai.md`, *Set up and report*). A local board says
-nothing of it.
+**On Kumiai, add one line for the contract:** "Kumiai contract 4.2.0: finished projects wait for
+human review, issues are closed with a reason" when close-as is `close-issue`, "Kumiai contract
+4.1.0: finished projects wait for human review" when finish-as is `for-human-review` and close-as is
+`update-issue`, and "Kumiai contract 4.0.0: finished projects end done" when finish-as is `done`
+(`references/board-kumiai.md`, *Set up and report*). A local board says nothing of it.
 
 ### 1.5 Route
 
@@ -562,7 +612,8 @@ Say it in one line: `PROJ-002 reviewed by reviewer: 1 critical, 3 major, 4 minor
 
 ### 5.3 Decide
 
-- **No open issue that needs a fix** → Step 6.
+- **No open issue that needs a fix** → Step 6. An issue a cancel closed (`wontfix`) needs none, and a
+  project whose only open issues a cancel closed has no open issue left.
 - **`review_rounds` is 1 and issues need fixes** → Step 5.4.
 - **`review_rounds` is 2** → the fix round already ran. Do not fix again. Go to Step 6 and put
   every open issue in the wrap-up, for the user.

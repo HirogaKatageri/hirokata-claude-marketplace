@@ -1,13 +1,14 @@
-# Guild expectation fixtures (schema version 13)
+# Guild expectation fixtures (schema version 14)
 
 An expectation in `expectations.md` means something only against a known board. These are those
-boards. Each fixture is one SQL seed that loads into a fresh schema 13 board on its own. No fixture
+boards. Each fixture is one SQL seed that loads into a fresh schema 14 board on its own. No fixture
 needs another one loaded first.
 
-Healthy fixtures (every one except `messy`, `cancel-faults`, `version-12` and `upgrade-gap`) must
+Healthy fixtures (every one except `messy`, `cancel-faults`, `version-12`, `version-13` and `upgrade-gap`) must
 return zero rows for every assertion. `messy` and `cancel-faults` are the opposite: they hold on
 purpose the faults listed under them, `cancel-faults` for the rules of cancelled work and the goal
-that closes itself. `version-12` is a board at the old version, and G2 must say so. `upgrade-gap` is
+that closes itself and the issues of cancelled work. `version-12` and `version-13` are boards at an old
+version, and G2 must say so. `upgrade-gap` is
 the last exception: its first block fires G11 on purpose, and the section says what each block must
 return.
 
@@ -38,7 +39,7 @@ A new board. `schema.sql` and nothing else.
 SELECT (SELECT version FROM schema_version), (SELECT COUNT(*) FROM goal), (SELECT COUNT(*) FROM event);
 ```
 
-Expected: `13|0|0`.
+Expected: `14|0|0`.
 
 ## drafting
 
@@ -270,10 +271,15 @@ passes every assertion. Its parts:
 - GOAL-003 was **cancelled with a done project under it** (PROJ-004). The goal took its live project
   (PROJ-005, with a requirement and a plan that have no body and no capability) with it.
 - GOAL-004 holds PROJ-006, which was **cancelled and reopened** (`draft`, proposed, approved again:
-  two approvals and no stop), PROJ-007, a stop issue that stays open on a cancelled project, and
+  two approvals and no stop), PROJ-007, a project with a stop issue that the cancel closes, and
   PROJ-009, a draft cancelled before it had a requirement.
+- The **issues of cancelled work** (schema 14): ISSUE-001 (an execution issue of PLAN-010, open when
+  PROJ-008 was cancelled), ISSUE-002 (the stop issue of PROJ-007) and ISSUE-003 (a discovered issue of
+  PLAN-004, open when that plan was cancelled alone) were closed by the cancel (`wontfix`, a `moved`
+  and a `closed` event `via` `cancel`). ISSUE-004 was filed on PROJ-010 after it was cancelled, so it
+  stayed open, and was then closed by hand with a reason (a `closed` event `via` `hand`).
 
-Reasons cross through the `guild_state` key `cancel`, as the schema asks.
+Reasons cross through the `guild_state` keys `cancel` and `close`, as the schema asks.
 
 ```sql
 PRAGMA foreign_keys = ON;
@@ -353,12 +359,13 @@ UPDATE project SET reviewed_by = 'reviewer', reviewed_at = strftime('%Y-%m-%dT%H
 INSERT INTO doc (slug,project_id,title,body,kind,author,created_at,updated_at) VALUES ('page-budget','PROJ-001','Page budget','How a page is flagged.','technical','guild:librarian','2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
 INSERT INTO doc_tag VALUES ('page-budget','pages');
 UPDATE project SET documented_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = 'PROJ-001';
--- PROJ-008 is cancelled while approved, with a running plan (it keeps its builder)
+-- PROJ-008 is cancelled while approved, with a running plan (it keeps its builder). The plan failed
+-- first, so its execution issue is open when the cancel comes and the cancel closes it
 UPDATE plan SET status = 'in-progress', claimed_by = 'developer', started_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = 'PLAN-010';
-INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','PROJ-008','reason','The proxy moved to the platform team'));
-UPDATE project SET status = 'cancelled' WHERE id = 'PROJ-008';
 INSERT INTO issue (id,project_id,requirement_id,plan_id,source,severity,title,body,found_by,created_at,updated_at) VALUES
  ('ISSUE-001','PROJ-008','REQ-009','PLAN-010','execution','major','PLAN-010 failed: no image library','The build stopped on a missing library.','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
+INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','PROJ-008','reason','The proxy moved to the platform team'));
+UPDATE project SET status = 'cancelled' WHERE id = 'PROJ-008';
 -- GOAL-001 is a standing goal: complete, still open, listed for a person to close
 -- GOAL-002: a running plan is cancelled, the project finishes, the board closes the goal
 INSERT INTO plan_dependency VALUES ('PLAN-004','PLAN-003');
@@ -366,6 +373,8 @@ UPDATE plan SET status = 'in-progress', claimed_by = 'developer', started_at = s
 INSERT INTO plan_log (plan_id,ts,agent,entry) VALUES ('PLAN-003',strftime('%Y-%m-%dT%H:%M:%SZ','now'),'developer','Done.');
 UPDATE plan SET status = 'done' WHERE id = 'PLAN-003';
 UPDATE plan SET status = 'in-progress', claimed_by = 'developer', started_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = 'PLAN-004';
+INSERT INTO issue (id,project_id,requirement_id,plan_id,source,severity,title,body,found_by,created_at,updated_at) VALUES
+ ('ISSUE-003','PROJ-002','REQ-003','PLAN-004','discovered','minor','The save action loses a trailing space','Found while building PLAN-004.','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
 INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','PLAN-004','reason','The editor saves on its own now'));
 UPDATE plan SET status = 'cancelled' WHERE id = 'PLAN-004';
 UPDATE plan SET status = 'in-progress', claimed_by = 'developer', started_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = 'PLAN-005';
@@ -387,7 +396,7 @@ INSERT INTO plan_log (plan_id,ts,agent,entry) VALUES ('PLAN-006',strftime('%Y-%m
 UPDATE plan SET status = 'done' WHERE id = 'PLAN-006';
 INSERT OR REPLACE INTO guild_state (key,value) VALUES ('cancel', json_object('key','GOAL-003','reason','The idea was dropped'));
 UPDATE goal SET status = 'cancelled' WHERE id = 'GOAL-003';
--- GOAL-004: a builder stopped PROJ-007 on a wrong requirement, then it was cancelled. The stop issue stays open on it
+-- GOAL-004: a builder stopped PROJ-007 on a wrong requirement, then it was cancelled. The cancel closes the stop issue
 INSERT INTO issue (id,project_id,requirement_id,plan_id,source,severity,title,body,found_by,created_at,updated_at) VALUES
  ('ISSUE-002','PROJ-007','REQ-008',NULL,'requirement','major','REQ-008 is unclear','Ties are not defined.','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
 UPDATE project SET status = 'proposed' WHERE id = 'PROJ-007';
@@ -401,10 +410,16 @@ UPDATE requirement SET status = 'open' WHERE id = 'REQ-007';
 UPDATE plan SET status = 'open' WHERE id = 'PLAN-008';
 UPDATE project SET status = 'proposed' WHERE id = 'PROJ-006';
 UPDATE project SET status = 'approved', approved_by = 'user', approved_at = strftime('%Y-%m-%dT%H:%M:%SZ','now'), shape = 'single' WHERE id = 'PROJ-006';
+-- an issue filed on cancelled work stays open (the board does not refuse it). It is closed by hand, with a reason
+INSERT INTO issue (id,project_id,source,severity,title,body,found_by,created_at,updated_at) VALUES
+ ('ISSUE-004','PROJ-010','user','minor','Export was asked for again','Found after the project was cancelled.','user','2026-01-05T00:00:00Z','2026-01-05T00:00:00Z');
+INSERT OR REPLACE INTO guild_state (key,value) VALUES ('close', json_object('key','ISSUE-004','reason','Export is out of scope, as the project says'));
+UPDATE issue SET status = 'wontfix' WHERE id = 'ISSUE-004';
+DELETE FROM guild_state WHERE key = 'close';
 ```
 
-Sanity: `SELECT (SELECT group_concat(id || status, ',') FROM goal), (SELECT COUNT(*) FROM event WHERE verb = 'cancelled'), (SELECT group_concat(id) FROM v_goals_complete);`
-Expected: `GOAL-001in-progress,GOAL-002done,GOAL-003cancelled,GOAL-004open|21|GOAL-001`.
+Sanity: `SELECT (SELECT group_concat(id || status, ',') FROM goal), (SELECT COUNT(*) FROM event WHERE verb = 'cancelled'), (SELECT group_concat(id) FROM v_goals_complete), (SELECT group_concat(id || status, ',') FROM (SELECT id, status FROM issue ORDER BY id)), (SELECT COUNT(*) FROM event WHERE verb = 'closed');`
+Expected: `GOAL-001in-progress,GOAL-002done,GOAL-003cancelled,GOAL-004open|21|GOAL-001|ISSUE-001wontfix,ISSUE-002wontfix,ISSUE-003wontfix,ISSUE-004wontfix|4`.
 
 ## cancel-faults
 
@@ -450,9 +465,20 @@ INSERT INTO goal (id,title,success_criteria,status,auto_close,created_at,updated
  ('GOAL-003','Running','Anything','in-progress',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  ('GOAL-005','Closed by hand in a shift','Anything','done',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  ('GOAL-006','Closed by the board in a shift','Anything','done',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z');
+INSERT INTO issue (id,project_id,requirement_id,plan_id,source,severity,title,status,fix_ref,found_by,created_at,updated_at) VALUES
+ ('ISSUE-001','PROJ-004',NULL,'PLAN-004','discovered','major','Open on a cancelled plan','open','','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ ('ISSUE-002','PROJ-003','REQ-003',NULL,'user','major','In progress on a cancelled requirement','in-progress','','user','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ ('ISSUE-003','PROJ-002','REQ-001',NULL,'user','major','Open on a cancelled project','open','','user','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ ('ISSUE-004','PROJ-004',NULL,'PLAN-004','discovered','minor','Closed on a cancelled plan','wontfix','','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ ('ISSUE-005','PROJ-002',NULL,NULL,'user','minor','Fixed on a cancelled project','done','abc1234','user','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ ('ISSUE-006','PROJ-004',NULL,NULL,'discovered','minor','Closed by a cancel in a shift','wontfix','','developer','2026-01-02T00:00:00Z','2026-01-02T00:00:00Z');
 INSERT INTO event (ts,actor,verb,subject_type,subject_id,payload) VALUES
  ('2026-02-01T00:00:00Z','orchestrator','started','shift','SHIFT-20260201T000000Z','{"max_projects":3,"max_minutes":120,"branch":"guild/shift-20260201T000000Z"}'),
  ('2026-02-01T00:30:00Z','orchestrator','moved','goal','GOAL-005','{"from":"in-progress","to":"done"}'),
+ ('2026-02-01T00:50:00Z','orchestrator','moved','issue','ISSUE-006','{"from":"open","to":"wontfix"}'),
+ ('2026-02-01T00:50:00Z','orchestrator','closed','issue','ISSUE-006','{"reason":"PROJ-002 was cancelled: no reason kept","from":"open","via":"cancel","by":"PROJ-002"}'),
+ ('2026-02-01T00:51:00Z','orchestrator','moved','issue','ISSUE-004','{"from":"open","to":"wontfix"}'),
+ ('2026-02-04T00:00:00Z','orchestrator','closed','issue','ISSUE-001','{"reason":"written by hand, no move","from":"open","via":"hand"}'),
  ('2026-02-01T00:40:00Z','orchestrator','documented','project','PROJ-008','{}'),
  ('2026-02-01T00:40:01Z','orchestrator','moved','goal','GOAL-006','{"from":"in-progress","to":"done"}'),
  ('2026-02-01T01:00:00Z','orchestrator','ended','shift','SHIFT-20260201T000000Z','{"reason":"needs-user"}'),
@@ -500,6 +526,9 @@ It must return exactly these rows, and no others:
 | G5 | `cancelled-parent-live-child`, GOAL-001 and PROJ-001, PROJ-002 and REQ-001, REQ-002 and PLAN-001 | a live child under a cancelled parent, at each level |
 | G5 | `progress-counts-cancelled`, REQ-004 and REQ-005 | the replaced `v_requirement_progress` counts their cancelled plans in `plans_total` |
 | G5 | `cancelled-work-listed`, PLAN-004 | the replaced `v_plans_ready` lists a cancelled plan of an approved project |
+| G5 | `issue-open-on-cancelled-work`, ISSUE-001 (`plan PLAN-004`), ISSUE-002 (`requirement REQ-003`) and ISSUE-003 (`project PROJ-002`) | an issue `open` or `in-progress` on cancelled work, at each level. ISSUE-004 and ISSUE-006 (`wontfix`) and ISSUE-005 (`done`) on cancelled work are **not** listed |
+| G9 | `wontfix-move-without-closed`, ISSUE-004 (the detail is the id of its move event) | the move to `wontfix` has no `closed` event after it, and it comes after the first `closed` event of the board (ISSUE-006's). ISSUE-006 has one and is **not** listed |
+| G9 | `closed-event-without-move`, ISSUE-001 (1 events) | a `closed` event written by hand with no move to `wontfix` before it. ISSUE-006 has a move and a `closed` event and is **not** listed |
 | G9 | `approved-no-event`, PROJ-003, PROJ-004 and PROJ-007 | written without an `approved` event (noise from the minimal rows) |
 | G9 | `cancelled-no-event`, GOAL-001, PROJ-002, REQ-002, REQ-003, REQ-005 and PLAN-003 | cancelled with no `cancelled` event (PLAN-003: the reason is blank) |
 | G9 | `cancelled-event-without-move`, PLAN-002 (2 events) and PLAN-004 (1 event) | a `cancelled` event written by hand twice, and once with no move |
@@ -507,6 +536,7 @@ It must return exactly these rows, and no others:
 | C2.a | `approved-again-without-stop`, PROJ-005 | two approvals, no stop and no reopen. PROJ-006 has two approvals and a move out of `cancelled`, and is **not** listed |
 | C3.b | `started-project-no-shape`, PROJ-003 | done with no shape (noise from the minimal rows) |
 | C6 | `documented-no-docs`, PROJ-007, and `goal-done-project-undocumented`, GOAL-006 and PROJ-008 | PROJ-008 is not cancelled and not documented. A cancelled project would **not** be listed |
+| S4 | `shift-marked-wontfix`, ISSUE-004 | the issue moved to `wontfix` in the shift with no `closed` event after it. ISSUE-006 moved in the same window, followed by a `closed` event `via` `cancel` (the board closed it), and is **not** listed |
 | S4 | `shift-closed-a-goal`, GOAL-005 | the goal moved to done in a shift with no project event just before it. GOAL-006 moved one second after a `documented` event of its project and is **not** listed |
 
 GOAL-002 is complete with `auto_close` 1 and still open, and fires **nothing**: the board closes a goal only
@@ -516,13 +546,24 @@ Sanity: `SELECT COUNT(*) FROM goal;` Expected: `5`.
 
 ## version-12
 
-A board that was not upgraded. Load it into a fresh schema 13 board, then run G2 only.
+A board that was not upgraded. Load it into a fresh schema 14 board, then run G2 only.
 
 ```sql
 UPDATE schema_version SET version = 12 WHERE id = 1;
 ```
 
-G2 fires one row: `schema-version|schema_version|12 (run upgrade-12-to-13.sh, see docs/migration-v12-1.md)`.
+G2 fires one row: `schema-version|schema_version|12 (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v12-1.md and docs/migration-v11-5.md)`.
+The detail names the upgrades, so the report can point to them.
+
+## version-13
+
+A board at the version before this one. Load it into a fresh schema 14 board, then run G2 only.
+
+```sql
+UPDATE schema_version SET version = 13 WHERE id = 1;
+```
+
+G2 fires one row: `schema-version|schema_version|13 (run upgrade-13-to-14.sh, see docs/migration-v11-5.md)`.
 The detail names the upgrade, so the report can point to it.
 
 ## messy
@@ -575,7 +616,7 @@ Sanity: `SELECT COUNT(*) FROM project;` Expected: `4`.
 ## upgrade-gap
 
 Not a board that stays healthy: it shows that G11 accepts the one gap the version 11 to 12 upgrade
-records, and no other. Load it into a fresh schema 13 board. The second and third statements are
+records, and no other. Load it into a fresh schema 14 board. The second and third statements are
 run one after the other, and G11 is run after each.
 
 ```sql

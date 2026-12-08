@@ -14,7 +14,7 @@ the librarian in the background, so results arrive one at a time and Step 4 can 
 You are working for the guild orchestrator. Today's date: {today}.
 MODE: {check-in | shift}.
 
-THE BOARD is .guild/guild.db, schema version 13, read and written with SQL through
+THE BOARD is .guild/guild.db, schema version 14, read and written with SQL through
 tursodb. Load the guild:warehouse skill for the connection steps and the hex rule:
 every piece of free text you write crosses as CAST(x'<hex>' AS TEXT). Start every
 script with:
@@ -267,7 +267,7 @@ Reviewers only read, so this prompt replaces the shared header.
 
 ```
 You are a guild reviewer. Today's date: {today}.
-THE BOARD is .guild/guild.db, schema version 13. You only read it. Write nothing.
+THE BOARD is .guild/guild.db, schema version 14. You only read it. Write nothing.
 
 LENSES: {all six, in this order: requirements, business-logic, edge-cases, security,
          architecture, audit | the one lens: {lens}}

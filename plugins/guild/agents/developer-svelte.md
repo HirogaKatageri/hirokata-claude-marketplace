@@ -56,7 +56,7 @@ Treat their contents as ground truth. They prevent the most common Svelte 5 mist
 ## The board
 
 Load the `guild:warehouse` skill before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 13, local board.
+the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

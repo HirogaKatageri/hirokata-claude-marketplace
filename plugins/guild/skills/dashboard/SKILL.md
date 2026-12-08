@@ -48,15 +48,19 @@ export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **12** → stop and say: "This board is at version 12 and needs the upgrade to version 13. Run
-  `/guild:check-in`, which offers it." The dashboard is read-only, so it never runs the upgrade,
-  and it does not run `dashboard.sql` on a version 12 board.
+- **13** → go on to Step 2: `dashboard.sql` reads only views that exist at 13. When you tell the
+  user the page is ready, add one line: "This board is at version 13; run `/guild:check-in` to
+  upgrade it to version 14." The line goes in your reply, not in the page data. The dashboard is
+  read-only, so it never runs the upgrade.
+- **12** → stop and say: "This board is at version 12 and needs the upgrades to version 13 and
+  then 14. Run `/guild:check-in`, which offers them." It does not run `dashboard.sql` on a version
+  12 board.
 - **11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
   (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
-  13." It does not run `dashboard.sql` on a version 11 board.
+  14." It does not run `dashboard.sql` on a version 11 board.
 - **Below 11, or no such table** → stop and say the board is old and `/guild:check-in` offers a
   fresh start.
-- **13** → go on to Step 2.
+- **14** → go on to Step 2, with no hint.
 
 ## Step 2 — get the data, as one escaped JSON document
 
@@ -91,7 +95,8 @@ is computed in the browser at view time.
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6). Call `whoami` once: `contract`
 must be a 4.x contract, and the warehouse's `contract-gate.py` decides it: run it after the `whoami`
-and keep its word as **finish-as** for this run (0.6 says what to tell the user when it refuses).
+and keep its first word as **finish-as** for this run (0.6 says what to tell the user when it refuses;
+the second word, close-as, is for pages that close issues, and the dashboard ignores it).
 Use one tool prefix and the workspace of `.guild/config.yaml`, and call
 **read tools only** (`read_view`, `list`). Page every read to the end (`next_offset`). Save the
 `rows` of each call to one file of one scratch directory (`/tmp/guild-dash/<name>.json`, one file per
@@ -213,7 +218,7 @@ Nothing printed is the passing result.
   | **Projects** | state (`draft`, `proposed`, `approved`, `in-progress`, `done`, `cancelled`, and on Kumiai 4.1 or later `for-human-review`), who approved and when, `shape`, requirement progress, review and documentation state, dependencies. A proposed project with `stops` above 0 is a **stopped** project: tag it and list it first, because the user must read its requirement issue before approving again | `projects`, `issues` |
   | **Requirements** | each requirement with its project, status and plan progress with "N cancelled" beside it | `requirements`, `projects` |
   | **Plans** | plans grouped by project and requirement, with `kind`, status, builder (`by`), capabilities (`needs`), what each waits on (`wait`, `depends_on`) and how long a running one has run. A plan with `stuck` above 0 is failed: show its issue. A cancelled plan is shown as cancelled, with its reason, and is never counted as open or waiting | `plans`, `issues`, `cancelled` |
-  | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in | `issues` |
+  | **Issues** | open issues first, grouped by severity, each with its `source`, the project, requirement or plan it names, and its fix plan. Resolved ones can be filtered in. An issue a cancel closed is `wontfix`, not open: it is in the resolved ones, never in the open count | `issues` |
   | **Library** | current docs by `kind`, with tags and edge counts, and the projects reviewed but not yet documented | `docs`, `links`, `undocumented` |
   | **Activity** | the event feed, newest first | `activity` |
 
