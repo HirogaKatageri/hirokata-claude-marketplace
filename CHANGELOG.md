@@ -53,6 +53,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [`plugins/guild/docs/migration-v11-2.md`](plugins/guild/docs/migration-v11-2.md). 11.2.0 works with Kumiai 3.x only. Kumiai is now 4.0.0, so Kumiai boards need guild 11.3.0 (coming). A shift also accepts the
   upgrade's one `.gitignore` line as a clean tree.
 
+### Changed
+- **Guild Plugin (unreleased) — Svelte and Rust references refreshed (checked 2026-12-08).** The
+  Svelte pages state SvelteKit 3.5.1 and adapter-node 6.0.7, adapter-cloudflare 9.1.0 (`vite preview`
+  now runs in workerd) and adapter-netlify 7.1.1; the Rust pages state `hyper` 1.13.1 and
+  `serde_json` 1.0.157. No deprecation was added. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Changed (BREAKING)
 - **Guild Plugin v11.0.0 — one approval per project, one agent builds it (schema v11).** Models now
   hold 1M tokens of context, so the guild gives agents bigger pieces. You approve a **project**

@@ -10,7 +10,7 @@ description: >
   working on any SvelteKit route, server module, or build configuration.
   Trigger phrases include "sveltekit routing", "+page", "+server", "load
   function", "form actions", "sveltekit adapter", "svelte deploy".
-version: 2.0.1
+version: 2.0.2
 ---
 
 # SvelteKit — Build & Deploy
@@ -19,7 +19,7 @@ Authoritative reference for working in SvelteKit projects: project layout, routi
 
 ## Supported Versions
 
-This guidance targets **SvelteKit 3.5** and **Svelte 5.60** (latest stable, checked 2026-12-04). SvelteKit 3 requires Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Svelte 5.57.1+, Vite 8.0.12+ and `@sveltejs/vite-plugin-svelte` 7+.
+This guidance targets **SvelteKit 3.5** and **Svelte 5.60** (latest stable, checked 2026-12-08). SvelteKit 3 requires Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Svelte 5.57.1+, Vite 8.0.12+ and `@sveltejs/vite-plugin-svelte` 7+.
 
 **Always check `package.json` first.** If the project is on SvelteKit 2 (or older Svelte), follow the project's installed version and its existing patterns — see [Working in a SvelteKit 2 project](#working-in-a-sveltekit-2-project). Do not migrate a project to Kit 3 unless the task asks for it; the official migration is `npx sv migrate sveltekit-3`.
 
