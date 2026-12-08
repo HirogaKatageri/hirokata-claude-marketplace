@@ -91,7 +91,8 @@ SELECT id, status, requirements_total, requirements_done, open_issues, after_don
 **Warn, never block.** Three different warnings, and the difference matters:
 
 - `open_issues > 0` — problems the guild knows about and has not fixed. After the second review
-  they went to the user, so tell the user which they are. Worst first:
+  they went to the user, so tell the user which they are. An issue a cancel closed (`wontfix`) is not
+  open, so it is not in this count and not in the list; the count is lower by those issues. Worst first:
 
   ```sql
   SELECT id, project_id, severity, source, status,

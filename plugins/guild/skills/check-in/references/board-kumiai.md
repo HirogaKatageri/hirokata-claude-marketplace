@@ -30,10 +30,11 @@ What changes from SQL, in short:
 ## Set up and report (Steps 1.1 to 1.4)
 
 **Connect and check** (Step 1.1), once per session: `whoami {}` and read `contract`. It must be a
-4.x contract. Run `contract-gate.py` on it (`kumiai.md` section 0.6) and keep its word for the whole
-session as **finish-as**: `for-human-review` on contract 4.1 or later, `done` on 4.0.x. A `refuse`
-line is a stop with that message. Use one tool prefix for the run. Never write finish-as to the
-config or to `guild_state`.
+4.x contract. Run `contract-gate.py` on it (`kumiai.md` section 0.6) and keep its two words for the
+whole session: the first as **finish-as** (`for-human-review` on contract 4.1 or later, `done` on
+4.0.x) and the second as **close-as** (`close-issue` on contract 4.2 or later, `update-issue` on 4.0.x
+and 4.1.x). A `refuse` line is a stop with that message. Use one tool prefix for the run. Never write
+finish-as or close-as to the config or to `guild_state`.
 
 **A guild 10 workspace on Kumiai.** There is no `schema_version` and no schema file to apply. A Kumiai
 workspace that holds guild 10 data (a plan with its own approval) is not converted: the user starts
@@ -68,9 +69,11 @@ get_state {"workspace": "<ws>", "key": "last-checkin"}
 `last-checkin` has no row, or holds `null`, on a first check-in: read everything. A mark later than
 the server clock is refused (`kumiai.md` 4.20).
 
-Say the contract in the report: "Kumiai contract 4.1.0: finished projects wait for human review"
-(finish-as `for-human-review`) or "Kumiai contract 4.0.0: finished projects end done" (finish-as
-`done`).
+Say the contract in the report: "Kumiai contract 4.2.0: finished projects wait for human review,
+issues are closed with a reason" (finish-as `for-human-review`, close-as `close-issue`), "Kumiai
+contract 4.1.0: finished projects wait for human review" (finish-as `for-human-review`, close-as
+`update-issue`) or "Kumiai contract 4.0.0: finished projects end done" (finish-as `done`, close-as
+`update-issue`).
 
 ---
 
@@ -222,8 +225,8 @@ update_issue {"actor": "orchestrator", "key": "ISSUE-004", "expect_status": "in-
               "status": "done"}
 ```
 
-An issue the user wants to drop: `status` `wontfix`, with the reason in `body`. Check-in only.
-Find the issues of a fix plan with `list issue where {"fix_plan_id": "PLAN-031"}`.
+An issue the user wants to drop is closed with a reason: see **Close or reopen an issue** below.
+Check-in only. Find the issues of a fix plan with `list issue where {"fix_plan_id": "PLAN-031"}`.
 
 ---
 
@@ -459,6 +462,24 @@ blocked, so tell the user and remove the dependency (`remove_plan_dependency`, o
 `update_project`) or reopen the cancelled row. A done row, or one already cancelled, is `CONFLICT`.
 Never write a `cancelled` event yourself: `record_event` refuses it.
 
+**A cancel closes the issues of the cancelled work (close-as `close-issue`, contract 4.2.0 or
+later).** In the same transaction, every issue that is `open` or `in-progress` and whose own project,
+requirement or plan is cancelled (directly or through the cascade) becomes `wontfix`. It gets the
+ordinary `moved` event and then a `closed` event `{reason, from, via: "cancel", by}`, where `by` is
+the row you cancelled and the reason reads `<KEY> was cancelled: <reason>` (cut to 500 characters). A
+goal closes none itself: its projects do, and an issue on a `done` project stays as it is. A `done` or
+`wontfix` issue, one linked only by `fix_plan_id` to a cancelled plan, and a closed issue's
+`fix_plan_id` and `fix_ref` are left as they are. Read `cascade.issues` of the answer: it is the number
+of issues the cancel closed (left out when zero). **Do not close those issues again and do not plan
+a fix for them.** A reopen of cancelled work reopens no issue. An issue filed after the cancel is not
+closed: it stays `open`, `check_invariants` names it (`issue-open-on-cancelled-work`), and you close it
+with a reason (below), instead of leaving it for the owner.
+
+**On close-as `update-issue` (contract 4.0.x and 4.1.x)** a cancel closes no issue and the answer has
+no `issues` count: do not expect any. An issue left on the cancelled work stays open on the board,
+and the views that list open issues leave out an issue whose project, requirement or plan is
+cancelled, so it is not work to do. Close it with the old way below only when the user says to.
+
 ## Bring cancelled work back
 
 ```text
@@ -471,7 +492,52 @@ update_plan        {"actor": "orchestrator", "key": "PLAN-007", "status": "open"
 Reopen from the top: a child is refused (`CONFLICT`, naming the parent) while its parent is
 cancelled or done. A reopen moves nothing below the row, so reopen each cancelled child you want
 back. A reopened project loses its approval: propose it and have it approved again (Steps 2.1 and 3).
-A live row cannot be created or moved under a cancelled parent (`kumiai.md` 4.25).
+A live row cannot be created or moved under a cancelled parent (`kumiai.md` 4.25). A reopen of
+cancelled work reopens no issue: an issue a cancel closed stays `wontfix` until it is reopened by hand
+(below).
+
+## Close or reopen an issue
+
+Two moves, written once here. The local equivalents are in `board-sql.md` § *Close or reopen an
+issue*, in the same words, so the two backends read as one rule. Which call you make depends on the
+session fact **close-as** (`kumiai.md` 0.6).
+
+**close-as `close-issue` (contract 4.2.0 or later): `close_issue`.** It closes an `open` or
+`in-progress` issue as `wontfix` with a required reason of 1 to 500 characters after trimming, with no
+NUL character. The reason goes in the call and **never in the issue `body`**. Use `expect_status`
+as a guard when you close an issue you just read.
+
+```text
+close_issue  {"actor": "orchestrator", "key": "ISSUE-007", "expect_status": "open",
+              "reason": "The importer was dropped, so there is nothing to fix."}
+```
+
+The issue gets the ordinary `moved` event and a `closed` event `{reason, from, via: "hand"}` with the
+actor. It keeps its `fix_plan_id` and `fix_ref`, and an issue on cancelled work can be closed too. A
+blank, missing or too long reason is `VALIDATION`. An issue that is `done` or `wontfix` is `CONFLICT`
+and the message names its status. Report a refusal, never work around it.
+
+**Reopen: `reopen_issue`.** It moves a `done` or `wontfix` issue to `open`. No reason is needed: the
+history is the ordinary `moved` event, and a `done` issue keeps its `fix_plan_id` and `fix_ref`. An
+`open` or `in-progress` issue is `CONFLICT`, naming its status. It is `CONFLICT` too, naming the row,
+while the issue's own project, requirement or plan is cancelled: reopen that work first. Reopening
+the work alone never reopens an issue.
+
+```text
+reopen_issue {"actor": "orchestrator", "key": "ISSUE-007", "expect_status": "wontfix"}
+```
+
+**close-as `update-issue` (contract 4.0.x and 4.1.x): the old way.** The server has no `close_issue`
+and no `reopen_issue`, so never call them. To drop an issue, move it with `update_issue` to `wontfix`
+and put the reason in `body` (the reason is then not in a `closed` event, because the server writes
+none). To take it back, `update_issue` to `open`.
+
+```text
+update_issue {"actor": "orchestrator", "key": "ISSUE-007", "expect_status": "open",
+              "status": "wontfix", "body": "<the issue text, then: Dropped by the user: <reason>>"}
+```
+
+Never put the contract in a config key or guess it: close-as is the session fact of `kumiai.md` 0.6.
 
 ## Standing goal
 

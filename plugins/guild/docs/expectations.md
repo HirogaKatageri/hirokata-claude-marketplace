@@ -1,4 +1,4 @@
-# Guild expectations (local schema version 13)
+# Guild expectations (local schema version 14)
 
 Companion to `architecture.md` and `../schema.sql`. Fixtures: `expectations-fixtures.md`.
 
@@ -29,13 +29,20 @@ Use them as a **contract** (before a skill is written, its section says what the
 like when it ends) and as a **check** (run section 3 after every skill, then that skill's section).
 
 **Two version numbers, kept apart.** This file checks the LOCAL board, which is at schema version
-**13** (G2 wants 13). The Kumiai server (contract 4.x) keeps its own copy of these assertions and
+**14** (G2 wants 14). The Kumiai server (contract 4.x) keeps its own copy of these assertions and
 runs them as `check_invariants` in Postgres. Its copy is the one reviewed in the contract's section
-7.1 and follows the schema **12** expectations plus cancelled work and the goal that closes itself,
-so the ids and breach names below are the same on both sides, except these, which are local only
+7.1 and follows the schema **12** expectations plus cancelled work, the goal that closes itself and,
+from contract 4.2.0, the issues of cancelled work, so the ids and breach names below are the same on
+both sides, except these, which are local only
 (they run on the local board, and `check_invariants` on Kumiai does not return them):
 
 - `cancelled-event-without-move` (G9): a `cancelled` event with no move to `cancelled` before it.
+- `closed-event-without-move` (G9): a `closed` event with no move to `wontfix` before it (the same
+  rule for the verb `closed`, which `record_event` already refuses on Kumiai).
+- `wontfix-move-without-closed` (G9): a move of an issue from `open` or `in-progress` to `wontfix`
+  that no `closed` event follows, counted only after the first `closed` event of the board (a board
+  upgraded from 13 keeps older `wontfix` moves with none, and a board that never closed an issue since
+  has no boundary, so neither is a breach).
 - `progress-counts-cancelled` (G5): a progress view counts cancelled work.
 - `cancelled-work-listed` (G5): `v_plans_ready` or `v_plans_blocked` lists cancelled work.
 - the done-plan exemption of G6 and `v_plans_out_of_turn`: a done plan of a project that was approved
@@ -101,13 +108,14 @@ UNION ALL SELECT 'doc_edge.to_slug', from_slug || '>' || to_slug, to_slug FROM d
 
 ### G2 — Vocabulary and version
 
-The version is 13 (a board at 12 needs `upgrade-12-to-13.sh`, and one at 11 needs
-`upgrade-11-to-12.sh` by hand first, then check-in), nothing from version 10 is left, every status
+The version is 14 (a board at 13 needs `upgrade-13-to-14.sh`, one at 12 needs `upgrade-12-to-13.sh`
+and then `upgrade-13-to-14.sh`, and one at 11 needs `upgrade-11-to-12.sh` by hand first, then
+check-in), nothing from version 10 is left, every status
 and word is in its set (`cancelled` is a valid status on all four levels, and there is no issue
 source `qa`), and the two JSON columns are what they claim.
 
 ```sql
-SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) || CASE version WHEN 12 THEN ' (run upgrade-12-to-13.sh, see docs/migration-v12-1.md)' WHEN 11 THEN ' (run upgrade-11-to-12.sh by hand, then upgrade-12-to-13.sh)' ELSE '' END AS detail FROM schema_version WHERE version <> 13
+SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) || CASE version WHEN 13 THEN ' (run upgrade-13-to-14.sh, see docs/migration-v11-5.md)' WHEN 12 THEN ' (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v12-1.md and docs/migration-v11-5.md)' WHEN 11 THEN ' (run upgrade-11-to-12.sh by hand, then upgrade-12-to-13.sh and upgrade-13-to-14.sh)' ELSE '' END AS detail FROM schema_version WHERE version <> 14
 UNION ALL SELECT 'schema-version-missing', 'schema_version', '' WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1)
 UNION ALL SELECT 'version-10-object', name, type FROM sqlite_master WHERE name IN ('goal_dependency', 'requirement_dependency', 'v_plans_pending_approval', 'trg_plan_decided')
 UNION ALL SELECT 'version-10-column', 'plan.' || name, '' FROM pragma_table_info('plan') WHERE name IN ('approval', 'approved_by', 'agent')
@@ -176,13 +184,24 @@ cancelled count differs from the tables (the detail is the view, the total and c
 shows, then the counts the tables hold). `cancelled-work-listed`: `v_plans_ready` or
 `v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project.
 
+**An issue is not open on cancelled work** (`issue-open-on-cancelled-work`, on both backends: the
+local board from schema 14, Kumiai from contract 4.2.0). A cancel closes every `open` and
+`in-progress` issue of the cancelled work as `wontfix` in the same transaction, so this breach fires
+only for an issue filed after the cancel (the board does not refuse that), or one that a database
+written by hand left open. It reads the issue's own plan, requirement and project (the three columns
+the issue carries, not the parents above them), one row per cancelled level: the row is
+`[breach, issue key, detail]` and the detail names the cancelled row (`plan PLAN-001`,
+`requirement REQ-001` or `project PROJ-001`). A `done` or `wontfix` issue is never listed, and an
+issue linked only by `fix_plan_id` to a cancelled plan is not on cancelled work. The way out is to
+close the issue with a reason (`board-sql.md` or `board-kumiai.md`, *Close or reopen an issue*).
+
 **A breach that exists only on Kumiai 4.1 or later.** On a Kumiai 4.1 or later server a project can
 wait for human review (status `for-human-review`), and the server's `check_invariants` holds it to the
 breach `for-human-review-unsound` inside G5: the project is missing `reviewed_by`, `reviewed_at` or
 `documented_at`, its goal is `done` or `cancelled`, or a requirement or plan of it is still live. The
 database keeps this rule true, so the breach should fire only when a goal or a child changed by another
-path. The local board has no such status (it is at schema 13 and stays there), so **no local
-invariant is added or changed** and no SQL block here mentions it. `guild:validate` on a Kumiai board
+path. The local board has no such status, so **no local invariant is added for it** and no SQL
+block here mentions it. `guild:validate` on a Kumiai board
 shows the breach with its rows when the server returns it.
 
 ```sql
@@ -202,7 +221,10 @@ UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_requirement_progress ' ||
 UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_project_progress ' || v.requirements_total || '/' || v.requirements_cancelled || ' want ' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled') FROM v_project_progress v WHERE v.requirements_total <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status <> 'cancelled') OR v.requirements_cancelled <> (SELECT COUNT(*) FROM requirement r WHERE r.project_id = v.id AND r.status = 'cancelled')
 UNION ALL SELECT 'progress-counts-cancelled', v.id, 'v_goal_progress ' || v.projects_total || '/' || v.projects_cancelled || ' want ' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') || '/' || (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled') FROM v_goal_progress v WHERE v.projects_total <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status <> 'cancelled') OR v.projects_cancelled <> (SELECT COUNT(*) FROM project p WHERE p.goal_id = v.id AND p.status = 'cancelled')
 UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_ready' FROM v_plans_ready x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled'
-UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_blocked' FROM v_plans_blocked x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled';
+UNION ALL SELECT 'cancelled-work-listed', pl.id, 'v_plans_blocked' FROM v_plans_blocked x JOIN plan pl ON pl.id = x.id JOIN requirement r ON r.id = pl.requirement_id JOIN project p ON p.id = r.project_id WHERE pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled'
+UNION ALL SELECT 'issue-open-on-cancelled-work', i.id, 'plan ' || pl.id FROM issue i JOIN plan pl ON pl.id = i.plan_id WHERE i.status IN ('open', 'in-progress') AND pl.status = 'cancelled'
+UNION ALL SELECT 'issue-open-on-cancelled-work', i.id, 'requirement ' || r.id FROM issue i JOIN requirement r ON r.id = i.requirement_id WHERE i.status IN ('open', 'in-progress') AND r.status = 'cancelled'
+UNION ALL SELECT 'issue-open-on-cancelled-work', i.id, 'project ' || p.id FROM issue i JOIN project p ON p.id = i.project_id WHERE i.status IN ('open', 'in-progress') AND p.status = 'cancelled';
 ```
 
 ### G6 — No plan out of turn
@@ -247,8 +269,15 @@ The last branches check what wrote events and under which actor. Every cancelled
 `cancelled` event with a reason, written by the trigger after its `moved` event
 (`cancelled-no-event`; this is also what catches a row inserted as `cancelled`, which the board does
 not refuse), and a `cancelled` event needs a move to `cancelled` before it
-(`cancelled-event-without-move`), which catches one written by hand. A move out of `cancelled` to
-`draft` by the orchestrator stands. Events of the removed testing discipline (subject types
+(`cancelled-event-without-move`), which catches one written by hand. The verb `closed` (subject
+`issue`, written after the `moved` event of an issue that goes to `wontfix`: schema 14 locally,
+contract 4.2.0 on Kumiai) is in the list of verbs, and a `closed` event needs a move to `wontfix`
+before it (`closed-event-without-move`, local only), and a move to `wontfix` after the first
+`closed` event of the board needs a `closed` event after it (`wontfix-move-without-closed`, local
+only: the trigger writes both, so one missing means the trigger was bypassed). The move itself is exempt from
+`orchestrator-move-by-other` when its actor is `upgrade` and it moved the issue to `wontfix`: that
+is how `upgrade-13-to-14.sh` closes the issues that were open on cancelled work. A move out of
+`cancelled` to `draft` by the orchestrator stands. Events of the removed testing discipline (subject types
 `coverage` and `inspection`, verb `inspected`) are legacy: old events keep them, and no board
 written by this plugin makes them, so they are not in the lists below.
 
@@ -261,12 +290,19 @@ UNION ALL SELECT 'cancelled-no-event', x.id, x.kind FROM (SELECT id, created_at,
  WHERE NOT EXISTS (SELECT 1 FROM event e WHERE e.subject_type = x.kind AND e.subject_id = x.id AND e.verb = 'cancelled' AND e.ts >= x.created_at AND length(trim(COALESCE(json_extract(e.payload, '$.reason'), ''))) > 0)
 UNION ALL SELECT 'cancelled-event-without-move', c.subject_type || ' ' || c.subject_id, COUNT(*) || ' events' FROM event c WHERE c.verb = 'cancelled' GROUP BY c.subject_type, c.subject_id
  HAVING COUNT(*) > (SELECT COUNT(*) FROM event m WHERE m.verb = 'moved' AND m.subject_type = c.subject_type AND m.subject_id = c.subject_id AND json_extract(m.payload, '$.to') = 'cancelled')
-UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'started', 'ended', 'cancelled')
+UNION ALL SELECT 'closed-event-without-move', c.subject_type || ' ' || c.subject_id, COUNT(*) || ' events' FROM event c WHERE c.verb = 'closed' GROUP BY c.subject_type, c.subject_id
+ HAVING COUNT(*) > (SELECT COUNT(*) FROM event m WHERE m.verb = 'moved' AND m.subject_type = c.subject_type AND m.subject_id = c.subject_id AND json_extract(m.payload, '$.to') = 'wontfix')
+UNION ALL SELECT 'wontfix-move-without-closed', m.subject_id, CAST(m.id AS TEXT) FROM event m
+ WHERE m.subject_type = 'issue' AND m.verb = 'moved' AND json_extract(m.payload, '$.to') = 'wontfix' AND json_extract(m.payload, '$.from') IN ('open', 'in-progress')
+   AND m.id > (SELECT MIN(c.id) FROM event c WHERE c.verb = 'closed')
+   AND NOT EXISTS (SELECT 1 FROM event c WHERE c.verb = 'closed' AND c.subject_type = 'issue' AND c.subject_id = m.subject_id AND c.id > m.id
+                     AND c.id < COALESCE((SELECT MIN(n.id) FROM event n WHERE n.subject_type = 'issue' AND n.subject_id = m.subject_id AND n.verb = 'moved' AND n.id > m.id), 9223372036854775807))
+UNION ALL SELECT 'event-verb', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE verb NOT IN ('created', 'moved', 'approved', 'stopped', 'claimed', 'logged', 'reported', 'reviewed', 'documented', 'linked', 'unlinked', 'tagged', 'started', 'ended', 'cancelled', 'closed')
 UNION ALL SELECT 'event-subject-type', CAST(id AS TEXT), subject_type FROM event WHERE subject_type NOT IN ('goal', 'project', 'requirement', 'plan', 'issue', 'doc', 'shift')
 UNION ALL SELECT 'hand-written-event', CAST(id AS TEXT), verb || ' ' || subject_type FROM event WHERE (subject_type = 'shift' AND verb NOT IN ('started', 'ended')) OR (verb IN ('started', 'ended') AND subject_type <> 'shift')
 UNION ALL SELECT 'orchestrator-move-by-other', CAST(id AS TEXT), actor || ' ' || subject_type || ' ' || subject_id FROM event
  WHERE actor <> 'orchestrator'
-   AND ((subject_type = 'issue' AND verb = 'moved') OR (subject_type = 'project' AND verb IN ('reviewed', 'documented', 'stopped'))
+   AND ((subject_type = 'issue' AND verb = 'moved' AND NOT (actor = 'upgrade' AND json_extract(payload, '$.to') = 'wontfix')) OR (subject_type = 'project' AND verb IN ('reviewed', 'documented', 'stopped'))
         OR (subject_type = 'project' AND verb = 'moved' AND json_extract(payload, '$.to') IN ('draft', 'proposed', 'approved')));
 ```
 
@@ -517,13 +553,22 @@ UNION ALL SELECT 'approved-plan-without-capability', pl.id, p.id FROM project p 
 Windows run from each `started` event to its `ended` event (or with no end yet). A goal the board
 closed by itself is not "a shift closed a goal": the board writes that `done` move in the same
 second as the project event that completed the goal (a project that became done or cancelled, or got
-`documented_at`), so a goal move with such an event within two seconds before it is skipped.
+`documented_at`), so a goal move with such an event within two seconds before it is skipped. In the
+same way an issue the board closed is not "a shift marked an issue `wontfix`": a move to `wontfix`
+is skipped when the next `closed` event of that issue says `via` `cancel` (a cancel closed it: the
+cancel cascade, or the upgrade to 14 in a shift's preflight), or has a reason and the issue sits on
+cancelled work (a shift may close an issue it finds open there, with a reason). Any other move to
+`wontfix` in a shift window is still `shift-marked-wontfix`, with or without a reason.
 
 ```sql
 SELECT CASE e.subject_type WHEN 'goal' THEN 'shift-closed-a-goal' WHEN 'issue' THEN 'shift-marked-wontfix' ELSE 'shift-denied-a-project' END AS breach, e.subject_id AS row_id, w.id AS detail
   FROM event e JOIN (SELECT s.subject_id AS id, s.ts AS t0, COALESCE((SELECT MIN(x.ts) FROM event x WHERE x.subject_type = 'shift' AND x.verb = 'ended' AND x.subject_id = s.subject_id), '9999-12-31T00:00:00Z') AS t1 FROM event s WHERE s.subject_type = 'shift' AND s.verb = 'started') w ON e.ts >= w.t0 AND e.ts <= w.t1
  WHERE e.verb = 'moved' AND ((e.subject_type = 'goal' AND json_extract(e.payload, '$.to') = 'done'
-         AND NOT EXISTS (SELECT 1 FROM event pe JOIN project pj ON pj.id = pe.subject_id AND pe.subject_type = 'project' WHERE pj.goal_id = e.subject_id AND pe.id < e.id AND pe.verb IN ('moved', 'documented') AND CAST(strftime('%s', e.ts) AS INTEGER) - CAST(strftime('%s', pe.ts) AS INTEGER) BETWEEN 0 AND 2)) OR (e.subject_type = 'issue' AND json_extract(e.payload, '$.to') = 'wontfix') OR (e.subject_type = 'project' AND json_extract(e.payload, '$.to') = 'draft'))
+         AND NOT EXISTS (SELECT 1 FROM event pe JOIN project pj ON pj.id = pe.subject_id AND pe.subject_type = 'project' WHERE pj.goal_id = e.subject_id AND pe.id < e.id AND pe.verb IN ('moved', 'documented') AND CAST(strftime('%s', e.ts) AS INTEGER) - CAST(strftime('%s', pe.ts) AS INTEGER) BETWEEN 0 AND 2)) OR (e.subject_type = 'issue' AND json_extract(e.payload, '$.to') = 'wontfix'
+         AND NOT EXISTS (SELECT 1 FROM event c WHERE c.subject_type = 'issue' AND c.subject_id = e.subject_id AND c.verb = 'closed'
+                           AND c.id = (SELECT MIN(x.id) FROM event x WHERE x.subject_type = 'issue' AND x.subject_id = e.subject_id AND x.verb = 'closed' AND x.id > e.id)
+                           AND (json_extract(c.payload, '$.via') = 'cancel'
+                                OR (length(trim(COALESCE(json_extract(c.payload, '$.reason'), ''))) > 0 AND EXISTS (SELECT 1 FROM issue i LEFT JOIN plan pl ON pl.id = i.plan_id LEFT JOIN requirement r ON r.id = i.requirement_id LEFT JOIN project p ON p.id = i.project_id WHERE i.id = e.subject_id AND (pl.status = 'cancelled' OR r.status = 'cancelled' OR p.status = 'cancelled')))))) OR (e.subject_type = 'project' AND json_extract(e.payload, '$.to') = 'draft'))
 UNION ALL SELECT 'shift-over-project-budget', w.id, COUNT(DISTINCT e.subject_id) || ' of ' || json_extract(w.payload, '$.max_projects')
   FROM event e JOIN (SELECT s.subject_id AS id, s.ts AS t0, s.payload AS payload, COALESCE((SELECT MIN(x.ts) FROM event x WHERE x.subject_type = 'shift' AND x.verb = 'ended' AND x.subject_id = s.subject_id), '9999-12-31T00:00:00Z') AS t1 FROM event s WHERE s.subject_type = 'shift' AND s.verb = 'started') w ON e.ts >= w.t0 AND e.ts <= w.t1
  WHERE e.subject_type = 'project' AND e.verb = 'moved' AND json_extract(e.payload, '$.to') = 'in-progress' GROUP BY w.id HAVING COUNT(DISTINCT e.subject_id) > json_extract(w.payload, '$.max_projects')

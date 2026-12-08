@@ -1,4 +1,4 @@
--- guild brief, schema version 13. Read-only: every statement is a SELECT.
+-- guild brief, schema version 14. Read-only: every statement is a SELECT.
 -- Free text goes through json_object so one row is always one line.
 SELECT '## brief';        SELECT fact, value FROM v_brief;
 SELECT '## direction';    SELECT json_object('id',id,'status',status,'p',priority,

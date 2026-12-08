@@ -43,22 +43,26 @@ scratch file.
 | `dashboard` | `D1`, `D2` (section 7) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
-`reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12` (`docs/expectations-fixtures.md`).
+`reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12`, `version-13` (`docs/expectations-fixtures.md`).
 The fixture `upgrade-gap` is in that file too, but it is a G11 walk-through, not a board to load
 here: `evals/board/upgrade-check.sh` covers it.
 
-**Cancelled work and the goal switch.** These assertions came with schema version 13 (each is in the
-section of its id, and returns nothing on a healthy board):
+**Cancelled work, the goal switch and the issues of cancelled work.** These assertions came with
+schema version 13, and the two on issues with schema version 14 (each is in the section of its id, and
+returns nothing on a healthy board):
 
 | Breach name | Id | What it means |
 |---|---|---|
 | `cancelled-no-event` | G9 | A goal, project, requirement or plan is `cancelled` with no `cancelled` event that has a reason: its status was set by hand, or the row was inserted as cancelled. **A cancelled row without a `cancelled` event is a breach.** |
 | `cancelled-event-without-move` | G9 | A `cancelled` event with no move to `cancelled` before it: written by hand, or twice. **Local only.** |
+| `closed-event-without-move` | G9 | A `closed` event (an issue closed as `wontfix`) with no move to `wontfix` before it: written by hand, or twice. **Local only.** |
+| `wontfix-move-without-closed` | G9 | An issue moved from `open` or `in-progress` to `wontfix` and no `closed` event follows it, after the board's first `closed` event (older moves of an upgraded board are not held to it). The trigger writes both, so a missing one means it was bypassed. **Local only.** |
+| `issue-open-on-cancelled-work` | G5 | An issue that is `open` or `in-progress` while its own plan, requirement or project is `cancelled`: it was filed after the cancel, because a cancel closes the issues that exist. Close it with a reason (`board-sql.md` or `board-kumiai.md`, *Close or reopen an issue*). **On Kumiai it exists from contract 4.2.0 only** (a 4.0.x or 4.1.x server never returns it); on the local board it exists from schema 14. |
 | `cancelled-parent-live-child` | G5 | A cancelled goal, project or requirement has a child that is not done or cancelled. |
 | `progress-counts-cancelled` | G5 | A progress view (`v_requirement_progress`, `v_project_progress`, `v_goal_progress`) counts cancelled work in its total, or its cancelled count differs from the tables. **Local only.** |
 | `cancelled-work-listed` | G5 | `v_plans_ready` or `v_plans_blocked` lists a cancelled plan, or a plan of a cancelled requirement or project. **Local only.** |
 | `requirement-done-no-plans`, `project-done-no-requirements` | G5 | Done needs at least one done child: a requirement whose plans are all cancelled is not done, and neither is a project whose requirements are all cancelled. |
-| `schema-version` | G2 | The board is not at version 13. A version 12 board fails here, and the detail points to `upgrade-12-to-13.sh`. |
+| `schema-version` | G2 | The board is not at version 14. A version 13 board fails here and the detail points to `upgrade-13-to-14.sh`; a version 12 board points to `upgrade-12-to-13.sh` and then `upgrade-13-to-14.sh`. |
 | `for-human-review-unsound` | G5 | **Kumiai 4.1 or later only.** A project that waits for human review lacks `reviewed_by`, `reviewed_at` or `documented_at`, or its goal is `done` or `cancelled`, or a requirement or plan of it is still live. The local board has no such status, so this breach exists only on a Kumiai server. |
 
 **Some assertions are local only.** The rows marked "Local only" above, and the done-plan exemption in G6
@@ -106,9 +110,12 @@ Notes on the blocks:
 - **The exit code is not evidence.** tursodb errors print on standard output and do not stop a
   script. An error line is a failure, so any output at all is one.
 - **Never cut a result on `|`.** Board text carries pipes and newlines.
-- A version 12 board fails `G2` (`schema-version`): it needs the upgrade to version 13, which
-  `guild:check-in` offers (a version 11 board is upgraded to 12 by hand first, see
-  `docs/migration-v11-2.md`). Do not report the other results as a clean board.
+- A version 12 or 13 board fails `G2` (`schema-version`): it needs the upgrade to version 14
+  (`upgrade-12-to-13.sh` and then `upgrade-13-to-14.sh`, or the second alone), which `guild:check-in`
+  offers (a version 11 board is upgraded to 12 by hand first, see `docs/migration-v11-2.md`). Do not
+  report the other results as a clean board. On the live board `validate` never runs an upgrade: to
+  try one, copy `.guild` to a scratch folder and run the upgrade script from inside that folder (the
+  script works on the `.guild/guild.db` of the folder it is run in, and takes no argument).
 - `S5` is meaningful only right after a shift ends. Run it then, and say so otherwise.
 - `S1` to `S5` return nothing on a board that never had a shift. Say that, so an empty pass is
   not read as proof.
@@ -136,7 +143,7 @@ Notes on the blocks:
 4. A seed prints nothing when it works. Any output is an error. Run the fixture's sanity query
    from the fixtures file and compare it to the stated result.
 5. Run `G1` to `G11` and the `sql` ids of the process under test with `DB` set to the scratch
-   file. **Every fixture except `messy`, `cancel-faults`, `version-12` (and `upgrade-gap`, see above) must return zero rows.** Those three must fire exactly
+   file. **Every fixture except `messy`, `cancel-faults`, `version-12`, `version-13` (and `upgrade-gap`, see above) must return zero rows.** Those four must fire exactly
    the assertions their sections name. If it does not, the assertion is broken, not the board.
 6. Delete the scratch file when done.
 
@@ -163,7 +170,7 @@ Not checked here: who moved a status, whether the user decided, whether the rost
 
 Load `guild:warehouse` → `references/kumiai.md` (sections 0.1 to 0.6 and 4.23). Call `whoami` once:
 `contract` must be a 4.x contract, and the warehouse's `contract-gate.py` decides it: run it after
-the `whoami` and keep its word as **finish-as** for this run (0.6). Use one tool prefix and the workspace of `.guild/config.yaml`. It is
+the `whoami` and keep its first word as **finish-as** for this run (0.6). It ignores the second word (close-as). Use one tool prefix and the workspace of `.guild/config.yaml`. It is
 read-only: the calls are `check_invariants` and `fingerprint`.
 
 | Invocation | Call |
@@ -185,8 +192,10 @@ around it. A local board has no such status, so no local invariant is added or c
 
 Run the `skipped` ids that are files or git yourself, from the project directory, and report the
 rest as not checked. Also list the local-only breach names (`cancelled-event-without-move`,
-`progress-counts-cancelled`, `cancelled-work-listed`) as "not checked on Kumiai": the server does not
-run them, so a passing run says nothing about them. The same reporting rules apply: name the target (the workspace), say it was
+`closed-event-without-move`, `wontfix-move-without-closed`, `progress-counts-cancelled`, `cancelled-work-listed`) as "not checked on
+Kumiai": the server does not run them, so a passing run says nothing about them. The breach
+`issue-open-on-cancelled-work` is run by a server of contract 4.2.0 or later and by the local board;
+on a 4.0.x or 4.1.x server it is not in `checked`, so say it was not checked there. The same reporting rules apply: name the target (the workspace), say it was
 read-only, print the rows, and end a passing run with what was not checked.
 
 When a skill ran just before (a release, a shift), take `fingerprint` before it and again after,

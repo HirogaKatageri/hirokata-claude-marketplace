@@ -62,8 +62,10 @@ printf "SELECT fact, value FROM v_brief;\n" | turso db shell "$(printenv TURSO_D
 
 The schema lives at `${CLAUDE_PLUGIN_ROOT}/schema.sql`. Applying it is idempotent —
 `tursodb .guild/guild.db < schema.sql` — and is how a rule change reaches a live board. Apply it only
-to a board at version 13 (or a new file). A version 12 board goes through `upgrade-12-to-13.sh` first
-(`guild:check-in` Step 1.1), because applying `schema.sql` to it would leave the old CHECK lists.
+to a board at version 14 (or a new file). A version 13 board goes through `upgrade-13-to-14.sh` first,
+and a version 12 board through `upgrade-12-to-13.sh` and then `upgrade-13-to-14.sh`
+(`guild:check-in` Step 1.1): applying `schema.sql` to a 13 board would leave the issues open on cancelled
+work open, and applying it to a 12 board would leave the old CHECK lists.
 
 ## Seven rules that are always true
 
@@ -142,8 +144,9 @@ per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
   supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
   in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
 - **`references/kumiai.md`** — the Kumiai backend, contract 4.x (4.1 or later adds the project status
-  `for-human-review`; its section 0.6 and the script `scripts/contract-gate.py` say whether a session
-  may use it): the same board as tools. Load it
+  `for-human-review`, 4.2.0 or later closes the issues of cancelled work and adds the tools
+  `close_issue` and `reopen_issue`; its section 0.6 and the script `scripts/contract-gate.py` say
+  whether a session may use them): the same board as tools. Load it
   when `backend: kumiai`, and only then. It maps each local operation to a call (its section 2) and
   has a recipe for each (its section 4). `queries.md`, `schema.md` and `tursodb-gotchas.md` still
   say what each rule is and why, and the rules are the same on Kumiai.

@@ -18,15 +18,19 @@ that cannot be read.
 
 It prints exactly one line and exits with one code:
 
-    accept for-human-review   exit 0   major 4, minor 1 or higher (4.1.0, 4.2.0, 4.10.0, 4.1.0-rc.1)
-    accept done               exit 0   major 4, minor 0 (4.0.0, 4.0.7), or a minor that cannot
-                                       be read (4, 4.x): the safe side
-    refuse <message>          exit 1   every other case, with the message of the refusal table
+    accept for-human-review close-issue   exit 0   major 4, minor 2 or higher (4.2.0, 4.10.0, 4.2.0-rc.1)
+    accept for-human-review update-issue  exit 0   major 4, minor 1 (4.1.0, 4.1.9, 4.1.0-rc.1)
+    accept done update-issue              exit 0   major 4, minor 0 (4.0.0, 4.0.7), or a minor that
+                                                   cannot be read (4, 4.x): the safe side
+    refuse <message>                      exit 1   every other case, with the message of the refusal table
 
-The word after `accept` is the session fact `finish-as`: how this session finishes a reviewed
-and documented project. Numbers are compared as numbers, never as text, so 4.10.0 is later
-than 4.1.0. The decision comes from the contract and from nothing else: no plugin version, no
-config key, no guess. Usage errors exit with code 2.
+The first word after `accept` is the session fact `finish-as`: how this session finishes a
+reviewed and documented project (`for-human-review` from 4.1, else `done`). The second word is the
+session fact `close-as`: how this session drops an issue (`close-issue`, the tools `close_issue` and
+`reopen_issue`, from 4.2; else `update-issue`, the old `update_issue` to `wontfix`). A page that only
+needs finish-as reads the first word and ignores the second. Numbers are compared as numbers, never
+as text, so 4.10.0 is later than 4.1.0 and 4.2.0. The decision comes from the contract and from
+nothing else: no plugin version, no config key, no guess. Usage errors exit with code 2.
 """
 import json
 import re
@@ -81,9 +85,11 @@ def decide(contract):
         return refuse("unreadable")
     full = FULL.match(contract)
     minor = to_int(full.group(2)) if full and full.group(2) is not None else None
+    if minor is not None and minor >= 2:
+        return True, "accept for-human-review close-issue"
     if minor is not None and minor >= 1:
-        return True, "accept for-human-review"
-    return True, "accept done"
+        return True, "accept for-human-review update-issue"
+    return True, "accept done update-issue"
 
 
 def main(argv):

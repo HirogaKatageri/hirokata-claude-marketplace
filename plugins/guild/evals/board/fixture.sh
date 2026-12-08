@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a small orders project with a guild version 13 board, in the current (empty) directory.
+# Builds a small orders project with a guild version 14 board, in the current (empty) directory.
 # Usage: fixture.sh <seed.sql>
 set -euo pipefail
 PLUGIN="$(cd "$(dirname "$0")/../.." && pwd)"

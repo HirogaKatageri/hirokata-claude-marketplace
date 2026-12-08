@@ -43,11 +43,13 @@ export PATH="$HOME/.turso:$PATH"
 ```
 
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
-- **Version 13** → go on.
+- **Version 14** → go on.
+- **Version 13** → stop and say: "This board is at version 13. Run `/guild:check-in`, which
+  offers the upgrade to version 14."
 - **Version 12** → stop and say: "This board is at version 12. Run `/guild:check-in`, which
-  offers the upgrade to version 13."
+  offers the upgrades to version 13 and then 14."
 - **Version 11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
-  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to 13."
+  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to 14."
 - **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
 - **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the

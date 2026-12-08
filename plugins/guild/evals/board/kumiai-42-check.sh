@@ -1,12 +1,15 @@
 #!/bin/bash
-# Kumiai 4.1 check: what plugin 11.4.0 added for the project status `for-human-review`, checked
-# without a model, a server or any paid call. It runs four groups:
-#   1. the contract gate script, on a table of contracts (and its messages against kumiai.md 0.6)
+# Kumiai 4.2 check: what plugin 11.4.0 added for the project status `for-human-review` and what
+# plugin 11.5.0 added for contract 4.2.0 (a cancel closes the issues of the cancelled work, and the
+# tools `close_issue` and `reopen_issue`), checked without a model, a server or any paid call. It
+# runs four groups:
+#   1. the contract gate script, on a table of contracts (finish-as and close-as, the messages
+#      against kumiai.md 0.6, and a flipped version comparison that must make the table fail)
 #   2. dashboard-kumiai.py, on hand-made rows of a 4.0.0 server and of a 4.1 or later server
-#   3. the rules the plugin text must carry (the gate, the one-call finishing rule, the librarian)
-#   4. the local board did not change (schema.sql, version 13, board-sql.md, no schema 14), and
-#      one version everywhere
-# Exit 0 means every check held. Usage: kumiai-41-check.sh
+#   3. the rules the plugin text must carry (the gate, the one-call finishing rule, the librarian,
+#      and the close and reopen rule, which board-kumiai.md and board-sql.md must say in the same words)
+#   4. the local board is version 14 and has no `for-human-review`, and one version everywhere
+# Exit 0 means every check held. Usage: kumiai-42-check.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_DIR="$(cd "$HERE/../.." && pwd)"
@@ -36,14 +39,34 @@ absent() { # name, needle, actual
 echo "== 1. contract-gate.py"
 gate() { python3 -I "$GATE" "$@"; }
 
-for c in 4.1.0 4.2.0 4.10.0 4.1.0-rc.1; do
+# The line is `accept <finish-as> <close-as>` (kumiai.md 0.6). 4.2 or later closes issues with
+# close_issue and reopen_issue, 4.1 and 4.0 keep update_issue, and the numbers compare as numbers.
+for c in 4.2.0 4.2.0-rc.1 4.2.7 4.10.0 4.100.0; do
   out="$(gate "$c")"; code=$?
-  expect "gate $c accepts the status" "accept for-human-review|0" "$out|$code"
+  expect "gate $c accepts the status and the close_issue tools" "accept for-human-review close-issue|0" "$out|$code"
+done
+for c in 4.1.0 4.1.9 4.1.0-rc.1; do
+  out="$(gate "$c")"; code=$?
+  expect "gate $c accepts the status and keeps update_issue" "accept for-human-review update-issue|0" "$out|$code"
 done
 for c in 4.0.0 4.0.9 4 4.x; do
   out="$(gate "$c")"; code=$?
-  expect "gate $c accepts and finishes as done" "accept done|0" "$out|$code"
+  expect "gate $c accepts, finishes as done and keeps update_issue" "accept done update-issue|0" "$out|$code"
 done
+# The check must catch a flipped comparison: build mutants of the gate and run the same cases. Each
+# mutant has to give a different answer to at least one case, or this check could not tell it apart.
+mutant() { # name, sed expression: a copy of the gate with the expression applied, run on 4.2.0 4.10.0 4.1.0 4.0.0
+  sed "$2" "$GATE" > "$SCRATCH/mutant.py"
+  cmp -s "$GATE" "$SCRATCH/mutant.py" && { echo "FAIL mutant $1 changed nothing (the rule was moved: update this check)"; fail=1; return; }
+  got="$(for c in 4.2.0 4.10.0 4.1.0 4.0.0; do python3 -I "$SCRATCH/mutant.py" "$c" 2>&1 | head -n 1; done | tr '\n' '|')"
+  want="accept for-human-review close-issue|accept for-human-review close-issue|accept for-human-review update-issue|accept done update-issue|"
+  if [ "$got" = "$want" ]; then echo "FAIL mutant $1 passed the table: the table cannot see this mistake"; fail=1; else echo "PASS mutant $1 fails the table"; fi
+}
+mutant "close-as minor turned around (>= 2 becomes < 2)" 's/minor >= 2/minor < 2/'
+mutant "close-as minor off by one (>= 2 becomes >= 1)" 's/minor >= 2/minor >= 1/'
+mutant "close-as minor off by one the other way (>= 2 becomes >= 3)" 's/minor >= 2/minor >= 3/'
+mutant "finish-as minor turned around (>= 1 becomes < 1)" 's/minor >= 1/minor < 1/'
+mutant "numbers compared as text" 's/int(text)/text/'
 
 # The refusal messages are the rows of the table in kumiai.md section 0.6: read them from there.
 python3 -I - "$KUMIAI_MD" "$GATE" > "$SCRATCH/refusals.txt" <<'PY'
@@ -77,14 +100,16 @@ while IFS="$(printf '\t')" read -r verdict what code detail; do
   else echo "FAIL gate refuses $what with the 0.6 message"; echo "  $detail"; fail=1; fi
 done < "$SCRATCH/refusals.txt"
 [ -s "$SCRATCH/refusals.txt" ] || { echo "FAIL gate refusals could not be read"; fail=1; }
-expect "gate takes a whole whoami result" "accept for-human-review" "$(gate --json '{"contract":"4.3.1"}')"
+expect "gate takes a whole whoami result" "accept for-human-review close-issue" "$(gate --json '{"contract":"4.3.1"}')"
 expect "gate with no argument is a usage error (exit 2)" "2" "$(gate >/dev/null 2>&1; echo $?)"
 # The stdin form (`--json -`) is the one the pages show: the server's text never reaches the shell.
 gate_stdin() { printf '%s' "$1" | python3 -I "$GATE" --json -; }
+out="$(gate_stdin '{"contract":"4.2.0"}')"; code=$?
+expect "gate stdin form: 4.2.0 accepts the status and the close_issue tools" "accept for-human-review close-issue|0" "$out|$code"
 out="$(gate_stdin '{"contract":"4.1.0"}')"; code=$?
-expect "gate stdin form: 4.1.0 accepts the status" "accept for-human-review|0" "$out|$code"
+expect "gate stdin form: 4.1.0 accepts the status and keeps update_issue" "accept for-human-review update-issue|0" "$out|$code"
 out="$(gate_stdin '{"contract":"4.0.0"}')"; code=$?
-expect "gate stdin form: 4.0.0 accepts and finishes as done" "accept done|0" "$out|$code"
+expect "gate stdin form: 4.0.0 accepts and finishes as done" "accept done update-issue|0" "$out|$code"
 unreadable_arg="$(gate --json '{}')"
 out="$(gate_stdin '{}')"; code=$?
 expect "gate stdin form: {} is refused as unreadable, the same line as the argument form" "$unreadable_arg|1" "$out|$code"
@@ -202,6 +227,11 @@ contains "kumiai.md 0.6 shows the stdin form" "--json -" "$s06"
 contains "kumiai.md 0.6 names for-human-review" "for-human-review" "$s06"
 contains "kumiai.md 0.6 says a 4.0.0 server finishes projects as done" "finishes a project as \`done\` there" "$s06"
 contains "kumiai.md 0.6 keeps the 3.x refusal row" "install the guild plugin 11.2 line for a 3.x server" "$s06"
+contains "kumiai.md 0.6 lists the accept line of 4.2 and later" '| `accept for-human-review close-issue` | 0 | major 4 and minor 2 or higher' "$s06"
+contains "kumiai.md 0.6 lists the accept line of 4.1" '| `accept for-human-review update-issue` | 0 | major 4 and minor 1 ' "$s06"
+contains "kumiai.md 0.6 lists the accept line of 4.0" '| `accept done update-issue` | 0 | major 4 and minor 0 ' "$s06"
+contains "kumiai.md 0.6 names the session fact close-as" '`close-as` is how this session drops an issue.' "$s06"
+contains "kumiai.md 0.6 says 4.1 and 4.0 never call the new tools" "the new tools are never called" "$(printf '%s' "$s06" | flat)"
 
 close="$(section "$BOARD_KUMIAI" '^## Close the documentation' '^## Cancel work|^---')"
 calls="$(printf '%s\n' "$close" | python3 -I -c "
@@ -285,11 +315,73 @@ contains "board-kumiai.md After a Send back names the sent-back event" "sent-bac
 contains "board-kumiai.md After a Send back names the moved event" "moved" "$sendback"
 contains "board-kumiai.md After a Send back says the moved payload is not read" "payload of the \`moved\` event is not read" "$sendback"
 
+# The close and reopen rule: board-kumiai.md (the tools) and board-sql.md (the SQL) say it in the same
+# words, so the two backends read as one rule. A needle that is on only one page, or reworded on one
+# page, fails here.
+BOARD_SQL="$PLUGIN_DIR/skills/check-in/references/board-sql.md"
+kum_close="$(section "$BOARD_KUMIAI" '^## Close or reopen an issue' '^## Standing goal' | flat)"
+sql_close="$(section "$BOARD_SQL" '^## Close or reopen an issue' '^## Standing goal' | flat)"
+[ -n "$kum_close" ] && echo "PASS board-kumiai.md has the section Close or reopen an issue" || { echo "FAIL board-kumiai.md has no section Close or reopen an issue"; fail=1; }
+[ -n "$sql_close" ] && echo "PASS board-sql.md has the section Close or reopen an issue" || { echo "FAIL board-sql.md has no section Close or reopen an issue"; fail=1; }
+for needle in \
+  "closes an \`open\` or \`in-progress\` issue as \`wontfix\` with a required reason of 1 to 500 characters after trimming" \
+  "with no NUL character" \
+  "keeps its \`fix_plan_id\` and \`fix_ref\`" \
+  "an issue on cancelled work can be closed too" \
+  "No reason is needed: the history is the ordinary \`moved\` event" \
+  "a \`done\` issue keeps its \`fix_plan_id\` and \`fix_ref\`" \
+  "An \`open\` or \`in-progress\` issue is" \
+  "naming its status" \
+  "while the issue's own project, requirement or plan is" \
+  "reopen that work first" \
+  "Reopening the work alone never reopens an issue" \
+  "\`closed\` event \`{reason, from, via: \"hand\"}\`"; do
+  contains "board-kumiai.md Close or reopen: $needle" "$needle" "$kum_close"
+  contains "board-sql.md Close or reopen: $needle" "$needle" "$sql_close"
+done
+contains "board-sql.md names itself the local equivalent of close_issue" "the local equivalent of \`close_issue\`" "$sql_close"
+contains "board-sql.md names itself the local equivalent of reopen_issue" "the local equivalent of \`reopen_issue\`" "$sql_close"
+contains "board-kumiai.md points a local board at board-sql.md" "board-sql.md" "$kum_close"
+contains "board-sql.md points at board-kumiai.md for the same rule" "board-kumiai.md" "$sql_close"
+contains "board-kumiai.md ties the new tools to close-as close-issue" "close-as \`close-issue\`" "$kum_close"
+# a 4.1 or 4.0 session never calls the new tools: the `update-issue` paragraph says so and holds no such call
+old_way="$(printf '%s' "$kum_close" | sed 's/.*[*][*]close-as `update-issue`/**close-as `update-issue`/')"
+contains "board-kumiai.md tells a close-as update-issue session never to call the new tools" "never call them" "$old_way"
+absent "board-kumiai.md shows no close_issue call in the update-issue paragraph" "close_issue  {" "$old_way"
+absent "board-kumiai.md shows no reopen_issue call in the update-issue paragraph" "reopen_issue {" "$old_way"
+contains "board-kumiai.md keeps the old way: update_issue to wontfix with the reason in body" "\"status\": \"wontfix\", \"body\"" "$old_way"
+absent "board-kumiai.md never says the reason goes in the body for close_issue" "reason in the body for close_issue" "$kum_close"
+# the cancel on Kumiai: read cascade.issues on 4.2 or later, expect nothing on 4.1 or older
+kum_cancel="$(section "$BOARD_KUMIAI" '^## Cancel work' '^## Bring cancelled work back' | flat)"
+contains "board-kumiai.md Cancel work reads cascade.issues on 4.2 or later" "Read \`cascade.issues\` of the answer" "$kum_cancel"
+contains "board-kumiai.md Cancel work says not to close those issues again" "Do not close those issues again and do not plan a fix for them" "$kum_cancel"
+contains "board-kumiai.md Cancel work says a 4.1 or older server closes none" "a cancel closes no issue and the answer has no \`issues\` count" "$kum_cancel"
+contains "board-kumiai.md Cancel work closes an issue found open on cancelled work with a reason" "you close it with a reason" "$kum_cancel"
+contains "kumiai.md 4.12 names close_issue and reopen_issue" "close_issue" "$(section "$KUMIAI_MD" '^### 4[.]12 ' '^### 4[.]13 ')"
+contains "kumiai.md 4.12 says 4.1 and 4.0 never call either tool" "never call
+either tool" "$(section "$KUMIAI_MD" '^### 4[.]12 ' '^### 4[.]13 ')"
+contains "kumiai.md 4.24 says a cancel closes the issues of the cancelled work" "A cancel closes the issues of the cancelled work (contract 4.2.0 or later)" "$(cat "$KUMIAI_MD" | flat)"
+contains "kumiai.md 4.24 says to read cascade.issues" 'Read `cascade.issues` of the result' "$(cat "$KUMIAI_MD" | flat)"
+contains "kumiai.md says the import of a schema 14 board is sent as schema_version 13" "marked as \`schema_version\` 13" "$(cat "$KUMIAI_MD" | flat)"
+contains "kumiai.md says the server closes the issues on cancelled work on import anyway" "closes the issues that are \`open\` or \`in-progress\` on cancelled work during the import anyway" "$(cat "$KUMIAI_MD" | flat)"
+absent "kumiai.md never says a schema 14 board cannot be imported" "cannot be imported" "$(cat "$KUMIAI_MD")"
+# the shift table: the board closes the issues of cancelled work, the user closes the rest, and a
+# shift never drops an issue by hand for any other reason without the owner's word
+shift_text="$(cat "$PLUGIN_DIR/skills/shift/SKILL.md" | flat)"
+contains "shift table says the board closes the issues of cancelled work itself" "The board closes the issues of cancelled work itself" "$shift_text"
+contains "shift table says the user closes the rest with the tool or the SQL" "the user closes the rest with the tool (or the SQL)" "$shift_text"
+contains "shift table says a shift never closes an issue for another reason without the owner's word" "for any other reason without the owner's word" "$shift_text"
+absent "shift table no longer lists plain Mark an issue wontfix as a flat refusal" "| Mark an issue \`wontfix\`, or cancel or reopen any work" "$shift_text"
+contains "check-in names close-as" "**close-as**" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md")"
+
 # ---------------------------------------------------------------------------------------------
-echo "== 4. the local board did not change, and one version everywhere"
-expect "schema.sql is byte for byte the one of 11.3.0 (sha256)" "6daeb8330790de5b0e83071f5223a58eac6c43c4f2f4f0f4e9b22db8eb5be60e" "$(sha256sum "$PLUGIN_DIR/schema.sql" | cut -d' ' -f1)"
+echo "== 4. the local board is version 14 and has no for-human-review, and one version everywhere"
 "$TURSO" -q "$SCRATCH/fresh.db" < "$PLUGIN_DIR/schema.sql" > /dev/null 2>&1
-expect "a board built from schema.sql reads version 13" "13" "$(printf '%s\n' 'SELECT version FROM schema_version;' | "$TURSO" -q -m list "$SCRATCH/fresh.db" 2>&1)"
+expect "a board built from schema.sql reads version 14" "14" "$(printf '%s\n' 'SELECT version FROM schema_version;' | "$TURSO" -q -m list "$SCRATCH/fresh.db" 2>&1)"
+"$TURSO" -q "$SCRATCH/frozen.db" < "$PLUGIN_DIR/skills/check-in/scripts/schema-v13.sql" > /dev/null 2>&1
+expect "a board built from the frozen schema-v13.sql reads version 13" "13" "$(printf '%s\n' 'SELECT version FROM schema_version;' | "$TURSO" -q -m list "$SCRATCH/frozen.db" 2>&1)"
+expect "the frozen schema-v13.sql has no closed trigger (it keeps the version 13 rules)" "0" "$(printf '%s\n' "SELECT COUNT(*) FROM sqlite_master WHERE name = 'trg_issue_closed';" | "$TURSO" -q -m list "$SCRATCH/frozen.db" 2>&1)"
+expect "schema.sql has the closed trigger of version 14" "1" "$(printf '%s\n' "SELECT COUNT(*) FROM sqlite_master WHERE name = 'trg_issue_closed';" | "$TURSO" -q -m list "$SCRATCH/fresh.db" 2>&1)"
 absent "board-sql.md (the local statements) has no for-human-review" "for-human-review" "$(cat "$PLUGIN_DIR/skills/check-in/references/board-sql.md")"
 for f in schema.sql skills/brief/scripts/brief.sql skills/dashboard/scripts/dashboard.sql skills/warehouse/references/queries.md; do
   absent "$f has no for-human-review" "for-human-review" "$(cat "$PLUGIN_DIR/$f")"
@@ -297,9 +389,7 @@ done
 for f in "$PLUGIN_DIR"/skills/check-in/scripts/*; do
   absent "local script $(basename "$f") has no for-human-review" "for-human-review" "$(cat "$f")"
 done
-claims14="$(grep -rnIiE 'schema (version )?14' "$PLUGIN_DIR/skills" "$PLUGIN_DIR/agents" "$PLUGIN_DIR/docs" "$PLUGIN_DIR/README.md" "$PLUGIN_DIR/CHANGELOG.md" "$PLUGIN_DIR/schema.sql" "$REPO/README.md" "$REPO/CHANGELOG.md" \
-  | grep -viE '(no|never|without|not|neither|nor)[^.]{0,40}schema (version )?14|schema (version )?14[^.]{0,40}(does not|is not|has no|never|exists? no)' || true)"
-expect "no file claims a schema 14 exists (a line that says there is none is allowed)" "" "$claims14"
+contains "the local upgrade script to 14 exists and is executable" "x" "$([ -x "$PLUGIN_DIR/skills/check-in/scripts/upgrade-13-to-14.sh" ] && echo x)"
 
 version="$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$PLUGIN_DIR/.claude-plugin/plugin.json")"
 mkt_top="$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$REPO/.claude-plugin/marketplace.json")"
@@ -307,13 +397,13 @@ mkt_guild="$(python3 -I -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
 print([p['version'] for p in d['plugins'] if p['name'] == 'guild'][0])" "$REPO/.claude-plugin/marketplace.json")"
-expect "plugin.json version is 11.4.1" "11.4.1" "$version"
+expect "plugin.json version is 11.5.0" "11.5.0" "$version"
 expect "marketplace.json top version equals plugin.json" "$version" "$mkt_top"
 expect "marketplace.json guild entry version equals plugin.json" "$version" "$mkt_guild"
 contains "root README table row carries the version" "| $version |" "$(grep -F '[**guild**]' "$REPO/README.md")"
 contains "root README prose carries the version (the guild line)" "(v$version," "$(cat "$REPO/README.md")"
-contains "root README prose carries the version (the schema line)" "**Plugin $version, schema 13" "$(cat "$REPO/README.md")"
-contains "plugin README banner carries the version" "Plugin version $version. Local board schema version 13" "$(sed -n '1,20p' "$PLUGIN_DIR/README.md")"
+contains "root README prose carries the version (the schema line)" "**Plugin $version, schema 14" "$(cat "$REPO/README.md")"
+contains "plugin README banner carries the version" "Plugin version $version. Local board schema version 14" "$(sed -n '1,20p' "$PLUGIN_DIR/README.md")"
 contains "architecture.md status line carries the version" "plugin version $version)" "$(sed -n '3p' "$PLUGIN_DIR/docs/architecture.md")"
 contains "architecture.md carries the version in the why-they-differ line" "plugin version ($version) differ on purpose" "$(cat "$PLUGIN_DIR/docs/architecture.md")"
 contains "kumiai.md version line carries the version" "**Plugin $version speaks contract 4.x only.**" "$(cat "$KUMIAI_MD")"

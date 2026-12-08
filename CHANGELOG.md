@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Guild Plugin v11.5.0 — Kumiai contract 4.2.0: a cancel closes the issues of the cancelled work
+  (local board schema 14).** Cancelling a project, requirement or plan now closes its open and
+  in-progress issues as `wontfix`, each with a `closed` event that says why. An issue is closed with a
+  reason (`close_issue`) and reopened (`reopen_issue`) on a Kumiai 4.2.0 server, and by a request row
+  on a local board. **On Kumiai, nothing to do. On a local board, accept the upgrade check-in offers
+  (`upgrade-13-to-14.sh`, backed up first).** A server below 4.2.0 keeps the old way. A schema 14 board
+  is imported into Kumiai marked as schema 13. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v11-5.md`](plugins/guild/docs/migration-v11-5.md).
+
 ### Fixed
 - **Guild Plugin v11.4.1 — a project the owner sent back gets its docs refreshed (ISSUE-009).** The
   librarian is now skipped only when the project has at least one doc and every doc is at least as

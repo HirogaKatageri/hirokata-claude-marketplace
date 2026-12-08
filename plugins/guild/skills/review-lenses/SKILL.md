@@ -80,7 +80,8 @@ Then read the code: every file in `FILES`, and its history
 (`git log --stat -- <files>`, `git log -p -- <files>`). The diff is what happened. Where
 a plan and the diff differ, the diff wins, and the difference may be a finding.
 
-Read what is already filed, so you do not report it again:
+Read what is already filed, so you do not report it again. The list is open issues only: an issue a
+cancel closed (`wontfix`, work that was dropped) is not open and is not a finding to report again:
 
 ```bash
 q "SELECT json_object('id',id,'severity',severity,'file',file,'line',line,'title',title)

@@ -1,4 +1,4 @@
--- guild dashboard data, schema version 13. Read-only: one SELECT, one row, one column.
+-- guild dashboard data, schema version 14. Read-only: one SELECT, one row, one column.
 -- The three replace() calls at the end escape & < > inside the engine, so the value can sit
 -- in a script element. Empty sections come out as [] (json_group_array), never null.
 SELECT replace(replace(replace(json_object(

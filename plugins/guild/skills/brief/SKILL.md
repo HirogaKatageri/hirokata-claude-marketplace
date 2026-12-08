@@ -38,24 +38,27 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
 below. Everything after it (Steps 3 and 4) is the same on both backends.
 
-Check the board version first. Version 12 needs the upgrade to version 13, version 11 needs the
-by-hand upgrade to 12 first, and below 11 needs a fresh start. Only `guild:check-in` does any of
-them:
+Check the board version first. Version 13 needs the upgrade to version 14, version 12 needs the
+upgrades to 13 and then 14, version 11 needs the by-hand upgrade to 12 first, and below 11 needs a
+fresh start. Only `guild:check-in` does any of them:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **12** → do not run `brief.sql`: it reads views of version 13. Say: "This board is at version
-  12 and needs the upgrade to version 13. Run `/guild:check-in`, which offers it." Stop. The brief
-  never runs the upgrade, because it is read-only.
+- **13** → do not run `brief.sql`: the open issues it counts would still include issues left open on
+  cancelled work, which version 14 closes. Say: "This board is at version 13 and needs the upgrade
+  to version 14. Run `/guild:check-in`, which offers it." Stop. The brief never runs the upgrade,
+  because it is read-only.
+- **12** → do not run `brief.sql`. Say: "This board is at version 12 and needs the upgrades to
+  version 13 and then 14. Run `/guild:check-in`, which offers them." Stop.
 - **11** → do not run `brief.sql`. Say: "This board is at version 11. It is upgraded to 12 by hand
   (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
-  13." Stop.
+  14." Stop.
 - **Below 11, or no such table** → say the board is old and `/guild:check-in` offers a fresh
   start. Stop.
-- **13** → go on.
+- **14** → go on.
 
 Then run the checked-in script. One script, one round trip:
 
@@ -81,7 +84,8 @@ instead of running a write, for example `SELECT body FROM requirement WHERE id =
 The board is the `kumiai` MCP server. Load `guild:warehouse` → `references/kumiai.md` (sections
 0.1 to 0.6 and 4.22). Call `whoami` once: `contract` must be a 4.x contract, and the warehouse's
 `contract-gate.py` decides it (`references/kumiai.md` 0.6): run it after the `whoami` and keep its
-word as **finish-as** for this run, else stop with the message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
+first word as **finish-as** for this run (the second word, close-as, is not used by a brief), else stop
+with the message of 0.6. Use one tool prefix, the workspace from `.guild/config.yaml`, and only read
 tools (`whoami`, `read_view`, `get`, `list`, `get_state`): a brief writes nothing, and never
 stamps `last-checkin`. Page every read to the end (`next_offset`). Each block below is one
 `read_view` unless it says otherwise, with the same name and columns as the local view; the block
@@ -130,7 +134,7 @@ rows.
 | `running` | plans an agent should be on, with `by` and `minutes` |
 | `ready` · `waiting` | open plans that can start now, open plans held and `wait` says on what |
 | `stuck` | plans that failed, with the execution issue and the last log line |
-| `issues` · `no-fix` | all open issues, worst first, and the ones with no fix plan yet |
+| `issues` · `no-fix` | all open issues, worst first, and the ones with no fix plan yet. An issue a cancel closed is `wontfix`, so it is not in either list |
 | `to-write` | what the project manager or strategist still owes |
 | `cancelled` | one counts row (cancelled goals, projects, requirements, plans), then the work cancelled directly, newest first, each with its reason |
 | `moved` | events since the last check-in, with `from -> to` in `phrase` |
