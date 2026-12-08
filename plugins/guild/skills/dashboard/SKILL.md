@@ -48,10 +48,10 @@ export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **13** → stop and say: "This board is at version 13 and needs the upgrade to version 14. Run
-  `/guild:check-in`, which offers it." The dashboard is read-only, so it never runs the upgrade,
-  and it does not run `dashboard.sql` on a version 13 board (its open issues would still count the
-  issues left open on cancelled work).
+- **13** → go on to Step 2: `dashboard.sql` reads only views that exist at 13. When you tell the
+  user the page is ready, add one line: "This board is at version 13; run `/guild:check-in` to
+  upgrade it to version 14." The line goes in your reply, not in the page data. The dashboard is
+  read-only, so it never runs the upgrade.
 - **12** → stop and say: "This board is at version 12 and needs the upgrades to version 13 and
   then 14. Run `/guild:check-in`, which offers them." It does not run `dashboard.sql` on a version
   12 board.
@@ -60,7 +60,7 @@ tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id 
   14." It does not run `dashboard.sql` on a version 11 board.
 - **Below 11, or no such table** → stop and say the board is old and `/guild:check-in` offers a
   fresh start.
-- **14** → go on to Step 2.
+- **14** → go on to Step 2, with no hint.
 
 ## Step 2 — get the data, as one escaped JSON document
 

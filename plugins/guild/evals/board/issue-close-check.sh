@@ -339,6 +339,117 @@ cancel plan PLAN-001 'plan dropped' > /dev/null
 crun "INSERT INTO issue (id,project_id,plan_id,source,status,title,found_by,created_at,updated_at) VALUES ('ISSUE-021','PROJ-001','PLAN-001','user','in-progress','late and running','u','$T0','$T0');" > /dev/null
 expect "an in-progress issue on a cancelled plan is named too" "issue-open-on-cancelled-work:ISSUE-021" "$(breaches G5)"
 
+# ---- check-in 1.4 and the shift preflight find an issue filed on cancelled work ---------------
+echo "== find and close an issue filed on cancelled work"
+CHECKIN="$PLUGIN/skills/check-in/SKILL.md"
+SHIFT="$PLUGIN/skills/shift/SKILL.md"
+# the read of check-in Step 1.4, as written in SKILL.md: from its first line to the line that ends with `;`
+cancelled_read() { awk '/^### 1[.]4 /{f=1} f && /^SELECT i[.]id, i[.]status, w[.]level/{c=1} c{print} c && /;[[:space:]]*$/{exit}' "$CHECKIN"; }
+shift_read() { awk '/^## Step 1 /{f=1} f && /^SELECT i[.]id, i[.]status, w[.]level/{c=1} c{print} c && /;[[:space:]]*$/{exit}' "$SHIFT"; }
+expect "the read of check-in Step 1.4 and the read of the shift preflight are the same statement" "$(cancelled_read)" "$(shift_read)"
+contains "the read of Step 1.4 is taken from SKILL.md" "v_issue_cancelled_row" "$(cancelled_read)"
+scn
+expect "a board with no issue on cancelled work lists nothing" "" "$(crun "$(cancelled_read)")"
+cancel plan PLAN-001 'plan dropped' > /dev/null
+cancel project PROJ-002 'draft dropped' > /dev/null
+expect "after the cancels the read still lists nothing: the cancel closed what was open" "" "$(crun "$(cancelled_read)")"
+crun "INSERT INTO issue (id,project_id,requirement_id,plan_id,source,status,title,found_by,created_at,updated_at) VALUES
+ ('ISSUE-040','PROJ-001','REQ-001','PLAN-001','user','open','late on the plan','u','$T0','$T0'),
+ ('ISSUE-041','PROJ-002',NULL,NULL,'user','open','late on the project','u','$T0','$T0'),
+ ('ISSUE-042','PROJ-002','REQ-003',NULL,'user','in-progress','late and running','u','$T0','$T0');" > /dev/null
+crun "INSERT INTO issue (id,project_id,source,status,title,found_by,fix_ref,created_at,updated_at) VALUES ('ISSUE-044','PROJ-002','user','done','late but done','u','abc1234','$T0','$T0');" > /dev/null
+expect "the read lists exactly the open and in-progress issues on cancelled work" "ISSUE-040|open|plan|PLAN-001|PLAN-001|late on the plan
+ISSUE-041|open|project|PROJ-002|PROJ-002|late on the project
+ISSUE-042|in-progress|requirement|REQ-003|PROJ-002|late and running" "$(crun "$(cancelled_read)")"
+expect "the read lists the issues G5 names" "ISSUE-040,ISSUE-041,ISSUE-042" "$(crun "SELECT group_concat(row_id, ',') FROM (SELECT DISTINCT row_id FROM ($(assertion G5)) WHERE breach='issue-open-on-cancelled-work' ORDER BY row_id);")"
+expect "v_open_issues hides them, which is why a read is needed" "" "$(crun "SELECT group_concat(id, ',') FROM (SELECT id FROM v_open_issues WHERE id IN ('ISSUE-040','ISSUE-041','ISSUE-042') ORDER BY id);")"
+for k in ISSUE-040 ISSUE-041 ISSUE-042; do
+  out="$(closeby "$k" "PLAN-001 is cancelled: the issue was filed on cancelled work")"
+  expect "$k is closed with the close of board-sql.md" "$k|wontfix" "$(printf '%s' "$out" | head -n 1)"
+done
+expect "the read is empty after the closes" "" "$(crun "$(cancelled_read)")"
+expect "the invariant issue-open-on-cancelled-work returns no row" "" "$(crun "SELECT group_concat(row_id, ',') FROM ($(assertion G5)) WHERE breach='issue-open-on-cancelled-work';")"
+expect "the closed events read via hand with the reason given" "hand|3" "$(crun "SELECT json_extract(payload,'\$.via')||'|'||COUNT(*) FROM event WHERE verb='closed' AND subject_id IN ('ISSUE-040','ISSUE-041','ISSUE-042') AND json_extract(payload,'\$.reason')='PLAN-001 is cancelled: the issue was filed on cancelled work';")"
+expect "the done issue on cancelled work was never listed and stays done" "done" "$(st issue ISSUE-044)"
+expect "G5, G8 and G9 are quiet after the closes" "" "$(breaches G5)$(breaches G8)$(breaches G9)"
+
+# ---- a stale close or reopen request never stops a later cancel -------------------------------
+echo "== a stale request and a cancel"
+# the request rows, written as board-sql.md writes them but without the line that deletes them: a
+# refused close or reopen leaves the row behind, as a caller that forgot to delete it would
+stale_close() { # issue-id hex-of-reason
+  crun "INSERT OR REPLACE INTO guild_state (key, value) VALUES ('close', json_object('key', '$1', 'reason', CAST(x'$2' AS TEXT)));" > /dev/null
+}
+stale_reopen() { # issue-id
+  crun "INSERT OR REPLACE INTO guild_state (key, value) VALUES ('reopen', json_object('key', '$1'));" > /dev/null
+}
+nrows() { crun "SELECT COUNT(*) FROM guild_state WHERE key IN ('close','reopen','cancel');"; }
+closed_by() { crun "SELECT json_extract(payload,'\$.via')||'|'||COALESCE(json_extract(payload,'\$.by'),'')||'|'||json_extract(payload,'\$.reason') FROM event WHERE subject_id='$1' AND verb='closed';"; }
+# a: a close with a blank reason is refused and the request stays; the cancel still goes through
+scn
+stale_close ISSUE-001 "$(hex '   ')"
+out="$(crun "UPDATE issue SET status='wontfix' WHERE id='ISSUE-001';")"
+contains "a blank-reason close is refused" "reason" "$out"
+expect "the refused close leaves its request row" "1" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='close';")"
+expect "and the issue is still open" "open" "$(st issue ISSUE-001)"
+out="$(cancel project PROJ-001 'scope dropped')"
+expect "the cancel of the project succeeds despite the stale close request" "PROJ-001|cancelled" "$(printf '%s' "$out" | head -n 1)"
+expect "the issue is wontfix" "wontfix" "$(st issue ISSUE-001)"
+expect "its closed event reads via cancel, by the project, with the cancel reason" "cancel|PROJ-001|PROJ-001 was cancelled: scope dropped" "$(closed_by ISSUE-001)"
+expect "every issue of the project was closed by the cancel" "5" "$(crun "SELECT COUNT(*) FROM event WHERE verb='closed' AND json_extract(payload,'\$.via')='cancel';")"
+expect "no request row outlives the issue's close" "0" "$(nrows)"
+expect "G5, G8 and G9 are quiet" "" "$(breaches G5)$(breaches G8)$(breaches G9)"
+# b: a valid close request left by a refused move to done: the cancel reads via cancel, not hand
+scn
+stale_close ISSUE-001 "$(hex 'stale but valid reason')"
+out="$(crun "UPDATE issue SET status='done' WHERE id='ISSUE-001';")"
+contains "a close request then a move to done is refused" "wontfix" "$out"
+expect "the issue is still open and the request stays" "open|1" "$(st issue ISSUE-001)|$(crun "SELECT COUNT(*) FROM guild_state WHERE key='close';")"
+out="$(cancel project PROJ-001 'scope dropped')"
+expect "the cancel succeeds despite the stale valid close request" "PROJ-001|cancelled" "$(printf '%s' "$out" | head -n 1)"
+expect "the issue is wontfix" "wontfix" "$(st issue ISSUE-001)"
+expect "its closed event reads via cancel, not hand, and not the stale reason" "cancel|PROJ-001|PROJ-001 was cancelled: scope dropped" "$(closed_by ISSUE-001)"
+expect "the stale close request is gone" "0" "$(nrows)"
+expect "G9 is quiet on the closed events" "" "$(breaches G9)"
+# c: a reopen request naming an open issue is refused and stays; a requirement cancel still goes through
+scn
+stale_reopen ISSUE-002
+out="$(crun "UPDATE issue SET status='open' WHERE id='ISSUE-002';")"
+contains "a reopen of an in-progress issue is refused" "in-progress" "$out"
+expect "the refused reopen leaves its request row" "1" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='reopen';")"
+out="$(cancel requirement REQ-001 'req dropped')"
+expect "the cancel of the requirement succeeds despite the stale reopen request" "REQ-001|cancelled" "$(printf '%s' "$out" | head -n 1)"
+expect "the issue on the requirement is wontfix and closed by the cancel" "wontfix|cancel|REQ-001|REQ-001 was cancelled: req dropped" "$(st issue ISSUE-002)|$(closed_by ISSUE-002)"
+expect "no reopen request names the issue any more" "0" "$(crun "SELECT COUNT(*) FROM guild_state WHERE key='reopen';")"
+expect "G5, G8 and G9 are quiet" "" "$(breaches G5)$(breaches G8)$(breaches G9)"
+# a plan cancel, with both stale rows for the two issues of different plans
+scn
+stale_close ISSUE-003 "$(hex '')"
+stale_reopen ISSUE-003
+out="$(cancel plan PLAN-001 'plan dropped')"
+expect "a plan cancel succeeds with a stale blank close and a stale reopen request" "PLAN-001|cancelled" "$(printf '%s' "$out" | head -n 1)"
+expect "the issue on the plan is closed by the cancel and both rows are gone" "wontfix|cancel|PLAN-001|0" "$(st issue ISSUE-003)|$(closed_by ISSUE-003 | cut -d'|' -f1,2)|$(nrows)"
+# a goal cancel reaches the guards through two levels of cascade
+scn
+stale_close ISSUE-007 "$(hex '   ')"
+out="$(cancel goal GOAL-001 'goal dropped')"
+expect "a goal cancel succeeds with a stale blank close request" "GOAL-001|cancelled" "$(printf '%s' "$out" | head -n 1)"
+expect "the issue is closed by the cancel, by the goal" "wontfix|cancel|GOAL-001" "$(st issue ISSUE-007)|$(closed_by ISSUE-007 | cut -d'|' -f1,2)"
+# d: outside a cancel the guards fire as before, also for an issue filed on cancelled work
+scn
+cancel project PROJ-001 'scope dropped' > /dev/null
+crun "INSERT INTO issue (id,project_id,requirement_id,plan_id,source,title,found_by,created_at,updated_at) VALUES ('ISSUE-022','PROJ-001','REQ-001','PLAN-001','user','filed late','u','$T0','$T0');" > /dev/null
+b="$(nevents)|$(statuses)"
+out="$(closehex ISSUE-022 "$(hex '   ')")"
+contains "on cancelled work, a blank-reason close by hand is still refused" "reason" "$out"
+expect "and writes nothing" "$b" "$(nevents)|$(statuses)"
+out="$(reopen ISSUE-022)"
+contains "on cancelled work, a reopen of an open issue is still refused" "open" "$out"
+expect "and the issue is still open, with no row left" "open|0" "$(st issue ISSUE-022)|$(nrows)"
+out="$(closeby ISSUE-022 'filed after the cancel')"
+expect "a close with a reason still works, and reads via hand" "ISSUE-022|wontfix" "$(printf '%s' "$out" | head -n 1)"
+expect "its closed event reads hand with its own reason" "hand||filed after the cancel" "$(closed_by ISSUE-022)"
+
 # ---- the G9 rules about the closed event -------------------------------------------------------
 echo "== G9 and S4"
 scn

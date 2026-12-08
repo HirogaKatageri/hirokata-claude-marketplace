@@ -44,8 +44,9 @@ export PATH="$HOME/.turso:$PATH"
 
 - **No config** → create the board exactly as `guild:check-in` Step 1.1 does.
 - **Version 14** → go on.
-- **Version 13** → stop and say: "This board is at version 13. Run `/guild:check-in`, which
-  offers the upgrade to version 14."
+- **Version 13** → say in one line: "This board is at version 13; run `/guild:check-in` to upgrade it
+  to version 14." Then go on like 14. New-goal writes a goal and, through the project-manager, its
+  projects and requirements, and no issue is closed, so nothing it writes needs version 14.
 - **Version 12** → stop and say: "This board is at version 12. Run `/guild:check-in`, which
   offers the upgrades to version 13 and then 14."
 - **Version 11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand

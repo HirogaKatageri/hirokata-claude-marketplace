@@ -97,6 +97,11 @@ SELECT eo.subject_id, eo.ts, eo.payload FROM event eo
  ORDER BY eo.ts DESC, eo.id DESC LIMIT 1;
 
 SELECT fact, value FROM v_brief;
+
+-- issues filed on cancelled work: they stay open, and no list the guild reads shows them
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
 ```
 
 ```bash
@@ -121,6 +126,13 @@ commit.
   the upgrade. The shift puts that file in the first commit it makes on its branch. Never stash,
   commit or clean the user's work.
 - **No open goal** → stop with reason `idle`. A shift never invents a goal.
+- **An issue is filed on cancelled work** (the last query lists a row, or, on Kumiai 4.2.0 or later,
+  `check_invariants` returns the breach `issue-open-on-cancelled-work`; below 4.2.0 skip it) → close
+  each one without asking, with the close of check-in's `references/board-sql.md` (local) or
+  `references/board-kumiai.md` (Kumiai) and a reason such as "PLAN-014 is cancelled: the issue was
+  filed on cancelled work". It is the only write of the preflight, it is the orchestrator's, and it
+  is not a plain move to `wontfix` (S4 allows a close with a reason on cancelled work). Keep the
+  keys for the morning report.
 
 **Agree the budget before the first step.** Defaults: **3 projects** and **120 minutes**. If the
 user did not name one, ask once with `AskUserQuestion`, then never again. The budget is fixed when
@@ -325,6 +337,9 @@ SELECT id, auto_close, success_criteria, title FROM v_goals_complete;
 ```
 
 On Kumiai 4.1 or later also read `v_projects_for_human_review` (`board-kumiai.md`).
+
+The issues the preflight closed on cancelled work go in the report too, by key, under what got done
+("Closed ISSUE-020: filed on cancelled work").
 
 Say it in this order, naming things rather than counting them:
 

@@ -335,6 +335,8 @@ for needle in \
   "while the issue's own project, requirement or plan is" \
   "reopen that work first" \
   "Reopening the work alone never reopens an issue" \
+  "An issue filed on cancelled work after the cancel stays open" \
+  "find it and close it with a reason" \
   "\`closed\` event \`{reason, from, via: \"hand\"}\`"; do
   contains "board-kumiai.md Close or reopen: $needle" "$needle" "$kum_close"
   contains "board-sql.md Close or reopen: $needle" "$needle" "$sql_close"
@@ -373,6 +375,28 @@ contains "shift table says the user closes the rest with the tool or the SQL" "t
 contains "shift table says a shift never closes an issue for another reason without the owner's word" "for any other reason without the owner's word" "$shift_text"
 absent "shift table no longer lists plain Mark an issue wontfix as a flat refusal" "| Mark an issue \`wontfix\`, or cancel or reopen any work" "$shift_text"
 contains "check-in names close-as" "**close-as**" "$(cat "$PLUGIN_DIR/skills/check-in/SKILL.md")"
+# an issue filed on cancelled work stays open and every list hides it: check-in step 1.4 and the shift
+# preflight read for it (the view on a local board, the breach of check_invariants on Kumiai 4.2.0 or
+# later) and close what they list
+checkin_14="$(section "$PLUGIN_DIR/skills/check-in/SKILL.md" '^### 1[.]4 ' '^### 1[.]5 ' | flat)"
+contains "check-in step 1.4 reads v_issue_cancelled_row" "v_issue_cancelled_row" "$checkin_14"
+contains "check-in step 1.4 names the breach issue-open-on-cancelled-work" "issue-open-on-cancelled-work" "$checkin_14"
+contains "check-in step 1.4 reads check_invariants on Kumiai 4.2.0 or later" "read \`check_invariants\`" "$checkin_14"
+contains "check-in step 1.4 closes what it lists, with a reason" "Close each row with the close of" "$checkin_14"
+contains "check-in step 1.4 says the close is the orchestrator's one write" "the one write of Step 1.4" "$checkin_14"
+shift_pre="$(section "$PLUGIN_DIR/skills/shift/SKILL.md" '^## Step 1 ' '^## Step 2 ' | flat)"
+contains "shift preflight reads v_issue_cancelled_row" "v_issue_cancelled_row" "$shift_pre"
+contains "shift preflight names the breach issue-open-on-cancelled-work" "issue-open-on-cancelled-work" "$shift_pre"
+contains "shift preflight closes them without asking" "close each one without asking" "$shift_pre"
+kum_report="$(section "$BOARD_KUMIAI" '^## Set up and report' '^## Define' | flat)"
+contains "board-kumiai.md Set up and report names check_invariants" "check_invariants" "$kum_report"
+contains "board-kumiai.md Set up and report names the breach" "issue-open-on-cancelled-work" "$kum_report"
+contains "board-kumiai.md Set up and report closes with close_issue" "close_issue" "$kum_report"
+contains "board-kumiai.md Set up and report skips it below 4.2.0" "Below 4.2.0 skip this" "$kum_report"
+kum_shift="$(section "$BOARD_KUMIAI" '^## Shift ' '^## Check the board' | flat)"
+contains "board-kumiai.md Shift names check_invariants" "check_invariants" "$kum_shift"
+contains "board-kumiai.md Shift names the breach" "issue-open-on-cancelled-work" "$kum_shift"
+contains "board-kumiai.md Shift closes without asking" "without asking" "$kum_shift"
 
 # ---------------------------------------------------------------------------------------------
 echo "== 4. the local board is version 14 and has no for-human-review, and one version everywhere"
@@ -381,6 +405,16 @@ expect "a board built from schema.sql reads version 14" "14" "$(printf '%s\n' 'S
 "$TURSO" -q "$SCRATCH/frozen.db" < "$PLUGIN_DIR/skills/check-in/scripts/schema-v13.sql" > /dev/null 2>&1
 expect "a board built from the frozen schema-v13.sql reads version 13" "13" "$(printf '%s\n' 'SELECT version FROM schema_version;' | "$TURSO" -q -m list "$SCRATCH/frozen.db" 2>&1)"
 expect "the frozen schema-v13.sql has no closed trigger (it keeps the version 13 rules)" "0" "$(printf '%s\n' "SELECT COUNT(*) FROM sqlite_master WHERE name = 'trg_issue_closed';" | "$TURSO" -q -m list "$SCRATCH/frozen.db" 2>&1)"
+# brief, dashboard and new-goal run on a version 13 board: the two scripts read only what the frozen
+# version 13 schema has, and the three skills say so with a one-line hint to upgrade
+for sc in skills/brief/scripts/brief.sql skills/dashboard/scripts/dashboard.sql; do
+  out13="$("$TURSO" -q -m list "$SCRATCH/frozen.db" < "$PLUGIN_DIR/$sc" 2>&1)"
+  case "$out13" in *rror*|*"×"*) echo "FAIL $sc runs on a version 13 board"; echo "  got: $out13" | head -n 5; fail=1 ;; *) echo "PASS $sc runs on a version 13 board" ;; esac
+done
+for sk in brief dashboard new-goal; do
+  contains "$sk SKILL.md gives the one-line hint on a version 13 board" "This board is at version 13; run \`/guild:check-in\` to upgrade it" "$(cat "$PLUGIN_DIR/skills/$sk/SKILL.md" | flat)"
+  absent "$sk SKILL.md has no stop on a version 13 board" "version 13 and needs the upgrade to version 14" "$(cat "$PLUGIN_DIR/skills/$sk/SKILL.md" | flat)"
+done
 expect "schema.sql has the closed trigger of version 14" "1" "$(printf '%s\n' "SELECT COUNT(*) FROM sqlite_master WHERE name = 'trg_issue_closed';" | "$TURSO" -q -m list "$SCRATCH/fresh.db" 2>&1)"
 absent "board-sql.md (the local statements) has no for-human-review" "for-human-review" "$(cat "$PLUGIN_DIR/skills/check-in/references/board-sql.md")"
 for f in schema.sql skills/brief/scripts/brief.sql skills/dashboard/scripts/dashboard.sql skills/warehouse/references/queries.md; do

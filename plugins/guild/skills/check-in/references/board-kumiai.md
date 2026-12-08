@@ -69,6 +69,21 @@ get_state {"workspace": "<ws>", "key": "last-checkin"}
 `last-checkin` has no row, or holds `null`, on a first check-in: read everything. A mark later than
 the server clock is refused (`kumiai.md` 4.20).
 
+**Issues filed on cancelled work** (close-as `close-issue`, contract 4.2.0 or later). Read the breach
+and close what it lists, with the call of § *Close or reopen an issue*:
+
+```text
+check_invariants {"workspace": "<ws>"}
+close_issue      {"actor": "orchestrator", "key": "ISSUE-020", "expect_status": "open",
+                  "reason": "PLAN-014 is cancelled: the issue was filed on cancelled work"}
+```
+
+Take the rows of `failures` whose `id` is `G5` and whose breach is `issue-open-on-cancelled-work` (the
+row is `[breach, issue key, detail]`; the detail names the cancelled row). An issue appears once for
+each cancelled level, so close it once. Below 4.2.0 skip this: a cancel closes no issue, the breach
+does not exist, and the views already leave such issues out. In a check-in say it in one line of the
+report; § *Shift* does the same without asking.
+
 Say the contract in the report: "Kumiai contract 4.2.0: finished projects wait for human review,
 issues are closed with a reason" (finish-as `for-human-review`, close-as `close-issue`), "Kumiai
 contract 4.1.0: finished projects wait for human review" (finish-as `for-human-review`, close-as
@@ -527,6 +542,13 @@ the work alone never reopens an issue.
 reopen_issue {"actor": "orchestrator", "key": "ISSUE-007", "expect_status": "wontfix"}
 ```
 
+**An issue filed on cancelled work after the cancel stays open, and every list the guild reads
+(`v_open_issues`, the brief) hides it: find it and close it with a reason.** The server does not
+refuse such an issue, and a cancel closes only what is open when it happens. On close-as `close-issue`
+the breach `issue-open-on-cancelled-work` of `check_invariants` names it (*Set up and report* and
+*Shift* say when to read it). Close each one with `close_issue` and a reason such as `PLAN-014 is
+cancelled: the issue was filed on cancelled work`.
+
 **close-as `update-issue` (contract 4.0.x and 4.1.x): the old way.** The server has no `close_issue`
 and no `reopen_issue`, so never call them. To drop an issue, move it with `update_issue` to `wontfix`
 and put the reason in `body` (the reason is then not in a `closed` event, because the server writes
@@ -639,6 +661,12 @@ An empty `rows` passes. Then `approve_project` with `actor` and `approved_by` `o
 `subject_id` whose `payload.to` is `in-progress`. Minutes: the `generated_at` fact of `v_brief`
 minus the `ts` of the `started` event. The stall count is `fingerprint` `events.count` (or `max_id`),
 compared with `get_state` of `shift:events`; write it back with `set_state` every time.
+
+**Preflight: issues filed on cancelled work** (close-as `close-issue`, contract 4.2.0 or later). After
+the reads of `v_brief`, call `check_invariants {"workspace": "<ws>"}` and take the rows of the breach
+`issue-open-on-cancelled-work` (see *Set up and report*). Close each issue once, without asking, with
+`close_issue` and a reason such as "PLAN-014 is cancelled: the issue was filed on cancelled work", and
+list it in the morning report. Below 4.2.0 skip it.
 
 **Close the shift:**
 

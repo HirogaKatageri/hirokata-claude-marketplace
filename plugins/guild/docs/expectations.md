@@ -274,7 +274,12 @@ not refuse), and a `cancelled` event needs a move to `cancelled` before it
 contract 4.2.0 on Kumiai) is in the list of verbs, and a `closed` event needs a move to `wontfix`
 before it (`closed-event-without-move`, local only), and a move to `wontfix` after the first
 `closed` event of the board needs a `closed` event after it (`wontfix-move-without-closed`, local
-only: the trigger writes both, so one missing means the trigger was bypassed). The move itself is exempt from
+only: the trigger writes both, so one missing means the trigger was bypassed). The payload of a
+`closed` event is `{reason, from, via, by?}`: `reason` is the text given to the close or built by a
+cancel, and is left out when the issue was moved to `wontfix` with none (locally, a move with no
+close request); `from` is the status before; `via` is `hand` (a person or a tool) or `cancel` (the
+board closed it with cancelled work, which is also how `upgrade-13-to-14.sh` reads); `by` is present
+with `cancel` and is the key of the row cancelled directly. The move itself is exempt from
 `orchestrator-move-by-other` when its actor is `upgrade` and it moved the issue to `wontfix`: that
 is how `upgrade-13-to-14.sh` closes the issues that were open on cancelled work. A move out of
 `cancelled` to `draft` by the orchestrator stands. Events of the removed testing discipline (subject types

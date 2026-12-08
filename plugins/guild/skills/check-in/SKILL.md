@@ -316,14 +316,26 @@ SELECT json_object('ts', ts, 'actor', actor, 'verb', verb, 'type', subject_type,
   FROM v_recent_activity
  WHERE ts >= COALESCE(NULLIF((SELECT value FROM guild_state WHERE key = 'last-checkin'), 'null'), '')
  LIMIT 50;
+-- issues filed on cancelled work (they stay open, and v_open_issues leaves them out)
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
 ```
 
 **The issues of cancelled work are not open.** A cancel closes them as `wontfix` (the local board from
 schema 14, Kumiai from contract 4.2.0), so the counts of open issues drop by those issues. A
 `wontfix` issue is never fixed: do not plan a fix for it, and do not list it as a risk. (On a Kumiai
 server below 4.2.0 a cancel closes none, and the views already leave out an issue whose work is
-cancelled.) An issue filed on cancelled work afterwards stays open: `v_open_issues` leaves it out
-too, and the invariant `issue-open-on-cancelled-work` names it, so close it with a reason.
+cancelled.) An issue filed on cancelled work afterwards stays open, and `v_open_issues` and the
+brief leave it out, so nothing else would ever close it. **Close it now.** The last query above lists
+each such issue on the local board (`v_issue_cancelled_row`). On Kumiai 4.2.0 or later (close-as
+`close-issue`) read `check_invariants` and take the rows of the breach `issue-open-on-cancelled-work`;
+below 4.2.0 there is no such breach, skip it. Close each row with the close of
+`references/board-sql.md` (local) or `references/board-kumiai.md` (Kumiai), with a reason such as
+"PLAN-014 is cancelled: the issue was filed on cancelled work" (1 to 500 characters), and say it in
+one line of the report ("Closed ISSUE-020, ISSUE-021: filed on cancelled work"). This is the one
+write of Step 1.4, and it is the orchestrator's: the orchestrator closes issues. Everything else in
+this step only reads.
 
 **Tell the user in four or five lines, do not paste rows:** which goals are open and how far
 along (with "N cancelled" when work was cancelled); what waits on them (projects to approve,

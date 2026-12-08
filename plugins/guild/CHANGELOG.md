@@ -62,11 +62,23 @@ server below 4.2.0. `for-human-review` stays a Kumiai-only status. Migration not
   before. Pages that read the first word are unchanged, and a minor it cannot read takes the safe side.
 - The counts of open issues (check-in, brief, dashboard, release, review lenses, the librarian) say
   they drop by the issues a cancel closed, and no fix plan is written for a `wontfix` issue.
-- The brief, dashboard and new-goal skills stop on a version 13 board and point at check-in.
+- The brief, dashboard and new-goal skills run on a version 13 board and say in one line that
+  `/guild:check-in` upgrades it to 14. They still stop on version 12 and below.
 - `evals/board/kumiai-41-check.sh` is renamed `kumiai-42-check.sh` and extended: the 4.2 gate table
   with mutants of the comparison, the shared close and reopen words of the two pages, the new shift
   rule and the local schema 14.
 - The plugin version is 11.5.0 in every place that carries it. 11.4.1 stays as history.
+
+### Fixed
+- Check-in (Step 1.4) and the shift preflight now find an issue filed on cancelled work, which stays
+  open and which every list hides, and close it with a reason. A local board reads
+  `v_issue_cancelled_row`; Kumiai 4.2.0 or later reads the breach `issue-open-on-cancelled-work` of
+  `check_invariants`.
+- A stale close or reopen request no longer stops a later cancel. On a local board, a refused close
+  or reopen leaves its request row behind; the cancel of that issue's work used to abort with "close
+  needs a reason". The close and reopen guards now step aside for the update a cancel makes, the
+  issue reads as closed by the cancel, and the closing issue deletes any `close` or `reopen` row that
+  names it.
 
 ### Importing a schema 14 board into Kumiai
 A schema 14 board has the tables of schema 13. Kumiai 4.2.0 reads schema 12 and 13 files only, so send

@@ -38,19 +38,18 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
 below. Everything after it (Steps 3 and 4) is the same on both backends.
 
-Check the board version first. Version 13 needs the upgrade to version 14, version 12 needs the
-upgrades to 13 and then 14, version 11 needs the by-hand upgrade to 12 first, and below 11 needs a
-fresh start. Only `guild:check-in` does any of them:
+Check the board version first. Version 13 still runs, with a one-line hint to upgrade to 14, version
+12 needs the upgrades to 13 and then 14, version 11 needs the by-hand upgrade to 12 first, and below
+11 needs a fresh start. Only `guild:check-in` does any of them:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
 tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id = 1"
 ```
 
-- **13** → do not run `brief.sql`: the open issues it counts would still include issues left open on
-  cancelled work, which version 14 closes. Say: "This board is at version 13 and needs the upgrade
-  to version 14. Run `/guild:check-in`, which offers it." Stop. The brief never runs the upgrade,
-  because it is read-only.
+- **13** → run `brief.sql` as for 14 (it reads only views that exist at 13), and add one line at
+  the end of the brief: "This board is at version 13; run `/guild:check-in` to upgrade it to
+  version 14." The brief never runs the upgrade, because it is read-only.
 - **12** → do not run `brief.sql`. Say: "This board is at version 12 and needs the upgrades to
   version 13 and then 14. Run `/guild:check-in`, which offers them." Stop.
 - **11** → do not run `brief.sql`. Say: "This board is at version 11. It is upgraded to 12 by hand
@@ -60,7 +59,7 @@ tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id 
   start. Stop.
 - **14** → go on.
 
-Then run the checked-in script. One script, one round trip:
+Then run the checked-in script (on a version 13 board too). One script, one round trip:
 
 ```bash
 tursodb -q -m list .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/skills/brief/scripts/brief.sql"

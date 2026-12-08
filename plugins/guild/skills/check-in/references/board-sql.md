@@ -422,6 +422,19 @@ however it is moved, and the error line names the row: reopen that work first (`
 reopened: its plan PLAN-014 is cancelled, reopen the plan first`). Reopen the work (Bring cancelled
 work back), then the issue. Reopening the work alone never reopens an issue.
 
+**An issue filed on cancelled work after the cancel stays open, and every list the guild reads
+(`v_open_issues`, the brief) hides it: find it and close it with a reason.** The board does not
+refuse such an issue, and a cancel closes only what is open when it happens. This read lists them
+(the invariant `issue-open-on-cancelled-work` of `docs/expectations.md` names the same issues).
+Close each row with the statements above, with a reason such as `PLAN-014 is cancelled: the issue
+was filed on cancelled work`:
+
+```sql
+SELECT i.id, i.status, w.level, w.row_id, w.cancelled_key, i.title
+  FROM v_issue_cancelled_row w JOIN issue i ON i.id = w.issue_id
+ WHERE i.status IN ('open', 'in-progress') ORDER BY i.id;
+```
+
 ## Standing goal
 
 A goal that must stay open has `auto_close` 0, so the board never closes it. Set it when the goal

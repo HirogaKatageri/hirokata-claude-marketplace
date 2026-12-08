@@ -129,6 +129,9 @@
 --     are not touched. A closed issue keeps its `fix_plan_id` and `fix_ref`. A reopen of cancelled
 --     work reopens no issue. An issue filed afterwards on cancelled work is not refused and stays
 --     open: `guild:validate` names it (`issue-open-on-cancelled-work`, G5), and it is closed by hand.
+--     A stale close or reopen request row (a refused close or reopen that was not deleted) does not
+--     stop a cancel: the close and reopen guards step aside for the update a cancel makes, and the
+--     issue reads as closed by the cancel (see the issue triggers below).
 --   * THE EVENT. Every row that becomes cancelled gets one `cancelled` event, after its own
 --     `moved` event. The payload is {reason, from}. The row cancelled directly adds
 --     `cascaded` (the count by level: `projects`, `requirements`, `plans` and `issues`, zero counts
@@ -2042,10 +2045,22 @@ END;
 -- close leaves the request behind, so the caller deletes it in the same script:
 --   DELETE FROM guild_state WHERE key = 'close'
 -- With no request, a move to `wontfix` stays possible and its `closed` event has no reason.
+-- A cancel moves the issues of the cancelled work to `wontfix` with no request of its own, so the
+-- guards step aside for it: a stale request row (a refused close or reopen the caller did not
+-- delete) must never abort a later cancel. The update is "inside a cancel" when it moves an open or
+-- in-progress issue to `wontfix`, the issue is on cancelled work (v_issue_cancelled_row) and a valid
+-- cancel request waits (v_cancel_request) or the upgrade marker close-on-upgrade is set. The guards
+-- that can meet such an update (a close without a reason, a reopen of an open issue) carry that test
+-- as `AND NOT (...)`. The other guards cannot: they act on another move (a close source that is not
+-- open, a close or reopen word that is not `wontfix`, a reopen of a done issue).
 DROP TRIGGER IF EXISTS trg_issue_close_reason;
 CREATE TRIGGER trg_issue_close_reason BEFORE UPDATE OF status ON issue
 WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id)
  AND NOT EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id AND c.ok)
+ AND NOT (old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
+          AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+          AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+               OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
 BEGIN
   SELECT RAISE(ABORT, 'close needs a reason of 1 to 500 characters: write guild_state key close first (' || new.id || ')');
 END;
@@ -2077,6 +2092,10 @@ DROP TRIGGER IF EXISTS trg_issue_reopen_source;
 CREATE TRIGGER trg_issue_reopen_source BEFORE UPDATE OF status ON issue
 WHEN EXISTS (SELECT 1 FROM v_reopen_request r WHERE r.key = new.id)
  AND old.status NOT IN ('done', 'wontfix')
+ AND NOT (old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
+          AND EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+          AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+               OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
 BEGIN
   SELECT RAISE(ABORT, new.id || ' is ' || old.status || ': only a done or wontfix issue can be reopened');
 END;
@@ -2121,7 +2140,10 @@ END;
 --   * via `hand`, no reason: any other move to `wontfix`, as `update_issue` allows on Kumiai.
 -- A stale cancel request (a cancel that changed no row and was not deleted) would make a plain
 -- move of an issue on cancelled work read as `cancel`: the caller deletes the request. A close
--- request is checked first, so a close by hand with a reason always reads as `hand`.
+-- request is checked first, so a close by hand with a reason reads as `hand`, except inside a
+-- cancel (the same test as the guards above): there a stale close request does not hide the cancel,
+-- and the issue reads `cancel`. When the issue closes, the trigger deletes the `close` and `reopen`
+-- requests that name it, so no stale request outlives the close.
 DROP TRIGGER IF EXISTS trg_issue_closed;
 CREATE TRIGGER trg_issue_closed AFTER UPDATE OF status ON issue
 WHEN old.status IN ('open', 'in-progress') AND new.status = 'wontfix'
@@ -2132,6 +2154,9 @@ BEGIN
           'closed', 'issue', new.id,
           CASE
             WHEN EXISTS (SELECT 1 FROM v_close_request c WHERE c.key = new.id AND c.ok)
+             AND NOT (EXISTS (SELECT 1 FROM v_issue_cancelled_row w WHERE w.issue_id = new.id)
+                      AND (EXISTS (SELECT 1 FROM v_cancel_request c WHERE c.ok)
+                           OR EXISTS (SELECT 1 FROM guild_state WHERE key = 'close-on-upgrade')))
               THEN (SELECT json_object('reason', c.reason, 'from', old.status, 'via', 'hand')
                       FROM v_close_request c WHERE c.key = new.id)
             WHEN EXISTS (SELECT 1 FROM v_cancel_request c
@@ -2150,7 +2175,7 @@ BEGIN
             ELSE json_object('from', old.status, 'via', 'hand')
           END);
   DELETE FROM guild_state
-   WHERE key = 'close'
+   WHERE key IN ('close', 'reopen')
      AND json_extract(CASE WHEN json_valid(value) THEN value END, '$.key') = new.id;
 END;
 

@@ -203,7 +203,7 @@ are free.
 ## 10. Status
 
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
-and each refusal fires. Not established: nothing has run a real project through the version 14
-schema end to end. The model-driven evals in `evals/` cost money and have not been run for this release. The
+and each refusal fires. Not established: no real project of the owner has run through the version 14
+schema end to end. The model-driven evals in `evals/` cost money and were run once for this release, on scratch projects, with the owner's permission: `claude plugin eval` passed 9 of 9 (8.01 USD), and `evals/board/run.sh` scored approvals 7/9, execute 14/17 and shift 19/23, with failures not caused by this change (see the log of PLAN-008). The
 Kumiai backend returns in 11.1 as a second door to the same board (contract 4.x, gate on the major version 4): the tools
 enforce the same rules in Postgres, and the model-driven evals have not run against it.

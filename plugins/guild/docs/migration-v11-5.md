@@ -39,8 +39,9 @@ no such status, as at 13.
 - **Check-in** sees a version 13 board and asks. Choose the upgrade to version 14.
 - **A shift** runs the upgrade without asking and says so in its report. If the upgrade fails, the
   shift stops and shows the message.
-- **New-goal, brief and dashboard** stop with a message that points to check-in. They never run the
-  upgrade.
+- **New-goal, brief and dashboard** run on a version 13 board and print one line that says check-in
+  upgrades it to 14. On version 12 and below they stop with a message that points to check-in. They
+  never run the upgrade.
 - **By hand**, from the project root:
 
   ```bash
