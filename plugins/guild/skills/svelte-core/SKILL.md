@@ -9,7 +9,7 @@ description: >
   phrases include "svelte core", "svelte runes", "svelte 5 component",
   "svelte state", "svelte derived", "svelte effect", "svelte props",
   "svelte bind".
-version: 1.1.2
+version: 1.1.3
 ---
 
 # Svelte 5 — Core Knowledge
@@ -18,7 +18,7 @@ Authoritative reference for writing modern Svelte 5 components and reactive modu
 
 ## Supported Versions
 
-- This guidance targets **Svelte 5.57+** (latest stable: 5.60.2, checked 2026-12-08). Svelte 6 is not released; do not use or invent Svelte 6 APIs.
+- This guidance targets **Svelte 5.57+** (latest stable: 5.60.2, checked 2026-12-09). Svelte 6 is not released; do not use or invent Svelte 6 APIs.
 - SvelteKit projects should be on **SvelteKit 3.x** (3.0 requires Svelte 5.57.1 or newer).
 - **Always check `package.json` first.** Features below are tagged with the Svelte version that added them (for example "5.56+"). If the installed version is older, do not use that feature. Follow the patterns already in the codebase instead.
 - **Experimental features** are marked with their flag name. Only use them if the project already enables the flag, or the task explicitly asks for it.

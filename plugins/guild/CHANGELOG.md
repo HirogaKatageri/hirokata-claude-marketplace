@@ -19,6 +19,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
+  `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
+  `best-practices/references/svelte.md` and `svelte-deprecations.md` now state SvelteKit 3.5.2 and
+  Vite 8.4.2 (Svelte 5.60.2 is unchanged). Kit 3.5.2 fixes early rejections of streamed data during
+  hydration, client navigation and preloading; Vite 8.4.2 fixes import scanning in Svelte components
+  with `#snippet`. **adapter-cloudflare 10.0.0 is a breaking release, and
+  `svelte-build-deploy/references/adapters.md` now teaches it:** it needs Kit 3.4.0 or later, reads
+  `cloudflare.config.ts` from the root of the Vite project instead of a Wrangler config file, drops
+  the `config` option, replaces `platformProxy` with `persistState` and `remoteBindings`, and stores
+  local binding data in `<path>/v3` in `vite dev` as well as `vite preview`. The page has a migration
+  checklist (`cf migrate`, then `cf deploy`) and keeps a short section for projects still on 9.x.
+  adapter-auto 10.0.0 needs Kit 3.4.0 or later and uses adapter-cloudflare 10.
+  `svelte-deprecations.md` gets two rows in section 7 (Adapters). Cloudflare marks its `cf` CLI 1.0 as
+  a release candidate, and adapter-cloudflare 10 depends on a release candidate of the Cloudflare Vite
+  plugin; the page says so. Left out because it could not be confirmed: how `platformProxy.configPath`
+  and `platformProxy.environment` map to the new options (the adapter docs do not say).
+  `svelte-core`, `svelte-advanced` and `svelte-build-deploy` get patch bumps (1.1.3, 2.0.3, 2.0.3).
+  The Rust pages follow `serde` 1.0.230 (1.0.229 is yanked on crates.io); Rust 1.100.1 and every other
+  crate in the `rust-backend` version table were re-checked and did not change. Sources: the
+  [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases) and PRs
+  [#17707](https://github.com/sveltejs/kit/pull/17707), [#17899](https://github.com/sveltejs/kit/pull/17899)
+  and [#17900](https://github.com/sveltejs/kit/pull/17900), the
+  [Vite 8.4.2 release](https://github.com/vitejs/vite/releases/tag/v8.4.2), Cloudflare's
+  [`cf` migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/), npm, crates.io and
+  static.rust-lang.org.
 - **Svelte and Rust references refreshed to the releases of 2026-12-04 to 2026-12-07 (checked
   2026-12-08).** `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
   `best-practices/references/svelte.md` and `svelte-deprecations.md` now state SvelteKit 3.5.1

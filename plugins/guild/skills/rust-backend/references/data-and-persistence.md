@@ -1,6 +1,6 @@
 # Data and Persistence: sqlx and serde
 
-Latest checked (December 2026): sqlx 0.9.1 (MSRV 1.94), sqlx-cli to match, serde 1.0.229,
+Latest checked (December 2026): sqlx 0.9.1 (MSRV 1.94), sqlx-cli to match, serde 1.0.230,
 serde_json 1.0.157. Examples use PostgreSQL; MySQL and SQLite work the same way with their
 own pool types. If the project uses diesel, SeaORM or another layer, follow that instead;
 the rules about transactions, migrations and serde still apply.

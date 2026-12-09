@@ -2,7 +2,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-08: Svelte 5.60.2, SvelteKit 3.5.1. No release since 2026-12-04 deprecates or removes an API. Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-09: Svelte 5.60.2, SvelteKit 3.5.2. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -148,9 +148,11 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | Old | Status | Since | Use instead |
 |---|---|---|---|
 | adapter-vercel `runtime: 'edge'` | Removed | adapter-vercel 7 (Kit 3) | A Node or Bun runtime (`nodejs24.x`, see `svelte-build-deploy/references/adapters.md`) |
-| adapter-cloudflare `event.platform.env` / `.ctx` / `.cf` / `.caches` | Removed | adapter-cloudflare 8 (Kit 3) | `import { env, waitUntil } from 'cloudflare:workers'`; `request.cf`; global `caches`. Run `wrangler types`. |
-| adapter-cloudflare Cloudflare Pages output, `fallback` option, `routes` option, `_routes.json` | Removed | adapter-cloudflare 9 | Workers with Static Assets only. Replace `fallback` with Wrangler's `assets.not_found_handling`; drop `pages_build_output_dir`; test the build with `vite preview` (runs in workerd since 9.1.0) and deploy with `wrangler deploy`. New `worker` option (default `true`); `main` is set automatically; `paths.assets` is rejected |
+| adapter-cloudflare `event.platform.env` / `.ctx` / `.cf` / `.caches` | Removed | adapter-cloudflare 8 (Kit 3) | `import { env, waitUntil } from 'cloudflare:workers'`; `request.cf`; global `caches`. Run `wrangler types` (adapter-cloudflare 8 and 9; version 10 generates the types). |
+| adapter-cloudflare Cloudflare Pages output, `fallback` option, `routes` option, `_routes.json` | Removed | adapter-cloudflare 9 | Workers with Static Assets only. Replace `fallback` with Wrangler's `assets.not_found_handling`; drop `pages_build_output_dir`; test the build with `vite preview` (runs in workerd since 9.1.0) and deploy with `wrangler deploy` (`cf deploy` since adapter-cloudflare 10). New `worker` option (default `true`); `main` is set automatically; `paths.assets` is rejected |
 | adapter-auto building for Cloudflare Pages | Changed | adapter-auto 9 | Builds for Cloudflare Workers |
+| adapter-cloudflare Wrangler config file (`wrangler.jsonc`, `.json`, `.toml`), `config` option, `platformProxy` option | Removed | adapter-cloudflare 10.0.0 (2026-12-08; needs Kit 3.4.0+) | `cloudflare.config.ts` in the root of the Vite project (the Cloudflare CLI's `cf migrate` converts a Wrangler file). `platformProxy` becomes `persistState` and `remoteBindings`. Passing `config` or `platformProxy` throws. Local binding data is stored in `<path>/v3` in `vite dev` too. Steps: `svelte-build-deploy/references/adapters.md` |
+| adapter-auto 9 with a Wrangler config for Cloudflare | Changed | adapter-auto 10.0.0 (needs Kit 3.4.0+) | adapter-auto 10 uses adapter-cloudflare 10, so a Cloudflare project needs `cloudflare.config.ts` |
 | `@sveltejs/adapter-cloudflare-workers` (Workers Sites) | Deprecated | — | `@sveltejs/adapter-cloudflare` |
 | adapter-node `ORIGIN` env var | Removed in 6.0.0, restored in 6.0.2 | adapter-node 6 (Kit 3) | Prefer `paths.origin` in config. Since 6.0.2 `ORIGIN` is read again when `paths.origin` is not set (adapter-bun 1.0.1+ too), so one build can serve an origin known only at startup |
 | adapter-netlify `publish` read from `netlify.toml` | Changed | adapter-netlify 7 (Kit 3) | `publish` is an adapter option; needs Netlify CLI 17.31+ |
@@ -168,9 +170,9 @@ These conflict in the official sources. Follow the safer reading shown:
 
 ## Sources
 
-Checked 2026-12-04.
+Checked 2026-12-04; versions and adapters re-checked 2026-12-09 (adapter-cloudflare 10.0.0: [release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.0), PR [#17707](https://github.com/sveltejs/kit/pull/17707)).
 
 - Svelte: [CHANGELOG](https://github.com/sveltejs/svelte/blob/main/packages/svelte/CHANGELOG.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md), [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md).
 - SvelteKit: [CHANGELOG](https://github.com/sveltejs/kit/blob/main/packages/kit/CHANGELOG.md), [migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`@sveltejs/kit` peer dependencies](https://github.com/sveltejs/kit/blob/main/packages/kit/package.json).
-- Adapters: changelogs in [`packages/adapter-*`](https://github.com/sveltejs/kit/tree/main/packages) (cloudflare 9.0.0, auto 9.0.0, node 6.0.2, bun 1.0.1), [Cloudflare adapter docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md).
+- Adapters: changelogs in [`packages/adapter-*`](https://github.com/sveltejs/kit/tree/main/packages) (cloudflare 9.0.0 and 10.0.0, auto 9.0.0 and 10.0.0, node 6.0.2, bun 1.0.1), [Cloudflare adapter docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md).
 - Codemods: [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).
