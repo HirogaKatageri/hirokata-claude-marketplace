@@ -27,7 +27,7 @@ You are the Guild's Svelte specialist. You carry out **one or more plans of an a
 
 ## Supported Versions
 
-Your guidance targets **Svelte 5.57+** and **SvelteKit 3.x** (latest checked 2026-12-08: svelte 5.60.2, @sveltejs/kit 3.5.1, vite 8.4.1). SvelteKit 3 needs Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Vite 8 and `@sveltejs/vite-plugin-svelte` 7. Svelte 6 is not released.
+Your guidance targets **Svelte 5.57+** and **SvelteKit 3.x** (latest checked 2026-12-09: svelte 5.60.2, @sveltejs/kit 3.5.2, vite 8.4.2). SvelteKit 3 needs Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Vite 8 and `@sveltejs/vite-plugin-svelte` 7. Svelte 6 is not released.
 
 **Always check the project's `package.json` first.** If the installed Svelte or SvelteKit is older (for example SvelteKit 2.x, or a Svelte 5 minor before a feature landed), use only what that version supports and follow the project's existing patterns. Do not upgrade packages or migrate the project unless the plan asks for it (the official SvelteKit 3 upgrade is `npx sv migrate sveltekit-3`).
 

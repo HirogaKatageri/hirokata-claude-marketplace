@@ -4,19 +4,19 @@ Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.5** (3.5.1 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-08 with `npm view`). Every adapter below needs `@sveltejs/kit` ^3.
+This file targets **SvelteKit 3.5** (3.5.2 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-09 with `npm view`). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
 
 | Adapter | Version |
 |---|---|
-| `@sveltejs/adapter-auto` | 9.0.0 |
+| `@sveltejs/adapter-auto` | 10.0.0 |
 | `@sveltejs/adapter-node` | 6.0.7 |
 | `@sveltejs/adapter-bun` | 1.0.3 |
 | `@sveltejs/adapter-static` | 4.0.1 |
 | `@sveltejs/adapter-vercel` | 7.0.5 |
-| `@sveltejs/adapter-cloudflare` | 9.1.0 |
+| `@sveltejs/adapter-cloudflare` | 10.0.0 |
 | `@sveltejs/adapter-netlify` | 7.1.1 |
 
-Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8 and 9 need Kit 3), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
+Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8, 9 and 10 need Kit 3, and 10 needs Kit 3.4.0+), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
 
 ## Where the adapter goes
 
@@ -41,7 +41,7 @@ All examples below show only the `adapter(...)` call. It goes in `sveltekit({ ad
 
 ## `adapter-auto`
 
-The default from `sv create`. It detects Cloudflare Workers, Netlify, Vercel, Azure Static Web Apps, AWS via SST, Google Cloud Run and Render (the last two use adapter-node). Since adapter-auto 9 it builds for Cloudflare Workers, not Pages. It takes **no options**. Pin a specific adapter for production so you can set options.
+The default from `sv create`. It detects Cloudflare Workers, Netlify, Vercel, Azure Static Web Apps, AWS via SST, Google Cloud Run and Render (the last two use adapter-node). Since adapter-auto 9 it builds for Cloudflare Workers, not Pages. Since adapter-auto 10 it needs Kit 3.4.0+ and uses adapter-cloudflare 10, so a Cloudflare project is configured with `cloudflare.config.ts` (see `adapter-cloudflare`). It takes **no options**. Pin a specific adapter for production so you can set options.
 
 ## `adapter-node`
 
@@ -124,7 +124,52 @@ export const config = {
 
 ## `adapter-cloudflare`
 
-Targets **Cloudflare Workers** with Static Assets. Cloudflare Pages output was removed in adapter-cloudflare 9. Needs wrangler `^4.162.0`.
+Targets **Cloudflare Workers** with Static Assets. Cloudflare Pages output was removed in adapter-cloudflare 9. **Version 10.0.0 (2026-12-08) is a breaking release:** it needs `@sveltejs/kit` ^3.4.0 and is configured with `cloudflare.config.ts`, not a Wrangler config file. On a project still on adapter-cloudflare 9.x, follow [the 9.x notes](#adapter-cloudflare-9x-wrangler-config) at the end of this section.
+
+```js
+import adapter from '@sveltejs/adapter-cloudflare';
+adapter({
+  persistState: true, // default true. Whether and where local binding data (KV, D1) is kept in vite dev and vite preview
+  remoteBindings: true, // default true. Whether bindings marked `dev.remote` in cloudflare.config.ts use the real resources on your account in dev and preview
+  worker: true // false = static assets only (sets assets.notFoundHandling to "404-page" if unset)
+});
+```
+
+- **Config file.** The adapter reads `cloudflare.config.ts` from the root of the Vite project. The `config` option is gone, and so is `platformProxy`: passing either one throws an error when the adapter is created. `persistState` and `remoteBindings` are the Cloudflare Vite plugin's options of the same name; see [`PluginConfig`](https://developers.cloudflare.com/workers/vite-plugin/reference/api/#interface-pluginconfig) for their exact types. The adapter depends on `wrangler` ^4.169.0 and `@cloudflare/vite-plugin` ^2.0.0-rc.9 itself (a release candidate), so `wrangler` is no longer a peer dependency you install.
+- The adapter sets the Worker entry itself and adds an `ASSETS` binding when `cloudflare.config.ts` has none (with `worker: true`). `assets.basePath` in `cloudflare.config.ts` throws; set `paths.base` in the SvelteKit config instead. The `fallback` and `routes` options are gone: use `assets.notFoundHandling` and delete `_routes.json`. `paths.assets` is rejected.
+- Deploy with `npx cf deploy` (the Cloudflare CLI) or Workers Builds. Test the build locally with `vite preview` (see below).
+- Env vars and bindings (KV, D1, R2) come from `cloudflare:workers`, not `event.platform`. Read bindings and `waitUntil` from there, use `request.cf`, and use the global `caches`:
+
+```ts
+import { env, waitUntil } from 'cloudflare:workers';
+const row = await env.DB.prepare('SELECT 1').first();
+```
+
+- **`vite preview` runs the built Worker in `workerd`** (since adapter-cloudflare 9.1.0). It uses the Cloudflare Vite plugin, so preview runs on the Workers runtime, not the Node server SvelteKit normally uses. Run `vite build`, then `vite preview`. It replaces `wrangler dev` for testing a build; Cloudflare's [migration guide](https://developers.cloudflare.com/workers/vite-plugin/reference/migrating-from-wrangler-dev/) covers the switch.
+- **Local binding data lives in `<path>/v3` in dev and in preview** (10.0.0+). In 9.1.0, preview already used `<path>/v3` while `vite dev` used the path from `platformProxy.persist` as is, so the two were out of sync.
+- Local bindings are created from `cloudflare.config.ts` and fill `env` in dev and preview. The pull request says the Cloudflare Vite plugin now generates the Workers types for you, so `wrangler types` is no longer needed (see Cloudflare's [generated types](https://developers.cloudflare.com/workers/vite-plugin/v2-beta/#generated-types)). Durable Objects and Workflows (custom exported classes) are not supported in local emulation.
+- For plain environment variables, prefer SvelteKit's `$app/env/*` modules over `env` from `cloudflare:workers`.
+- There is no file system. Use `read` from `$app/server` instead of `fs`. `.txt`, `.html`, `.sql` and `.bin` imports go through Vite: add `?raw` for the contents or `?url` for a URL to pass to `read`.
+- `_headers` and `_redirects` in the project root apply to static assets only, not to responses rendered by SvelteKit.
+- To leave Pages: remove `pages_build_output_dir` from your Wrangler configuration, the adapter `routes` option and `_routes.json`, and replace `wrangler pages dev` with `vite preview` and `wrangler pages deploy` with `cf deploy`.
+- `adapter-cloudflare-workers` (Workers Sites) is deprecated. Use `adapter-cloudflare`: replace the package, and remove every `site` setting from your Cloudflare configuration file.
+- In a SvelteKit 2 project, bindings still come from `event.platform.env`.
+
+### Migrating from adapter-cloudflare 9 to 10
+
+Sources: the SvelteKit adapter docs and Cloudflare's [`cf` migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/). Cloudflare marks `cf` 1.0 as a release candidate.
+
+1. Upgrade `@sveltejs/kit` to 3.4.0 or later, then `@sveltejs/adapter-cloudflare` to 10 (or `@sveltejs/adapter-auto` to 10).
+2. Commit or stash every change (`cf migrate` writes nothing when `git status` shows changes). In the folder with the Wrangler config, run `cf migrate --dry-run`, then `cf migrate`. It writes `cloudflare.config.ts` beside the Wrangler file and converts bindings, routes, triggers and environments. It lists the items you finish by hand, such as Durable Object migrations, Workflows, Containers and package scripts. Review the whole diff, `vite.config.ts` included.
+3. In the adapter call, delete `config`. Replace `platformProxy` with `persistState` and `remoteBindings`; the old `persist` and `remoteBindings` fields were the ones that applied in preview. No replacement is documented for `platformProxy.configPath` or `platformProxy.environment`; Cloudflare's `cf` picks an environment with `--mode`, where Wrangler used `--env`.
+4. Replace `wrangler deploy` with `cf deploy` in scripts and CI. Keep `vite preview` for testing a build.
+5. Wrangler does not read `cloudflare.config.ts`. Keep the Wrangler config file for as long as you still run Wrangler commands, and delete it when you do not.
+6. Local binding data from `vite dev` is now stored in `<path>/v3`, where `vite preview` has kept it since 9.1.0.
+
+<a id="adapter-cloudflare-9x-wrangler-config"></a>
+### adapter-cloudflare 9.x (Wrangler config)
+
+Needs Kit 3 and wrangler `^4.162.0` as a peer dependency. Configured with a Wrangler file (`wrangler.jsonc`, `.json` or `.toml`):
 
 ```js
 import adapter from '@sveltejs/adapter-cloudflare';
@@ -135,23 +180,8 @@ adapter({
 });
 ```
 
-- The Wrangler `main` setting is written automatically. The `fallback` and `routes` options are gone: use Wrangler's `assets.not_found_handling`, and delete `_routes.json`. `paths.assets` is rejected.
-- Deploy with `npx wrangler deploy` or Workers Builds. Test the build locally with `vite preview` (see below).
-- Env vars and bindings (KV, D1, R2) come from `cloudflare:workers`, not `event.platform`. Read bindings and `waitUntil` from there, use `request.cf`, and use the global `caches`:
-
-```ts
-import { env, waitUntil } from 'cloudflare:workers';
-const row = await env.DB.prepare('SELECT 1').first();
-```
-
-- **`vite preview` runs the built Worker in `workerd` (adapter-cloudflare 9.1.0+).** It uses the Cloudflare Vite plugin, so preview now runs on the Workers runtime, not the Node server SvelteKit normally uses. Run `vite build`, then `vite preview`. `vite preview` replaces `wrangler dev` for testing a build; Cloudflare's [migration guide](https://developers.cloudflare.com/workers/vite-plugin/reference/migrating-from-wrangler-dev/) covers the switch. In preview only the `persist` and `remoteBindings` options of `platformProxy` apply. On adapter-cloudflare 9.0.x, preview still ran on the Node server.
-- Bindings are emulated in dev and preview from your wrangler config (tune with `platformProxy`). Generate binding types with `wrangler types`. Durable Objects and Workflows (custom exported classes) are not supported in local emulation.
-- For plain environment variables, prefer SvelteKit's `$app/env/*` modules over `env` from `cloudflare:workers`.
-- There is no file system. Use `read` from `$app/server` instead of `fs`. `.txt`, `.html`, `.sql` and `.bin` imports go through Vite: add `?raw` for the contents or `?url` for a URL to pass to `read`.
-- `_headers` and `_redirects` in the project root apply to static assets only, not to responses rendered by SvelteKit.
-- To leave Pages: remove `pages_build_output_dir`, the adapter `routes` option and `_routes.json`, and replace `wrangler pages dev` with `vite preview` and `wrangler pages deploy` with `wrangler deploy`.
-- `adapter-cloudflare-workers` (Workers Sites) is deprecated. Use `adapter-cloudflare`: remove `main` and every `site` setting from the Wrangler config.
-- In a SvelteKit 2 project, bindings still come from `event.platform.env`.
+- The Wrangler `main` setting is written automatically. Use Wrangler's `assets.not_found_handling` instead of `fallback`. Deploy with `npx wrangler deploy`.
+- Bindings are emulated in dev and preview from your Wrangler config (tune with `platformProxy`; in preview only its `persist` and `remoteBindings` options apply, since 9.1.0). Generate binding types with `wrangler types`. On 9.0.x, preview still ran on the Node server.
 
 ## `adapter-netlify`
 
@@ -168,4 +198,4 @@ adapter({ edge: false, nodeVersion: 'nodejs24.x', split: false, publish: 'build'
 
 ## Sources
 
-Checked 2026-12-04 and re-checked 2026-12-08: [adapter changelogs](https://github.com/sveltejs/kit/tree/main/packages) (`packages/adapter-*/CHANGELOG.md`; 2026-12-08 additions: [adapter-cloudflare 9.1.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-cloudflare%409.1.0) and PR [#17521](https://github.com/sveltejs/kit/pull/17521), [adapter-node 6.0.7](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-node%406.0.7), [adapter-netlify 7.1.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-netlify%407.1.1) and PR [#17931](https://github.com/sveltejs/kit/pull/17931), [kit 3.5.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/kit%403.5.1)), [Cloudflare](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md), [Netlify](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/80-adapter-netlify.md), [Vercel](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/90-adapter-vercel.md) and [adapter-auto](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/30-adapter-auto.md) docs.
+Checked 2026-12-04 and re-checked 2026-12-08 and 2026-12-09: [adapter changelogs](https://github.com/sveltejs/kit/tree/main/packages) (`packages/adapter-*/CHANGELOG.md`; 2026-12-08 additions: [adapter-cloudflare 9.1.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-cloudflare%409.1.0) and PR [#17521](https://github.com/sveltejs/kit/pull/17521), [adapter-node 6.0.7](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-node%406.0.7), [adapter-netlify 7.1.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-netlify%407.1.1) and PR [#17931](https://github.com/sveltejs/kit/pull/17931), [kit 3.5.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/kit%403.5.1); 2026-12-09 additions: [adapter-cloudflare 10.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-cloudflare%4010.0.0) with PRs [#17707](https://github.com/sveltejs/kit/pull/17707), [#17899](https://github.com/sveltejs/kit/pull/17899) and [#17900](https://github.com/sveltejs/kit/pull/17900) and the adapter source at that tag, [adapter-auto 10.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-auto%4010.0.0), [kit 3.5.2](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/kit%403.5.2)), Cloudflare's [`cf` migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/) and ["cf for Wrangler users"](https://developers.cloudflare.com/cf/wrangler/), [Cloudflare](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md), [Netlify](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/80-adapter-netlify.md), [Vercel](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/90-adapter-vercel.md) and [adapter-auto](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/30-adapter-auto.md) docs.

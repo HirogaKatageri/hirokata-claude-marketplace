@@ -65,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — Svelte and Rust references refreshed again (checked 2026-12-09).**
+  The Svelte pages state SvelteKit 3.5.2 and Vite 8.4.2, and teach adapter-cloudflare 10.0.0, a
+  breaking release: it needs Kit 3.4.0 or later and is configured with `cloudflare.config.ts` instead
+  of a Wrangler config file (`platformProxy` is replaced by `persistState` and `remoteBindings`; the
+  `config` option is removed). adapter-auto 10.0.0 follows it. The Rust pages state `serde` 1.0.230.
+  Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte and Rust references refreshed (checked 2026-12-08).** The
   Svelte pages state SvelteKit 3.5.1 and adapter-node 6.0.7, adapter-cloudflare 9.1.0 (`vite preview`
   now runs in workerd) and adapter-netlify 7.1.1; the Rust pages state `hyper` 1.13.1 and
