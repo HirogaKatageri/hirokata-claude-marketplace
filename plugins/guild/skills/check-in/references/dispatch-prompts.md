@@ -113,7 +113,7 @@ The callable prefix of the Linear MCP tools is {prefix}. Use it for every MCP ca
 other.
 Every comment you write begins with your agent name, as references/linear.md says:
   guild:<kind> {your agent name} <time> <text>
-Keys are Linear identifiers (for example IMA-123). Linear numbers them: read each from the result of the
+Keys are Linear identifiers (for example ENG-123). Linear numbers them: read each from the result of the
 create call. Linear refuses none of the guild's rules, so make the checks the recipes name. A refusal is
 information: report it, never work around it. Read the answer of every call and follow every cursor to its
 end.

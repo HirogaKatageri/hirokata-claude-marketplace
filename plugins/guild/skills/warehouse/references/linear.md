@@ -121,7 +121,7 @@ status or a label name uses the variable of the key, never the default word:
 | `status_in_progress` | name of the team status for work in progress | `In Progress` |
 | `status_done` | name of the team status for finished work | `Done` |
 | `status_canceled` | name of the team status for cancelled work | `Canceled` |
-| `status_project_in_review` | name of the Linear Project status of a project that waits for human review (exists in the IMA sandbox workspace, type started: seen on 2026-12-10) | `In Review` |
+| `status_project_in_review` | name of the Linear Project status of a project that waits for human review (exists in the test workspace of the real run, type started: seen on 2026-12-10) | `In Review` |
 | `label_review_finding` | team label that marks an issue as a review finding | `review-finding` |
 | `label_capability_prefix` | prefix of the capability labels; the label of a capability is the prefix and the capability word, for example `capability-rust` | `capability-` |
 | `label_kind_build` | team label for a plan of kind `build` | `kind-build` |
@@ -211,7 +211,7 @@ Two notes:
 - A user who works on `local` or `kumiai` sees one more unsigned server (`linear`) in `/mcp`. That is
   expected. No tool of it is called on those backends.
 - This section does not change `allowed-tools` of any skill or the `tools` list of any agent. The new
-  prefixes are added there by later projects of the same goal.
+  prefixes are named in the `allowed-tools` of the skills and the `tools` lists of the agents.
 
 ### 0.3 The tool split: orca linear first, the Linear MCP tools only for the rest
 
@@ -228,7 +228,7 @@ tool.
 The table below was checked on 2026-12-10 against `orca agent-context --json` (Orca 1.4.267, schema
 version 1). A row marked **unconfirmed** could not be checked. The MCP tool schemas were not readable in
 the session that wrote this page (no Linear MCP tool was listed there). The sandbox run of 2026-12-10
-(team `IMA`, prefix `mcp__linear__`) then read the real schemas and answers of the tools it called, and the
+(a test team, prefix `mcp__linear__`) then read the real schemas and answers of the tools it called, and the
 rows below say what it settled. A row it did not reach stays **unconfirmed**. The names of the MCP tools
 come from the owner's brief and from the instructions of the Linear server.
 
@@ -282,11 +282,11 @@ Notes for the table:
 - **No real write is made while the model is built.** The calls in this page are named so a recipe can
   use them. The first real write is made in the sandbox project (PROJ-020).
 
-**The MCP arguments and answers read for real on 2026-12-10** (sandbox run, team `IMA`, prefix `mcp__linear__`;
+**The MCP arguments and answers read for real on 2026-12-10** (sandbox run, a test team, prefix `mcp__linear__`;
 the list is in `plugins/guild/evals/linear/open-facts.md`). Where an older line of this page says otherwise,
 this list wins:
 
-- `list_teams`: no argument names a team. `query` matches the team **name**, not the key (`"IMA"` found
+- `list_teams`: no argument names a team. `query` matches the team **name**, not the key (a search for the team key found
   nothing), so the setup check reads every team and compares the `key` field. The answer is
   `{teams: [{id, key, name, ...}], hasNextPage}`; the team `id` is a UUID.
 - `get_project` and `get_initiative` take `query`, not `id` (a name, an id, a key or a slug). `save_project`,
@@ -311,7 +311,7 @@ this list wins:
 - `save_status_update` takes `type` (`project` or `initiative`, required), `project` or `initiative`, `body`
   and `health` (`onTrack`, `atRisk`, `offTrack`). `get_status_updates` reads them (`type` is required).
 - The Project statuses cannot be listed: no tool does it. The Initiative statuses cannot be read either.
-- `list_issue_statuses {team}` answers a bare array of `{id, type, name}`. Team `IMA` has `In Review`
+- `list_issue_statuses {team}` answers a bare array of `{id, type, name}`. The test team has `In Review`
   (type `started`) and `Duplicate` (type `duplicate`) besides the four names of 0.1.
 
 **Which Linear workspace orca reads.** `orca linear team list`, `orca linear team states` and `orca linear list-issues` take `--workspace <id>` (the two lists also take `--workspace all`), and a cursor orca hands out is bound to one workspace. The guild passes no `--workspace`, so every call reads orca's default workspace. Which workspace that is when more than one Linear workspace is connected in Orca is **unconfirmed**, settled by the sandbox project (PROJ-020). So with more than one connected Linear workspace, a setup check stop `team <KEY> not found` (step d) may mean the team is in another workspace: connect only the workspace that holds the team, or report it to the owner. Never page `list-issues` across workspaces.
@@ -365,7 +365,7 @@ The rules under the table:
 ### 0.5 Status words and priority
 
 This section fixes the vocabulary only. What moves a parent when a child moves (the roll-up) is
-written by later projects. The guild words are the ones of the other backends. The Linear words are
+written in 3.7. The guild words are the ones of the other backends. The Linear words are
 read through the configured names, never hard-coded: a cell with a key such as `status_todo` means "the
 name set by that key in 0.1" (default `Todo`). A team that renamed `Todo` to `To Do` changes one config
 line and nothing in this section.
@@ -373,7 +373,7 @@ line and nothing in this section.
 **The statuses of the team** (requirements, plans and review findings) are the four names of 0.1:
 `status_todo`, `status_in_progress`, `status_done` and `status_canceled`. **`In Review` is not used for
 the issues of the team.** A team that has it leaves it alone, and a row found in it is reported (see the
-reverse reading below). The sandbox team `IMA` has it (type `started`), and also a status `Duplicate` (type
+reverse reading below). The test team of the real run has it (type `started`), and also a status `Duplicate` (type
 `duplicate`) that the tables do not list: the guild never writes either, and a row found in one is reported. `In Review` is used in one place only: as the Project status of a project that
 waits for human review, written `status_project_in_review` (default `In Review`).
 A review finding found in the team's Backlog status (a finding filed by a person) reads as `open`; the
@@ -588,7 +588,7 @@ and label names of 0.1 only when the config changed them.
 | Key | The shape the session gives |
 |---|---|
 | `config` | `{"team": "IMA"}`, plus any of `status_todo`, `status_in_progress`, `status_done`, `status_canceled`, `status_project_in_review`, `label_project_proposed` |
-| `orca` | `{"found": true, "team_list": {"ok": true, "teams": [{"key": "IMA", "name": "Humans"}]}}`, or `{"found": false}`, or a `team_list` of `{"ok": false, "error": "..."}`. Add `"version"` when the session knows the Orca version |
+| `orca` | `{"found": true, "team_list": {"ok": true, "teams": [{"key": "IMA", "name": "Engineering"}]}}`, or `{"found": false}`, or a `team_list` of `{"ok": false, "error": "..."}`. Add `"version"` when the session knows the Orca version |
 | `mcp` | `{"prefixes": {"<prefix>": {"team_list": {"ok": true, "teams": [...]}}}}`, one entry for each prefix that has a Linear tool (0.2), and `{"prefixes": {}}` when none has |
 | `initiatives` | not asked. An answer under this key is accepted and ignored (step e below) |
 | `team_states` | the list of the names of the team statuses, or `{"ok": false, "error": "..."}` |
@@ -1062,7 +1062,7 @@ empty). The expressions of this page are written for the Python `re` module.
   for a comment typed by hand in Linear too.
 
 **The kinds.** No kind is written anywhere that this table does not name, and this part of the guild adds
-none of its own: the later projects of the goal use only these.
+none of its own: every recipe uses only these.
 
 | Kind | Written by | On which row | What `<text>` holds |
 |---|---|---|---|
@@ -1263,7 +1263,7 @@ and no other.
 
 - The statement of the rules the database enforced is in the script header, section "Rules the database enforced".
 - The breach list is printed by `python3 -I skills/warehouse/scripts/linear_board.py --list-breaches`.
-- The Linear expectations are written once, in `docs/expectations-linear.md`, by a later project.
+- The Linear expectations are written once, in `docs/expectations-linear.md`.
 
 ---
 
@@ -3143,8 +3143,8 @@ documentation*,** and the rule is not copied here. On Linear the clock of a Docu
 the librarian is skipped only when every Document of the project has an updated time at or after the
 `reviewed_at` of the project. A project the owner sent back always gets its Documents refreshed.
 
-**Which form depends on how the project is finished.** The check-in decides it (a later project of this
-goal), and this recipe shows both.
+**Which form depends on how the project is finished.** The check-in decides it (`board-linear.md`, § *Close the
+documentation*: on Linear a project finishes into human review), and this recipe shows both.
 
 #### Finished as `done`
 
@@ -3784,7 +3784,7 @@ column are the output sections of the helper (1.8), spelled as the script prints
 
 **Only the guild's rows, never a row of another team.** The helper reports a breach for every row it is given, so
 a row that is not the guild's must never reach it (1.1: the guild reads and writes only the configured team, and
-a Project of another team, for example the Other team, is never touched). The session keeps a row only by the
+a Project of another team, for example another team of the workspace, is never touched). The session keeps a row only by the
 rules below. **A row that is not kept is never passed to the helper, never written and never reported.**
 
 - **Initiatives.** `list_initiatives` has no team filter (seen on 2026-12-10: an Initiative belongs to the workspace),
@@ -4284,8 +4284,8 @@ rm -f "$rows"
 
 Returns: the output sections `breaches` (a list for each invariant id), `checked`, `not_checked` and `ok`
 (1.8). `ok` is false when any breach exists. `python3 -I .../linear_board.py --list-breaches` prints the
-names of every breach. The Linear text of each assertion is written once, in `docs/expectations-linear.md`,
-by a later project (PROJ-019). There is no fingerprint on Linear: no tool counts the rows of a board, so a
+names of every breach. The Linear text of each assertion is written once, in `docs/expectations-linear.md`.
+There is no fingerprint on Linear: no tool counts the rows of a board, so a
 before-and-after comparison is made on the helper's own output.
 
 ### 4.24 Cancel work, with a reason

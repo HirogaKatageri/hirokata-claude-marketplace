@@ -19,7 +19,7 @@ What changes from SQL, in short:
   configurable value in single quotes, a single quote inside a value written `'\''`, never a double
   quote, and a heredoc
   with a quoted word for a body.
-- The key of a row is its Linear identifier (for example `IMA-123`). Read it from the result of the
+- The key of a row is its Linear identifier (for example `ENG-123`). Read it from the result of the
   create call. There is no *Next id*.
 - There is no transaction and no guarded move. Every write is **read, check, write, read back**
   (`linear.md` 3.6). A write that does not read back as written is reported, never repeated blind.
@@ -43,7 +43,7 @@ used for every Linear MCP call of the run (`linear.md` 0.2) and prefixes are nev
 are shown here by their bare name.
 
 `<team>` is the team key from `.guild/config.yaml`. `<now>` is the `generated_at` fact of the helper
-script, or `date -u +%Y-%m-%dT%H:%M:%SZ`. A Linear identifier (for example `IMA-123`) takes the place of
+script, or `date -u +%Y-%m-%dT%H:%M:%SZ`. A Linear identifier (for example `ENG-123`) takes the place of
 `PLAN-014`: a prompt or a step of the skill that names `PLAN-014` or `PROJ-002` means the Linear
 identifier of that row on Linear. A goal is an Initiative, named by its exact title.
 
@@ -322,7 +322,7 @@ blocked by it, and the report names its status as "waiting for human review". It
 
 **Issues filed on cancelled work.** Linear closes none. Close each row of
 `issues_open_on_cancelled_work` with the close of § *Close or reopen an issue*, with a reason such as
-`IMA-14 is cancelled: the issue was filed on cancelled work`, and say it in one line of the report. A
+`ENG-14 is cancelled: the issue was filed on cancelled work`, and say it in one line of the report. A
 shift does the same without asking (§ *Shift*).
 
 **The last check-in** is a comment on the Initiative, one for each person, and nothing is kept in
@@ -1397,10 +1397,10 @@ orca linear status set <REQ> --to '<status_canceled>' --json
 ```
 
 A child cancelled with its parent writes `by <KEY>: <reason>`, where `<KEY>` is the row cancelled
-directly (recipe 4.24). For example, a plan cancelled with its requirement `IMA-12`:
+directly (recipe 4.24). For example, a plan cancelled with its requirement `ENG-12`:
 
 ```text
-guild:cancelled orchestrator <time> by IMA-12: the requirement was dropped
+guild:cancelled orchestrator <time> by ENG-12: the requirement was dropped
 ```
 
 A project, with the MCP tools. **Read it first**, because a project that is proposed carries a label that
@@ -1571,7 +1571,7 @@ orca linear status set <ISSUE> --to '<status_todo>' --json
 **An issue filed on cancelled work after the cancel stays open,** and every list the guild reads leaves
 it out of the open issues. The script lists it in `issues_open_on_cancelled_work`, and the breach
 `issue-open-on-cancelled-work` names it (§ *Check the board*). Close each one with a reason such as
-`IMA-14 is cancelled: the issue was filed on cancelled work`. A shift closes them the same way, without
+`ENG-14 is cancelled: the issue was filed on cancelled work`. A shift closes them the same way, without
 asking.
 
 ---
@@ -1702,7 +1702,7 @@ only when its agent is `orchestrator` and its author is the signed-in user
   is a stop with the reason `idle`. A shift never creates an Initiative, because a shift never creates a
   goal.
 - `issues_open_on_cancelled_work`. Close each row once, without asking, with a reason such as
-  `IMA-14 is cancelled: the issue was filed on cancelled work` (§ *Close or reopen an issue*), and keep
+  `ENG-14 is cancelled: the issue was filed on cancelled work` (§ *Close or reopen an issue*), and keep
   the keys for the morning report. It is the one write of the preflight.
 - **Is a shift open?** Read the guild comments of the kinds `fact:shift-start` and `fact:shift-end`:
 

@@ -1,26 +1,33 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 14, plugin version 11.5.0)
+**Status:** current (local board schema version 14, plugin version 11.6.0)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
 [`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
 [`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0) and
 [`migration-v11-4.md`](./migration-v11-4.md) (plugin 11.4.0, the Kumiai 4.1 status `for-human-review`, no upgrade) and
-[`migration-v11-5.md`](./migration-v11-5.md) (schema 13 to 14, plugin 11.5.0, a cancel closes the issues of the cancelled work)
+[`migration-v11-5.md`](./migration-v11-5.md) (schema 13 to 14, plugin 11.5.0, a cancel closes the issues of the cancelled work) and
+[`migration-v11-6.md`](./migration-v11-6.md) (plugin 11.6.0, the Linear backend, no schema change) and
+[`expectations-linear.md`](./expectations-linear.md) (the rules as checks on Linear)
 
 ---
 
 ## 1. The schema is the tool
 
-`tursodb` already runs SQL, so the plugin ships a schema and a body of knowledge, not a program.
-The guild's rules live in the engine, as CHECK constraints, views and triggers, so a member that
-forgets a step still cannot break a rule that the engine holds.
+On the local board `tursodb` already runs SQL, so the plugin ships a schema and a body of knowledge,
+not a program. On the local board (and, in Postgres, on a Kumiai server) the guild's rules live in the
+engine, as CHECK constraints, views and triggers, so a member that forgets a step still cannot break
+a rule that the engine holds. On Linear there is no engine: the rules become checks that report a
+breach (section 4.1).
 
-The schema version (14) and the plugin version (11.5.0) differ on purpose: the plugin version moves
+The schema version (14) and the plugin version (11.6.0) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
 removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
 switch `auto_close`. Schema 14 adds no table: it adds the rule that a cancel closes the issues of the cancelled work, and the guarded close and reopen of an issue. The guild does not plan, write or ask for tests that
 drive a running app, and the board holds only goals, projects, requirements, plans, issues, docs and events.
+
+The schema belongs to the local board only. A Kumiai server owns its own schema, and Linear has none:
+plugin 11.6.0 changed no table, view or trigger of `schema.sql`.
 
 ## 2. Why version 11 looks the way it does
 
@@ -80,8 +87,8 @@ The status words of each level are listed once, in the warehouse's `references/s
   the owner's: Mark done (to `done`), Send back (to `in-progress`, with a reason) or cancel (with a
   reason). The guild never makes the first two. It is **not done** for the goal and for what depends
   on it: the goal does not close and a dependent project or plan stays blocked. While it waits, the
-  project is frozen. **The local board has no such status**: its schema is 13, no table changed for
-  it, there is no schema 14, and a local project ends `done`, as does a project on a Kumiai 4.0.0
+  project is frozen. **The local board has no such status**: no table changed for it (schema 14 adds no table
+  either), and a local project ends `done`, as does a project on a Kumiai 4.0.0
   server. See [`migration-v11-4.md`](./migration-v11-4.md).
 - **requirement** — with acceptance criteria in the body.
 - **plan** — kind `build` or `fix`; `files` is a JSON array.
@@ -107,6 +114,9 @@ while its work is cancelled (`board-sql.md` § *Close or reopen an issue*). This
 
 ## 4. What the database enforces
 
+This section is about the local board and, in Postgres, a Kumiai server. Linear has no database:
+section 4.1 says what takes its place.
+
 CHECK constraints are the vocabularies. A value outside a word list is refused on every
 connection. Widening one means rebuilding the table, so words are chosen to last.
 
@@ -124,6 +134,43 @@ connection. Widening one means rebuilding the table, so words are chosen to last
 
 An approved, started or finished project must carry `approved_by` and `approved_at` (a CHECK),
 and a review must name its reviewer (a CHECK).
+
+### 4.1 On Linear: the same rules, as checks
+
+Linear is the record. The guild keeps no mirror of it and no local state file. Linear refuses none of
+the guild's rules, so each one is a check that reports a breach after the fact, or a step the
+orchestrator takes first.
+
+| Rule | Local board and Kumiai (the engine or the server holds it) | Linear (which check or step) |
+|---|---|---|
+| A plan starts only in an approved project | A trigger refuses the move (the server refuses it on Kumiai) | Not refused. The claim recipe reads the project, checks it, writes and reads back; the helper script reports `plan-out-of-turn` and `plan-moved-in-unapproved-project` |
+| A reviewer never built a plan of the project | A trigger refuses the review | Not refused. The orchestrator picks a reviewer that built nothing; the helper script reports `reviewer-built-a-plan` |
+| A cancel needs a reason | The reason crosses with the cancel and is kept in the `cancelled` event | The cancel recipe writes the reason comment first, then the status; the helper script reports `cancelled-no-reason` |
+| Status roll-up | Triggers move the requirement, project and goal | No triggers. The helper script prints the moves and the orchestrator applies them; a move left unapplied shows as `requirement-not-closed` or `project-not-closed` |
+| Cancelled work closes its issues | A trigger (schema 14) or the server (contract 4.2.0) closes each open issue with a reason | The cancel recipe closes each issue with a reason, one write at a time; the helper script reports `issue-open-on-cancelled-work` for any left open |
+| Dependency order | `plan_dependency` and `project_dependency` rows, and `v_plans_blocked` | A "Blocked by" relation between plans; the `depends_on` line of the Guild record between projects; the helper script reports `plan-dependency-cycle` and `project-dependency-cycle` |
+
+The helper script is `skills/warehouse/scripts/linear_board.py`, and `expectations-linear.md` says what
+each breach means and what closes it. Where Linear cannot hold a guild fact alone, the guild closes the
+gap in one agreed way (`skills/warehouse/references/linear.md`, section 1.4):
+
+- **Event feed.** A short `move` comment on the row that moved, and the updated time of the row. It is
+  not a full history.
+- **Plan capabilities and kind.** Labels on the plan's sub-issue.
+- **Library tags and links.** Linear Documents: the kind and the keywords are a title prefix, and links
+  are links in the text.
+- **Project order, and the approval and review stamps.** The Guild record, a fenced block at the end of
+  the Linear Project description.
+- **Roll-up.** The helper script prints the moves, and the orchestrator applies them.
+- **A claim.** Linear has no compare-and-set, so a claim is read, checked, written and read back; a
+  claim that does not read back is lost.
+- **Per-person facts**, such as the last check-in and the shift records. Comments on the goal's
+  Initiative, with nothing kept under `.guild/`.
+- **Human review.** A finished project waits as the Linear Project status `In Review`, which the
+  workspace must have (Settings, Projects, Project statuses, add 'In Review' in the In Progress group).
+  The guild never moves a project out of it. The owner marks it done by setting Completed, or sends it
+  back by setting In Progress and writing a Project comment that starts with `Send back:` and gives the
+  reason. A move to `In Review` and back was seen once in one team of a real workspace, on a closed list of objects that the owner can remove (section 10).
 
 ## 5. What is convention, not guarantee
 
@@ -161,18 +208,21 @@ before that upgrade.
 
 ```
 plugins/guild/
-├── schema.sql              # THE TOOL, with the rules in its header
+├── .mcp.json               # two MCP servers: kumiai and linear
+├── schema.sql              # THE TOOL (local board only), with the rules in its header
 ├── agents/                 # the roster. Frontmatter (name, model, capabilities, serial) IS the roster
 ├── skills/
 │   ├── warehouse/          # the guide to the board. Every member loads this first
-│   ├── check-in/           # the orchestrator, with dispatch-prompts.md and board-sql.md
+│   │   ├── references/linear.md      # the Linear guide: keys, tool split, status words, recipes
+│   │   └── scripts/                  # linear_board.py (the helper), linear-setup-check.py, linear-recipe-check.py
+│   ├── check-in/           # the orchestrator, with dispatch-prompts.md, board-sql.md and board-linear.md
 │   ├── shift/  new-goal/  brief/  dashboard/  validate/
 │   ├── review-lenses/      # the reviewer's procedure and six lenses
 │   ├── release/  comprehensive-review/  verify-and-fix/  create-workflow/
 │   ├── best-practices/     # craft pages, one per agent
 │   └── svelte-*/           # specialist reference skills
-├── docs/                   # this file, expectations.md, expectations-fixtures.md, and the migration notes: migration-v11.md, migration-v11-2.md, migration-v12-1.md, migration-v11-4.md
-└── evals/                  # trigger, behaviour and board checks; board/schema-check.sh and upgrade-check.sh are free
+├── docs/                   # this file, expectations.md, expectations-fixtures.md, expectations-linear.md, and the migration notes: migration-v11.md, migration-v11-2.md, migration-v12-1.md, migration-v11-4.md, migration-v11-5.md, migration-v11-6.md
+└── evals/                  # trigger, behaviour and board checks; board/schema-check.sh and upgrade-check.sh are free; linear/ holds the free Linear tests
 ```
 
 The board, in a repository:
@@ -188,6 +238,10 @@ The board, in a repository:
 `guild.db` is gitignored because a binary file is a bad thing to merge, so the board is
 machine-local. What git carries is `config.yaml`, the docs and the repository's `CHANGELOG.md`.
 
+On Linear the only guild state file is `.guild/config.yaml`. There is no `guild.db`: Linear is the record.
+The small files that check-in and the dashboard also write are named in
+[`migration-v11-6.md`](./migration-v11-6.md).
+
 ## 9. Validation
 
 There is little code to unit-test: the rules are CHECKs, views, triggers and prose that members
@@ -200,6 +254,18 @@ boards and checks what is kept and what is removed, and `evals/board/issue-close
 a cancel closes the issues of the cancelled work and how an issue is closed and reopened by hand. All
 are free.
 
+**On Linear** the rules are verified by the unit tests of the helper script and of the written model,
+which use mocked rows and mocked answers. From `plugins/guild`:
+
+```bash
+python3 -I -m unittest discover -s evals/linear -p 'test_*.py' -t evals/linear
+bash evals/linear/check.sh      # every free Linear check, in one run
+```
+
+`expectations-linear.md` is covered by the same tests (`test_expectations_linear.py` fails the day the
+page and the script disagree). No test calls Linear or Orca. **No end-to-end (browser) test exists, and
+none is planned.**
+
 ## 10. Status
 
 Established: the schema applies twice without error, and `schema-check.sh` proves each rule holds
@@ -207,3 +273,29 @@ and each refusal fires. Not established: no real project of the owner has run th
 schema end to end. The model-driven evals in `evals/` cost money and were run once for this release, on scratch projects, with the owner's permission: `claude plugin eval` passed 9 of 9 (8.01 USD), and `evals/board/run.sh` scored approvals 7/9, execute 14/17 and shift 19/23, with failures not caused by this change (see the log of PLAN-008). The
 Kumiai backend returns in 11.1 as a second door to the same board (contract 4.x, gate on the major version 4): the tools
 enforce the same rules in Postgres, and the model-driven evals have not run against it.
+
+**The Linear backend (plugin 11.6.0).** What is established, and what is not, as of 2026-12-10:
+
+- **Established by free tests.** The unit suite of `evals/linear/` runs 1273 tests, 662 of them on the
+  helper script. The mocked integration tests run 93 and the life walk of one project from draft to
+  done and to waiting for human review runs 35. The runner `evals/linear/check.sh` ran 15 checks and
+  all 15 passed (it also runs the agent-file check, the recipe check with 0 defects and 4 warnings,
+  the static trigger check and three guards). These tests use mocked answers, call neither Linear nor
+  Orca, and write nothing. They prove that the pages, the tables and the helper script agree with each
+  other. They do not prove that Orca or Linear answer the way the stub does.
+- **Established by one real run.** On 2026-12-10 one run wrote to one team of a real workspace, on a
+  closed list of objects that the owner can remove, and on nothing else. It settled the names, arguments and answer shapes of the Linear MCP
+  tools it called (Projects, Initiatives, comments, status updates, labels), that Initiatives exist
+  there, and that the Project status `In Review` exists there (type started): one Project was moved to
+  it and back to In Progress, and each state was read back. The report is
+  `evals/linear/sandbox-report.md` and the facts are in `evals/linear/open-facts.md`.
+- **Not established.** The Project statuses Planned, Completed and Canceled were not tried. The Linear
+  Documents (the librarian's recipes), `get_user`, the size limit of a Project description and the label
+  fallback for a workspace with no Initiatives were not tried. Every `orca linear` step is untested
+  against a real Linear, because Orca for Linear was not connected in the run: those steps ran only
+  against a stub. Whether a cancelled goal should also get the Initiative status Canceled is an open
+  owner decision (an Initiative does have that status).
+- **No real project of the owner has run on Linear end to end.** No paid eval was run for the Linear
+  backend, and no end-to-end test exists. Review findings and owner decisions of the Linear projects
+  are open as issues on the board.
+- **Local board and Kumiai.** Nothing in them changed in 11.6.0: `schema.sql` is the 11.5.0 file.

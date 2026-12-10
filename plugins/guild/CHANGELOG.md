@@ -18,83 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **Linear backend foundation (PROJ-014, for `backend: linear`).** The new page
-  `skills/warehouse/references/linear.md` holds the config reader, the three tool prefixes, the split
-  between `orca linear` and the Linear MCP tools, the error table, the status and priority tables,
-  the Guild record, and the comment and Document title grammars. `linear-setup-check.py` decides what
-  a session is missing (Orca, Orca without Linear, MCP not signed in, team, Initiatives, statuses)
-  and makes no call. The plugin `.mcp.json` declares the hosted `linear` server. Facts that were not
-  read from a real tool are marked unconfirmed until the sandbox run. Unit tests with mocked calls
-  are in `evals/linear/`. Local and Kumiai text is unchanged.
-
-- **Linear helper script (PROJ-015, for `backend: linear`).** `skills/warehouse/scripts/linear_board.py`
-  replaces the database views, triggers and checks, which Linear does not have. It reads the Linear
-  rows on standard input and prints the ready, blocked, running and stuck plans, the project and goal
-  lists, the brief facts, the roll-up moves, 77 breach checks and the dashboard rows. It makes no
-  call and writes nothing. Rules the database enforced are reported as breaches, never refused. The
-  helper input and output are described in section 1.8 of `linear.md`. 599 unit tests with mocked
-  rows are in `evals/linear/`.
-
-- **Linear recipes (PROJ-016, for `backend: linear`).** Sections 2 to 4 of `linear.md` map every
-  guild operation to a call and give one recipe for each: propose, approve, stop, claim, log,
-  finish, issues, fix rounds, review and documentation records, cancel and reopen, the daily and
-  validate reads, the guild facts and the library. `orca linear` does what it can, and the Linear
-  tools are used only for Projects, Initiatives, Documents, label creation and comments on them.
-  Every shell value is written in single quotes. `linear-recipe-check.py` checks each recipe against
-  `orca agent-context --json`, the tool list and the helper's parsers, and makes no call. The helper
-  now reads the builder as the earliest live claim. 901 unit tests with mocked calls are in
-  `evals/linear/`. Facts that were not read from a real tool stay marked unconfirmed. One read
-  (`get_user`) waits for the owner's decision. Local and Kumiai text is unchanged.
-
-- **Check-in and shift on Linear (PROJ-017, for `backend: linear`).** The new page
-  `skills/check-in/references/board-linear.md` has one section for each step of the check-in, with
-  the same headings as `board-kumiai.md`, plus *Roll up the status* and *Move comments*. The
-  check-in and shift skills and the dispatch prompts get a Linear branch next to the Kumiai one:
-  setup with the exact messages, the first-check-in config, the roll-up applied from the helper's
-  moves, an ordered stop on a wrong requirement, the review and fix round, and the shift records as
-  comments on the goal's Initiative. A finished project waits for human review as the Linear Project
-  status `In Review`: the owner marks it done by setting Completed, or sends it back by setting
-  In Progress and writing a Project comment that starts with `Send back:`. The workspace needs the
-  Project status `In Review`; setup cannot read Project statuses, so the first write that sets it
-  stops with a clear message if it is missing. `In Review` is unconfirmed until the sandbox run. The
-  local and Kumiai text of both skills is unchanged except the lines that name the backends.
-
-- **Guild agents on Linear (PROJ-018, for `backend: linear`).** All nine agent files carry an
-  "On Linear" paragraph next to the "On Kumiai" one, and their `tools` lines add the Linear MCP tools
-  for the three prefixes: reads only for the builders and the reviewer, and the few writes each of the
-  strategist, project-manager, researcher and librarian needs. Builders claim, log and finish plan
-  sub-issues; the strategist writes plans as sub-issues with capability labels and blocked-by
-  relations; the librarian and researcher write Linear Documents. The `FAILED — no Linear tool
-  connected` ending never opens `.guild/guild.db`. A free check (`evals/linear/agent_files_check.py`)
-  fails when a tool list or a paragraph drifts from `linear.md`. Tool names and prefixes stay
-  unconfirmed until the sandbox run. The only line removed from each agent file is `tools:`.
-
-- **Warehouse, new-goal, brief, dashboard and validate on Linear (PROJ-019, for `backend: linear`).**
-  Step 0 of the warehouse accepts `backend: linear` and sends the reader to `references/linear.md`; a
-  `linear:` block with no `backend:` line is still a stop. `new-goal` writes a goal (an Initiative), a
-  project or a requirement with the Linear recipes. `brief` and `dashboard` read the rows, run the
-  helper script and show the same page; the dashboard has a new converter,
-  `skills/dashboard/scripts/dashboard-linear.py`. `validate` runs the helper script's breach checks
-  read-only and prints what Linear cannot check. The new page `docs/expectations-linear.md` holds one
-  assertion for every breach, and a test fails when it and the script disagree. 106 more unit tests
-  with mocked rows. The local and Kumiai text of the skills is unchanged except the lines that name
-  the backends.
-- **Linear sandbox setup, one real run and free evals (PROJ-020, for `backend: linear`).**
-  `evals/linear/sandbox-setup.md` is the one written setup that writes to Linear: it creates only the
-  team labels, one Initiative and one Linear Project named `guild-linear-sandbox` in team `IMA`, and is
-  safe to run twice. It ran for real on 2026-12-10; `sandbox-report.md` lists every object with its
-  address for cleanup, and `open-facts.md` lists what the run settled. The run showed that the Project
-  status `In Review` exists and works, that `get_project` takes `query`, that `save_project` takes
-  `addTeams` and `addInitiatives`, that comments read back newest first, and that Linear rewrites the
-  Markdown of a description body but keeps the Guild record block exact. `references/linear.md`, the
-  recipes and the mock fixtures were corrected on those lines only. The free runner
-  `evals/linear/check.sh` runs the helper tests, the mocked orca and MCP tests, a life walk, the
-  recipe check on `board-linear.md` and the skills, a static check of two new trigger cases, and
-  guards (no end-to-end test, no network, one team, one set of sandbox names). The two trigger cases
-  `evals/triggers/linear-check-in` and `linear-brief` are paid and have not been run. Orca for Linear
-  is not connected, so every `orca linear` step is tested with mocked calls only.
-
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
@@ -134,6 +57,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The Rust pages follow `hyper` 1.13.1 and `serde_json` 1.0.157; Rust 1.100.1 and every other crate
   in the `rust-backend` version table were re-checked on crates.io and did not change. Sources:
   the [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases), npm and crates.io.
+
+## [11.6.0] - 2026-12-10
+
+**The guild gets a third backend: Linear.** This is a minor release. `backend: linear` sits next to
+`backend: local` and `backend: kumiai`: the board is a Linear team, kept in Linear itself, through
+`orca linear` and the Linear MCP tools. **On the local board and on Kumiai there is nothing to do.** The
+local board schema stays at version 14 and no table, view or trigger of `schema.sql` changed. Migration
+note, with the steps for a Linear board: [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
+
+### Added
+- **The Linear backend and its config keys.** `backend: linear` with a `linear:` block in
+  `.guild/config.yaml`. `linear.team` is required and comes only from that file. The other keys name the
+  team statuses, the label families and the Project status `In Review`, and all have defaults
+  (`skills/warehouse/references/linear.md`, section 0.1). A `linear:` block with no `backend:` line is a
+  stop. A user of the local board or of Kumiai sees one more unsigned server in `/mcp`, and no tool of it
+  is called there.
+- **The tool split.** `orca linear` does everything it can (issues, sub-issues, relations, comments on
+  an issue, statuses, labels that exist). The Linear MCP tools are used only for Projects, Initiatives,
+  Documents, creating a label, and comments and status updates on a Project or an Initiative.
+- **The hosted Linear MCP server in `.mcp.json`** (`https://mcp.linear.app/mcp`), next to `kumiai`.
+- **`skills/warehouse/references/linear.md`**, the Linear tool guide: the config reader, the three tool
+  prefixes, the error table, the status and priority tables, the Guild record, the comment and Document
+  title grammars, and one recipe for each guild operation. Where Linear cannot hold a fact alone (an
+  event feed, plan capabilities, library tags and links, project order and stamps, the roll-up, per-person
+  facts) it names the one agreed way to close the gap. Linear is the record: the guild keeps no mirror
+  and no local state file.
+- **The helper script `skills/warehouse/scripts/linear_board.py`.** Linear has no views, triggers or
+  checks, so the script reads the Linear rows on standard input and prints the ready, blocked, running
+  and stuck plans, the project and goal lists, the brief facts, the roll-up moves (which the orchestrator
+  applies), 77 breach checks and the dashboard rows. It makes no call and writes nothing. The rules the
+  database enforced are reported as breaches, never refused.
+- **The setup check `skills/warehouse/scripts/linear-setup-check.py`.** It decides what a session lacks
+  (Orca, Linear in Orca, the Linear MCP server, the team, the team statuses, the Project status
+  `In Review`) and prints the exact message for each. It makes no call.
+- **The recipe check `skills/warehouse/scripts/linear-recipe-check.py`** and its tool list
+  `linear-mcp-tools.json`. It checks each recipe of `linear.md` against `orca agent-context --json`, the
+  tool list and the helper's parsers, and makes no call.
+- **Check-in and shift on Linear.** The new page `skills/check-in/references/board-linear.md` has one
+  section for each step of the check-in, with the same headings as `board-kumiai.md`, plus *Roll up the
+  status* and *Move comments*. The check-in and shift skills and `dispatch-prompts.md` get a Linear branch
+  next to the Kumiai one. A first check-in with no config asks which backend and, for Linear, which team.
+- **The nine agents on Linear.** Each agent file has an "On Linear" paragraph next to "On Kumiai", and
+  its `tools` line adds the Linear MCP tools it needs for the three prefixes (reads only for the builders
+  and the reviewer). The librarian writes Linear Documents, and `best-practices/references/librarian.md`
+  has an "On Linear" section. The check `evals/linear/agent_files_check.py` fails when a tool list or a
+  paragraph drifts from `linear.md`.
+- **The warehouse, new-goal, brief, dashboard and validate on Linear.** Step 0 of the warehouse accepts
+  `backend: linear`. `new-goal` writes a goal (an Initiative), a project or a requirement with the Linear
+  recipes. `brief` and `dashboard` read the rows, run the helper script and show the same page; the
+  dashboard has a new converter, `skills/dashboard/scripts/dashboard-linear.py`. `validate` runs the
+  helper script's breach checks read-only and says what Linear cannot check.
+- **Human review on Linear, as the Linear Project status `In Review`.** A reviewed and documented
+  project waits for its owner in that status, with no label. The workspace needs the status: in Linear,
+  Settings, Projects, Project statuses, add 'In Review' in the In Progress group. Setup cannot read the
+  Project statuses, so the first write that sets it stops with a clear message when it is missing. The
+  owner marks the project done by setting Completed, or sends it back by setting In Progress and writing
+  a Project comment that starts with `Send back:` followed by the reason. The guild never moves a
+  project out of `In Review`. Seen once in a real run: a Project was moved to `In Review` and back in
+  one team of a real workspace, on a closed list of objects that the owner can remove, and read back each
+  time. The Project statuses Planned, Completed and Canceled were not
+  tried.
+- **`docs/expectations-linear.md`**, one assertion for every breach of the helper script, with a test
+  that fails when the page and the script disagree.
+- **The sandbox setup, the real-run report and the free Linear evals** in `evals/linear/`.
+  `sandbox-setup.md` is the one written setup that writes to Linear, on a closed list of objects that
+  the owner can remove, in one team of a real workspace. It ran once for real on 2026-12-10: `sandbox-report.md` lists every object it made, and
+  `open-facts.md` lists what the run settled and what stayed open. The run corrected `linear.md`, the
+  recipes and the mock fixtures. The free runner `evals/linear/check.sh` ran 15 checks and all 15 passed:
+  1273 unit tests (662 on the helper script), 93 mocked integration tests against a stub `orca`, a life
+  walk of one project (35 tests), the agent-file check, the recipe check, a static check of two new
+  trigger cases (`evals/triggers/linear-check-in` and `linear-brief`), and guards (no end-to-end test,
+  no network, one team). No test calls Linear or Orca.
+- **`docs/migration-v11-6.md`**, the one page for the Linear backend: who needs to act, what a Linear
+  user must have, how to start, what Linear cannot hold alone, the tool split, human review and what is
+  not supported.
+
+### Changed
+- The shared text now knows the third backend: Step 0 of the warehouse accepts `linear`, the check-in,
+  shift, new-goal, brief, dashboard and validate skills, `dispatch-prompts.md` and the nine agent files
+  name it next to Kumiai, `plugins/guild/README.md`, the root `README.md` and `docs/architecture.md`
+  say what Linear needs and what changes there, and the plugin description and keywords name Linear,
+  Orca and Kumiai. **No local or Kumiai flow changed:** `schema.sql`, `board-sql.md`, `board-kumiai.md`,
+  `kumiai.md` (except its version number) and the local and Kumiai migration notes are as they were.
+
+### Not included
+- Every `orca linear` step ran only against a stub: Orca for Linear was not connected in the real run.
+  The Linear Documents (the librarian's recipes), `get_user`, the size limit of a Project description
+  and the label fallback for a workspace with no Initiatives were not tried for real. No real project has
+  run on Linear end to end. The two Linear trigger cases and the other model-driven evals are paid and
+  were not run.
+- Open for the owner: whether a cancelled goal should also get the Initiative status Canceled (an
+  Initiative has that status), and the review findings that stay open as issues on the board.
+
+### Not supported
+- Importing a local or Kumiai board into Linear.
+- Moving a Linear board to a local board or to Kumiai.
+- A guard that refuses a status move made by hand in Linear. The check reports it afterwards.
+- A full event history. There are only the move comments and Linear's own activity.
 
 ## [11.5.0] - 2026-12-08
 

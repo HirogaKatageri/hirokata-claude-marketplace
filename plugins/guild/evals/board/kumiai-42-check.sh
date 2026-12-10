@@ -431,7 +431,7 @@ mkt_guild="$(python3 -I -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
 print([p['version'] for p in d['plugins'] if p['name'] == 'guild'][0])" "$REPO/.claude-plugin/marketplace.json")"
-expect "plugin.json version is 11.5.0" "11.5.0" "$version"
+expect "plugin.json version is 11.6.0" "11.6.0" "$version"
 expect "marketplace.json top version equals plugin.json" "$version" "$mkt_top"
 expect "marketplace.json guild entry version equals plugin.json" "$version" "$mkt_guild"
 contains "root README table row carries the version" "| $version |" "$(grep -F '[**guild**]' "$REPO/README.md")"

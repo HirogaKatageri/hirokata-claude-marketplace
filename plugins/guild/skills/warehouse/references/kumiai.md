@@ -13,7 +13,7 @@ Section 0.6 says how a session finds out whether its server has them. The model 
 requirement, plan. The user approves a **project** once. A plan has
 no approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.5.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+**Plugin 11.6.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
 refuses a 3.x server (section 0.6). On a 4.1 or later server it may also finish a project in
 `for-human-review`; on a 4.0.0 server it finishes it as `done`. On a 4.2.0 or later server it closes
 an issue with `close_issue` and a reason, and a cancel closes the issues of the cancelled work; on a
