@@ -158,6 +158,7 @@ guard_sandbox() {
   n="$(printf '%s\n' "$values" | grep -c . || true)"
   bad="$(printf '%s\n' "$values" | grep -v -x '<team>' | grep . | sort -u | tr '\n' ' ' || true)"
   if [ "$(printf '%s\n' "$cfg_teams" | grep -c . || true)" -ne 1 ]; then bad="${bad}(the config must hold exactly one team key) "; fi
+  if [ "$cfg_teams" != "ENG" ]; then bad="${bad}(the shipped sandbox config must hold the example key ENG, not a real team) "; fi
   if [ "$n" -eq 0 ]; then bad="${bad}(no team value found in the setup page) "; fi
   if [ -z "$bad" ]; then pass "guard sandbox: the team comes from the config, and the setup page names it only as <team> ($n found)"
   else fail "guard sandbox: the team is not read from the config" "team values that are not <team>: $bad"; fi
@@ -175,21 +176,52 @@ guard_sandbox() {
   if [ "$n" -eq 0 ]; then bad="${bad}(no object name found at all) "; fi
   if [ -z "$bad" ]; then pass "guard sandbox: every Initiative and Project name is guild-linear-sandbox ($n found)"
   else fail "guard sandbox: an Initiative or Project name other than guild-linear-sandbox" "names: $bad"; fi
-  # 3. no private data in the files of the run: no real id (a uuid that is not a fixture id), no workspace name in a
-  #    Linear address, no home path
-  local report="$LINEAR_DIR/sandbox-report.md" facts="$LINEAR_DIR/open-facts.md" tf private_bad=""
-  for tf in "$setup" "$config" "$report" "$facts"; do
-    if [ ! -f "$tf" ]; then private_bad+="missing: $tf"$'\n'; continue; fi
-    hits="$(grep -n -H -i -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$tf" | grep -v -E '\-0000-4000-8000-' || true)"
-    hits+=$'\n'"$(grep -n -H -o -E 'linear\.app/[A-Za-z0-9._-]+' "$tf" | grep -v -E 'linear\.app/(example|<workspace>)$' || true)"
-    hits+=$'\n'"$(grep -n -H -E '/home/[a-z]|/Users/[A-Za-z]' "$tf" || true)"
-    hits="$(printf '%s\n' "$hits" | grep . || true)"
-    if [ -n "$hits" ]; then private_bad+="$hits"$'\n'; fi
-  done
+  # 3. no private data in any text file of the plugin: no real id (a uuid that is not a fixture id, checked for each
+  #    match; the first eight characters of an id followed by three dots; a 32 character hex id; the 12 character slug of a sandbox
+  #    address), no Linear address with a workspace name (only `example`, `mcp` and `x` are allowed), and no home path
+  local private_bad=""
+  private_bad="$(python3 -I - "$PLUGIN_DIR" <<'PY'
+import os, re, sys
+root = sys.argv[1]
+UUID = re.compile(r"(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])", re.I)
+RULES = [
+    ("a short id prefix", re.compile(r"(?<![0-9a-f])[0-9a-f]{8}-(?:\.\.\.|\u2026)", re.I)),
+    ("a 32 character id", re.compile(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", re.I)),
+    ("a sandbox address slug", re.compile(r"guild-linear-sandbox-[0-9a-f]{12}", re.I)),
+]
+URL = re.compile(r"linear\.app/([^/\s\"'`)>]*)", re.I)
+HOME = re.compile(r"(?:/home/|/Users/)([A-Za-z0-9_.-]*)")
+ALLOWED_URL = {"example", "mcp", "x"}
+ALLOWED_HOME = {"", "a"}
+for folder, dirs, files in os.walk(root):
+    dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+    for name in files:
+        path = os.path.join(folder, name)
+        try:
+            with open(path, encoding="utf-8") as handle:
+                lines = handle.read().splitlines()
+        except (UnicodeDecodeError, OSError):
+            continue
+        for number, line in enumerate(lines, 1):
+            where = "%s:%d" % (os.path.relpath(path, root), number)
+            for match in UUID.finditer(line):
+                if "-0000-4000-8000-" not in match.group(0):
+                    print(where + ": a real uuid")
+            for label, rule in RULES:
+                if rule.search(line):
+                    print(where + ": " + label)
+            for match in URL.finditer(line):
+                if match.group(1).lower() not in ALLOWED_URL:
+                    print(where + ": a Linear address with a workspace name")
+            for match in HOME.finditer(line):
+                if match.group(1) not in ALLOWED_HOME:
+                    print(where + ": a home path")
+PY
+)"
   if [ -z "$private_bad" ]; then
-    pass "guard sandbox: no real id, workspace name or home path in sandbox-setup.md, sandbox-config.yaml, sandbox-report.md and open-facts.md"
+    pass "guard sandbox: no real id, workspace name or home path in any text file of the plugin"
   else
-    fail "guard sandbox: private data in a file of the run" "${private_bad%$'\n'}"
+    fail "guard sandbox: private data in a file of the plugin" "$private_bad"
   fi
   # 4. the closed list is stated once
   n="$(grep -c -x '## The only objects this run may create' "$setup" || true)"

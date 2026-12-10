@@ -1183,7 +1183,7 @@ ordinary In Progress project with no review stamps and a live fix plan, and the 
 **Routing after it is settled** is Step 5.4, unchanged, and is not repeated here:
 
 - `review_rounds` 0 or 1 and an open issue with no fix plan goes to the fix round: the requirement of each
-  fix plan is reset by write 2 above (§ *Reopen for fixes*), because the project is already In Progress.
+  fix plan is reset by the requirement write above (the first write of § *Reopen for fixes*), because the project is already In Progress.
 - Fix plans that already exist and are Todo or In Progress go to Step 4.
 - `review_rounds` 2: no fix round and no third review. Put every open issue and the reason in front of
   the owner.
@@ -1216,7 +1216,8 @@ and not `In Review`, which is the freeze of § *Close the documentation*:
 get_project {"query": "<project>"}
 ```
 
-A project in any other state is reported and left alone. A project the owner sent back is already In
+A project in any other state is reported and left alone, except an In Progress project that still holds the
+review stamps and has a Todo requirement: that is a reopen that stopped after write 2, and a repeat resumes at write 3. A project the owner sent back is already In
 Progress: its requirement reset is write 2 of § *After a Send back*, and nothing else is written here.
 
 After the fix plans exist and are linked, which needs no approval (recipe 4.12 *Fix plans, closing and
@@ -1251,7 +1252,9 @@ fix plan is claimed**, because the claim is refused while the project is Complet
 4. **The move comments, last:** `done -> open` on each requirement and `done -> in-progress` on the project
    (§ *Move comments*).
 
-**Why this order.** The requirement goes first on purpose. A stop after write 1 leaves a Completed project that
+**Why this order.** The requirement goes first on purpose. (A stop after write 2 leaves an In Progress project that
+still holds its stamps, with a Todo requirement: the roll-up lists no move for it, and the script reports the breach
+`reviewed-before-done`. A repeat resumes at write 3.) A stop after write 1 leaves a Completed project that
 still holds its review stamps, with a Todo requirement and an open fix plan. The roll-up lists no move for it,
 because a project with a requirement that is not done is never finished, and the script reports the half state as
 the breach `project-done-requirement-not-done`. A repeat reads the project, the requirements and the record, and

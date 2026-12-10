@@ -40,6 +40,12 @@ class HalfStateAfterTheFirstWriteTest(guard.GuardedTestCase):
         result = cases.output(reviewed_not_documented(project="in-progress", requirement="done"))
         self.assertIn({"row": "P-ENG-1", "level": "project", "from": "in-progress", "to": "done"}, result["moves"])
 
+    def test_the_state_after_write_two_is_named_by_the_script_and_finishes_nothing(self):
+        # Write 2 done, the stamps not yet cleared: In Progress, stamps held, requirement Todo.
+        result = cases.output(reviewed_not_documented(project="in-progress", requirement="open"))
+        self.assertEqual(result["moves"], [])
+        self.assertIn(("G4", "reviewed-before-done", "P-ENG-1"), cases.breach_pairs(result))
+
     def test_after_both_writes_nothing_is_finished(self):
         result = cases.output(reviewed_not_documented(project="in-progress", requirement="open"))
         self.assertEqual(result["moves"], [])
@@ -72,6 +78,15 @@ class RecipeOrderTest(guard.GuardedTestCase):
 
     def test_board_linear_md_writes_the_requirement_before_the_project(self):
         self.check_order(section(BOARD_MD, "## Reopen for fixes", "## Close or reopen an issue"))
+
+    def test_both_pages_say_a_repeat_resumes_at_write_three(self):
+        for path in (LINEAR_MD, BOARD_MD):
+            self.assertIn("resumes at write 3", read(path), path)
+
+    def test_the_shift_skill_sends_a_linear_board_to_the_new_order(self):
+        shift = os.path.join(guard.PLUGIN, "skills", "shift", "SKILL.md")
+        line = [l for l in read(shift).splitlines() if l.startswith("| 5.4 fix round")][0]
+        self.assertIn("on Linear the requirement of each fix plan goes first", line)
 
     def test_both_pages_explain_why_the_requirement_goes_first(self):
         for path in (LINEAR_MD, BOARD_MD):

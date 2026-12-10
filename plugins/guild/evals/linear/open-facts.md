@@ -1,6 +1,6 @@
 # Open facts: what the one real Linear run settled
 
-The real run was made on 2026-12-10 (team `ENG`, MCP prefix `mcp__linear__`, Orca not connected). Its
+The real run was made on 2026-12-10 (the owner's own team, shown in this folder as the example key `ENG`, MCP prefix `mcp__linear__`, Orca not connected). Its
 objects and its write log are in `sandbox-report.md`. This page sets each fact that the run read against
 what `skills/warehouse/references/linear.md` said before the run. Section numbers are the sections of
 `linear.md`. "Section changed" says where PLAN-256 corrected the page (or another file of this folder).
@@ -136,8 +136,8 @@ fix them. PLAN-256 changed none of them.
   `skills/check-in/references/dispatch-prompts.md:110`, `skills/check-in/references/board-linear.md` (lines 56,
   320, 1061, 1268, 1290 and 1742), `evals/linear/agent_files_check.py:49`, `evals/linear/README.md:51`,
   `evals/linear/tests/linear_mock.py` (24 to 26), `evals/linear/tests/test_tool_split.py:25` and
-  `evals/linear/life-walk/test_life_walk.py:29`. Planned, Completed and Canceled of a Project, and the
-  Documents, stay unconfirmed.
+  `evals/linear/life-walk/test_life_walk.py:29`. The Documents stay unconfirmed
+  (the Project statuses were settled later, by the second run).
 - The two tool tables (`skills/warehouse/scripts/linear-mcp-tools.json` and
   `evals/linear/fixtures/mcp-linear-tools.json`) disagreed on `list_teams`: the real run read it through MCP,
   but the warehouse table listed it under `orca_can_do`. PLAN-334 moved it to `tools` and added

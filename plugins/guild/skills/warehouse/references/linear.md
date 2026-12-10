@@ -109,7 +109,7 @@ The rules the lines above carry:
 - **The reader never writes the config.** Writing it for the user belongs to the first check-in.
 
 The team key is the one value that decides whose Linear team the guild reads and writes, and it comes
-from `.guild/config.yaml` `linear.team` and nowhere else. The plugin has no fixed team. Never guess it.
+from `.guild/config.yaml` `linear.team` of the repository (a setting of each repository) and nowhere else. The plugin has no fixed team. Never guess it.
 
 The `linear:` block is flat `key: value` lines. These are all the keys it accepts. A skill that needs a
 status or a label name uses the variable of the key, never the default word:
@@ -382,12 +382,12 @@ guild never writes Backlog.
 **The statuses of a Linear Project.** Seen on 2026-12-10, each set on the sandbox Project with `save_project {state}`
 and read back: Backlog (type `backlog`), Planned (type `planned`), In Progress and In Review (type `started`),
 Completed (type `completed`) and Canceled (type `canceled`). **All six are confirmed.** The second run moved the
-Project In Progress, Planned, Completed, Canceled, In Progress and Backlog, one write each, and no write was refused,
-so a move from any of them to any other is allowed (the run did not try every pair). The answer holds the new
+Project from In Progress to Planned, Completed, Canceled, In Progress and Backlog, one write each, and no write was
+refused, so none of the moves that were tried is refused (the other pairs were not tried). The answer holds the new
 `status {id, name, type}` and the dates Linear keeps: `completedAt` is set by the move to Completed and cleared by
 the next move, `canceledAt` is set by the move to Canceled and cleared by the next move, and a Project that was
-Canceled goes back to In Progress with `save_project {state: "In Progress"}` (so the reopen of 4.25 works for a
-Project). Moving to In Progress also set the start date by itself, once. No tool lists the Project statuses (there is
+Canceled goes back to In Progress with `save_project {state: "In Progress"}`. The move Canceled to Backlog, which the
+reopen of 4.25 writes, was not tried, so it is **unconfirmed**. Moving to In Progress also set the start date by itself, once. No tool lists the Project statuses (there is
 no such tool), so the full list cannot be read, and a workspace may have more statuses than these six. A status the
 workspace lacks is refused with the text of 0.4. **Unconfirmed:** whether the list of Project statuses is the
 workspace's or the lead team's (the refusal of 0.4 says the status is matched within the lead team's status scope;
@@ -3023,14 +3023,15 @@ ones).
 The claim of 4.9 refuses a plan while its project is `Completed`, so the orchestrator reopens the work first,
 in these ordered writes (3.8 finishes a stop halfway). **Read the project first and check that it is
 `Completed`** (3.6): the writes below are for that state only, and a project in another state is reported and
-left alone.
+left alone. One exception: a project that is `In Progress`, still holds the review stamps and has a requirement that is
+`<status_todo>` is a reopen that stopped after write 2, so a repeat resumes at write 3.
 
 ```json
 get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
-status is `Completed`.
+status is `Completed` (or the half state above).
 
 1. **Each fix plan's requirement goes back to `<status_todo>` first.** The requirement is moved before the
    project, so that a stop after this write cannot let the roll-up finish the project again (see the reason
@@ -3065,7 +3066,9 @@ status is `Completed`.
 4. **Write the move comments last:** `done -> open` on each requirement (above) and `done -> in-progress` on
    the project, with `save_comment` as in 4.3.
 
-**Why this order.** The requirement goes first on purpose. A stop after write 1 leaves a `Completed` project
+**Why this order.** The requirement goes first on purpose. (A stop after write 2 leaves an `In Progress` project that
+still holds its stamps, with a `<status_todo>` requirement: the roll-up lists no move for it, and the helper reports
+the breach `reviewed-before-done` (G4). A repeat resumes at write 3.) A stop after write 1 leaves a `Completed` project
 that still holds its review stamps, with a requirement that is `<status_todo>` and an open fix plan. The roll-up
 lists no move for it (a project with a requirement that is not done is never finished), and the helper reports
 that half state as the breach `project-done-requirement-not-done` (G5). A repeat reads the project, the
@@ -3313,7 +3316,7 @@ itself:** it only reads it and takes it in.
    2. **Reset the requirement of each fix plan.** A plan made under a requirement that is `<status_done>` is
       checked as 4.12 says: read the requirement, and when it is `<status_done>`, set it back to
       `<status_todo>` and write its `done -> open` move comment (4.12, "A fix plan in a project that is
-      already `Completed`", write 2). Without this, the roll-up would list the project `in-progress ->
+      already `Completed`", the write of the requirement). Without this, the roll-up would list the project `in-progress ->
       done` again once the stamps are cleared, because its requirement is done.
    3. **Write the move comment** on the project, with the reason after the move, as `sent back by owner:`
       and the reason (1.6, a reason of 1 to 500 characters; no new kind is written):

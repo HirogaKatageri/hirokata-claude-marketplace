@@ -88,8 +88,8 @@ This step reads only. If it fails, stop. Make no write.
    list_teams {}
    ```
 
-   Success: the answer lists the teams of the account, and one of them has the key `<team>` (the team
-   named Engineering). Write down the prefix, and the key, name and identifier of the team.
+   Success: the answer lists the teams of the account, and one of them has the key `<team>` (the name
+   of the config team). Write down the prefix, and the key, name and identifier of the team.
 
 2. **If the call fails or no prefix has a Linear tool:** stop with the message of step c in the table of
    `linear.md` 0.6, word for word. **If the answer does not hold `<team>`:** stop with the message of step d

@@ -338,7 +338,7 @@ The run must fail.
 | Static trigger check | Every `case.yaml` under `evals/triggers/` parses; the two Linear cases have every key, the tool list `[Skill, Read, Glob, Grep]`, the graders with `max: 0` for `mcp__linear` and `orca linear`, and a prompt with no word of another skill; the eight old cases are `unchanged` | Free | `python3 -I plugins/guild/evals/linear/trigger-check.py` | `trigger-check.py`, `fixtures/trigger-cases.sha256`, `../triggers/` |
 | Guard, no browser test | No browser driver is named in `evals/linear/` or `evals/triggers/linear-*`, and no directory named `e2e` exists | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `check.sh` |
 | Guard, no network | No test or script imports a network library or runs a download program. `socket` is imported only by the four earlier files that prove it is blocked | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `check.sh` |
-| Guard, no write outside the sandbox | The sandbox config holds exactly one team key, and `sandbox-setup.md` names the team only as `<team>` (the key comes from the config, or from the private copy named by `GUILD_SANDBOX_CONFIG`). Every Initiative and Project name is `guild-linear-sandbox`, and the closed list has one heading. In the four files of the run, no real id (a uuid that is not a fixture id), no Linear address with a workspace name, and no home path appear | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `sandbox-setup.md`, `sandbox-config.yaml`, `sandbox-report.md`, `open-facts.md` |
+| Guard, no write outside the sandbox | The sandbox config holds exactly one team key, and `sandbox-setup.md` names the team only as `<team>` (the key comes from the config, or from the private copy named by `GUILD_SANDBOX_CONFIG`). Every Initiative and Project name is `guild-linear-sandbox`, and the closed list has one heading. In the four files of the run, no real id (a uuid that is not a fixture id, a short id prefix, a 32 character id, a sandbox address slug), no Linear address with a workspace name, and no home path appear in any text file of the plugin, and the shipped sandbox config holds the example key `ENG` | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `sandbox-setup.md`, `sandbox-config.yaml`, `sandbox-report.md`, `open-facts.md` |
 | The runner | All of the above, in one run, with a count | Free | `bash plugins/guild/evals/linear/check.sh` | All of the above |
 | The four local and Kumiai checks | `schema-check.sh`, `issue-close-check.sh`, `upgrade-check.sh`, `kumiai-42-check.sh` | Free (needs `tursodb`) | `bash plugins/guild/evals/linear/check.sh --all` | `evals/board/`, `tursodb` |
 | The two Linear trigger cases | `linear-check-in` and `linear-brief` still fire on a board that lives in Linear | **Paid. Not run without the owner's permission.** | `claude plugin eval plugins/guild/evals/triggers/linear-check-in` and `.../linear-brief` | `../triggers/linear-check-in/`, `../triggers/linear-brief/`, a signed-in `claude` |
@@ -355,7 +355,7 @@ is not changed to hide it.
 ### The sandbox setup
 
 `sandbox-setup.md` is the one place where the guild writes to Linear for real. It creates a closed list of
-objects in team `ENG` only (the team labels, the project label, one Initiative and one Project, both named
+objects in the one sandbox team (the `team` key of the sandbox config, `ENG` in the shipped example) only (the team labels, the project label, one Initiative and one Project, both named
 `guild-linear-sandbox`), looks each one up by name first, and can be run twice without making a second copy.
 It reads its names from `sandbox-config.yaml`. The repository's own `.guild/config.yaml` is never used and
 never changed. The builder who follows it writes the report to `sandbox-report.md`, and the facts the run
@@ -408,7 +408,7 @@ and one failed on 15 calls of `skills/check-in/references/board-linear.md` that 
 were changed (PLAN-333). The unit suite runs 1273 tests (the first record of this run said 1203); the new test of the two
 tool tables (`test_linear_mcp_tool_tables.py`) adds 4 of them.
 
-**The real run.** On 2026-12-10 the orchestrator made one real run on Linear, team `ENG`, with `sandbox-setup.md`
+**The real run.** On 2026-12-10 the orchestrator made one real run on Linear, in the owner's own team (shown in this folder as the example key `ENG`), with `sandbox-setup.md`
 and `sandbox-config.yaml`. It made 17 team issue labels, one workspace project label (`proposed`), one
 Initiative and one Linear Project (both `guild-linear-sandbox`), then wrote on those two only: a Project status
 move to In Review and back, a Guild record, a project label, a patch, six comments and two status updates.

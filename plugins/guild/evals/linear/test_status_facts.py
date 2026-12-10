@@ -60,6 +60,9 @@ class PageStatesTheFactsTest(guard.GuardedTestCase):
         for word in ("Backlog", "Planned", "In Progress", "In Review", "Completed", "Canceled"):
             self.assertIn(word, text)
 
+    def test_the_page_keeps_canceled_to_backlog_unconfirmed(self):
+        self.assertRegex(page(), r"Canceled to Backlog, which the\s+reopen of 4\.25 writes, was not tried, so it is \*\*unconfirmed\*\*")
+
     def test_the_page_says_all_five_initiative_statuses_are_confirmed(self):
         self.assertIn("**All five are confirmed:**", page())
 
