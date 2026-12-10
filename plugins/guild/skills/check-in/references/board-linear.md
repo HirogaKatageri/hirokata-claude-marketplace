@@ -53,7 +53,8 @@ finish-as fact and no close-as fact, so none of the two-way text of the Kumiai p
 reason comment first, then the status Canceled (§ *Close or reopen an issue*).
 
 The MCP argument names and the Project and Initiative status words, the Project status In Review
-included, follow `linear.md` 0.3 and 0.5 and are unconfirmed until PROJ-020.
+included, follow `linear.md` 0.3 and 0.5. The run of 2026-12-10 settled the argument names and the
+Project status `In Review`; the Project statuses Planned, Completed and Canceled stay unconfirmed.
 
 ### The helper script
 
@@ -95,7 +96,7 @@ rm -f "$rows"
   read has them already.
 
 ```json
-list_comments {"projectId": "<project>"}
+list_comments {"projectId": "<project>", "orderBy": "createdAt"}
 ```
 
 The output fields this page reads, names only (a change to the script's output is one edit here):
@@ -166,7 +167,7 @@ orca linear status set <REQ> --to '<status_done>' --json
 ```
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 ```json
@@ -174,7 +175,7 @@ save_project {"id": "<project>", "state": "Completed"}
 ```
 
 ```json
-get_initiative {"id": "<initiative>"}
+get_initiative {"query": "<initiative>"}
 ```
 
 ```json
@@ -317,7 +318,7 @@ Report in the four or five lines of the skill, not as rows. A project that waits
 named with the date it began to wait and its pull request address when the record has one. It waits for
 its owner: offer nothing that clears it (§ *After a Send back*). A project or plan that depends on it is
 blocked by it, and the report names its status as "waiting for human review". It is the Project status
-`In Review`, which is unconfirmed until the sandbox run (PROJ-020).
+`In Review`, which was seen on 2026-12-10.
 
 **Issues filed on cancelled work.** Linear closes none. Close each row of
 `issues_open_on_cancelled_work` with the close of § *Close or reopen an issue*, with a reason such as
@@ -337,7 +338,7 @@ get_user {"query": "me"}
 ```
 
 ```json
-list_comments {"initiativeId": "<initiative>", "cursor": "<cursor>"}
+list_comments {"initiativeId": "<initiative>", "orderBy": "createdAt", "cursor": "<cursor>"}
 ```
 
 Keep the guild comments of the kind `fact:last-checkin` whose agent is `orchestrator` and whose author is
@@ -401,11 +402,11 @@ card only for a project that is proposed: its status is Backlog and it carries t
 Read the Project and its goal with the MCP tools, and the requirements and plans with Orca:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 ```json
-get_initiative {"id": "<initiative>"}
+get_initiative {"query": "<initiative>"}
 ```
 
 ```bash
@@ -463,7 +464,7 @@ does not list it, and nothing is written for it. Read the project, check that it
 that it does not carry the label `proposed` yet, then write, read back, and write the move comment:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 ```json
@@ -606,7 +607,7 @@ approved (Planned) or running (In Progress), or that is in the Project status `I
 project, and check its status and that its record has `approved_by`:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 A project that waits for human review is frozen (§ *Close the documentation*, waiting for human
@@ -765,7 +766,7 @@ that is not in the Project status `In Review`, which is the freeze of § *Close 
 Read it (recipe 4.5):
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 The project is in one of three states. The first is a stop that has not begun. The other two are a stop
@@ -783,7 +784,7 @@ In the two continue states read the comments of the Project too, and compare the
 newest `stopped` comment (recipe 4.5):
 
 ```json
-list_comments {"projectId": "<project>"}
+list_comments {"projectId": "<project>", "orderBy": "createdAt"}
 ```
 
 Any other state (a draft, a proposed project with no stop to finish, a finished project, one that waits
@@ -888,7 +889,7 @@ orca linear issue <REQ> --json
 ```
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Link the issue to the fix plan. Rewrite the description of the issue with the header line
@@ -1023,7 +1024,7 @@ The review is recorded once the findings are filed (recipe 4.13 *Record the revi
 writes nothing. First check the reviewer (§ *Review scope*). Then read the project:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 **Check** that its status is Completed and that its record has no `reviewed_at`. A project the owner sent
@@ -1058,7 +1059,7 @@ rounds and Step 5.3 are the skill's and are unchanged.
 On Kumiai the owner ends a waiting project with two buttons and the board writes a `sent-back` event. On
 Linear the owner works in Linear itself, and the guild reads what the owner did. A project waits for the
 owner as the Project status `In Review` (§ *Close the documentation*, waiting for human review).
-**`In Review` is unconfirmed until the sandbox run (PROJ-020).** **Mark done and Send back are the
+**`In Review` was seen on 2026-12-10.** **Mark done and Send back are the
 owner's.** The guild never offers them and never makes them.
 
 **What the owner does.**
@@ -1090,7 +1091,7 @@ never moves a project that matches this rule while it waits to be settled.
 **The reason.** Read the comments of the project:
 
 ```json
-list_comments {"projectId": "<project>"}
+list_comments {"projectId": "<project>", "orderBy": "createdAt"}
 ```
 
 The reason is the newest comment that begins `Send back:` and is newer than `moved_at`, the move into
@@ -1211,7 +1212,7 @@ documentation*), and the closing write sets the Project status `In Review` again
 and not `In Review`, which is the freeze of § *Close the documentation*:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 A project in any other state is reported and left alone. A project the owner sent back is already In
@@ -1265,7 +1266,7 @@ project to Completed again.
 
 A finished project is Completed until this step moves it to the Project status `In Review`, so that flip
 is expected. The status mapping of GOAL-006 keeps the project out of Completed while it waits for its
-owner. **`In Review` is unconfirmed until the sandbox run (PROJ-020) tests it for real.**
+owner. **The run of 2026-12-10 moved a Project to `In Review` and back.**
 
 **Check the librarian's work first.** Only the orchestrator closes the documentation, never the librarian,
 a builder or a reviewer. Read the Documents of this Linear Project (recipe 4.16 *Doc write*, and 4.22 for
@@ -1287,7 +1288,7 @@ copied here.** On Linear the clock of a Document is its updated time. Skip only 
 one Document and every Document has an updated time at or after the `reviewed_at` of the project,
 compared as times and not as text (an earlier closing was refused). Then close once more in this session.
 A project the owner sent back always gets the librarian again. A Document the owner edited after the
-librarian counts as current. The updated time is unconfirmed on Linear (settled by PROJ-020): when a
+librarian counts as current. The updated time of a Document is unconfirmed on Linear (the run of 2026-12-10 read no Document): when a
 Document has none, run the librarian.
 
 **The closing write** (recipe 4.14 *Record the documentation*, "Finished as `for-human-review`") is one
@@ -1408,7 +1409,7 @@ project that waits for human review has no label to remove: its status is `In Re
 replaces it.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 ```json
@@ -1480,11 +1481,11 @@ orca linear issue <REQ> --json
 ```
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 ```json
-get_initiative {"id": "<initiative>"}
+get_initiative {"query": "<initiative>"}
 ```
 
 A reopen writes the status first and the two comments after it, so a comment never says "reopened"
@@ -1584,7 +1585,7 @@ Initiatives have no switch, so the goal is marked in the record at the end of it
 whole description, replace the record alone, write it back, and read it back:
 
 ```json
-get_initiative {"id": "<initiative>"}
+get_initiative {"query": "<initiative>"}
 ```
 
 ```json
@@ -1624,7 +1625,7 @@ not closed, set it to Completed and write the move comment (`open -> done` or `i
 goal that is already closed or cancelled is told to the user and nothing is written:
 
 ```json
-get_initiative {"id": "<initiative>"}
+get_initiative {"query": "<initiative>"}
 ```
 
 ```json
@@ -1710,7 +1711,7 @@ only when its agent is `orchestrator` and its author is the signed-in user
   ```
 
   ```json
-  list_comments {"initiativeId": "<initiative>", "cursor": "<cursor>"}
+  list_comments {"initiativeId": "<initiative>", "orderBy": "createdAt", "cursor": "<cursor>"}
   ```
 
   Page each Initiative to its end. Pair the comments by the id after `shift `. **A shift is open when a
@@ -1739,7 +1740,7 @@ backends, and the branch is `guild/shift-` and the same time, for example `guild
 The time has no colons, so the one id is valid in the branch name (recipe 4.21). The budget is fixed here:
 3 projects and 120 minutes unless the user named others, asked once. The records carry no secret and the
 owner can read them in Linear. The stall counter is the one allowed form of recipe 4.21, a `log` comment of
-the orchestrator on the Initiative (**unconfirmed** until PROJ-020), and it is read the same way as the
+the orchestrator on the Initiative (**unconfirmed**: the run of 2026-12-10 did not use it), and it is read the same way as the
 records.
 
 **Approval rule 1** (the project never stopped) reads the issues of the project with the source label

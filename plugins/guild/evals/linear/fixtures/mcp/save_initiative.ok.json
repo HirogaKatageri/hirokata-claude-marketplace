@@ -1,0 +1,31 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key IMA is the sandbox team's. The Initiative key is `id` (`I-n`) and `status` is a word (`Planned` was seen). UNCONFIRMED: the values of `priority` and the other statuses (the enum is Proposed, Planned, Active, Completed, Canceled).",
+  "answer": {
+    "id": "I-1",
+    "uuid": "init-1-uuid",
+    "name": "<title>",
+    "summary": null,
+    "description": "<body>",
+    "url": "https://linear.app/example/initiative/title-abc",
+    "color": null,
+    "icon": null,
+    "status": "Planned",
+    "priority": {
+      "value": 0,
+      "name": "No priority"
+    },
+    "targetDate": null,
+    "health": null,
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-10T09:00:00Z",
+    "owner": null,
+    "creator": {
+      "id": "user-1",
+      "name": "Test User"
+    },
+    "leadTeam": null,
+    "parentInitiatives": [],
+    "labels": [],
+    "resources": []
+  }
+}

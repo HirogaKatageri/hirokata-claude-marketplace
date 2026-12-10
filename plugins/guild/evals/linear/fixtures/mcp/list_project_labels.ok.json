@@ -1,0 +1,15 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key IMA is the sandbox team's. The values of `color`, `description` and `archivedAt` are placeholders: UNCONFIRMED.",
+  "answer": {
+    "labels": [
+      {
+        "id": "project-label-1",
+        "name": "proposed",
+        "color": "#4EA7FC",
+        "description": null,
+        "archivedAt": null
+      }
+    ],
+    "hasNextPage": false
+  }
+}

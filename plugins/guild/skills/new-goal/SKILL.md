@@ -260,8 +260,8 @@ A project can take a new requirement **only** when it is a draft (the Project st
 | cancelled (Canceled) | no | it is closed |
 | in the Project status `In Review` (`for-human-review`) | no | it is frozen while it waits for its owner: not done, not ready and not lost |
 
-The Linear status names in this table (Backlog, Planned, Completed, Canceled and the Project status
-`In Review`) are unconfirmed until the sandbox run (PROJ-020).
+The Project status `In Review` and Backlog were seen on 2026-12-10. The Linear status names Planned,
+Completed and Canceled are unconfirmed: the run did not move a Project to them.
 
 For an approved, running or done project, offer a **new project** under the same goal instead (Step 4).
 

@@ -101,7 +101,7 @@ that is wrong on Linear, and every section named here is in `references/board-li
   the project to Completed or Canceled except as the user says in a check-in (cancel only), and you never
   touch its stamps. Mark done (the owner sets Completed) and Send back (the owner sets In Progress and
   writes a `Send back:` comment) are the owner's (*Close the documentation*, *After a Send back*).
-  `In Review` is unconfirmed until the sandbox run (PROJ-020).
+  `In Review` was seen on 2026-12-10.
 - **The approval** is asked in the chat first and only then written: the record, then Planned, then the
   approval comment (*Propose, approve, send back*).
 - **Every status move** gets a move comment (*Move comments*).
@@ -177,7 +177,8 @@ Any value other than `local`, `kumiai` and `linear` is a stop that names the val
   with no team in the `linear:` block is a stop that tells the user to fix `.guild/config.yaml`. The
   config is read by the reader of `linear.md` section 0.1, and this skill carries no second copy of it.
   The MCP argument names and the Project and Initiative status words, the Project status `In Review`
-  included, follow `linear.md` 0.3 and 0.5 and are unconfirmed until PROJ-020.
+  included, follow `linear.md` 0.3 and 0.5. The run of 2026-12-10 settled the argument names and the
+  Project status `In Review`; the Project statuses Planned, Completed and Canceled stay unconfirmed.
   Never open `.guild/guild.db`, and never fall back to `tursodb`, to Kumiai tools or to a copy of the
   board when a Linear tool is missing: stop and say so.
 
@@ -262,8 +263,8 @@ the moment the first Initiative is made.
 
 The seventh is not a step of setup either. No tool reads the Project statuses, so setup cannot check
 `In Review` and says "not checked" for it. The first write that sets `In Review` (recipe 4.14) stops with
-the seventh message when it is refused or the status is unknown. `In Review` is unconfirmed until the
-sandbox run (PROJ-020) tests the move once for real.
+the seventh message when it is refused or the status is unknown. `In Review` was seen on 2026-12-10: the
+run moved a Project to it and back once for real.
 
 A check whose input failed (message 4 needs the team list, message 5 needs the team) is skipped, and the
 script's `skip` line says so. When Orca and the MCP server are on different Linear workspaces, the team

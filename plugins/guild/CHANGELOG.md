@@ -80,6 +80,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   assertion for every breach, and a test fails when it and the script disagree. 106 more unit tests
   with mocked rows. The local and Kumiai text of the skills is unchanged except the lines that name
   the backends.
+- **Linear sandbox setup, one real run and free evals (PROJ-020, for `backend: linear`).**
+  `evals/linear/sandbox-setup.md` is the one written setup that writes to Linear: it creates only the
+  team labels, one Initiative and one Linear Project named `guild-linear-sandbox` in team `IMA`, and is
+  safe to run twice. It ran for real on 2026-12-10; `sandbox-report.md` lists every object with its
+  address for cleanup, and `open-facts.md` lists what the run settled. The run showed that the Project
+  status `In Review` exists and works, that `get_project` takes `query`, that `save_project` takes
+  `addTeams` and `addInitiatives`, that comments read back newest first, and that Linear rewrites the
+  Markdown of a description body but keeps the Guild record block exact. `references/linear.md`, the
+  recipes and the mock fixtures were corrected on those lines only. The free runner
+  `evals/linear/check.sh` runs the helper tests, the mocked orca and MCP tests, a life walk, the
+  recipe check on `board-linear.md` and the skills, a static check of two new trigger cases, and
+  guards (no end-to-end test, no network, one team, one set of sandbox names). The two trigger cases
+  `evals/triggers/linear-check-in` and `linear-brief` are paid and have not been run. Orca for Linear
+  is not connected, so every `orca linear` step is tested with mocked calls only.
 
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**

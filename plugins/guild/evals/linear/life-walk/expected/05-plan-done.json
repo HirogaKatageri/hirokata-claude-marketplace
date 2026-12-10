@@ -1,0 +1,834 @@
+{
+ "stage": "05-plan-done",
+ "output": {
+  "generated_at": "2026-12-10T08:40:00Z",
+  "plans_ready": [
+   {
+    "id": "IMA-4",
+    "requirement": "IMA-1",
+    "project": "P-IMA-1",
+    "goal": "Walk the export",
+    "kind": "build",
+    "priority": 3,
+    "needs": "test-authoring",
+    "files": [
+     "src/export.test.ts"
+    ],
+    "title": "Test the export function"
+   },
+   {
+    "id": "IMA-5",
+    "requirement": "IMA-2",
+    "project": "P-IMA-1",
+    "goal": "Walk the export",
+    "kind": "build",
+    "priority": 3,
+    "needs": "implement",
+    "files": [
+     "src/import.ts"
+    ],
+    "title": "Read the export file back"
+   }
+  ],
+  "plans_blocked": [],
+  "plans_running": [],
+  "plans_stuck": [],
+  "goals_without_projects": [],
+  "projects_without_requirements": [],
+  "requirements_without_plans": [],
+  "plans_without_capabilities": [],
+  "projects_to_propose": [],
+  "projects_proposed": [],
+  "projects_ready": [
+   {
+    "id": "P-IMA-1",
+    "goal": "Walk the export",
+    "priority": 3,
+    "status": "in-progress",
+    "shape": "single",
+    "plans_open": 2,
+    "plans_running": 0,
+    "plans_done": 1,
+    "title": "Export to a file"
+   }
+  ],
+  "projects_to_review": [],
+  "projects_to_document": [],
+  "projects_for_human_review": [],
+  "projects_sent_back": [],
+  "goals_complete": [],
+  "goal_progress": [
+   {
+    "id": "Walk the export",
+    "status": "in-progress",
+    "priority": 3,
+    "projects_total": 1,
+    "projects_done": 0,
+    "success_criteria": "A user can export their data in one file and read it again.",
+    "title": "Walk the export",
+    "projects_cancelled": 0
+   }
+  ],
+  "project_progress": [
+   {
+    "id": "P-IMA-1",
+    "goal": "Walk the export",
+    "status": "in-progress",
+    "priority": 3,
+    "shape": "single",
+    "requirements_total": 2,
+    "requirements_done": 0,
+    "open_issues": 0,
+    "after_done": "-",
+    "title": "Export to a file",
+    "requirements_cancelled": 0
+   }
+  ],
+  "requirement_progress": [
+   {
+    "id": "IMA-1",
+    "project": "P-IMA-1",
+    "status": "in-progress",
+    "priority": 3,
+    "plans_total": 2,
+    "plans_done": 1,
+    "title": "A user can export their data",
+    "plans_cancelled": 0
+   },
+   {
+    "id": "IMA-2",
+    "project": "P-IMA-1",
+    "status": "open",
+    "priority": 3,
+    "plans_total": 1,
+    "plans_done": 0,
+    "title": "The export file can be read again",
+    "plans_cancelled": 0
+   }
+  ],
+  "open_issues": [],
+  "issues_without_fix": [],
+  "issues_open_on_cancelled_work": [],
+  "docs_current": [],
+  "brief": {
+   "facts": [
+    {
+     "ord": 1,
+     "fact": "generated_at",
+     "value": "2026-12-10T08:40:00Z"
+    },
+    {
+     "ord": 2,
+     "fact": "last_checkin",
+     "value": "null"
+    },
+    {
+     "ord": 3,
+     "fact": "goals_open",
+     "value": "1"
+    },
+    {
+     "ord": 4,
+     "fact": "goals_without_projects",
+     "value": "0"
+    },
+    {
+     "ord": 5,
+     "fact": "goals_complete",
+     "value": "0"
+    },
+    {
+     "ord": 6,
+     "fact": "projects_open",
+     "value": "1"
+    },
+    {
+     "ord": 7,
+     "fact": "projects_draft",
+     "value": "0"
+    },
+    {
+     "ord": 8,
+     "fact": "projects_to_propose",
+     "value": "0"
+    },
+    {
+     "ord": 9,
+     "fact": "projects_proposed",
+     "value": "0"
+    },
+    {
+     "ord": 10,
+     "fact": "projects_stopped",
+     "value": "0"
+    },
+    {
+     "ord": 11,
+     "fact": "projects_ready",
+     "value": "1"
+    },
+    {
+     "ord": 12,
+     "fact": "projects_to_review",
+     "value": "0"
+    },
+    {
+     "ord": 13,
+     "fact": "projects_to_document",
+     "value": "0"
+    },
+    {
+     "ord": 14,
+     "fact": "projects_for_human_review",
+     "value": "0"
+    },
+    {
+     "ord": 15,
+     "fact": "requirements_open",
+     "value": "2"
+    },
+    {
+     "ord": 16,
+     "fact": "requirements_without_plans",
+     "value": "0"
+    },
+    {
+     "ord": 17,
+     "fact": "plans_ready",
+     "value": "2"
+    },
+    {
+     "ord": 18,
+     "fact": "plans_blocked",
+     "value": "0"
+    },
+    {
+     "ord": 19,
+     "fact": "plans_running",
+     "value": "0"
+    },
+    {
+     "ord": 20,
+     "fact": "plans_stuck",
+     "value": "0"
+    },
+    {
+     "ord": 21,
+     "fact": "plans_done",
+     "value": "1"
+    },
+    {
+     "ord": 22,
+     "fact": "issues_open",
+     "value": "0"
+    },
+    {
+     "ord": 23,
+     "fact": "issues_critical",
+     "value": "0"
+    },
+    {
+     "ord": 24,
+     "fact": "issues_without_fix",
+     "value": "0"
+    },
+    {
+     "ord": 25,
+     "fact": "docs_current",
+     "value": "0"
+    },
+    {
+     "ord": 26,
+     "fact": "changes_since_checkin",
+     "value": "9"
+    },
+    {
+     "ord": 27,
+     "fact": "work_cancelled",
+     "value": "0"
+    }
+   ]
+  },
+  "recent_changes": [
+   {
+    "ts": "2026-12-10T08:30:03Z",
+    "actor": "orchestrator",
+    "verb": "moved",
+    "subject_type": "goal",
+    "subject": "Walk the export",
+    "subject_title": "Walk the export",
+    "phrase": "open -> in-progress"
+   },
+   {
+    "ts": "2026-12-10T08:30:02Z",
+    "actor": "orchestrator",
+    "verb": "moved",
+    "subject_type": "project",
+    "subject": "P-IMA-1",
+    "subject_title": "Export to a file",
+    "phrase": "approved -> in-progress"
+   },
+   {
+    "ts": "2026-12-10T08:30:01Z",
+    "actor": "orchestrator",
+    "verb": "moved",
+    "subject_type": "requirement",
+    "subject": "IMA-1",
+    "subject_title": "A user can export their data",
+    "phrase": "open -> in-progress"
+   },
+   {
+    "ts": "2026-12-10T08:20:00Z",
+    "actor": "orchestrator",
+    "verb": "moved",
+    "subject_type": "project",
+    "subject": "P-IMA-1",
+    "subject_title": "Export to a file",
+    "phrase": "proposed -> approved"
+   },
+   {
+    "ts": "2026-12-10T08:10:00Z",
+    "actor": "orchestrator",
+    "verb": "moved",
+    "subject_type": "project",
+    "subject": "P-IMA-1",
+    "subject_title": "Export to a file",
+    "phrase": "draft -> proposed"
+   },
+   {
+    "ts": "2026-12-10T07:12:00Z",
+    "actor": "-",
+    "verb": "updated",
+    "subject_type": "plan",
+    "subject": "IMA-5",
+    "subject_title": "Read the export file back",
+    "phrase": ""
+   },
+   {
+    "ts": "2026-12-10T07:11:30Z",
+    "actor": "-",
+    "verb": "updated",
+    "subject_type": "plan",
+    "subject": "IMA-4",
+    "subject_title": "Test the export function",
+    "phrase": ""
+   },
+   {
+    "ts": "2026-12-10T07:11:00Z",
+    "actor": "-",
+    "verb": "updated",
+    "subject_type": "plan",
+    "subject": "IMA-3",
+    "subject_title": "Write the export function",
+    "phrase": ""
+   },
+   {
+    "ts": "2026-12-10T07:10:30Z",
+    "actor": "-",
+    "verb": "updated",
+    "subject_type": "requirement",
+    "subject": "IMA-2",
+    "subject_title": "The export file can be read again",
+    "phrase": ""
+   }
+  ],
+  "recent_changes_truncated": false,
+  "moves": [],
+  "breaches": {
+   "G1": [],
+   "G2": [],
+   "G3": [],
+   "G4": [],
+   "G5": [],
+   "G6": [],
+   "G7": [],
+   "G8": [],
+   "G9": [],
+   "G10": [],
+   "C1.a": [],
+   "C1.b": [],
+   "C3.a": []
+  },
+  "checked": [
+   "G1",
+   "G2",
+   "G3",
+   "G4",
+   "G5",
+   "G6",
+   "G7",
+   "G8",
+   "G9",
+   "G10",
+   "C1.a",
+   "C1.b",
+   "C3.a"
+  ],
+  "not_checked": [
+   {
+    "id": "who-moved-a-status",
+    "reason": "Linear rows do not say who moved a status, so a move by the wrong agent cannot be seen."
+   },
+   {
+    "id": "owner-decision",
+    "reason": "Whether the owner really decided: a Guild record names the approver, but anyone can write it."
+   },
+   {
+    "id": "move-order",
+    "reason": "The order of moves in time: the rows hold the latest status, not the history of moves."
+   },
+   {
+    "id": "G9",
+    "reason": "Events are written with known words: Linear keeps no event table, so only the cancel reason is read."
+   },
+   {
+    "id": "G11",
+    "reason": "Nothing was deleted: a deleted row leaves no gap in Linear that a read can see."
+   },
+   {
+    "id": "G5.progress-counts-cancelled",
+    "reason": "Local only: it compares a SQL progress view with the tables, and there are no SQL views here."
+   },
+   {
+    "id": "G5.cancelled-work-listed",
+    "reason": "Local only: it reads the SQL views of ready and blocked plans, and there are no SQL views here."
+   },
+   {
+    "id": "C2.a",
+    "reason": "One approval then fixes need none: needs the history of approvals and stops."
+   },
+   {
+    "id": "C3.b",
+    "reason": "The shape matches the staffing: needs who built each plan over time."
+   },
+   {
+    "id": "C3.c",
+    "reason": "One project at a time and no shared files: needs a view of what ran at the same moment."
+   },
+   {
+    "id": "C3.d",
+    "reason": "A failure is an issue and the plan stays stuck: needs the order of the failure and the move."
+   },
+   {
+    "id": "C4",
+    "reason": "A wrong requirement sends the project back: needs the history of the stop."
+   },
+   {
+    "id": "C5.a",
+    "reason": "A fresh reviewer and one issue per finding: needs who reviewed and when."
+   },
+   {
+    "id": "C5.b",
+    "reason": "One fix round then the user: needs the history of reopenings."
+   },
+   {
+    "id": "C6",
+    "reason": "Document then goals: needs the events of the documentation step."
+   },
+   {
+    "id": "S",
+    "reason": "The shift checks need the shift events, the git tree and the branch."
+   },
+   {
+    "id": "B1",
+    "reason": "The brief writes nothing: needs a before and after comparison of the board."
+   },
+   {
+    "id": "B2",
+    "reason": "Every view still resolves: there are no SQL views here, the lists of this script stand in for them."
+   },
+   {
+    "id": "D1",
+    "reason": "The dashboard page exists and is whole: it is a file, and the script reads none."
+   },
+   {
+    "id": "D2",
+    "reason": "The dashboard page carries no raw SQL error: it is a file, and the script reads none."
+   }
+  ],
+  "ok": true,
+  "rows": {
+   "goals": [
+    {
+     "id": "Walk the export",
+     "status": "in-progress",
+     "priority": 3,
+     "title": "Walk the export",
+     "success_criteria": "A user can export their data in one file and read it again.",
+     "auto_close": true,
+     "link": "https://linear.app/example/initiative/walk-the-export"
+    }
+   ],
+   "projects": [
+    {
+     "id": "P-IMA-1",
+     "goal_id": "Walk the export",
+     "status": "in-progress",
+     "priority": 3,
+     "shape": "single",
+     "title": "Export to a file",
+     "approved_by": "user",
+     "approved_at": "2026-12-10T08:20:00Z",
+     "reviewed_by": null,
+     "reviewed_at": null,
+     "review_rounds": 0,
+     "documented_at": null,
+     "pull_request_url": null,
+     "depends_on": [],
+     "waiting_for_owner": false,
+     "record_ok": true,
+     "created_at": "2026-12-10T07:05:00.000Z",
+     "updated_at": "2026-12-10T07:05:00.000Z",
+     "link": "https://linear.app/example/project/p-ima-1"
+    }
+   ],
+   "requirements": [
+    {
+     "id": "IMA-1",
+     "project_id": "P-IMA-1",
+     "status": "in-progress",
+     "priority": 3,
+     "title": "A user can export their data",
+     "link": "https://linear.app/example/issue/1"
+    },
+    {
+     "id": "IMA-2",
+     "project_id": "P-IMA-1",
+     "status": "open",
+     "priority": 3,
+     "title": "The export file can be read again",
+     "link": "https://linear.app/example/issue/2"
+    }
+   ],
+   "plans": [
+    {
+     "id": "IMA-3",
+     "requirement_id": "IMA-1",
+     "project_id": "P-IMA-1",
+     "goal_id": "Walk the export",
+     "status": "done",
+     "kind": "build",
+     "priority": 3,
+     "needs": "implement",
+     "files": [
+      "src/export.ts"
+     ],
+     "depends_on": [],
+     "claimed_by": "developer",
+     "started_at": "2026-12-10T08:30:00Z",
+     "title": "Write the export function",
+     "link": "https://linear.app/example/issue/3"
+    },
+    {
+     "id": "IMA-4",
+     "requirement_id": "IMA-1",
+     "project_id": "P-IMA-1",
+     "goal_id": "Walk the export",
+     "status": "open",
+     "kind": "build",
+     "priority": 3,
+     "needs": "test-authoring",
+     "files": [
+      "src/export.test.ts"
+     ],
+     "depends_on": [
+      "IMA-3"
+     ],
+     "claimed_by": null,
+     "started_at": null,
+     "title": "Test the export function",
+     "link": "https://linear.app/example/issue/4"
+    },
+    {
+     "id": "IMA-5",
+     "requirement_id": "IMA-2",
+     "project_id": "P-IMA-1",
+     "goal_id": "Walk the export",
+     "status": "open",
+     "kind": "build",
+     "priority": 3,
+     "needs": "implement",
+     "files": [
+      "src/import.ts"
+     ],
+     "depends_on": [],
+     "claimed_by": null,
+     "started_at": null,
+     "title": "Read the export file back",
+     "link": "https://linear.app/example/issue/5"
+    }
+   ],
+   "issues": [],
+   "docs": [],
+   "goal_progress": [
+    {
+     "id": "Walk the export",
+     "status": "in-progress",
+     "priority": 3,
+     "projects_total": 1,
+     "projects_done": 0,
+     "success_criteria": "A user can export their data in one file and read it again.",
+     "title": "Walk the export",
+     "projects_cancelled": 0
+    }
+   ],
+   "project_progress": [
+    {
+     "id": "P-IMA-1",
+     "goal": "Walk the export",
+     "status": "in-progress",
+     "priority": 3,
+     "shape": "single",
+     "requirements_total": 2,
+     "requirements_done": 0,
+     "open_issues": 0,
+     "after_done": "-",
+     "title": "Export to a file",
+     "requirements_cancelled": 0
+    }
+   ],
+   "requirement_progress": [
+    {
+     "id": "IMA-1",
+     "project": "P-IMA-1",
+     "status": "in-progress",
+     "priority": 3,
+     "plans_total": 2,
+     "plans_done": 1,
+     "title": "A user can export their data",
+     "plans_cancelled": 0
+    },
+    {
+     "id": "IMA-2",
+     "project": "P-IMA-1",
+     "status": "open",
+     "priority": 3,
+     "plans_total": 1,
+     "plans_done": 0,
+     "title": "The export file can be read again",
+     "plans_cancelled": 0
+    }
+   ],
+   "recent_changes": [
+    {
+     "ts": "2026-12-10T08:30:03Z",
+     "actor": "orchestrator",
+     "verb": "moved",
+     "subject_type": "goal",
+     "subject": "Walk the export",
+     "subject_title": "Walk the export",
+     "phrase": "open -> in-progress"
+    },
+    {
+     "ts": "2026-12-10T08:30:02Z",
+     "actor": "orchestrator",
+     "verb": "moved",
+     "subject_type": "project",
+     "subject": "P-IMA-1",
+     "subject_title": "Export to a file",
+     "phrase": "approved -> in-progress"
+    },
+    {
+     "ts": "2026-12-10T08:30:01Z",
+     "actor": "orchestrator",
+     "verb": "moved",
+     "subject_type": "requirement",
+     "subject": "IMA-1",
+     "subject_title": "A user can export their data",
+     "phrase": "open -> in-progress"
+    },
+    {
+     "ts": "2026-12-10T08:20:00Z",
+     "actor": "orchestrator",
+     "verb": "moved",
+     "subject_type": "project",
+     "subject": "P-IMA-1",
+     "subject_title": "Export to a file",
+     "phrase": "proposed -> approved"
+    },
+    {
+     "ts": "2026-12-10T08:10:00Z",
+     "actor": "orchestrator",
+     "verb": "moved",
+     "subject_type": "project",
+     "subject": "P-IMA-1",
+     "subject_title": "Export to a file",
+     "phrase": "draft -> proposed"
+    },
+    {
+     "ts": "2026-12-10T07:12:00Z",
+     "actor": "-",
+     "verb": "updated",
+     "subject_type": "plan",
+     "subject": "IMA-5",
+     "subject_title": "Read the export file back",
+     "phrase": ""
+    },
+    {
+     "ts": "2026-12-10T07:11:30Z",
+     "actor": "-",
+     "verb": "updated",
+     "subject_type": "plan",
+     "subject": "IMA-4",
+     "subject_title": "Test the export function",
+     "phrase": ""
+    },
+    {
+     "ts": "2026-12-10T07:11:00Z",
+     "actor": "-",
+     "verb": "updated",
+     "subject_type": "plan",
+     "subject": "IMA-3",
+     "subject_title": "Write the export function",
+     "phrase": ""
+    },
+    {
+     "ts": "2026-12-10T07:10:30Z",
+     "actor": "-",
+     "verb": "updated",
+     "subject_type": "requirement",
+     "subject": "IMA-2",
+     "subject_title": "The export file can be read again",
+     "phrase": ""
+    }
+   ],
+   "brief_facts": [
+    {
+     "ord": 1,
+     "fact": "generated_at",
+     "value": "2026-12-10T08:40:00Z"
+    },
+    {
+     "ord": 2,
+     "fact": "last_checkin",
+     "value": "null"
+    },
+    {
+     "ord": 3,
+     "fact": "goals_open",
+     "value": "1"
+    },
+    {
+     "ord": 4,
+     "fact": "goals_without_projects",
+     "value": "0"
+    },
+    {
+     "ord": 5,
+     "fact": "goals_complete",
+     "value": "0"
+    },
+    {
+     "ord": 6,
+     "fact": "projects_open",
+     "value": "1"
+    },
+    {
+     "ord": 7,
+     "fact": "projects_draft",
+     "value": "0"
+    },
+    {
+     "ord": 8,
+     "fact": "projects_to_propose",
+     "value": "0"
+    },
+    {
+     "ord": 9,
+     "fact": "projects_proposed",
+     "value": "0"
+    },
+    {
+     "ord": 10,
+     "fact": "projects_stopped",
+     "value": "0"
+    },
+    {
+     "ord": 11,
+     "fact": "projects_ready",
+     "value": "1"
+    },
+    {
+     "ord": 12,
+     "fact": "projects_to_review",
+     "value": "0"
+    },
+    {
+     "ord": 13,
+     "fact": "projects_to_document",
+     "value": "0"
+    },
+    {
+     "ord": 14,
+     "fact": "projects_for_human_review",
+     "value": "0"
+    },
+    {
+     "ord": 15,
+     "fact": "requirements_open",
+     "value": "2"
+    },
+    {
+     "ord": 16,
+     "fact": "requirements_without_plans",
+     "value": "0"
+    },
+    {
+     "ord": 17,
+     "fact": "plans_ready",
+     "value": "2"
+    },
+    {
+     "ord": 18,
+     "fact": "plans_blocked",
+     "value": "0"
+    },
+    {
+     "ord": 19,
+     "fact": "plans_running",
+     "value": "0"
+    },
+    {
+     "ord": 20,
+     "fact": "plans_stuck",
+     "value": "0"
+    },
+    {
+     "ord": 21,
+     "fact": "plans_done",
+     "value": "1"
+    },
+    {
+     "ord": 22,
+     "fact": "issues_open",
+     "value": "0"
+    },
+    {
+     "ord": 23,
+     "fact": "issues_critical",
+     "value": "0"
+    },
+    {
+     "ord": 24,
+     "fact": "issues_without_fix",
+     "value": "0"
+    },
+    {
+     "ord": 25,
+     "fact": "docs_current",
+     "value": "0"
+    },
+    {
+     "ord": 26,
+     "fact": "changes_since_checkin",
+     "value": "9"
+    },
+    {
+     "ord": 27,
+     "fact": "work_cancelled",
+     "value": "0"
+    }
+   ]
+  }
+ }
+}

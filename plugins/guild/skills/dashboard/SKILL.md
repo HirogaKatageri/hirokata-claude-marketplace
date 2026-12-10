@@ -200,7 +200,7 @@ The script prints the same keys, in the same order, as `dashboard.sql`, and esca
 itself. It exits non-zero and prints nothing when a file is not what its name says. Compare the key list
 with the one in `dashboard.sql` and stop on any difference. **One difference is allowed:** when
 `helper.json` lists a project that waits for human review (the Project status `In Review`,
-unconfirmed until the sandbox run (PROJ-020)), the script
+seen on 2026-12-10), the script
 appends exactly one key, `for_review`, **last**, and the field `for_review` (a number) as the last field
 of every `goals` row, as on Kumiai 4.1 or later. The rules of Step 3 for such a project apply on Linear
 too. Any other extra or missing key is a stop. A `pull_request_url` that is not an https address comes

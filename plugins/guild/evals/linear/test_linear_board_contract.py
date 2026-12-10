@@ -443,8 +443,8 @@ class HeaderAndPageStatementsTest(guard.GuardedTestCase):
 
     def test_the_header_marks_the_linear_facts_it_states_as_unconfirmed_at_least_four_times(self):
         self.assertGreaterEqual(SCRIPT.__doc__.count("unconfirmed"), 4)
-        for statement in ("the form Linear gives", "Planned, Active or Completed",
-                          "Completed and Canceled are unconfirmed", "A Linear Document has no status"):
+        for statement in ("the form Linear gives", "Proposed, Planned, Active, Completed or Canceled",
+                          "Planned, Completed and\n                             Canceled are unconfirmed", "A Linear Document has no status"):
             with self.subTest(statement=statement):
                 at = SCRIPT.__doc__.index(statement)
                 self.assertIn("unconfirmed", SCRIPT.__doc__[at:at + 200])

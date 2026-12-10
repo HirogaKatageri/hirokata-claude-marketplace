@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "team": "IMA",
+  "now": "2026-12-10T08:00:00Z",
+  "initiatives": [
+    {
+      "id": "Walk the export",
+      "title": "Walk the export",
+      "status": "Planned",
+      "description": "Let a user take their data with them.\n\n```guild-goal-record\n# Guild record of a goal. Written by the guild: do not edit by hand.\nmarkers:\npriority: 3\n```",
+      "priority": 3,
+      "success_criteria": "A user can export their data in one file and read it again.",
+      "url": "https://linear.app/example/initiative/walk-the-export",
+      "created_at": "2026-12-10T07:00:00.000Z",
+      "updated_at": "2026-12-10T07:00:00.000Z",
+      "comments": []
+    }
+  ],
+  "projects": [
+    {
+      "id": "P-IMA-1",
+      "title": "Export to a file",
+      "status": "Backlog",
+      "labels": [],
+      "description": "Export a user's data to one file.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 3\n```",
+      "initiative": "Walk the export",
+      "priority": 3,
+      "url": "https://linear.app/example/project/p-ima-1",
+      "created_at": "2026-12-10T07:05:00.000Z",
+      "updated_at": "2026-12-10T07:05:00.000Z",
+      "comments": []
+    }
+  ],
+  "issues": [
+    {
+      "id": "IMA-1",
+      "title": "A user can export their data",
+      "status": "Todo",
+      "labels": [],
+      "description": "Acceptance criteria: one file holds the user's data.",
+      "priority": 3,
+      "url": "https://linear.app/example/issue/1",
+      "created_at": "2026-12-10T07:10:00.000Z",
+      "updated_at": "2026-12-10T07:10:00.000Z",
+      "project": "P-IMA-1",
+      "comments": []
+    },
+    {
+      "id": "IMA-2",
+      "title": "The export file can be read again",
+      "status": "Todo",
+      "labels": [],
+      "description": "Acceptance criteria: an import of the file gives the same data.",
+      "priority": 3,
+      "url": "https://linear.app/example/issue/2",
+      "created_at": "2026-12-10T07:10:30.000Z",
+      "updated_at": "2026-12-10T07:10:30.000Z",
+      "project": "P-IMA-1",
+      "comments": []
+    },
+    {
+      "id": "IMA-3",
+      "title": "Write the export function",
+      "status": "Todo",
+      "labels": [
+        "capability-implement",
+        "kind-build"
+      ],
+      "description": "Do: write the export function.",
+      "priority": 3,
+      "url": "https://linear.app/example/issue/3",
+      "created_at": "2026-12-10T07:11:00.000Z",
+      "updated_at": "2026-12-10T07:11:00.000Z",
+      "parent": "IMA-1",
+      "files": [
+        "src/export.ts"
+      ],
+      "relations": [],
+      "comments": []
+    },
+    {
+      "id": "IMA-4",
+      "title": "Test the export function",
+      "status": "Todo",
+      "labels": [
+        "capability-test-authoring",
+        "kind-build"
+      ],
+      "description": "Do: test the export function.",
+      "priority": 3,
+      "url": "https://linear.app/example/issue/4",
+      "created_at": "2026-12-10T07:11:30.000Z",
+      "updated_at": "2026-12-10T07:11:30.000Z",
+      "parent": "IMA-1",
+      "files": [
+        "src/export.test.ts"
+      ],
+      "relations": [
+        {
+          "type": "blocked-by",
+          "issue": "IMA-3"
+        }
+      ],
+      "comments": []
+    },
+    {
+      "id": "IMA-5",
+      "title": "Read the export file back",
+      "status": "Todo",
+      "labels": [
+        "capability-implement",
+        "kind-build"
+      ],
+      "description": "Do: read the export file back.",
+      "priority": 3,
+      "url": "https://linear.app/example/issue/5",
+      "created_at": "2026-12-10T07:12:00.000Z",
+      "updated_at": "2026-12-10T07:12:00.000Z",
+      "parent": "IMA-2",
+      "files": [
+        "src/import.ts"
+      ],
+      "relations": [],
+      "comments": []
+    }
+  ],
+  "documents": []
+}

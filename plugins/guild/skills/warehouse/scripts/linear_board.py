@@ -26,7 +26,7 @@ Input
 -----
 One JSON object. Keys and fields that this header does not name are ignored, and the result does not
 change. A time is `YYYY-MM-DDTHH:MM:SSZ`, in UTC; a row time may also carry fractional seconds
-(`2026-12-10T09:00:00.000Z`, the form Linear gives: unconfirmed, settled by PROJ-020). The names of the
+(`2026-12-10T09:00:00.000Z`, the form Linear gives: unconfirmed, the run of 2026-12-10 did not show it). The names of the
 fields follow `references/linear.md` (the data model of section 1). The sample fixture
 `skills/warehouse/scripts/fixtures/linear-board-sample.json` holds every key and field below, and a
 unit test compares the two.
@@ -57,8 +57,8 @@ Rows of `initiatives` (a goal; the key of a goal is its exact title, `linear.md`
 
     `id`               required  The key: the exact title of the Initiative.
     `title`            optional  The title; the key when left out.
-    `status`           optional  The Initiative status: Planned, Active or Completed (unconfirmed,
-                                 settled by PROJ-020).
+    `status`           optional  The Initiative status: Proposed, Planned, Active, Completed or Canceled
+                                 (write list seen on 2026-12-10; only Planned tried, rest unconfirmed).
     `description`      optional  The description, with the goal record at its end (`linear.md` 1.2, 1.5).
     `priority`         optional  The Linear priority, 0 to 4. The exact guild value is in the record.
     `success_criteria` optional  The success criteria text. The session cuts it from the Initiative
@@ -75,8 +75,8 @@ Rows of `projects` (a project; the key is the identifier the tools show, for exa
     `title`        optional  The name of the Project.
     `status`       optional  The Linear Project status: Backlog, Planned, In Progress, In Review (the name
                              of `status_project_in_review`: a project that waits for human review),
-                             Completed or Canceled (In Review, Completed and Canceled are unconfirmed,
-                             settled by PROJ-020).
+                             Completed or Canceled (In Review was seen on 2026-12-10; Planned, Completed and
+                             Canceled are unconfirmed).
     `labels`       optional  The workspace project labels, a list of names (`proposed`). No label marks
                              human review: the Project status `In Review` does.
     `description`  optional  The description, with the Guild record at its end (`linear.md` 1.5).
@@ -128,7 +128,7 @@ Rows of `documents` (a library Document):
     `project`      optional  The key of the Linear Project it is attached to.
     `author`       optional  The author.
     `status`       optional  `draft`, `current` or `rejected`. A Linear Document has no status
-                             (unconfirmed, settled by PROJ-020), so the default is `current`; a
+                             (unconfirmed, the run of 2026-12-10 read no Document), so the default is `current`; a
                              Document that holds a `Superseded by:` line reads as `superseded`.
     `created_at`   optional  Time.
     `updated_at`   optional  Time.

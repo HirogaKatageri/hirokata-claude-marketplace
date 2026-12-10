@@ -121,7 +121,7 @@ status or a label name uses the variable of the key, never the default word:
 | `status_in_progress` | name of the team status for work in progress | `In Progress` |
 | `status_done` | name of the team status for finished work | `Done` |
 | `status_canceled` | name of the team status for cancelled work | `Canceled` |
-| `status_project_in_review` | name of the Linear Project status of a project that waits for human review (unconfirmed until PROJ-020) | `In Review` |
+| `status_project_in_review` | name of the Linear Project status of a project that waits for human review (exists in the IMA sandbox workspace, type started: seen on 2026-12-10) | `In Review` |
 | `label_review_finding` | team label that marks an issue as a review finding | `review-finding` |
 | `label_capability_prefix` | prefix of the capability labels; the label of a capability is the prefix and the capability word, for example `capability-rust` | `capability-` |
 | `label_kind_build` | team label for a plan of kind `build` | `kind-build` |
@@ -180,9 +180,9 @@ How the server is connected decides the name you call:
 
 | Connection | Callable name | Status of the name |
 |---|---|---|
-| the guild plugin's `.mcp.json`, server `linear` | `mcp__plugin_guild_linear__<tool>` | the form follows the Kumiai row of `kumiai.md` 0.1; unconfirmed, settled by the sandbox project (PROJ-020) |
-| `claude mcp add --scope project --transport http linear https://mcp.linear.app/mcp` | `mcp__linear__<tool>` | the name follows from the server name `linear`, which the builder session listed as connected; its tool names and schemas were not listed there, so the full name is unconfirmed, settled by the sandbox project (PROJ-020) |
-| the claude.ai connector | `mcp__claude_ai_Linear__<tool>` | unconfirmed: the connector was not present in the builder session, so this is the expected form; settled by the sandbox project (PROJ-020) |
+| the guild plugin's `.mcp.json`, server `linear` | `mcp__plugin_guild_linear__<tool>` | the form follows the Kumiai row of `kumiai.md` 0.1; still unconfirmed: the sandbox run of 2026-12-10 had no Linear tool under this prefix |
+| `claude mcp add --scope project --transport http linear https://mcp.linear.app/mcp` | `mcp__linear__<tool>` | **confirmed on 2026-12-10**: the sandbox run made every call under this prefix, and it was the only prefix with Linear tools in that session |
+| the claude.ai connector | `mcp__claude_ai_Linear__<tool>` | still unconfirmed: the connector was not present in the sandbox run, so this is the expected form |
 
 The guide uses the bare name (`save_project`). Sign in like this:
 
@@ -226,11 +226,11 @@ The rule holds only on `backend: linear`. On `local` and `kumiai` no skill calls
 tool.
 
 The table below was checked on 2026-12-10 against `orca agent-context --json` (Orca 1.4.267, schema
-version 1). A row marked **unconfirmed** could not be checked, and stays marked until the sandbox
-project (PROJ-020) settles it. The MCP tool schemas were not readable in the session that wrote this
-page (no Linear MCP tool was listed there), so every MCP row is **unconfirmed** as to its exact
-arguments. The names of the MCP tools come from the owner's brief and from the instructions of the
-Linear server.
+version 1). A row marked **unconfirmed** could not be checked. The MCP tool schemas were not readable in
+the session that wrote this page (no Linear MCP tool was listed there). The sandbox run of 2026-12-10
+(team `IMA`, prefix `mcp__linear__`) then read the real schemas and answers of the tools it called, and the
+rows below say what it settled. A row it did not reach stays **unconfirmed**. The names of the MCP tools
+come from the owner's brief and from the instructions of the Linear server.
 
 | Guild need | Tool set | Command or tool | Checked |
 |---|---|---|---|
@@ -246,15 +246,15 @@ Linear server.
 | attach a link to an issue | orca | `orca linear attach --url <url>` | confirmed |
 | read the team: teams, workflow statuses, labels, members | orca | `orca linear team list`, `orca linear team states`, `orca linear team labels`, `orca linear team members` | confirmed |
 | list the Linear Projects (read only) | orca | `orca linear project list` | confirmed that the command exists; **unconfirmed** whether its answer carries a Project's description, status and labels, see the next row |
-| read one Linear Project with its description (the Guild record), status and labels | MCP | `get_project`, and `list_projects` to find it | **unconfirmed**: moved to the MCP side because orca's answer for a Project could not be read (Orca had no Linear connected in the session that wrote this page); if PROJ-020 finds that `orca linear project list` carries all three, this row moves to orca |
-| create and edit a Linear Project: description with the Guild record, status, labels | MCP | `save_project` | **unconfirmed** (arguments); orca has no Project write |
-| create and edit an Initiative: description, status; read Initiatives | MCP | `save_initiative`, `list_initiatives`, `get_initiative` | **unconfirmed** (arguments); orca has no Initiative command |
-| comments on an Initiative or on a Project, and read them | MCP | `save_comment` with `initiativeId` or `projectId`; `list_comments` to read them (the Linear server's own instructions name it) | `save_comment` on both is an owner fact; `list_comments` is **unconfirmed**, and so is whether it takes an Initiative or a Project |
+| read one Linear Project with its description (the Guild record), status and labels | MCP | `get_project` (argument `query`: a name, an id, a key such as `P-IMA-36` or a slug), and `list_projects` to find it | **confirmed on 2026-12-10** for the MCP tools: the answer holds the description, the status and the labels (as names). It stays on the MCP side because orca's answer for a Project could not be read (Orca had no Linear connected); **unconfirmed** whether `orca linear project list` carries all three |
+| create and edit a Linear Project: description with the Guild record, status, labels | MCP | `save_project` | **confirmed on 2026-12-10** (arguments in the list below); orca has no Project write |
+| create and edit an Initiative: description, status; read Initiatives | MCP | `save_initiative`, `list_initiatives`, `get_initiative` | **confirmed on 2026-12-10** (arguments in the list below); orca has no Initiative command |
+| comments on an Initiative or on a Project, and read them | MCP | `save_comment` with `initiativeId` or `projectId`; `list_comments` to read them (the Linear server's own instructions name it) | `save_comment` on both is an owner fact; **confirmed on 2026-12-10:** `save_comment` and `list_comments` both take `projectId` and `initiativeId`; the list answers newest first (1.6) |
 | who is signed in (the author of a fact, 4.20) | MCP | `get_user` with the query `me` | **unconfirmed**; orca has no command for it (`orca linear team members` lists the team). A read outside the owner's list of MCP uses: the owner decides |
-| status updates on a Project or an Initiative | MCP | `save_status_update` | owner fact (works on both); arguments **unconfirmed** |
+| status updates on a Project or an Initiative | MCP | `save_status_update` | **confirmed on 2026-12-10** (works on both; arguments in the list below) |
 | Documents: create, edit, read | MCP | `save_document`, `get_document`, `list_documents` | **unconfirmed** (arguments); orca has no Document command |
-| create a label: team issue label, workspace project label | MCP | `create_issue_label`, `save_project_label` | **unconfirmed** (arguments); orca cannot create labels |
-| read the workspace project labels | MCP | `list_project_labels` | **unconfirmed**; orca has no workspace project label command |
+| create a label: team issue label, workspace project label | MCP | `create_issue_label`, `save_project_label` | **confirmed on 2026-12-10** (arguments in the list below); orca cannot create labels |
+| read the workspace project labels | MCP | `list_project_labels` | **confirmed on 2026-12-10**; orca has no workspace project label command |
 
 Notes for the table:
 
@@ -273,11 +273,46 @@ Notes for the table:
 - **Paging.** A read that stopped at the first page is not the whole answer. Follow the cursor of
   `orca linear list-issues` (`--cursor`; JSON sets `result.truncated` when a cap held results back and
   `meta.limit` is null when no `--limit` was given), and follow `hasNextPage` and the cursor of an MCP
-  list tool, until there is none left.
+  list tool, until there is none left. Seen on 2026-12-10: the answer of an MCP list holds `hasNextPage`,
+  and `cursor` only when `hasNextPage` is true (for `list_comments` it is the id of the last comment of the
+  page). `list_projects` takes a `limit` of at most 50, `list_issue_labels` and `list_comments` at most 250
+  (`list_comments` defaults to 50).
 - **The guild writes to Linear only through these two tool sets.** It never edits Linear any other way:
   no browser, no raw call to the Linear API.
 - **No real write is made while the model is built.** The calls in this page are named so a recipe can
   use them. The first real write is made in the sandbox project (PROJ-020).
+
+**The MCP arguments and answers read for real on 2026-12-10** (sandbox run, team `IMA`, prefix `mcp__linear__`;
+the list is in `plugins/guild/evals/linear/open-facts.md`). Where an older line of this page says otherwise,
+this list wins:
+
+- `list_teams`: no argument names a team. `query` matches the team **name**, not the key (`"IMA"` found
+  nothing), so the setup check reads every team and compares the `key` field. The answer is
+  `{teams: [{id, key, name, ...}], hasNextPage}`; the team `id` is a UUID.
+- `get_project` and `get_initiative` take `query`, not `id` (a name, an id, a key or a slug). `save_project`,
+  `save_initiative`, `save_comment` and `save_status_update` take `id` to update.
+- `save_project`: `name`, `description`, `state` (a Project status name), `labels` (names; replaces the
+  whole set), `priority`, `addTeams`, `setTeams` and `removeTeams`, `addInitiatives`, `setInitiatives` and
+  `removeInitiatives` (arrays; there is no `team` or `initiative` argument), and `patch` (an update only).
+  The answer is the Project: `id` (the key, for example `P-IMA-36`), `uuid`, `url`, `status {id, name, type}`,
+  `labels` (names), `teams`, `initiatives {id, name}`. **The `description` of the answer is cut at about 300
+  characters** and ends with `(truncated, use get_project for full description)`: a write is always read back
+  with `get_project` (3.6).
+- `list_projects`: `query`, `team`, `state`, `initiative`, `label`, `includeArchived`, `limit` (at most 50),
+  `cursor`. `list_initiatives`: `query`, `includeArchived`, `status`, `limit`, `cursor`; no team filter. An
+  Initiative answer holds `id` (the short key, `I-6`), `uuid`, `name`, `status`, `description`, `url`.
+- `create_issue_label` takes `teamId` (the team UUID from `list_teams`; without it the label is a workspace
+  label), not `team`. The server marks it deprecated in favour of `save_issue_label`, whose schema was not
+  read. `save_project_label` takes `name` and answers `{id, name, color, isGroup}`. `list_project_labels`
+  and `list_issue_labels` answer `{labels: [{id, name, ...}], hasNextPage}`.
+- `save_comment` takes `body` and exactly one parent (`projectId`, `initiativeId`, ...). `list_comments`
+  takes exactly one parent, `orderBy` (`updatedAt`, the default, or `createdAt`), `limit` and `cursor`. It
+  answers **newest first** with both `orderBy` values.
+- `save_status_update` takes `type` (`project` or `initiative`, required), `project` or `initiative`, `body`
+  and `health` (`onTrack`, `atRisk`, `offTrack`). `get_status_updates` reads them (`type` is required).
+- The Project statuses cannot be listed: no tool does it. The Initiative statuses cannot be read either.
+- `list_issue_statuses {team}` answers a bare array of `{id, type, name}`. Team `IMA` has `In Review`
+  (type `started`) and `Duplicate` (type `duplicate`) besides the four names of 0.1.
 
 **Which Linear workspace orca reads.** `orca linear team list`, `orca linear team states` and `orca linear list-issues` take `--workspace <id>` (the two lists also take `--workspace all`), and a cursor orca hands out is bound to one workspace. The guild passes no `--workspace`, so every call reads orca's default workspace. Which workspace that is when more than one Linear workspace is connected in Orca is **unconfirmed**, settled by the sandbox project (PROJ-020). So with more than one connected Linear workspace, a setup check stop `team <KEY> not found` (step d) may mean the team is in another workspace: connect only the workspace that holds the team, or report it to the owner. Never page `list-issues` across workspaces.
 
@@ -310,6 +345,14 @@ The rules under the table:
 - **A partial failure inside a multi-step write** (the Project was created and its label was not): read
   back what exists, and finish the missing step. Never start over from the first step: it makes a
   second row.
+- **Refusal texts seen on 2026-12-10 (MCP, sandbox run).** A Project status the workspace has not: `Error:
+  Could not find project status "<name>". Project statuses are matched within the lead team's status scope`
+  (it does not list the valid names). An Initiative status outside the enum: `{"error":"invalid_request",
+  "message":"Variable \"$input\" got invalid value \"<name>\" at \"input.status\"; Value \"<name>\" does not
+  exist in \"InitiativeStatus\" enum.","status":400,...}`. The words "Project statuses are matched within the lead
+  team's status scope" are part of the first refusal text: they are what Linear said, and they do not settle whether
+  the list of Project statuses belongs to the lead team or to the workspace (unconfirmed, 0.5). Neither is the `in_review` message of 0.6: a recipe
+  that sets a Project status catches the refusal and says its own message. Nothing was written by either call.
 - **An answer can carry an error inside a success status.** Read the body, not only the exit code: for
   orca read `ok` and `error` in the JSON, and for MCP read the returned content, not only that the call
   returned.
@@ -330,22 +373,30 @@ line and nothing in this section.
 **The statuses of the team** (requirements, plans and review findings) are the four names of 0.1:
 `status_todo`, `status_in_progress`, `status_done` and `status_canceled`. **`In Review` is not used for
 the issues of the team.** A team that has it leaves it alone, and a row found in it is reported (see the
-reverse reading below). `In Review` is used in one place only: as the Project status of a project that
+reverse reading below). The sandbox team `IMA` has it (type `started`), and also a status `Duplicate` (type
+`duplicate`) that the tables do not list: the guild never writes either, and a row found in one is reported. `In Review` is used in one place only: as the Project status of a project that
 waits for human review, written `status_project_in_review` (default `In Review`).
 A review finding found in the team's Backlog status (a finding filed by a person) reads as `open`; the
 guild never writes Backlog.
 
-**The statuses of a Linear Project.** Read on 2026-12-10: the owner has seen Backlog, Planned and In
-Progress. Completed and Canceled are **unconfirmed, settled by the sandbox project (PROJ-020)**, which
-also reads the full list. The list of a Project is the workspace's, not the team's, and the guild does
-not rename it, except the one name of `status_project_in_review`: the words are fixed in the tables
-below. A Project status that is not in the tables is reported, never guessed.
+**The statuses of a Linear Project.** Seen on 2026-12-10: Backlog (type `backlog`), In Progress and In Review
+(type `started`). Planned (owner's note) was not seen in the run. The sandbox run moved a Project to In Progress,
+to In Review and back, and that worked. **Planned, Completed and Canceled were not tried on the sandbox Project, so they stay
+unconfirmed.** No tool lists the Project statuses (there is no such tool), so the full list cannot be read.
+A status the workspace lacks is refused with the text of 0.4. Moving to In Progress also set the start date
+by itself. **Unconfirmed:** whether the list of Project statuses is the workspace's or the lead team's (the refusal of 0.4
+says the status is matched within the lead team's status scope; no tool reads the list). The guild does not
+rename it, except the one name of `status_project_in_review`: the words are fixed in the tables below. A Project status
+that is not in the tables is reported, never guessed.
 
-**The Project status `In Review` (unconfirmed until PROJ-020).** The owner decided on 2026-12-10 that a
+**The Project status `In Review` (confirmed in the sandbox workspace on 2026-12-10).** The owner decided on 2026-12-10 that a
 finished project waits for human review as the Project status `In Review`, with no label. The workspace
 must have this Project status (Settings, Projects, Project statuses; `In Review` goes in the In Progress
 group). No tool can read the Project statuses, so setup cannot check it. The first write that sets it
-gives the clear message of 0.6. The sandbox run (PROJ-020) tests the status and the write for real. The
+gives the clear message of 0.6. The sandbox run of 2026-12-10 found the status (type `started`), set it on the
+sandbox Project with `save_project {state}` and read it back with `get_project` and with `list_projects {state}`,
+then moved the Project back to In Progress. (Its own refusal for a missing status is the text of 0.4; the
+guild message of 0.6 is the guild's.) The move together with a description write in one call was not tried. The
 owner marks the project done by setting Completed. The owner sends it back by setting In Progress and
 writing a Project comment that starts with `Send back:` and gives the reason. The roll-up (3.7) never
 moves a project into or out of `In Review`. A project in `In Review` is **frozen**: no plan is claimed,
@@ -353,11 +404,13 @@ logged or finished for it, and no requirement or plan is added or moved under it
 goal does not close, and what depends on it stays blocked. Only the owner takes it out of `In Review`
 (Mark done or Send back). The guild never does.
 
-**The statuses of an Initiative.** The schema of `save_initiative` was not readable in the session that
-wrote this page, so the list is **unconfirmed, settled by PROJ-020**. The words used here are Planned,
-Active and Completed, and the page assumes that an Initiative has no cancelled status of its own. That is
-why a cancelled goal has the marker `label_goal_cancelled` (1.2). If the sandbox shows a cancelled status,
-the marker is dropped in a rewrite of this section.
+**The statuses of an Initiative.** No tool reads the Initiative statuses. The write enum, from the tool text and from a refusal on
+2026-12-10, is Proposed, Planned, Active, Completed and Canceled (`save_initiative {status: "Planned"}` worked
+on create; the others were not tried). The words used here are Planned, Active and Completed. **An Initiative
+does have a `Canceled` status**, so the old assumption that it has none is wrong. The design below is not
+changed: a cancelled goal still has the marker `label_goal_cancelled` (1.2) and the Initiative keeps the
+status it had. Whether the guild should write `Canceled` instead of, or besides, the marker is **an owner
+decision, open** (`open-facts.md`).
 
 #### Forward tables: the guild word to Linear
 
@@ -576,13 +629,14 @@ made. The user fixes what the lines name, and the check is run again.
 | e | not read at setup (see below) | `Initiatives are not available in this Linear workspace: goals will be kept as a label instead.` Not a stop | none |
 | f | `orca linear team states --team <KEY> --json`; the names of the statuses. Needs d | one line for each missing status: `Team "<KEY>" has no status "<name>" that the guild needs.` | rename the status, or set its name in the config |
 | f, when the read fails | the same read | `` Could not read the statuses of team "<KEY>": <error>. Run the check again when `orca linear team states --team <KEY>` works. `` | fix the read |
-| g | `list_project_labels` for the labels (**unconfirmed**, as in 0.3); no tool is known that reads the statuses of a Linear Project, so the session gives `null` for them | `Linear Projects lack these statuses: <missing>. Add them in the Linear workspace settings.` (Backlog, Planned, In Progress, Completed and Canceled are compared) | add the status in Linear |
+| g | `list_project_labels` for the labels (confirmed, 0.3); no tool reads the statuses of a Linear Project (checked on 2026-12-10: there is none), so the session gives `null` for them | `Linear Projects lack these statuses: <missing>. Add them in the Linear workspace settings.` (Backlog, Planned, In Progress, Completed and Canceled are compared) | add the status in Linear |
 | g, `in_review` | the same read, when the statuses were read | `The workspace has no Project status named '<status>'. Add it in Linear: Settings, Projects, Project statuses, add '<status>' in the In Progress group. Then run again.` with `<status>` the name of `status_project_in_review` (default `In Review`) | add the Project status in Linear |
 
 The `in_review` message is held here and in the `MESSAGES` of the script, and recipe 4.14 quotes it word for word. Setup cannot
 read the Project statuses, so it usually cannot print it. The first write that sets the status (recipe
 4.14) prints it, word for word, when that write is refused or the status is
-unknown. **`In Review` is unconfirmed until the sandbox run (PROJ-020) tests the move for real.**
+unknown. **`In Review` exists in the sandbox workspace, and the move to it worked (2026-12-10).** The tool's
+own refusal of a missing status is the text of 0.4, not this message: the recipe says this message itself.
 
 The skip lines are `skip b Skipped: "orca linear team list" needs the orca command, which was not found.`,
 `skip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.`
@@ -691,11 +745,11 @@ The body of the finding starts here.
 - For a **Linear Project** the key is the identifier the tools show for it (the Linear server's own
   instructions give `P-ENG-12` as the form of a project identifier). A skill finds the row with the MCP
   read of one Project (0.3) by that key, and finds a Project it has no key for by its exact name. Read the
-  key off the answer of the create call. The name of the field is **unconfirmed**, settled by the sandbox
-  project (PROJ-020). A key that no tool shows is replaced by the Project URL, which every tool accepts.
+  key off the answer of the create call: it is the field `id` (for example `P-IMA-36`; the answer also has a
+  `uuid` and a `url`, seen on 2026-12-10). A key that no tool shows is replaced by the Project URL.
 - For an **Initiative** the key is its exact title (the goal title), because the owner's rule is to look
   for the Initiative by title first (1.2). The Initiative id is read from the answer and may be used after
-  that.
+  that: it is the field `id` (a short key such as `I-6`; the answer also has a `uuid` and a `url`).
 - **An issue of another team is not a guild row.** The guild only reads and writes the issues of the
   configured team. An issue of another team that is linked to a guild row is left alone.
 
@@ -710,7 +764,8 @@ The body of the finding starts here.
    that Initiatives work.
 3. **Two Initiatives with the same title: stop and ask the owner.** Never pick one.
 
-**The fallback is a label, and it is untested.** The owner decided that a label holds the goal only
+**The fallback is a label, and it is untested.** (The sandbox workspace has Initiatives, so the fallback was
+not needed there on 2026-12-10 and is still untried.) The owner decided that a label holds the goal only
 when the workspace plan cannot have Initiatives at all. This fallback has never been run: it is untested,
 and the sandbox project (PROJ-020) is where it is tried, only if the create of an Initiative is refused
 because the workspace plan has none (the message `e` of 0.6, which is not a stop). Its form:
@@ -744,9 +799,9 @@ the helper script in the input field `success_criteria` (1.8). A goal with no su
 
 **Which carrier, and why.** The markers are lines of a small record at the end of the Initiative
 description, not Initiative labels. The reason: it is **unconfirmed** whether an Initiative can carry
-labels (the schema of `save_initiative` was not readable in the session that wrote this page, and the
+labels (the Initiative answer has a `labels` field, but the sandbox run did not try to write one, and the
 owner's facts name labels only for Issues and Projects). A record line works whether or not Initiatives
-take labels. If the sandbox project (PROJ-020) finds that Initiatives take labels, the same two names
+take labels. If a later run finds that Initiatives take labels, the same two names
 may become Initiative labels, and this section is then rewritten once. The record is written under the
 same rewrite rule as the Project's (1.5): read the whole description, replace the record only, read
 back.
@@ -789,7 +844,8 @@ The rules of the bootstrap:
 
 - **The names come from the config** (0.1). A skill uses the variable of the key, never the default word.
 - **Every label is created with MCP before orca may use it.** A team issue label is created with
-  `create_issue_label`, a workspace project label with `save_project_label`. Orca cannot create a label,
+  `create_issue_label` (it takes the team UUID as `teamId`, read from `list_teams`, never `team`: 0.3), a
+  workspace project label with `save_project_label`. Orca cannot create a label,
   and orca refuses a label that does not exist (0.3). The two goal markers are not Linear labels, so they
   are never created.
 - **Creating a label is safe to repeat.** Find it by its exact name first (`orca linear team labels` for a
@@ -832,7 +888,7 @@ Linear cannot hold the fields a guild project needs (the approval, the shape, th
 documentation, the pull request and the project order). They are kept in one fixed block at the **end of
 the description of the Linear Project**: the Guild record. The helper script parses it and the recipes
 write it. The format is plain text that a program reads with a regular expression and no Markdown
-library, and that Linear is expected to show as a readable code block (**unconfirmed**: see "Whether Linear keeps a fenced block" below).
+library, and that Linear shows as a readable code block (seen on 2026-12-10: see "Whether Linear keeps a fenced block" below).
 
 **The format.** The record is one fenced code block whose info string is `guild-record`. It is the last
 thing in the description: nothing follows the closing fence. Between the fences there is one `key: value`
@@ -901,8 +957,17 @@ priority: 2
 ```
 
 **The rewrite rule.** A write reads the whole description, replaces the record and nothing else (never
-the text above it), writes the description back, and reads it back to check that the record says what
-was written and that the text above it did not change. The text above the record is the body of the
+the text above it), writes the description back, and reads it back with `get_project` (the answer of
+`save_project` cuts the description, 0.3) to check that the record says what was written and that the text
+above it did not change. **The record comes back byte for byte, but Linear normalises the body above it**
+(seen on 2026-12-10: `_under_score` came back as `\_under_score`, `[link](https://example.com)` as
+`[link](<https://example.com>)`, and a `- ` list line as `* `). So the check compares the **bytes of the
+record**, and compares the body only after the same normalisation: the reference is the body Linear gave
+back before the write (it is already normalised), never the text the guild meant to write. Whether a
+second write of an already normalised body leaves it unchanged was not tried. The safe write of **one
+record field** is `save_project` with `patch` (`op: replace`, `old_string: "review_rounds: 0"`,
+`new_string: "review_rounds: 1"`): seen to change only that line and leave the body and the rest of the record
+alone. The text above the record is the body of the
 project. A person may edit it in Linear, and the rewrite leaves it alone. The record is never edited by
 hand outside the guild.
 
@@ -923,16 +988,16 @@ Linear status with the record's stamps (G4: `approved-without-who-or-when`, `rev
 plan of a project that was sent back to draft or proposed (G6). (The status wins for the status, and the
 record for the stamps: 0.5.)
 
-**Size.** The description size limit of Linear is **unconfirmed**: the schema of `save_project` was not
-readable in the session that wrote this page, and PROJ-020 records the limit if there is one. The record
+**Size.** The description size limit of Linear is **still unconfirmed**: the sandbox run wrote only short
+descriptions and did not hit a limit. The record
 is always last, so the rewrite touches the end of the text and never the body. The read-back after
 every write is what catches a description that was cut or refused. A record that is missing after a
 write is a failed write, and is reported.
 
-**Whether Linear keeps a fenced block in a Project description as written is also unconfirmed.** A
-fenced block with an info string was chosen over a hidden comment because Linear shows it readably and
-does not hide it. If the sandbox project (PROJ-020) shows another behaviour, this section is rewritten
-once.
+**Linear keeps a fenced block in a Project description as written (confirmed on 2026-12-10).** The block
+read back byte for byte: the markers, the line breaks, the `#` comment line, the empty values such as
+`reviewed_by:` and a `depends_on: P-IMA-1, P-IMA-2` line. A fenced block with an info string was chosen over
+a hidden comment because Linear shows it readably and does not hide it.
 
 The record holds no secret and no personal data beyond the guild member names.
 
@@ -1050,7 +1115,11 @@ guild:fact:shift-end orchestrator 2026-12-11T01:30:00Z stop reason: every approv
 created times are equal (the ids are compared as plain text, and the larger one is newer). The time
 written inside the line is **never** used to order comments: a clock can be wrong, so the written time is
 read for display only. To find the newest comment of a kind on a row, read the comments of the row (page
-through all of them, 0.3), keep the guild comments of that kind, and take the newest by this rule. The
+through all of them, 0.3), keep the guild comments of that kind, and take the newest by this rule. **The
+order of the list is never the rule:** `list_comments` answers newest first (seen on 2026-12-10, with both
+`orderBy` values), so the newest is the first match, not the last element of a page or of the last page;
+send `orderBy: "createdAt"` so an edited comment does not move (every fenced `list_comments` call of the
+recipes sends it). The
 newest `fact:last-checkin` and the newest `fact:shift-end` are found this way on the Initiative.
 
 **The reason rule for `cancelled` and `closed`.** The reason is 1 to 500 characters after trimming, on one
@@ -1153,7 +1222,7 @@ This is stricter than the SQL of `docs/expectations.md`.
 **Human review is read from the Project status.** A Project whose `status` is the word of
 `status_project_in_review` (default `In Review`) reads as the guild status `for-human-review`, with no label
 (the reverse table of 0.5). The old label `for-human-review` is gone: on a project it is only an unknown label
-that the script ignores. `In Review` is unconfirmed until the sandbox run (PROJ-020) tests it for real. A
+that the script ignores. `In Review` exists as a Project status in the sandbox workspace (2026-12-10). A
 `proposed` label on an `In Review` Project reads as `unknown:In Review+proposed`. The `comments` of a Project
 must hold every Project comment, because the owner's Send back (below) is a plain comment, not a guild
 comment (1.6).
@@ -1416,8 +1485,9 @@ The read call for each kind of row:
    list_initiatives {"query": "<title>"}
    ```
 
-   Returns: the Initiatives with their id, exact title, status and description (unconfirmed). Take the
-   rows whose title equals `<title>` exactly. Two such rows are a stop (1.2).
+   Returns: the Initiatives with `id` (a short key such as `I-6`), `uuid`, `name` (the title), `status`,
+   `description` and `url`, and `hasNextPage` (seen on 2026-12-10). `query` is a name search, so compare the
+   exact title yourself. Take the rows whose title equals `<title>` exactly. Two such rows are a stop (1.2).
 
 2. **A Linear Project:** `list_projects`, then compare the exact name.
 
@@ -1425,8 +1495,9 @@ The read call for each kind of row:
    list_projects {"query": "<title>"}
    ```
 
-   Returns: the Projects with their key, name, status, labels and the Initiative they belong to
-   (unconfirmed). Take the rows whose name equals `<title>` exactly and whose Initiative is `<initiative>`.
+   Returns: the Projects with `id` (the key, for example `P-IMA-36`), `uuid`, `name`, `status {name, type}`,
+   `labels` (names), `initiatives {id, name}` and `teams` (seen on 2026-12-10), and `hasNextPage`; at most 50
+   rows a page. Take the rows whose name equals `<title>` exactly and whose Initiative is `<initiative>`.
 
 3. **An Issue (a requirement or a guild issue):** the issues of the Linear Project, then compare the exact
    title. A finding is compared by its title, its label and its `file` and `line` lines (4.11).
@@ -1480,6 +1551,9 @@ Linear has no compare-and-set, so a row another agent may change is written in f
    reports which check failed.
 3. **Write.**
 4. **Read back** the row and compare it with what you meant to write.
+
+**A Project is read back with `get_project`, never from the answer of `save_project`:** that answer cuts the
+description at about 300 characters (0.3).
 
 A failed read-back (the row does not say what was written, or says that another writer was first) means
 **stop and report**. Never retry the write blind: a second write may land on top of the first one. Read the
@@ -1558,7 +1632,7 @@ so a stop halfway can only leave a parent behind, never ahead.
    for a `goal` it is `get_initiative`:
 
    ```json
-   get_initiative {"id": "<initiative>"}
+   get_initiative {"query": "<initiative>"}
    ```
 
    Returns: the status and the description of the Initiative (unconfirmed).
@@ -1580,7 +1654,8 @@ so a stop halfway can only leave a parent behind, never ahead.
    ```
 
    Returns: the Project as saved (unconfirmed). The Project status `Completed` is **unconfirmed** too (only
-   `Backlog`, `Planned` and `In Progress` were seen, 0.5, settled by PROJ-020). A goal is written the same way:
+   `Backlog`, `In Progress` and `In Review` were seen, `Planned` is the owner's note, and only Backlog, In Progress and
+   In Review were moved to, 0.5). A goal is written the same way:
 
    ```json
    save_initiative {"id": "<initiative>", "status": "Completed"}
@@ -1676,9 +1751,10 @@ script can read them (the check of REQ-163, `scripts/linear-recipe-check.py`):
 **What is confirmed and what is not.** The names of the `orca linear` commands and flags were read from
 `orca agent-context --json` (Orca 1.4.267, schema version 1) on 2026-12-10 and are **confirmed**. Orca had
 no Linear connected and no Linear MCP tool was listed in the session that wrote this section, so no answer
-was read from Linear. Therefore **every field name of an answer of an `orca linear` command run with `--json`, every argument
-name of a Linear MCP call and every field of an MCP answer written here is unconfirmed, settled by the
-sandbox project (PROJ-020)**. A `Returns:` line names the meaning of a field in plain words, and the
+was read from Linear. The sandbox run of 2026-12-10 then read the real schemas and answers of the MCP tools
+it called (0.3 lists them, and where a recipe below differs, 0.3 wins). Therefore **every field name of an
+answer of an `orca linear` command run with `--json` (Orca had no Linear connected), and every argument name
+or answer field of an MCP call that the sandbox run did not make, is still unconfirmed**. A `Returns:` line names the meaning of a field in plain words, and the
 helper input name of 1.8 when there is one. A recipe never hides a guess: where it depends on one, it says
 so.
 
@@ -1688,7 +1764,8 @@ No team key, workspace id, identifier or object name of a real workspace is writ
 | Placeholder | What it stands for | Where it comes from |
 |---|---|---|
 | `<team>` | the Linear team key | `linear.team` of `.guild/config.yaml` (0.1) |
-| `<project>` | a Linear Project: its exact name for the `--project` flag of orca, and its key (1.1) for an MCP `id` | the answer of the create call, or the read of 4.22 |
+| `<team-id>` | the UUID of the team, for `create_issue_label` | the field `id` of the row of `list_teams` whose `key` is `<team>` (0.3) |
+| `<project>` | a Linear Project: its exact name for the `--project` flag of orca, and its key (1.1) for an MCP `id` (the read `get_project` takes it as `query`) | the answer of the create call (the field `id`), or the read of 4.22 |
 | `<initiative>` | an Initiative: its exact title, which is the key of the goal (1.1), or its id | the answer of `save_initiative` or `list_initiatives` |
 | `<REQ>` | the identifier of a requirement Issue | the answer of the create call |
 | `<PLAN>`, `<FIXPLAN>` | the identifier of a plan sub-issue, and of a fix plan | the answer of the create call |
@@ -1717,14 +1794,16 @@ No team key, workspace id, identifier or object name of a real workspace is writ
 | `<cursor>` | the cursor of the last page of a list | the answer of the previous page (4.22) |
 | `<label>`, `<state>` | a label name and a status name, as the key of 0.1 gives them | the `linear:` keys of 0.1 |
 | `<status_todo>`, `<status_in_progress>`, `<status_done>`, `<status_canceled>` | the team status names | the `linear:` keys of 0.1, never the default word |
-| `<status_project_in_review>` | the name of the Project status of a project that waits for human review (default `In Review`, **unconfirmed until PROJ-020**) | the `linear:` key `status_project_in_review` of 0.1 |
+| `<status_project_in_review>` | the name of the Project status of a project that waits for human review (default `In Review`, seen in the sandbox workspace on 2026-12-10) | the `linear:` key `status_project_in_review` of 0.1 |
 | `<label_...>` | a label name | the `linear:` key of the same name in 0.1 and 1.3 |
 | `<capability-label>` | the capability label of one capability | the prefix `label_capability_prefix` and the capability word (1.3) |
 
 **The Linear Project statuses and the Initiative statuses are written as words** (`Backlog`, `Planned`,
-`In Progress`, `Completed`, `Canceled`; `Planned`, `Active`, `Completed`) because they are the
-workspace's, not the team's (0.5). The one exception is the Project status of human review, written
-`<status_project_in_review>` (default `In Review`, unconfirmed until PROJ-020), because the owner may rename it.
+`In Progress`, `Completed`, `Canceled`; `Planned`, `Active`, `Completed`) because no tool reads them and they
+are not the issue statuses of the team (whether the list belongs to the workspace or to the lead team is
+unconfirmed, 0.5). The one exception is the Project status of human review, written
+`<status_project_in_review>` (default `In Review`, seen on 2026-12-10), because the owner may rename it. An
+Initiative also has a `Canceled` status (0.5), which the guild does not write.
 
 **Gaps.** A recipe that closes one of the owner's gaps of 1.4 (the event feed, plan capabilities, the doc
 graph, the validate checks, compare-and-set, the roll-up triggers, project dependencies, goal
@@ -1746,7 +1825,7 @@ writes it, with the orchestrator writing the first one.
 list_initiatives {"query": "<title>"}
 ```
 
-Returns: the Initiatives with their id, exact title, status and description (unconfirmed). Use the row whose
+Returns: the Initiatives with `id`, `uuid`, `name` (the title), `status`, `description` and `url` (0.3). Use the row whose
 title equals `<title>` exactly. Two such rows are a stop: ask the owner and never pick one (1.2). One row is
 the goal: go to 4.2. No row: go to step 2.
 
@@ -1772,7 +1851,7 @@ priority: 2
 save_initiative {"name": "<title>", "description": "<description>", "status": "Planned"}
 ```
 
-Returns: the id and the address of the new Initiative (unconfirmed). Its guild key stays the exact title. A
+Returns: the new Initiative: `id` (a short key such as `I-6`), `uuid`, `url` and `status` (`Planned` was seen). Its guild key stays the exact title. A
 later recipe finds the goal again with `list_initiatives` and the exact title, and may then use the id.
 The exact guild priority is the `priority` line of the record (0.5); no `priority` argument is sent unless
 the sandbox shows that the tool has one (unconfirmed). Read the Initiative back and check that its
@@ -1845,7 +1924,7 @@ with the same name is the answer: do not make a second one.
 list_projects {"query": "<title>"}
 ```
 
-Returns: the Projects with their key, name, status, labels, description and Initiative (unconfirmed).
+Returns: the Projects with `id` (the key), `uuid`, `name`, `status`, `labels` (names), `description` and `initiatives` (0.3). At most 50 rows a page: follow `hasNextPage`.
 
 **Step 2: check the order before you write it.** `depends_on` lists the keys of the projects that must be done
 first. Before it is written, check three things, and write nothing if one fails:
@@ -1857,7 +1936,7 @@ first. Before it is written, check three things, and write nothing if one fails:
    any length afterwards as a breach (1.8, C1.b), and this check stops one from being written.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the key, name, status, labels and description of the Project, with the Guild record at the end of
@@ -1886,13 +1965,14 @@ priority: 3
 ````
 
 ```json
-save_project {"name": "<title>", "description": "<description>", "state": "Backlog", "priority": 3, "initiative": "<initiative>", "team": "<team>"}
+save_project {"name": "<title>", "description": "<description>", "state": "Backlog", "priority": 3, "addInitiatives": ["<initiative>"], "addTeams": ["<team>"]}
 ```
 
-Returns: the key of the Project (the guild key, 1.1) and its address (unconfirmed). Read the key off this
-answer. `"priority"` is the Linear value of the guild priority (0.5); the exact value is the `priority`
-line of the record. The argument names of `save_project` are unconfirmed (settled by PROJ-020). Read the
-Project back and check that the record is the last thing of the description (3.6).
+Returns: the Project: the key (the field `id`, the guild key, 1.1), the `uuid` and the `url`. Read the key off
+this answer; its `description` is cut at about 300 characters (0.3). `"priority"` is the Linear value of the
+guild priority (0.5); the exact value is the `priority` line of the record. The names `addInitiatives` and
+`addTeams` were read from the real tool (2026-12-10); `priority` was not sent in the sandbox run. Read the
+Project back with `get_project` and check that the record is the last thing of the description (3.6).
 
 **A lost response after the create:** see 3.5. The lookup key is the Initiative and the exact name.
 
@@ -1906,7 +1986,7 @@ byte, write it back and read it back.
 save_project {"id": "<project>", "description": "<description with the new body or the new depends_on line>"}
 ```
 
-Returns: the Project as saved. Compare the description with what you wrote (3.6). No status is changed in
+Returns: the Project as saved (its description is cut: read it back with `get_project`). Compare the description with what you wrote (3.6; the body comes back normalised, 1.5). To change one record line only, send `patch` (1.5) in place of the whole description. No status is changed in
 this recipe: the status moves belong to 4.3 and 4.4.
 
 **Gap closed:** no dependency from one Project to another on Linear: the `depends_on` line of the Guild
@@ -1926,15 +2006,15 @@ a capability on every plan. Do not work out "fully written" yourself.
 labels:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the description of the Project (unconfirmed). **The check:** the status is
 `Backlog` and the label `<label_project_proposed>` is not on it (a `draft`, 0.5). A project that is not a
 draft is not proposed: report it, read it again, and go on to the next project. Never force a status.
 
-**Step 3: write the status and the label.** The `labels` argument may replace the whole set of project
-labels (unconfirmed), so send the labels you read, with `<label_project_proposed>` added.
+**Step 3: write the status and the label.** The `labels` argument replaces the whole set of project
+labels (seen on 2026-12-10; it takes label names), so send the labels you read, with `<label_project_proposed>` added.
 
 ```json
 save_project {"id": "<project>", "state": "Backlog", "labels": ["<labels read>", "<label_project_proposed>"]}
@@ -1974,7 +2054,7 @@ requirements, its plans and its `stop_issues`. Show each project with its requir
 **The guard: read, check, refuse** (3.6). Read the Project.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the description with the Guild record at the end (unconfirmed). **The
@@ -2053,8 +2133,9 @@ comes last because it is only the note.
 **Edge cases.**
 - **The team has no status `Planned`.** The Project statuses are not checked at setup (0.6, step g reads
   none), so a miss is first met at this write. It is a stop that names `Planned` (3.4.3). Never write another
-  status. Only `Backlog`, `Planned` and `In Progress` were seen in a Linear workspace; `Completed` and
-  `Canceled` are **unconfirmed** (0.5, settled by PROJ-020).
+  status. `Backlog`, `Planned`, `In Progress` and `In Review` were seen in a Linear workspace; the sandbox run
+  moved a Project to `Backlog`, `In Progress` and `In Review`, and did not try `Planned`, `Completed` or
+  `Canceled`, which stay **unconfirmed** (0.5).
 - **The record is written and the status write fails.** The project is not approved. Run the recipe again:
   the guard reads the half state above and continues at (b).
 - **The record is patched or rewritten whole?** It is rewritten whole, the description in one write, with
@@ -2075,7 +2156,7 @@ waits for human review is refused. On Linear that is a project in the status `<s
 Read the Project:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the description with the Guild record (unconfirmed, 4.2). **The check:**
@@ -2093,10 +2174,10 @@ an earlier run began and did not finish (3.8), and each continues instead of sto
 In the two continue states, read the comments of the Project too, to see whether the `stopped` comment is there:
 
 ```json
-list_comments {"projectId": "<project>"}
+list_comments {"projectId": "<project>", "orderBy": "createdAt"}
 ```
 
-Returns: the comments of the Project, newest by the rule of 1.6 (unconfirmed). Take the newest `stopped` comment
+Returns: the comments of the Project, newest first (0.3), and the newest by the rule of 1.6. Take the newest `stopped` comment
 and the newest `move` comment, and compare the requirement key of the first (1.6).
 
 A project in any other state (a draft, a proposed one with no stop to finish, a finished one, one that waits
@@ -2314,10 +2395,10 @@ orca linear team labels --team '<team>' --json
 Returns: the names of the labels of the team (unconfirmed).
 
 ```json
-create_issue_label {"name": "<capability-label>", "team": "<team>"}
+create_issue_label {"name": "<capability-label>", "teamId": "<team-id>"}
 ```
 
-Returns: the id of the new label (unconfirmed). The capability label is the prefix `label_capability_prefix`
+Returns: the new label: `id`, `name`, `color`, `isGroup` and `teamId` (seen on 2026-12-10; a label made without `teamId` would be a workspace label). The capability label is the prefix `label_capability_prefix`
 and the capability word.
 
 **Step 3: create the sub-issue.** The body starts with the header line `files:` (1.1), then a blank line, then
@@ -2420,7 +2501,7 @@ The builder reads the project and its record **once per run, and again only afte
 orchestrator** (4.5). The plan is read at every claim.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status of the Project and the Guild record at the end of its description, in which the
@@ -2796,7 +2877,7 @@ approval.
    Returns: the requirement with its status (unconfirmed).
 
    ```json
-   get_project {"id": "<project>"}
+   get_project {"query": "<project>"}
    ```
 
    Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** neither
@@ -2939,7 +3020,7 @@ in these ordered writes (3.8 finishes a stop halfway). **Read the project first 
 left alone.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
@@ -3007,7 +3088,7 @@ sent back has no `reviewed_at` once the orchestrator has taken the Send back in 
 round has made it `Completed` again.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status and the Guild record (unconfirmed, 4.2).
@@ -3050,7 +3131,7 @@ recipe, and it is finished, not refused.) No Document at all means the documenta
 report it.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status and the Guild record (unconfirmed, 4.2). The Documents of the project come from
@@ -3101,9 +3182,11 @@ goal complete, and the roll-up of the next session would list the close move of 
 project in `<status_project_in_review>` with no `documented_at` is unsound (the helper names it
 `for-human-review-unsound`, G5). One call that sets both leaves neither half state.
 
-**The Project status `<status_project_in_review>` is unconfirmed until the sandbox run (PROJ-020).** Its
-default name is `In Review`. No tool reads the Project statuses of the workspace, so the setup check cannot
-see whether it exists (0.6). The write below is the first proof.
+**The Project status `<status_project_in_review>` exists in the sandbox workspace (seen on 2026-12-10).** Its
+default name is `In Review` (type `started`). No tool reads the Project statuses of the workspace, so the setup
+check cannot see whether it exists (0.6). The write below is the first proof in any other workspace. The sandbox
+run moved a Project to it and back to `In Progress` with `save_project {state}` alone; the one call that sets
+the status and the description together was not tried.
 
 1. **Write the status and the record together.** The status is `<status_project_in_review>` (0.5). The
    description is the record write of 4.4 step (a): `documented_at` set, and `pull_request_url` only when it
@@ -3117,7 +3200,8 @@ see whether it exists (0.6). The write below is the first proof.
    Returns: the Project as saved, with its status and description (unconfirmed). Read it back and check both:
    the status is `<status_project_in_review>` and the record holds `documented_at` (3.6).
 
-   **When this write is refused, or the status is unknown, stop.** Write nothing else. Say this message, word
+   **When this write is refused, or the status is unknown, stop.** Write nothing else. The tool's own refusal is
+   the text of 0.4 (`Could not find project status ...`); do not pass it on. Say this message, word
    for word. It is the message of 0.6, step g, with the configured name in place of `In Review`:
 
    ```text
@@ -3552,7 +3636,8 @@ user, and never guess.**
 
 **The newest one.** Take the comments of the Initiative, keep the guild comments of the kind that match the
 person, apply the rule of 1.6 ("Which comment is newest": the Linear created time, then the comment id),
-page to the end, and take the last. A decision made on the first page is never trusted.
+page to the end, and take the newest by that rule (the list answers newest first, so it is the first match, not the last
+element, 1.6). A decision made on the first page is never trusted.
 
 ```json
 list_initiatives {}
@@ -3561,11 +3646,11 @@ list_initiatives {}
 Returns: the Initiatives with their id and exact title, and a cursor when more follow (unconfirmed).
 
 ```json
-list_comments {"initiativeId": "<initiative>", "cursor": "<cursor>"}
+list_comments {"initiativeId": "<initiative>", "orderBy": "createdAt", "cursor": "<cursor>"}
 ```
 
-Returns: the comments of the Initiative with their id, created time, body and author, and a cursor (all
-unconfirmed: it is not known whether this tool takes an Initiative, 0.3). Page until there is no cursor.
+Returns: the comments of the Initiative with their `id`, `createdAt`, `body` and `author`, newest first, and `hasNextPage` with a
+`cursor` (seen on 2026-12-10: the tool takes an Initiative). Page until `hasNextPage` is false.
 
 **The mark.** Its value is the time of its line. **A missing comment, a comment with no ISO time, and a time
 later than now all mean "no last check-in": read everything.** Compare with the clock of 3.2. A mark later
@@ -3702,14 +3787,14 @@ a row that is not the guild's must never reach it (1.1: the guild reads and writ
 a Project of another team, for example the Other team, is never touched). The session keeps a row only by the
 rules below. **A row that is not kept is never passed to the helper, never written and never reported.**
 
-- **Initiatives.** `list_initiatives` has no team filter (an Initiative belongs to the workspace, unconfirmed),
+- **Initiatives.** `list_initiatives` has no team filter (seen on 2026-12-10: an Initiative belongs to the workspace),
   so every Initiative is read, paged to the end. Keep an Initiative only when its description holds the goal
   record of 1.2 (the fence `guild-goal-record`). Drop every other one before the helper runs. In the label
   fallback of 1.2 there is no Initiative to keep: the goal is a project label, and its markers are lines of the
   Document of 1.2 (untested).
 - **Projects.** Read the Projects of each kept Initiative (`list_projects` with the Initiative as its filter),
   and, in the label fallback of 1.2, the Projects of the configured team (`list_projects` with the team as its
-  filter). The names of both filter arguments are unconfirmed. Keep a Project only when its description ends
+  filter). The two filter arguments are `initiative` and `team` (seen on 2026-12-10). Keep a Project only when its description ends
   with a Guild record (1.5). A Project that has none is not a guild project, whatever its team.
 - **Issues.** One chained read for each kept Project, `--project` with the Project name, and never a read of the
   whole team. A `Completed` Project is kept too, because the roll-up and the review lists need its rows. Every
@@ -3743,8 +3828,9 @@ rules below. **A row that is not kept is never passed to the helper, never writt
 | `issues` | `orca linear list-issues` (paged) for each kept Project, then the reads of "Plans, cheapest first" | `id` is the identifier, `status`, `labels`, `parent`, `project`, `description`, `relations`, `comments` |
 | `documents` | `list_documents` (paged), and `get_document` for a Document whose list row has no text | `id`, `title`, `content`, `url`, `project`, `status`, times |
 
-Every answer is turned into snake_case keys (`createdAt` becomes `created_at`). **No answer shape could be
-read** (Orca had no Linear connected), so each "Returns" line below is unconfirmed (settled by PROJ-020).
+Every answer is turned into snake_case keys (`createdAt` becomes `created_at`). **No answer shape of `orca linear`
+could be read** (Orca had no Linear connected), so each "Returns" line of an orca call below is unconfirmed. The
+MCP answers of 0.3 were read for real on 2026-12-10.
 
 **Paging, shown once.** A read that stopped at the first page is not the whole answer: the loop runs until there
 is no next page, and "none" is never decided from the first page (3.4). For orca the page ends when the answer
@@ -3776,16 +3862,16 @@ Returns: the next page of Initiatives, with `hasNextPage` and a cursor (unconfir
 list_projects {"initiative": "<initiative>", "cursor": "<cursor>"}
 ```
 
-Returns: the Projects of one kept Initiative, with their key, name, status, labels, description and Initiative
-(unconfirmed; the name of the `initiative` argument is unconfirmed too). An answer with no description is read
-again for that Project with `get_project` (4.2). In the label fallback of 1.2 the Projects of the team are read
+Returns: the Projects of one kept Initiative, with their key (`id`), name, status, labels, description and Initiative
+(seen on 2026-12-10, at most 50 rows a page). An answer with no description, or whose description does not end with the
+record, is read again for that Project with `get_project` (4.2): whether a list row cuts the description was not tried. In the label fallback of 1.2 the Projects of the team are read
 with the team as the filter instead:
 
 ```json
 list_projects {"team": "<team>", "cursor": "<cursor>"}
 ```
 
-Returns: the Projects of the configured team (unconfirmed, and so is the name of the `team` argument). Keep
+Returns: the Projects of the configured team (the `team` argument was seen on 2026-12-10). Keep
 only the ones that have a Guild record.
 
 ```json
@@ -3850,10 +3936,10 @@ description (unconfirmed). The rest is read per row, and only where the answer n
   Orca reads issue comments only, so these are MCP reads:
 
   ```json
-  list_comments {"projectId": "<project>"}
+  list_comments {"projectId": "<project>", "orderBy": "createdAt"}
   ```
 
-  Returns: the comments of the Project, newest by the rule of 1.6 (unconfirmed). The rows fill `comments` of the
+  Returns: the comments of the Project, newest first (0.3; the newest by the rule of 1.6). The rows fill `comments` of the
   Project. Pass every comment, the owner's `Send back:` comments too: they are plain comments and not guild
   comments, so the helper reads them by their own small reader (1.8). Page to the end (3.4).
 
@@ -3868,7 +3954,7 @@ description (unconfirmed). The rest is read per row, and only where the answer n
   change` and lists no move for it. With neither (the comments were not read) and every requirement done, it lists `in-progress -> done`.
 
   ```json
-  list_comments {"initiativeId": "<initiative>"}
+  list_comments {"initiativeId": "<initiative>", "orderBy": "createdAt"}
   ```
 
   Returns: the comments of the Initiative (unconfirmed). The rows fill `comments` of the goal.
@@ -4260,7 +4346,7 @@ and then the project is not read as cancelled. A project that waits for human re
 it is the Project status `<status_project_in_review>` (1.3), and `Canceled` replaces it.
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2).
@@ -4278,10 +4364,10 @@ save_project {"id": "<project>", "state": "Canceled", "labels": ["<labels read, 
 
 Returns: the Project as saved (unconfirmed). Read it back (3.6) and check the status and that the project
 label `proposed` is not on it. The Project status `Canceled` is
-**unconfirmed** (only `Backlog`, `Planned` and `In Progress` were seen, 0.5, settled by PROJ-020): a refusal of
+**unconfirmed** (only `Backlog`, `In Progress` and `In Review` were seen, `Planned` is the owner's note, 0.5, and `Canceled` was not tried): a refusal of
 the word is a stop that names it (3.4.3).
 
-For a goal, the Initiative has no cancelled status of its own (0.5): the goal is cancelled by the marker
+For a goal, the Initiative **has** a `Canceled` status (0.5, an owner decision is open), but the design keeps the marker: the goal is cancelled by the marker
 `<label_goal_cancelled>` in the `markers` line of its record (1.2), and the Initiative keeps the status it
 had. First the comment on the Initiative, then the record write (4.4 step (a), with the same rule for the
 description of an Initiative), then the projects below:
@@ -4379,7 +4465,7 @@ fix may still carry the project label `proposed`, and `Backlog` with `<label_pro
 proposed project, not as a draft:
 
 ```json
-get_project {"id": "<project>"}
+get_project {"query": "<project>"}
 ```
 
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
@@ -4479,8 +4565,8 @@ Not applicable on Linear: importing a local or Kumiai board into Linear is not s
 - Human review needs the Project status `<status_project_in_review>` (default `In Review`) in the workspace.
   No tool reads the Project statuses, so setup cannot check it, and the first write that sets it (4.14) is
   the first proof. When that write is refused or the status is unknown, the recipe stops with the message
-  of 0.6. The status and the write are **unconfirmed until the sandbox run (PROJ-020)**. There is no label
-  for human review and no fallback to one.
+  of 0.6. The status exists and the move to it worked in the sandbox workspace (2026-12-10); in another
+  workspace the first write is the first proof. There is no label for human review and no fallback to one.
 - The owner's Mark done and Send back are done in Linear and are not guild writes (4.14). A Send back is
   seen only when the daily read holds the Project comments (4.22). A project in `<status_project_in_review>`
   is frozen: no recipe moves it, writes under it or lets the roll-up move it.
@@ -4496,5 +4582,9 @@ Not applicable on Linear: importing a local or Kumiai board into Linear is not s
   name. Whether the claim should carry a run id is an owner decision, not made here.
 - A Document has no status, no kind and no comments of its own that the guild may rely on: the status is the
   first line of its text and the kind and keywords are its title prefix (4.16).
-- Every field of every Linear answer and every argument of every MCP call is unconfirmed until the sandbox
-  project (PROJ-020) has read one.
+- Every field of every `orca linear` answer, and every argument and answer field of an MCP call that the
+  sandbox run of 2026-12-10 did not make, is still unconfirmed. Not tried for real: Documents, issues,
+  sub-issues, relations, issue comments, project milestones, the size limit of a description, the Project
+  statuses Planned, Completed and Canceled, and the Initiative statuses beyond Planned. The Orca steps are
+  untested: Linear is not connected in Orca.
+- No tool lists the Project statuses or the Initiative statuses, so the guild cannot check them at setup.

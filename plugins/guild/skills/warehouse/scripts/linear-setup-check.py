@@ -94,7 +94,7 @@ MESSAGES = {
     "g": "Linear Projects lack these statuses: <missing>. Add them in the Linear workspace settings.",
     # The one place that holds this message. Step g prints it when the Project statuses were read and the
     # name is missing. The recipe that sets In Review (4.14) quotes it when that write is refused or the
-    # status is unknown. Unconfirmed until the sandbox run (PROJ-020).
+    # status is unknown. The run of 2026-12-10 saw only the generic refusal of Linear, not this text.
     "in_review": "The workspace has no Project status named '<status>'. Add it in Linear: Settings,"
                  " Projects, Project statuses, add '<status>' in the In Progress group. Then run again.",
     "skip_b": 'Skipped: "orca linear team list" needs the orca command, which was not found.',

@@ -264,7 +264,7 @@ say `READ-ONLY` first, as in "Reporting" above. Print every breach verbatim as `
 detail]`, grouped by id, with one line saying what it means and what closes it. The meaning and the
 closing step are in `docs/expectations-linear.md` under the breach name: read them there, do not
 retype them here. Row keys are Linear identifiers. Never turn a failure into a count. A project that
-the owner is reviewing (`for-human-review`, the Project status `In Review`, unconfirmed until the sandbox run (PROJ-020)) is a breach only when a
+the owner is reviewing (`for-human-review`, the Project status `In Review`, seen on 2026-12-10) is a breach only when a
 check says it is unsound, and validate never moves it. A board with no goal, no project or only draft
 projects returns nothing for the checks that need rows: say so.
 

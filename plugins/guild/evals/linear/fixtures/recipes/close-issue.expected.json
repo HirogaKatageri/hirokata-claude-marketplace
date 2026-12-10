@@ -1,0 +1,11 @@
+{
+  "_source": "Written by hand on 2026-12-10 from the words and the fenced calls of references/linear.md (section 4.12, `Drop an issue with a reason, and take it back`). `sig` is the call with its placeholders as the recipe writes them, without --json, --write-id, --limit and --body-file; a comment carries the guild kind in brackets. `optional` marks a call the recipe makes only on one path (the reopen path (reopened comment, then status Todo)). Where the recipe asks for a read it does not fence (the read back after a status write), it is not listed: the test does not guess prose.",
+  "_note": "The closed comment with the reason first, then the status Canceled.",
+  "recipe": "close-issue",
+  "steps": [
+    {"sig": "orca linear comment add <ISSUE> [closed]", "optional": false},
+    {"sig": "orca linear status set <ISSUE> --to <status_canceled>", "optional": false},
+    {"sig": "orca linear comment add <ISSUE> [reopened]", "optional": true},
+    {"sig": "orca linear status set <ISSUE> --to <status_todo>", "optional": true}
+  ]
+}

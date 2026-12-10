@@ -1,0 +1,7 @@
+{
+  "_shape_source": "Shape of the refusal text SEEN on 2026-12-10 for a Project status the workspace lacks (the sandbox run sent a made-up name); here the name is In Review, which the sandbox workspace does have, so this case is hand-made and UNCONFIRMED as a real refusal of In Review. The text does NOT list the valid names, and it is not the guild in_review message of linear.md 0.6.",
+  "answer": {
+    "isError": true,
+    "text": "Error: Could not find project status \"In Review\". Project statuses are matched within the lead team's status scope"
+  }
+}

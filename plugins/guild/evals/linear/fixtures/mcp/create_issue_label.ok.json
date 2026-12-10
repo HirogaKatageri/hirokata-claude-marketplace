@@ -1,0 +1,10 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key IMA is the sandbox team's. The call takes `teamId` (the team UUID), not `team`. The default colour #4EA7FC was seen; the tool is marked deprecated in favour of `save_issue_label`, whose answer is UNCONFIRMED.",
+  "answer": {
+    "id": "label-1",
+    "name": "capability-rust",
+    "color": "#4EA7FC",
+    "isGroup": false,
+    "teamId": "team-ima-uuid"
+  }
+}

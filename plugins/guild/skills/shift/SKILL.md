@@ -192,7 +192,7 @@ Zero rows back means a shift was already open. Read it and use its budget.
 goal the shift works first, written with the MCP tools and read back. The shift id is `SHIFT-` and the
 compact UTC time (for example `SHIFT-20261210T220000Z`), and the start record holds the Initiative title, `max_projects`,
 `max_minutes` and the branch `guild/shift-20261210T220000Z`, which has the same time. The stall counter is
-the one allowed form of recipe 4.21 (unconfirmed until PROJ-020). After a
+the one allowed form of recipe 4.21 (unconfirmed: the run of 2026-12-10 did not use it). After a
 timeout read the Initiative comments before writing again (`board-linear.md` § *Shift*). The defaults, 3
 projects and 120 minutes, and the one budget question are unchanged.
 
@@ -391,7 +391,7 @@ The issues the preflight closed on cancelled work go in the report too, by key, 
 as `last_checkin` (`board-linear.md` § *Shift*): `recent_changes`, `projects_proposed`, `plans_stuck`,
 `plans_blocked`, `open_issues`, `goals_complete`, `projects_for_human_review` and `projects_sent_back`.
 The issues closed on cancelled work are listed by key. A project that ends waiting for human review (on
-Linear, the Project status `In Review`, unconfirmed until PROJ-020) goes under what waits on the user.
+Linear, the Project status `In Review`, seen on 2026-12-10) goes under what waits on the user.
 
 Say it in this order, naming things rather than counting them:
 

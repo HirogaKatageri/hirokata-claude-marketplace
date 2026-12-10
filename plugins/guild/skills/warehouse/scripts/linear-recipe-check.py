@@ -13,7 +13,14 @@ Standard library only. Run it from the repository root:
 
 Options (all optional):
 
-    --file <path>           the page to read (default: references/linear.md next to this script)
+    --file <path>           the page to read (default: references/linear.md next to this script). With
+                            --file and no --page, this one page is read and nothing else.
+    --page <path>           an extra page to read after the first one; repeat it for more pages. A path that
+                            ends in `SKILL.md` is a skill page (only its Linear text is read); any other
+                            page is read whole. A path is read as given, and when no such file exists, from
+                            the plugin folder. A page that cannot be read is a usage error that names it.
+                            With no --file and no --page the run reads `references/linear.md` and then the
+                            eight extra pages listed under "The extra pages" below.
     --agent-context <file>  a saved answer of `orca agent-context --json`, read instead of running orca
     --mcp-tools <file>      the list of Linear MCP tool names (default: linear-mcp-tools.json next to this script)
     --fixture <file>        the comment and title sample of the foundation
@@ -51,6 +58,39 @@ What it checks, in sections 2 to 4 of the page:
              `<team>`, `<state>`, `<label>`, `<capability-label>`, `<status_...>`, `<label_...>`) is
              written directly inside single quotes. This part runs also when Orca is not installed.
 
+The extra pages (the default run reads them after `linear.md`; PROJ-020, REQ-128 criterion 10):
+
+    skills/check-in/references/board-linear.md   read whole
+    the SKILL.md of check-in, shift, new-goal, brief, dashboard, validate and warehouse
+                                                 read only in their Linear text
+
+The Linear text of a skill page is cut by one rule, the same for every skill:
+
+    1. The frontmatter (the lines between the first two `---` lines) is not read.
+    2. A heading whose text says `on Linear` or `backend: linear` (`## On Linear`, `### Step 2 on Linear`)
+       opens a section that runs to the next heading of the same or a higher level.
+    3. Outside such a section, a line that starts with `On Linear`, ``On `backend: linear` ``, or either one
+       in bold (`**On Linear**`, ``**On `backend: linear`**``), also as a list item (`- **On Linear ...`), opens
+       a Linear paragraph. So does a list item that starts with the backend value or the reference page in
+       bold (``- **`linear`** ...``, ``- **`references/linear.md`** ...``). A list item runs to the end of that
+       item (a blank line before a line that is not indented deeper, or the next item of the same level). Any other paragraph runs to the next
+       heading, to a line that opens another backend (``**On `backend: local` ``, ``**On `backend: kumiai` ``
+       or `**On Kumiai`), or through the line whose text says `Everything below ... is for `backend: ...``.
+    4. A fenced block belongs to the text when its opening line does. Nothing else is read: the Kumiai and
+       local text of a skill holds `sql` blocks and `tursodb` lines that are not Linear calls.
+
+`board-linear.md` is a page of Linear calls only, so every line of it is read. On an extra page each part runs
+with the rules of `linear.md`, with these differences (the defect line names the page and the nearest
+heading: `defect <page> <heading>: <what>`):
+
+    orca     a `bash` block with no `orca linear` line is not a call (a helper script call is a plain
+             block of the page), so it is skipped; a block that holds an `orca linear` line is checked as
+             on `linear.md`.
+    returns  skipped: only the recipes of `linear.md` end every call with a `Returns:` line.
+    titles   skipped: the worked titles of 4.16 to 4.18 are only in `linear.md`.
+    the others (mcp, comments, names, quote) run with no change, and the sample fixture is read once, for
+    `linear.md`.
+
 It also warns when an `orca linear` call with flags stands in running prose instead of a fenced block, and
 for each call of a tool that `linear-mcp-tools.json` lists under `owner_decision_pending` (today `get_user`,
 recipe 4.20: the owner has not decided yet). A warning is not a defect and does not change the exit code, so
@@ -58,7 +98,10 @@ the real page prints 0 defects and 1 warning. It also prints the recipes that ca
 reader can see that no recipe was skipped silently.
 
 The output is one line for each defect (`defect <recipe>: <what>`), the warnings, the recipes with no
-call, a summary line of counts, and nothing else. It makes no network call and writes no file.
+call, a summary line of counts, and nothing else. A run of one page (`--file` alone) prints exactly that. A
+run of more pages prints, after the lines of the first page, the defect and warning lines of each extra
+page and one line `page <name>: ...` for it (the lines of its Linear text and the counts), and ends with a
+line `pages: <n> read, <names>; <d> defects, <w> warnings`. It makes no network call and writes no file.
 
     exit 0   no defect (the orca part may have been skipped: it says so)
     exit 1   at least one defect
@@ -87,6 +130,17 @@ DEFAULT_PAGE = HERE.parent / "references" / "linear.md"
 DEFAULT_TOOLS = HERE / "linear-mcp-tools.json"
 DEFAULT_FIXTURE = PLUGIN / "evals" / "linear" / "fixtures" / "grammar-sample.json"
 DEFAULT_HELPER = HERE / "linear_board.py"
+# The extra pages of the default run, relative to the plugin folder (see the docstring).
+DEFAULT_EXTRA_PAGES = (
+    "skills/check-in/references/board-linear.md",
+    "skills/check-in/SKILL.md",
+    "skills/shift/SKILL.md",
+    "skills/new-goal/SKILL.md",
+    "skills/brief/SKILL.md",
+    "skills/dashboard/SKILL.md",
+    "skills/validate/SKILL.md",
+    "skills/warehouse/SKILL.md",
+)
 
 # A block: its recipe number, its language, its text, the line it starts on, and the first line after
 # it that is not blank (the `Returns:` line of a call).
@@ -164,6 +218,148 @@ def inline_spans(prose):
 def recipe_headings(text):
     """The numbers of the `### 4.n` headings, in order."""
     return re.findall(r"^### (4\.\d+)\s", text, re.M)
+
+
+# ---------------------------------------------------------------------------------------------
+# Reading an extra page: board-linear.md whole, a skill page in its Linear text only
+# ---------------------------------------------------------------------------------------------
+ANY_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+LINEAR_HEADING = re.compile(r"\bon linear\b|backend: linear", re.I)
+LINEAR_START = re.compile(r"^(\s*)((?:[-*]|\d+\.)\s+)?(?:\*\*)?(?:On (?:Linear\b|`backend: linear`)"
+                          r"|(?<=\*\*)`linear`|(?<=\*\*)`references/linear\.md`)")
+LIST_ITEM = re.compile(r"^(\s*)(?:[-*]|\d+\.)\s")
+SNAKE_WORD = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)+$")
+OTHER_BACKEND = re.compile(r"^\s*(?:\*\*)?On (?:Kumiai\b|`backend: (?:local|kumiai)`)")
+CLOSING_SENTENCE = re.compile(r"\bEverything below\b.*\bis for `backend:")
+PAGE_HEADING_LIMIT = 60
+
+
+def fenced_items(lines):
+    """The page as an ordered list of ("line", index) and ("fence", first index, last index, indent, lang,
+    body lines). A fence opens with three or more backticks (it may be indented) and closes with a line of at
+    least as many; what stands inside is never read as a heading or a start of a Linear paragraph."""
+    items = []
+    index = 0
+    while index < len(lines):
+        fence = OPEN_FENCE.match(lines[index])
+        if not fence:
+            items.append(("line", index))
+            index += 1
+            continue
+        indent, ticks, lang = len(fence.group(1)), len(fence.group(2)), fence.group(3)
+        first = index
+        body = []
+        index += 1
+        while index < len(lines) and not re.match(r"^\s*(`{%d,})\s*$" % ticks, lines[index]):
+            body.append(lines[index][indent:] if lines[index][:indent].strip() == "" else lines[index])
+            index += 1
+        items.append(("fence", first, min(index, len(lines) - 1), indent, lang, body))
+        index += 1
+    return items
+
+
+def frontmatter_end(lines):
+    """The index of the first line after the frontmatter (0 when the page has none)."""
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() == "---":
+                return index + 1
+    return 0
+
+
+def linear_lines(lines, items):
+    """The indexes of the lines that are the Linear text of a skill page (the cut rule of the docstring)."""
+    inside = set()
+    region = None  # ("heading", level) | ("item", indent) | ("para", 0)
+    begin = frontmatter_end(lines)
+
+    def next_indent(after):
+        for follow in range(after + 1, len(lines)):
+            if lines[follow].strip():
+                return len(lines[follow]) - len(lines[follow].lstrip())
+        return -1
+
+    for item in items:
+        if item[0] == "fence":
+            if region is not None:
+                inside.update(range(item[1], item[2] + 1))
+            continue
+        index = item[1]
+        if index < begin:
+            continue
+        line = lines[index]
+        heading = ANY_HEADING.match(line)
+        if heading:
+            level = len(heading.group(1))
+            if region is not None and (region[0] != "heading" or level <= region[1]):
+                region = None
+            if region is None and LINEAR_HEADING.search(heading.group(2)):
+                region = ("heading", level)
+            if region is not None:
+                inside.add(index)
+            continue
+        if region is not None and region[0] == "para" and OTHER_BACKEND.match(line):
+            region = None
+        if region is not None and region[0] == "item":
+            marker = LIST_ITEM.match(line)
+            if marker and len(marker.group(1)) <= region[1]:
+                region = None  # the next list item of the same level ends this one
+        if region is None:
+            start = LINEAR_START.match(line)
+            if start:
+                if start.group(2):
+                    region = ("item", len(start.group(1)))
+                else:
+                    region = ("para", 0)
+        if region is None:
+            continue
+        if region[0] == "item" and not line.strip() and next_indent(index) <= region[1]:
+            region = None
+            continue
+        inside.add(index)
+        if region[0] == "para" and CLOSING_SENTENCE.search(line):
+            region = None
+    return inside
+
+
+def heading_name(title):
+    """A heading as a short plain name for a defect line."""
+    plain_title = re.sub(r"[`*_]", "", title).strip()
+    if len(plain_title) > PAGE_HEADING_LIMIT:
+        plain_title = plain_title[:PAGE_HEADING_LIMIT - 3].rstrip() + "..."
+    return plain_title or "(top)"
+
+
+def extract_page(text, label, skill):
+    """The fenced blocks and the prose lines of an extra page: (blocks, prose, lines read). A page that is
+    not a skill page is read whole; a skill page only in its Linear text. The recipe field of a block or a
+    line is `<label> <nearest heading above it>`, so a defect line reads `defect <label> <heading>: ...`."""
+    lines = text.split("\n")
+    items = fenced_items(lines)
+    inside = linear_lines(lines, items) if skill else None
+    blocks, prose = [], []
+    heading = "(top)"
+    read = 0
+    for item in items:
+        if item[0] == "line":
+            index = item[1]
+            found = ANY_HEADING.match(lines[index])
+            if found:
+                heading = heading_name(found.group(2))
+            if inside is None or index in inside:
+                read += 1
+                prose.append(Prose("%s %s" % (label, heading), index + 1, lines[index]))
+            continue
+        _kind, first, last, _indent, lang, body = item
+        if inside is not None and first not in inside:
+            continue
+        read += last - first + 1
+        after = last + 1
+        while after < len(lines) and not lines[after].strip():
+            after += 1
+        following = lines[after].strip() if after < len(lines) else ""
+        blocks.append(Block("%s %s" % (label, heading), lang, "\n".join(body), first + 1, following))
+    return blocks, prose, read
 
 
 # ---------------------------------------------------------------------------------------------
@@ -373,12 +569,16 @@ def check_quotes(blocks):
     return defects
 
 
-def check_orca(blocks, context):
+def check_orca(blocks, context, strict=True):
     """Every `bash` block against agent-context: (defects, commands checked, flags checked). Another
-    language that holds an `orca linear` line at the start of a line is a defect too: a call is a bash block."""
+    language that holds an `orca linear` line at the start of a line is a defect too: a call is a bash block.
+    `strict` is False on an extra page: a `bash` block with no `orca linear` text is not a call there (it is
+    a call of the helper script, say), so it is skipped."""
     index = command_index(context)
     defects, commands_checked, flags_checked = [], 0, 0
     for block in blocks:
+        if block.lang == "bash" and not strict and "orca linear" not in block.text:
+            continue
         if block.lang == "bash":
             commands, others = command_lines(block.text)
             if not commands:
@@ -551,13 +751,14 @@ def check_fixture(helper, fixture):
     return defects
 
 
-def check_comments(blocks, prose, helper, fixture):
-    """Every comment line against the helper's comment parser and the foundation's kinds: (defects, lines)."""
+def check_comments(blocks, prose, helper, fixture, with_fixture=True):
+    """Every comment line against the helper's comment parser and the foundation's kinds: (defects, lines).
+    The sample fixture is read once, by the run of `linear.md`: `with_fixture` is False on an extra page."""
     prefix = helper.GUILD_PREFIX
     kinds = set(helper.COMMENT_KINDS)
     fixture_kinds = {item.get("expect", {}).get("kind") for item in fixture.get("comments", [])}
     words = guild_words(helper)
-    defects = check_fixture(helper, fixture)
+    defects = check_fixture(helper, fixture) if with_fixture else []
     checked = 0
     for recipe, where, line in comment_candidates(blocks, prose, prefix):
         tokens = line.split(None, 3)
@@ -672,8 +873,11 @@ def is_review_label(name):
     return normal(name) == "forhumanreview"
 
 
-def check_names(blocks, prose, helper):
-    """The status and label names of sections 2 to 4: (defects, names checked)."""
+def check_names(blocks, prose, helper, phrases_ok=False):
+    """The status and label names of sections 2 to 4: (defects, names checked). On an extra page
+    (`phrases_ok`) an inline span that is a phrase (it holds a space or an arrow, as in `-> in-progress`) or a
+    lowercase key with an underscore (`in_review`, the key of a setup message) is not read as a spelling of a
+    status name; `In_Review` is still one."""
     team, wider, labels, keys = known_names(helper)
     prefix = helper.DEFAULT_NAMES["label_capability_prefix"]
     guild = guild_words(helper)
@@ -746,6 +950,8 @@ def check_names(blocks, prose, helper):
         word = span.strip()
         if word in everything or word.startswith(prefix) or PLACEHOLDER.search(word):
             continue
+        if phrases_ok and (re.search(r"[\s>]", word) or SNAKE_WORD.match(word)):
+            continue
         match = known.get(normal(word))
         if match is not None and len(word) > 2:
             checked += 1
@@ -810,9 +1016,62 @@ def run(page_text, context, tools, helper, fixture):
     return output, (1 if defects else 0)
 
 
+def run_page(text, label, skill, context, tools, helper, fixture):
+    """The checks on one extra page (see the docstring): (defect lines, warning lines, the `page` line, the
+    count of defects, the count of warnings). The parts that only make sense for `linear.md` are skipped."""
+    blocks, prose, read = extract_page(text, label, skill)
+    defects, warnings = [], []
+    commands = flags = 0
+    if context is None:
+        found, commands, flags = check_orca([block for block in blocks if block.lang != "bash"],
+                                            {"commands": []}, strict=False)
+        defects.extend(found)
+        defects.extend(check_quotes(blocks))
+        note = "; orca part skipped: orca is not installed"
+    else:
+        found, commands, flags = check_orca(blocks, context, strict=False)
+        defects.extend(found)
+        note = ""
+    found, calls, pending = check_mcp(blocks, tools)
+    defects.extend(found)
+    warnings.extend(pending)
+    found, lines_checked = check_comments(blocks, prose, helper, fixture, with_fixture=False)
+    defects.extend(found)
+    found, names = check_names(blocks, prose, helper, phrases_ok=True)
+    defects.extend(found)
+    warnings.extend(inline_call_warnings(prose))
+    page = ("page %s: %d lines of %s read; checked %d orca commands, %d flags, %d MCP calls, %d comment lines, "
+            "%d names; %d defects, %d warnings%s"
+            % (label, read, "Linear text" if skill else "the page", commands, flags, calls, lines_checked,
+               names, len(defects), len(warnings), note))
+    return defects, warnings, page, len(defects), len(warnings)
+
+
+def page_label(path):
+    """The name of an extra page in a defect line: `check-in/SKILL.md`, `check-in/references/board-linear.md`
+    (the path under `skills/`), or the file name when the page is elsewhere."""
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(PLUGIN / "skills").as_posix()
+    except ValueError:
+        if resolved.name == "SKILL.md":
+            return "%s/SKILL.md" % resolved.parent.name
+        return resolved.name
+
+
+def find_page(value):
+    """A `--page` value as a file: the path as given, else the path under the plugin folder, else a usage
+    error that names the page."""
+    for candidate in (Path(value), PLUGIN / value):
+        if candidate.is_file():
+            return candidate
+    raise Usage("cannot read the page %s: no such file (also looked in %s)" % (value, PLUGIN))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="linear-recipe-check.py", description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--file", default=str(DEFAULT_PAGE))
+    parser.add_argument("--file", default=None)
+    parser.add_argument("--page", action="append", default=None)
     parser.add_argument("--agent-context", default=None)
     parser.add_argument("--mcp-tools", default=str(DEFAULT_TOOLS))
     parser.add_argument("--fixture", default=str(DEFAULT_FIXTURE))
@@ -821,11 +1080,28 @@ def main(argv=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return 2 if stop.code not in (0, None) else 0
+    # `--file` alone reads that one page. Otherwise the first page is linear.md (or the --file page), and
+    # the extra pages are the --page values, or the default list.
+    if args.page is not None:
+        extras = list(args.page)
+    elif args.file is not None:
+        extras = []
+    else:
+        extras = list(DEFAULT_EXTRA_PAGES)
     try:
+        first = args.file if args.file is not None else str(DEFAULT_PAGE)
         try:
-            page_text = Path(args.file).read_text(encoding="utf-8")
+            page_text = Path(first).read_text(encoding="utf-8")
         except OSError as error:
-            raise Usage("cannot read the page %s: %s" % (args.file, error))
+            raise Usage("cannot read the page %s: %s" % (first, error))
+        extra_pages = []
+        for value in extras:
+            path = find_page(value)
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as error:
+                raise Usage("cannot read the page %s: %s" % (value, error))
+            extra_pages.append((page_label(path), path.name == "SKILL.md", text))
         context = read_json_file(args.agent_context, "the agent-context answer") if args.agent_context else run_orca()
         tools = read_json_file(args.mcp_tools, "the MCP tool list")
         fixture = read_json_file(args.fixture, "the sample fixture")
@@ -834,6 +1110,19 @@ def main(argv=None):
         print("linear-recipe-check.py: %s" % error, file=sys.stderr)
         return 2
     lines, code = run(page_text, context, tools, helper, fixture)
+    if extra_pages:
+        total_defects = sum(1 for line in lines if line.startswith("defect "))
+        total_warnings = sum(1 for line in lines if line.startswith("warning "))
+        names = [Path(first).name]
+        for label, skill, text in extra_pages:
+            found, warned, page, nd, nw = run_page(text, label, skill, context, tools, helper, fixture)
+            lines.extend(found + warned + [page])
+            total_defects += nd
+            total_warnings += nw
+            names.append(label)
+        lines.append("pages: %d read, %s; %d defects, %d warnings"
+                     % (len(names), ", ".join(names), total_defects, total_warnings))
+        code = 1 if total_defects else 0
     print("\n".join(lines))
     return code
 

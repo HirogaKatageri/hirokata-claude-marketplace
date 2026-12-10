@@ -46,9 +46,9 @@ The needs sentence is one sentence for most agents; the reviewer (read commands 
 researcher (the Linear MCP tools, and Orca only when it is handed a plan) have their own
 (`NEEDS_SENTENCE_REVIEWER`, `NEEDS_SENTENCE_RESEARCHER`).
 
-The three prefixes and every Linear MCP tool name in this file are unconfirmed until PROJ-020
-tests them for real (`linear.md` sections 0.2 and 0.3), and they must be edited here and in the
-nine agent files together.
+The prefix `mcp__linear__` and the Linear MCP tool names in this file were checked against the real run
+of 2026-12-10 (`linear.md` sections 0.2 and 0.3); the other two prefixes were not seen and stay
+unconfirmed. They must be edited here and in the nine agent files together.
 
 Sentences are compared after every run of white space is turned into one space, so the agent files
 may wrap their lines as they like.

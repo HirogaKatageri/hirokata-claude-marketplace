@@ -174,7 +174,7 @@ A block that the script does not answer is written "not available on Linear" wit
 brief says so. It is never shown as empty, because an empty block is an answer and a gap is not.
 
 **The `for-review` block is always read on Linear.** A project in the Project status `In Review`
-(unconfirmed until the sandbox run (PROJ-020)) waits for its owner. Say "N for review" beside its goal, and in a line of its own, with the count taken from
+(seen on 2026-12-10) waits for its owner. Say "N for review" beside its goal, and in a line of its own, with the count taken from
 the fact `projects_for_human_review`. Name each project, since when it waits (`waiting_since`) and its
 pull request address when it has one, and say it waits for its owner, who marks it done or sends it back.
 A goal that holds one is never called complete: never say it looks complete and never offer to close it.

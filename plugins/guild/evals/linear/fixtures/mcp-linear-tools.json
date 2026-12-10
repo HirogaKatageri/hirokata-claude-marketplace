@@ -1,0 +1,213 @@
+{
+  "_source": "Aligned on 2026-12-10 with the real schemas read in the sandbox run (team IMA, prefix mcp__linear__): see plugins/guild/evals/linear/open-facts.md. The parameter names of save_project, get_project, list_projects, save_initiative, get_initiative, list_initiatives, create_issue_label, save_project_label, list_project_labels, save_comment, list_comments, save_status_update and list_teams are the real ones (only the ones the guild may send are listed; the tools take more). The parameter names of save_document, get_document, list_documents and get_user are still UNCONFIRMED: the sandbox run did not call them. The prefixes mcp__plugin_guild_linear__ and mcp__claude_ai_Linear__ are still UNCONFIRMED; mcp__linear__ is confirmed.",
+  "unconfirmed": [
+    "save_document",
+    "get_document",
+    "list_documents",
+    "get_user",
+    "mcp__plugin_guild_linear__",
+    "mcp__claude_ai_Linear__"
+  ],
+  "prefixes": {
+    "plugin": "mcp__plugin_guild_linear__",
+    "project": "mcp__linear__",
+    "claude_ai": "mcp__claude_ai_Linear__",
+    "_source": "linear.md section 0.2, table `Callable name`: the plugin's .mcp.json server, claude mcp add --scope project, and the claude.ai connector. Only mcp__linear__ was seen for real (2026-12-10); the other two are unconfirmed."
+  },
+  "scoped_to_project_or_initiative": {
+    "save_comment": [
+      "projectId",
+      "initiativeId"
+    ],
+    "list_comments": [
+      "projectId",
+      "initiativeId"
+    ],
+    "save_status_update": [
+      "projectId",
+      "initiativeId",
+      "project",
+      "initiative"
+    ]
+  },
+  "tools": {
+    "save_project": {
+      "use": "project",
+      "params": [
+        "id",
+        "name",
+        "description",
+        "state",
+        "labels",
+        "priority",
+        "addInitiatives",
+        "setInitiatives",
+        "removeInitiatives",
+        "addTeams",
+        "setTeams",
+        "removeTeams",
+        "patch",
+        "leadTeam",
+        "summary"
+      ]
+    },
+    "get_project": {
+      "use": "project",
+      "params": [
+        "query"
+      ]
+    },
+    "list_projects": {
+      "use": "project",
+      "params": [
+        "query",
+        "team",
+        "state",
+        "initiative",
+        "label",
+        "includeArchived",
+        "limit",
+        "cursor"
+      ]
+    },
+    "save_initiative": {
+      "use": "initiative",
+      "params": [
+        "id",
+        "name",
+        "description",
+        "status",
+        "patch",
+        "summary"
+      ]
+    },
+    "get_initiative": {
+      "use": "initiative",
+      "params": [
+        "query"
+      ]
+    },
+    "list_initiatives": {
+      "use": "initiative",
+      "params": [
+        "query",
+        "includeArchived",
+        "status",
+        "limit",
+        "cursor"
+      ]
+    },
+    "save_document": {
+      "use": "document",
+      "params": [
+        "id",
+        "title",
+        "content",
+        "project"
+      ]
+    },
+    "get_document": {
+      "use": "document",
+      "params": [
+        "id"
+      ]
+    },
+    "list_documents": {
+      "use": "document",
+      "params": [
+        "project",
+        "query",
+        "cursor"
+      ]
+    },
+    "create_issue_label": {
+      "use": "label",
+      "params": [
+        "name",
+        "teamId",
+        "color",
+        "description"
+      ]
+    },
+    "save_project_label": {
+      "use": "label",
+      "params": [
+        "name",
+        "id",
+        "color",
+        "description"
+      ]
+    },
+    "list_project_labels": {
+      "use": "read",
+      "params": [
+        "name",
+        "team",
+        "limit",
+        "cursor",
+        "includeArchived"
+      ]
+    },
+    "save_comment": {
+      "use": "comment-status",
+      "params": [
+        "projectId",
+        "initiativeId",
+        "body",
+        "id",
+        "parentId"
+      ]
+    },
+    "list_comments": {
+      "use": "comment-status",
+      "params": [
+        "projectId",
+        "initiativeId",
+        "orderBy",
+        "limit",
+        "cursor"
+      ]
+    },
+    "save_status_update": {
+      "use": "comment-status",
+      "params": [
+        "type",
+        "project",
+        "initiative",
+        "body",
+        "health",
+        "id"
+      ]
+    },
+    "list_teams": {
+      "use": "read",
+      "params": [
+        "query",
+        "limit",
+        "cursor",
+        "includeArchived"
+      ]
+    },
+    "get_user": {
+      "use": "read",
+      "params": [
+        "query"
+      ]
+    }
+  },
+  "not_allowed": {
+    "_why": "linear.md section 0.3: orca linear does everything it can, so the MCP tool is never used for what orca can do. save_issue is never used anywhere.",
+    "tools": [
+      "save_issue",
+      "get_issue",
+      "list_issues",
+      "list_issue_statuses",
+      "list_issue_labels",
+      "list_users",
+      "create_issue",
+      "create_issue_relation",
+      "create_attachment",
+      "get_attachment"
+    ]
+  }
+}

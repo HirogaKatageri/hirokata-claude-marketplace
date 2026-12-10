@@ -47,9 +47,9 @@ whole-server wildcard counts as granting everything, and so does any pattern tha
 Linear prefix, such as `mcp__*`), has lost one of its 11.5.0 `tools` entries, or
 lacks its "On Linear" paragraph or a part of it (the shared sentences, the step list, a recipe name
 that is not a heading of `linear.md`). Its table `LINEAR_TOOLS` is the one place that says what each
-agent may call. The three tool prefixes and every Linear MCP tool name in the check are unconfirmed
-until PROJ-020 tests them for real (`linear.md` sections 0.2 and 0.3), and they must be edited in the
-check and in the nine agent files together. It is free: it makes no call, runs no `orca` and no MCP tool, and writes no file. It
+agent may call. The prefix `mcp__linear__` and the Linear MCP tool names in the check were checked against the real run
+of 2026-12-10 (`linear.md` sections 0.2 and 0.3); the other two prefixes were not seen and stay
+unconfirmed. They must be edited in the check and in the nine agent files together. It is free: it makes no call, runs no `orca` and no MCP tool, and writes no file. It
 runs in a fraction of a second.
 
 From the repository root:
@@ -234,3 +234,200 @@ python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_expectati
 
 To see a real failure, copy `docs/expectations-linear.md` to a scratch folder, edit the copy, and run the
 test with `EXPECTATIONS_LINEAR_TEST_PAGE=<copy>`. The negative cases always read the real page.
+
+## The mock harness of the Linear and Orca calls (PROJ-020)
+
+`tests/` holds the harness that lets a test check the calls a recipe makes, with no Linear and no Orca. A
+strict stub `fixtures/orca` stands in for `orca`. It answers only the 30 `orca linear` commands frozen in
+`fixtures/orca-linear-commands.json` (taken from Orca 1.4.267), exits 2 on an unknown command, an unknown or
+repeated flag, a missing value or a missing required flag, and logs every call (`ORCA_STUB_LOG`). The canned
+answers are in `fixtures/orca-answers.json` and `fixtures/mcp/`; the MCP tools and their parameters are in
+`fixtures/mcp-linear-tools.json`. `tests/linear_mock.py` is the shared helper. The shapes of every answer,
+every MCP tool name and every parameter were UNCONFIRMED until the real run (PROJ-020). The real run of
+2026-12-10 aligned the MCP answers and parameters (see `open-facts.md`); each fixture still says in
+`_shape_source` what is unconfirmed. Linear is not connected in Orca, so every Orca answer here is hand-made.
+
+```bash
+python3 -B -I -m unittest discover -s plugins/guild/evals/linear/tests -t plugins/guild/evals/linear/tests -p 'test_*.py'
+```
+
+These two folders hold no `__init__.py`, so the command at the top of this page does not run them: use the
+command above. No test makes a network call, runs the real `orca` or writes outside a temporary folder.
+
+| File | Covers |
+|---|---|
+| `tests/test_stub.py` | The stub itself: the frozen command table, each refusal (unknown command or flag, missing value, repeated flag, positional after a flag, missing required flag, `--help`), the call log, the fail-first-create scenario and that the real `orca` is never reached. |
+| `tests/test_setup_check.py` | The setup check (`linear-setup-check.py`, `linear.md` 0.6) played as a session over the stub: each of the six messages with its exit code, the order of the steps, and the six messages word for word in the files that carry them (`check-in` SKILL.md, the script and `linear.md` 0.6; the other pages only point to them). |
+| `tests/test_tool_split.py` | The tool split of `linear.md` 0.2 and 0.3: `orca linear` first, MCP only for Projects, Initiatives, Documents, label creation and Project or Initiative comments and status updates, the three MCP prefixes, and the tools that are not allowed. |
+| `tests/test_recipe_calls.py` | The calls of the claim, log, finish, create-plan, approve, cancel and close-issue recipes against the stub, in the order of the recipe, with the lost-response retry (a blind retry is the control). The seven calls that are prose only are listed in `fixtures/recipes/not-checkable.json`. |
+
+## The life walk (PROJ-020)
+
+`life-walk/test_life_walk.py` walks one project through its whole life over mocked Linear rows and runs
+`linear_board.py` at every stage with a fixed `now`: draft, proposed, approved, a plan claimed, a plan done,
+a requirement closed by the roll-up, the project done, review, documentation, then finished as done
+(Completed) or waiting for human review (the Project status `In Review`, no label), and the owner's Mark done
+or Send back. At each stage the whole output is compared with `life-walk/expected/<stage>.json`; the moves are
+applied the way `linear.md` 3.7 says and a second run must list no move. The scenarios (cancelled work, a plan
+claimed in a project that is not approved, a reviewer who built a plan) are in `life-walk/stages/scenarios.json`.
+The In Review move is made by the test with mocks; the real run of 2026-12-10 made the real move once.
+
+```bash
+python3 -B -I -m unittest discover -s plugins/guild/evals/linear/life-walk -t plugins/guild/evals/linear/life-walk
+```
+
+| File | Covers |
+|---|---|
+| `life-walk/test_life_walk.py` | Each stage output against the stored whole output; no move left after the moves are applied; no breach on a settled stage; the roll-up never moves a project into or out of `In Review`; the lists of each stage; determinism (two walks equal byte for byte); the stage fixtures against the input shape of `linear.md` 1.8; the thirteen scenarios; the walk finishes in under 30 seconds. |
+
+To write the expected files again, run once with `LIFE_WALK_UPDATE_EXPECTED=1` and read every changed file by
+eye. To see a real failure, copy `stages/` to a scratch folder, break one row (for example drop a reason
+comment), and run with `LIFE_WALK_STAGES=<copy>`; or copy `linear_board.py` and run with
+`LINEAR_TEST_BOARD_SCRIPT=<copy>`.
+
+## The two Linear trigger cases (PROJ-020)
+
+`../triggers/linear-check-in/` and `../triggers/linear-brief/` are trigger cases on a board that lives in
+Linear. Each scaffold writes only `.guild/config.yaml` (`backend: linear`, team `IMA`) into the scratch folder
+of the eval. They are model driven and paid: never run them without the owner's permission. Whether the
+grader key `tool` takes a pattern (`mcp__linear.*`) is unconfirmed until the first paid run; `allowed_tools`
+already keeps the Linear tools out.
+
+## The free runner `check.sh` (PROJ-020)
+
+`check.sh` runs every free Linear check in one command. It needs no model, no server, no network and no
+call to Linear, and it writes nothing in the repository. It prints one `PASS`, `FAIL` or `SKIP` line for each
+check and ends with `N checks run, M passed`. A `SKIP` counts as run and not passed, so a skipped check never
+looks like a pass. The exit code is 0 only when every check ran and passed. It never edits an existing eval.
+
+From the repository root:
+
+```bash
+bash plugins/guild/evals/linear/check.sh          # the Linear checks
+bash plugins/guild/evals/linear/check.sh --all    # and the four free local and Kumiai checks of evals/board
+bash plugins/guild/evals/linear/check.sh --guards # only the three guards (under a second)
+```
+
+It takes about 45 seconds without `--all`. The four checks of `--all` are slow: about 25 minutes together on a busy computer. The checks run in this order:
+
+1. The tests of the board script (`test_linear_board_*.py`), then every `test_*.py` of this folder. If the
+   board script or its tests cannot be found, the line is `SKIP helper tests: <reason>`.
+2. The mocked integration tests (`tests/`) and the life walk (`life-walk/`). The stub `orca` of
+   `fixtures/orca` is first on `PATH` for every test run, and a check shows that `orca` on that `PATH` is the
+   stub.
+3. The agent-file check, the recipe check and the static trigger check.
+4. The three guards.
+5. With `--all`: `evals/board/schema-check.sh`, `issue-close-check.sh`, `upgrade-check.sh` and
+   `kumiai-42-check.sh`. If `tursodb` is missing, each line is `SKIP <name>: tursodb not found`.
+
+`LINEAR_EVALS_DIR` points the guards and the tests at a copy of this folder. This is how a guard is proven:
+copy `plugins/guild/evals` to a scratch folder, add one fault (a second team key, a second object name, a
+directory named `e2e`, a network import), and run `LINEAR_EVALS_DIR=<copy>/linear bash check.sh --guards`.
+The run must fail.
+
+### Every Linear check
+
+| Check | What it covers | Free or paid | Command | Files it needs |
+|---|---|---|---|---|
+| Helper tests | `linear_board.py`: contract, parser, reading, lists, roll-up, breaches | Free | `python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_linear_board_*.py' -t plugins/guild/evals/linear` | `skills/warehouse/scripts/linear_board.py`, `test_linear_board_*.py` |
+| Unit suite | Every `test_*.py` of this folder: config reader, setup check, model, grammar, recipe check, agent files, dashboard, expectations | Free | `python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_*.py' -t plugins/guild/evals/linear` | The pages and scripts the tests read, `fixtures/` |
+| Mocked integration tests | The stub, the setup check as a session, the tool split, the calls of seven recipes | Free | `python3 -B -I -m unittest discover -s plugins/guild/evals/linear/tests -t plugins/guild/evals/linear/tests` | `tests/`, `fixtures/orca`, `fixtures/mcp/`, `fixtures/recipes/` |
+| Life walk | One project from draft to done, to waiting for human review, to sent back, and the cancel and breach scenarios | Free | `python3 -B -I -m unittest discover -s plugins/guild/evals/linear/life-walk -t plugins/guild/evals/linear/life-walk` | `life-walk/`, `linear_board.py` |
+| Agent-file check | The nine agent files against `linear.md` | Free | `python3 -I plugins/guild/evals/linear/agent_files_check.py` | `agent_files_check.py`, `plugins/guild/agents/` |
+| Recipe check | The recipes of `linear.md` against the tools; it reads `orca agent-context --json` (a local read) when `orca` is installed | Free | `python3 -I plugins/guild/skills/warehouse/scripts/linear-recipe-check.py` | `linear-recipe-check.py`, `linear-mcp-tools.json` |
+| Static trigger check | Every `case.yaml` under `evals/triggers/` parses; the two Linear cases have every key, the tool list `[Skill, Read, Glob, Grep]`, the graders with `max: 0` for `mcp__linear` and `orca linear`, and a prompt with no word of another skill; the eight old cases are `unchanged` | Free | `python3 -I plugins/guild/evals/linear/trigger-check.py` | `trigger-check.py`, `fixtures/trigger-cases.sha256`, `../triggers/` |
+| Guard, no browser test | No browser driver is named in `evals/linear/` or `evals/triggers/linear-*`, and no directory named `e2e` exists | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `check.sh` |
+| Guard, no network | No test or script imports a network library or runs a download program. `socket` is imported only by the four earlier files that prove it is blocked | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `check.sh` |
+| Guard, no write outside the sandbox | In `sandbox-setup.md` and `sandbox-config.yaml`, `IMA` is the only team, every Initiative and Project name is `guild-linear-sandbox`, and the closed list has one heading. In those two files and in `sandbox-report.md` and `open-facts.md`, the Other team key is absent and the Other team is named at most once per file, only in a sentence that says it was never or not touched | Free | `bash plugins/guild/evals/linear/check.sh --guards` | `sandbox-setup.md`, `sandbox-config.yaml`, `sandbox-report.md`, `open-facts.md` |
+| The runner | All of the above, in one run, with a count | Free | `bash plugins/guild/evals/linear/check.sh` | All of the above |
+| The four local and Kumiai checks | `schema-check.sh`, `issue-close-check.sh`, `upgrade-check.sh`, `kumiai-42-check.sh` | Free (needs `tursodb`) | `bash plugins/guild/evals/linear/check.sh --all` | `evals/board/`, `tursodb` |
+| The two Linear trigger cases | `linear-check-in` and `linear-brief` still fire on a board that lives in Linear | **Paid. Not run without the owner's permission.** | `claude plugin eval plugins/guild/evals/triggers/linear-check-in` and `.../linear-brief` | `../triggers/linear-check-in/`, `../triggers/linear-brief/`, a signed-in `claude` |
+| The board scenarios | The model-driven scenarios of the local and Kumiai boards | **Paid. Not run without the owner's permission.** | `evals/board/run.sh` | `evals/board/` |
+| The plugin eval | All trigger and behaviour cases of the plugin | **Paid. Not run without the owner's permission.** | `claude plugin eval` | A signed-in `claude` |
+
+The paid checks are never run by `check.sh`. If `claude` is not installed, or the eval needs a key, they are
+listed as not run, and the free runner is not affected. If the owner allows the two trigger cases, the result
+goes in the results section below, with the date. The first paid run also settles whether the grader key
+`tool` takes a pattern (`mcp__linear.*`). If a case fires another skill (for example the one that handles an
+issue tracker) the case failed, and the failure is a defect of the skill description for the owner. The prompt
+is not changed to hide it.
+
+### The sandbox setup
+
+`sandbox-setup.md` is the one place where the guild writes to Linear for real. It creates a closed list of
+objects in team `IMA` only (the team labels, the project label, one Initiative and one Project, both named
+`guild-linear-sandbox`), looks each one up by name first, and can be run twice without making a second copy.
+It reads its names from `sandbox-config.yaml`. The repository's own `.guild/config.yaml` is never used and
+never changed. The builder who follows it writes the report to `sandbox-report.md`, and the facts the run
+settles go in `open-facts.md`, both in this folder. Both files were written by the real run of 2026-12-10,
+not by the runner. The sandbox guard above must pass before any real write, and runs again
+after the run's corrections.
+
+### The version pin of `kumiai-42-check.sh`
+
+`evals/board/kumiai-42-check.sh` pins the plugin version at `11.5.0` (the line `plugin.json version is 11.5.0`,
+and several lines about version text). The release project (PROJ-021) moves the version to 11.6.0 and updates
+that pin in the same commit. A failure of that check after the bump is therefore not a regression of the Linear
+work. Before the bump it passes at 11.5.0. This project does not edit that script.
+
+### Files that this project may add
+
+PROJ-020 adds files only under `plugins/guild/evals/linear/` and `plugins/guild/evals/triggers/linear-*/`.
+To check, with `<start>` the commit before the project (the commit of PROJ-019):
+
+```bash
+git status --porcelain -- plugins/guild/evals
+git diff --stat <start> -- plugins/guild/evals
+```
+
+Every path must start with `plugins/guild/evals/linear/` or `plugins/guild/evals/triggers/linear-`. The eight
+old trigger cases, the behaviour case and `evals/board/` have no changed line. The static trigger check proves
+the eight cases with their `sha256` sums.
+
+### Results
+
+**After the real run and the fix round (PLAN-333 to PLAN-336).** Run on 2026-12-10 from the repository root, on
+the branch `feat/guild-linear-backend`, after `linear.md` and the fixtures were aligned with the real answers and
+after the one fix round of the review. Nothing here is a paid run. The slow board checks (`check.sh --all`) were
+not run in this pass, and `kumiai-42-check.sh` was not run again: the fix round changed no line about the local
+or the Kumiai board.
+
+| Check | Exit code |
+|---|---|
+| `python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_*.py' -t plugins/guild/evals/linear` (1273 tests) | 0 |
+| `bash plugins/guild/evals/linear/check.sh` (15 checks, 15 passed) | 0 |
+| mocked integration tests, `tests/` (93 tests) | 0 |
+| life walk (35 tests) | 0 |
+| `python3 -I plugins/guild/evals/linear/agent_files_check.py` | 0 |
+| `python3 -I plugins/guild/skills/warehouse/scripts/linear-recipe-check.py` (0 defects, 4 warnings: `get_user` three times, one `orca linear` call in prose) | 0 |
+
+Before the fix round the same runner exited 1: 14 of 15 checks passed, and `tests/` had 3 failures. Two tests
+held the old signature `mcp get_project {id}` in the table `MUST_COME_BEFORE` of `tests/test_recipe_calls.py`,
+and one failed on 15 calls of `skills/check-in/references/board-linear.md` that wrote `get_project {"id": ...}` or
+`get_initiative {"id": ...}`. `get_project` and `get_initiative` take `query`, so the page and the two test lines
+were changed (PLAN-333). The unit suite runs 1273 tests (the first record of this run said 1203); the new test of the two
+tool tables (`test_linear_mcp_tool_tables.py`) adds 4 of them.
+
+**The real run.** On 2026-12-10 the orchestrator made one real run on Linear, team `IMA`, with `sandbox-setup.md`
+and `sandbox-config.yaml`. It made 17 team issue labels, one workspace project label (`proposed`), one
+Initiative and one Linear Project (both `guild-linear-sandbox`), then wrote on those two only: a Project status
+move to In Review and back, a Guild record, a project label, a patch, six comments and two status updates.
+The report is `sandbox-report.md` and the facts are in `open-facts.md`. The second pass created nothing. Orca for
+Linear is not connected, so every Orca step is untested (it ran with the stub only).
+
+**Before the real run (2026-12-10).** The results below are the earlier run of 2026-12-10, at the commit of
+PROJ-019 (2344d48), before the release project.
+
+| Check | Exit code |
+|---|---|
+| `bash plugins/guild/evals/linear/check.sh` (15 checks, 15 passed) | 0 |
+| `bash plugins/guild/evals/linear/check.sh --all` (19 checks, 19 passed) | 0 |
+| `evals/board/schema-check.sh` | 0 |
+| `evals/board/issue-close-check.sh` | 0 |
+| `evals/board/upgrade-check.sh` | 0 |
+| `evals/board/kumiai-42-check.sh` (at plugin version 11.5.0) | 0 |
+
+The four last checks were also run one by one, each with exit code 0. `tursodb` was installed, so none was
+skipped. The static trigger check reported the eight old cases as `unchanged` and the two Linear cases as
+passing. The two Linear trigger cases, `evals/board/run.sh` and `claude plugin eval`: **not run**. They are
+paid and need the owner's permission.
