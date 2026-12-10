@@ -305,24 +305,24 @@ class OrderOfCommentsTest(guard.GuardedTestCase):
 
         self.assertEqual(SCRIPT.newest([broken, fine], "log").text, "fine")
 
-    def test_the_builder_of_a_plan_is_the_agent_of_the_newest_claim_by_created_time_not_by_written_time(self):
+    def test_the_builder_of_a_plan_is_the_agent_of_the_earliest_live_claim_by_created_time_not_by_written_time(self):
         board = board_with_plan_comments(
             ("2026-12-10T09:10:00.000Z", "guild:claim first-agent 2026-12-10T23:00:00Z"),
             ("2026-12-10T09:20:00.000Z", "guild:claim second-agent 2026-12-10T01:00:00Z"))
 
         plan = cases.output(board)["rows"]["plans"][0]
 
-        self.assertEqual(plan["claimed_by"], "second-agent")
-        self.assertEqual(plan["started_at"], "2026-12-10T01:00:00Z")
+        self.assertEqual(plan["claimed_by"], "first-agent")
+        self.assertEqual(plan["started_at"], "2026-12-10T23:00:00Z")
 
-    def test_with_equal_created_times_on_a_plan_the_larger_comment_id_gives_the_builder(self):
+    def test_with_equal_created_times_on_a_plan_the_smaller_comment_id_gives_the_builder(self):
         board = board_with_plan_comments(
             ("2026-12-10T09:10:00.000Z", "guild:claim agent-b 2026-12-10T09:10:00Z"),
             ("2026-12-10T09:10:00.000Z", "guild:claim agent-a 2026-12-10T09:10:00Z"))
         plan = cases.find(board, "IMA-2")
         plan["comments"][0]["id"], plan["comments"][1]["id"] = "b-later-id", "a-earlier-id"
 
-        self.assertEqual(cases.output(board)["rows"]["plans"][0]["claimed_by"], "agent-b")
+        self.assertEqual(cases.output(board)["rows"]["plans"][0]["claimed_by"], "agent-a")
 
     def test_the_order_in_which_comments_arrive_does_not_matter(self):
         bodies = [("2026-12-10T09:10:00.000Z", "guild:claim agent-a 2026-12-10T09:10:00Z"),
@@ -333,7 +333,7 @@ class OrderOfCommentsTest(guard.GuardedTestCase):
             with self.subTest(order=[b[1][12:19] for b in order]):
                 found = cases.output(board_with_plan_comments(*order))["rows"]["plans"][0]["claimed_by"]
 
-                self.assertEqual(found, "agent-c")
+                self.assertEqual(found, "agent-a")
 
 
 class MissingCreatedAtTest(guard.GuardedTestCase):

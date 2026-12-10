@@ -36,6 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   helper input and output are described in section 1.8 of `linear.md`. 599 unit tests with mocked
   rows are in `evals/linear/`.
 
+- **Linear recipes (PROJ-016, for `backend: linear`).** Sections 2 to 4 of `linear.md` map every
+  guild operation to a call and give one recipe for each: propose, approve, stop, claim, log,
+  finish, issues, fix rounds, review and documentation records, cancel and reopen, the daily and
+  validate reads, the guild facts and the library. `orca linear` does what it can, and the Linear
+  tools are used only for Projects, Initiatives, Documents, label creation and comments on them.
+  Every shell value is written in single quotes. `linear-recipe-check.py` checks each recipe against
+  `orca agent-context --json`, the tool list and the helper's parsers, and makes no call. The helper
+  now reads the builder as the earliest live claim. 901 unit tests with mocked calls are in
+  `evals/linear/`. Facts that were not read from a real tool stay marked unconfirmed. One read
+  (`get_user`) waits for the owner's decision. Local and Kumiai text is unchanged.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,

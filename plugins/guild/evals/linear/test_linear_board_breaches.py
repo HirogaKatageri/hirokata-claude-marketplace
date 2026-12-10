@@ -224,7 +224,7 @@ CASES = [
     ("G7", "reviewer-built-a-plan", "P-IMA-1", record("P-IMA-1", reviewed_by="developer"),
      (("G7", "reviewer-is-not-a-reviewer"),)),
     ("G7", "reviewer-is-not-a-reviewer", "P-IMA-1", record("P-IMA-1", reviewed_by="alice"), ()),
-    ("G7", "builder-named-reviewer", "IMA-2", add_comment("IMA-2", "claim", "code-reviewer", "2026-12-10T09:00:00Z"), ()),
+    ("G7", "builder-named-reviewer", "IMA-2", add_comment("IMA-2", "claim", "code-reviewer", "2026-12-01T09:00:00Z"), ()),
     # G8 issue consistency
     ("G8", "issue-outside-project", "IMA-20", edit("IMA-20", project="P-IMA-3"), ()),
     ("G8", "fix-plan-outside-project", "IMA-20", edit("IMA-20", fix_plan="IMA-10"), ()),
@@ -830,9 +830,9 @@ class G6G7Test(guard.GuardedTestCase):
 
         self.assertEqual(cases.output(board)["breaches"]["G6"], [])
 
-    def test_the_reviewer_who_claimed_a_plan_of_the_project_is_the_breach(self):
-        board = cases.clean_board()
-        add_comment("IMA-2", "claim", "reviewer", "2026-12-10T09:00:00Z")(board)
+    def test_the_reviewer_who_holds_the_earliest_live_claim_of_a_plan_of_the_project_is_the_breach(self):
+        board = cases.clean_board()  # the builder `developer` claimed IMA-2 on 2026-12-08
+        add_comment("IMA-2", "claim", "reviewer", "2026-12-01T09:00:00Z")(board)
 
         result = cases.output(board)
 
@@ -840,11 +840,24 @@ class G6G7Test(guard.GuardedTestCase):
         self.assertIn(("G7", "builder-named-reviewer", "IMA-2"), pairs_of(result))
         self.assertEqual([line["detail"] for line in lines_of(result, "reviewer-built-a-plan")], ["reviewer IMA-2"])
 
-    def test_only_the_newest_claim_names_the_builder(self):
+    def test_a_reviewer_who_lost_the_tie_and_released_is_not_the_builder(self):
         board = cases.clean_board()
-        add_comment("IMA-2", "claim", "reviewer", "2026-12-01T09:00:00Z")(board)
+        add_comment("IMA-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
+        add_comment("IMA-2", "release", "reviewer", "2026-12-09T09:00:02Z", "lost the claim to developer")(board)
 
-        self.assertNotIn(("G7", "reviewer-built-a-plan"), names_of(cases.output(board)))
+        names = names_of(cases.output(board))
+
+        self.assertNotIn(("G7", "reviewer-built-a-plan"), names)
+        self.assertNotIn(("G7", "builder-named-reviewer"), names)
+
+    def test_a_later_claim_of_the_reviewer_does_not_name_the_builder_while_an_earlier_one_is_live(self):
+        board = cases.clean_board()
+        add_comment("IMA-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
+
+        names = names_of(cases.output(board))
+
+        self.assertNotIn(("G7", "reviewer-built-a-plan"), names)
+        self.assertNotIn(("G7", "builder-named-reviewer"), names)
 
     def test_a_reviewer_name_may_have_any_case_and_any_prefix(self):
         for name in ("Reviewer", "code-reviewer", "REVIEWER-2"):

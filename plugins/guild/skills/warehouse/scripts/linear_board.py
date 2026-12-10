@@ -61,8 +61,9 @@ Rows of `initiatives` (a goal; the key of a goal is its exact title, `linear.md`
                                  settled by PROJ-020).
     `description`      optional  The description, with the goal record at its end (`linear.md` 1.2, 1.5).
     `priority`         optional  The Linear priority, 0 to 4. The exact guild value is in the record.
-    `success_criteria` optional  The success criteria text. `linear.md` names no carrier for it, so the
-                                 session passes it here; without it the goal shows `null`.
+    `success_criteria` optional  The success criteria text. The session cuts it from the Initiative
+                                 description by the rule of `linear.md` 1.2 and passes it here; without it
+                                 the goal shows `null`.
     `url`              optional  The Linear address of the row.
     `created_at`       optional  Time.
     `updated_at`       optional  Time.
@@ -250,7 +251,9 @@ defaults are the constant `DEFAULT_NAMES`.
   them. `related` and `duplicate` are not dependencies. A target that is not a plan, or is not in the
   input, is kept and is a dangling link.
 - Comments are read only through the parser above. The builder of a plan that is not `open` is the agent
-  of its newest `claim` comment, and the start time is the time of that comment. The cancel reason is the
+  of its earliest live `claim` comment (a claim is ended by a newer `release` of the same agent or of
+  `orchestrator`, or by a newer move back to `open`: the tie rule of linear.md 4.9), and the start time is
+  the time of that comment. The cancel reason is the
   text of the newest `cancelled` comment, and a blank text reads as no reason.
 - A parent that is not in the input is a dangling link (a G1 breach), never a crash.
 
@@ -358,7 +361,7 @@ stamps of the Guild record, and any time that cannot be read; a sent-back projec
 and is legal), G6 (a plan past `open` in a draft project, a running plan in a proposed project, or a
 plan past `open` in a project with no `approved_at`; a done plan of a project with an earlier `approved`
 comment is not out of turn), G7 (the reviewer built a plan, is not named reviewer, or a builder is named
-reviewer; the builder of a plan is the agent of its newest `claim` comment) and C3.a (a plan past `open`
+reviewer; the builder of a plan is the agent of its earliest live `claim` comment) and C3.a (a plan past `open`
 with no claim comment, an open plan whose newest claim is newer than its newest `release` or move back to
 `open`, and a done plan with no `log` comment). A cancelled plan is never out of turn, and a cancelled
 project is never `approved-without-who-or-when`. G5 holds the roll-up to the rows: a finished row (one
@@ -771,6 +774,23 @@ def newest(comments, kind):
     """The newest parsed comment of one kind, or None."""
     items = of_kind(comments, kind)
     return items[-1] if items else None
+
+
+def live_claim(comments):
+    """The earliest live `claim` comment, or None: the tie rule of linear.md 4.9 (check (e)). A claim is ended
+    by a newer `release` comment of the same agent or of `orchestrator`, or by a newer `move` comment that
+    goes back to `open` (it ends every claim before it). Newer is `order_key`, never the time in the line.
+    The agent of the claim that is returned is the builder of the plan."""
+    ends = [(order_key(item), item.agent) for item in of_kind(comments, "release")]
+    for item in of_kind(comments, "move"):
+        moved = move_ends(item)
+        if moved is not None and moved[1] == "open":
+            ends.append((order_key(item), None))
+    for claim in of_kind(comments, "claim"):
+        key = order_key(claim)
+        if not any(later > key and agent in (None, "orchestrator", claim.agent) for later, agent in ends):
+            return claim
+    return None
 
 
 def parse_title(title):
@@ -1209,7 +1229,7 @@ def read_plan(row, names, status_map, faults):
         faults.append(("G2", "plan.kind", row_id, "both kind labels"))
     elif not builds and not fixes:
         faults.append(("G2", "plan.kind", row_id, "no kind label"))
-    claim = newest(comments, "claim") if status != "open" else None
+    claim = live_claim(comments) if status != "open" else None
     files = [item for item in row.get("files", []) if isinstance(item, str)] \
         if isinstance(row.get("files"), list) else []
     return {"id": row_id, "requirement_id": optional_text(row.get("parent")), "project_id": None,
@@ -2192,7 +2212,7 @@ def check_g6(board, report):
 
 
 def check_g7(board, report):
-    """G7 reviewer independence: the builder of a plan is the agent of its newest claim comment."""
+    """G7 reviewer independence: the builder of a plan is the agent of its earliest live claim comment."""
     for project in board.projects:
         reviewer = project["reviewed_by"]
         if not reviewer:

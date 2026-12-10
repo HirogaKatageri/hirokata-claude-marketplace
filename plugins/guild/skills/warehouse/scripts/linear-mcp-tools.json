@@ -1,0 +1,43 @@
+{
+  "read_on": "2026-12-10",
+  "source": "Not read from a live Linear MCP server: no Linear MCP tool was listed in the session that wrote this file. The names are the ones of the tool split table in references/linear.md section 0.3 (which came from the owner's brief and from the instructions of the Linear MCP server), plus the Linear server's own names for the tools that orca replaces. Settled for real by the sandbox project (PROJ-020).",
+  "tools": [
+    "save_project",
+    "get_project",
+    "list_projects",
+    "save_initiative",
+    "get_initiative",
+    "list_initiatives",
+    "save_comment",
+    "list_comments",
+    "save_status_update",
+    "save_document",
+    "get_document",
+    "list_documents",
+    "create_issue_label",
+    "save_project_label",
+    "list_project_labels",
+    "get_user"
+  ],
+  "orca_can_do": [
+    "save_issue",
+    "get_issue",
+    "list_issues",
+    "list_issue_statuses",
+    "list_issue_labels",
+    "list_teams",
+    "list_users",
+    "create_issue",
+    "create_issue_relation",
+    "create_attachment",
+    "get_attachment"
+  ],
+  "owner_decision_pending": {
+    "get_user": "outside the owner's MCP list (linear.md 0.3); used by 4.20 to tell people apart"
+  },
+  "project_or_initiative_only": {
+    "save_comment": ["projectId", "initiativeId"],
+    "list_comments": ["projectId", "initiativeId"],
+    "save_status_update": ["projectId", "initiativeId", "project", "initiative"]
+  }
+}

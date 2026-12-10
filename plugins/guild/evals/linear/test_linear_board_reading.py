@@ -792,7 +792,19 @@ class PlanFieldsTest(guard.GuardedTestCase):
 
                 self.assertIn(("G1", "plan_dependency.depends_on", "IMA-2"), cases.breach_pairs(result))
 
-    def test_the_builder_is_the_agent_of_the_newest_claim_and_the_start_is_its_time(self):
+    def builder_of(self, *comments):
+        """The (builder, start) of a running plan whose comments are the given
+        (kind, agent, time[, text[, id]]) tuples, written in that order."""
+        board = work_board(plan_status="In Progress")
+        cases.find(board, "IMA-2")["comments"] = []
+        for index, item in enumerate(comments):
+            kind, agent, time = item[:3]
+            text = item[3] if len(item) > 3 else ""
+            cases.add_comment(board, "IMA-2", kind, agent, time, text, id=item[4] if len(item) > 4 else "k-%02d" % index)
+        row = plan_row(board)
+        return row["claimed_by"], row["started_at"]
+
+    def test_the_builder_is_the_agent_of_the_earliest_live_claim_and_the_start_is_its_time(self):
         board = work_board(plan_status="In Progress")
         plan = cases.find(board, "IMA-2")
         plan["comments"] = []
@@ -801,7 +813,85 @@ class PlanFieldsTest(guard.GuardedTestCase):
 
         row = plan_row(board)
 
-        self.assertEqual((row["claimed_by"], row["started_at"]), ("second-agent", "2026-12-09T11:00:00Z"))
+        self.assertEqual((row["claimed_by"], row["started_at"]), ("first-agent", "2026-12-09T09:00:00Z"))
+
+    def test_a_builder_that_lost_the_tie_and_released_is_not_the_builder(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("claim", "agent-b", "2026-12-09T09:00:02Z"),
+                            ("release", "agent-b", "2026-12-09T09:00:03Z", "lost the claim to agent-a")),
+            ("agent-a", "2026-12-09T09:00:00Z"))
+
+    def test_a_reset_by_the_orchestrator_ends_every_claim_before_it(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("release", "orchestrator", "2026-12-09T10:00:00Z", "reset"),
+                            ("claim", "agent-b", "2026-12-09T11:00:00Z")),
+            ("agent-b", "2026-12-09T11:00:00Z"))
+
+    def test_a_move_back_to_open_ends_a_claim(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("move", "orchestrator", "2026-12-09T10:00:00Z", "in-progress -> open"),
+                            ("claim", "agent-b", "2026-12-09T11:00:00Z")),
+            ("agent-b", "2026-12-09T11:00:00Z"))
+
+    def test_a_move_that_does_not_go_to_open_ends_nothing(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("move", "orchestrator", "2026-12-09T10:00:00Z", "open -> in-progress"),
+                            ("claim", "agent-b", "2026-12-09T11:00:00Z")),
+            ("agent-a", "2026-12-09T09:00:00Z"))
+
+    def test_a_release_by_another_agent_that_is_not_the_orchestrator_does_not_end_a_claim(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("release", "agent-b", "2026-12-09T10:00:00Z", "not mine")),
+            ("agent-a", "2026-12-09T09:00:00Z"))
+
+    def test_a_release_ends_only_the_claims_before_it(self):
+        self.assertEqual(
+            self.builder_of(("release", "agent-a", "2026-12-09T08:00:00Z", "early"),
+                            ("claim", "agent-a", "2026-12-09T09:00:00Z")),
+            ("agent-a", "2026-12-09T09:00:00Z"))
+
+    def test_a_claim_after_its_own_release_is_live_again(self):
+        self.assertEqual(
+            self.builder_of(("claim", "agent-a", "2026-12-09T09:00:00Z"),
+                            ("release", "agent-a", "2026-12-09T10:00:00Z", "gave up"),
+                            ("claim", "agent-a", "2026-12-09T11:00:00Z")),
+            ("agent-a", "2026-12-09T11:00:00Z"))
+
+    def test_with_equal_created_times_the_smaller_comment_id_is_earlier(self):
+        board = work_board(plan_status="In Progress")
+        cases.find(board, "IMA-2")["comments"] = []
+        same = "2026-12-09T09:00:00.000Z"
+        cases.add_comment(board, "IMA-2", "claim", "agent-b", "2026-12-09T09:00:00Z", id="c-2", created_at=same)
+        cases.add_comment(board, "IMA-2", "claim", "agent-a", "2026-12-09T09:00:00Z", id="c-1", created_at=same)
+
+        self.assertEqual(plan_row(board)["claimed_by"], "agent-a")
+
+    def test_newer_is_the_linear_created_time_and_never_the_time_in_the_line(self):
+        board = work_board(plan_status="In Progress")
+        cases.find(board, "IMA-2")["comments"] = []
+        cases.add_comment(board, "IMA-2", "claim", "agent-a", "2026-12-09T09:00:00Z",
+                          id="c-1", created_at="2026-12-09T09:00:00.000Z")
+        # the line says the release is later, Linear says it was created before the claim: it ends nothing
+        cases.add_comment(board, "IMA-2", "release", "agent-a", "2026-12-09T12:00:00Z", "early",
+                          id="c-2", created_at="2026-12-09T08:00:00.000Z")
+
+        self.assertEqual(plan_row(board)["claimed_by"], "agent-a")
+
+    def test_when_every_claim_is_ended_a_plan_in_progress_has_no_builder_and_is_a_breach(self):
+        board = work_board(plan_status="In Progress")
+        cases.find(board, "IMA-2")["comments"] = []
+        cases.add_comment(board, "IMA-2", "claim", "agent-a", "2026-12-09T09:00:00Z")
+        cases.add_comment(board, "IMA-2", "release", "agent-a", "2026-12-09T10:00:00Z", "gave up")
+
+        row = plan_row(board)
+
+        self.assertEqual((row["claimed_by"], row["started_at"]), (None, None))
+        self.assertIn(("C3.a", "plan-moved-no-builder", "IMA-2"), cases.breach_pairs(cases.output(board)))
 
     def test_a_plan_with_no_claim_has_no_builder(self):
         board = work_board(plan_status="In Progress")

@@ -30,6 +30,10 @@ from. `python3 -m unittest` from the plugin directory finds the same tests only 
 | `test_linear_setup_check.py` | `skills/warehouse/scripts/linear-setup-check.py` and `linear.md` 0.6: the exact line and exit code for every failure, a good board, the order of the steps, garbage input, every message found word for word on the page, and no write call. It also tests the guard. |
 | `test_linear_model.py` | The written model of `linear.md`: the Guild record examples, the status and priority tables and the label names (sections 0.1, 0.5, 1.3 and 1.5). |
 | `test_linear_grammar.py` | The comment grammar (1.6) and the Document title grammar (1.7), against `fixtures/grammar-sample.json`. |
+| `test_linear_recipe_check.py` | What the recipe check (`skills/warehouse/scripts/linear-recipe-check.py`) finds in a page: each test plants one fault in the clean page `fixtures/recipe-check/linear-good.md` (an unknown command or flag, a wrong MCP tool, a missing `Returns:` line, a bad comment line or title, a wrong status or label name, a bad quote) and reads the lines the check prints. |
+| `test_linear_recipe_check_cli.py` | The command line of the recipe check: its options, exit codes, the lookup of Orca, usage errors, that it makes no network call and writes no file, and the shape of its output. |
+| `linear_recipe_check_cases.py` | The helper of the two recipe-check test files, with no test in it: it loads the check and the board script, gives the clean page and the mocked answers, plants one fault in a page, and runs the check in this process. |
+| `fixtures/recipe-check/` | The data of the recipe-check tests: the clean page `linear-good.md`, a mocked `orca agent-context --json` answer (`agent-context.json`) and a mocked list of Linear MCP tools (`mcp-tools.json`). Both mocks are hand-made, and their `source` note says so. |
 
 The tests read the page, not a copy of it, so the page and the tests cannot drift apart without a test
 failing.
@@ -59,6 +63,7 @@ The `fixtures/` folder holds the data the tests read.
 - `fixtures/setup/`: one JSON file for each case of the setup check, with `answers` (or `stdin` for
   garbage input) and the `expect`ed `exit` code and `stdout` line.
 - `fixtures/grammar-sample.json`: the reference sample of the comment and Document title grammars.
+- `fixtures/recipe-check/`: the clean page and the two mocked lists that the tests of the recipe check read.
 
 **The `source` rule.** Every answer fixture has a `source` note. It says where the shape of the answer
 was read from (a real answer, with the date), or that it is hand-made. A fixture is never presented as
@@ -136,3 +141,25 @@ The first command shows changes to files that git already knows; the second also
 branch sits on other work that is not in `main` yet, use the commit before PROJ-015 in place of `main`. Every
 path that belongs to PROJ-015 must be in the list above. A path of a local or Kumiai file (for example `.guild/` or a file of the
 `kumiai` text) means the project went outside its scope.
+
+### The changed-files check of PROJ-016
+
+PROJ-016 (the Linear recipes) may change only these paths under `plugins/guild`:
+
+- `skills/warehouse/references/linear.md` (sections 2 to 5, the layout of section 4, and the few lines of
+  sections 0 and 1 that name them or settle a carrier)
+- `skills/warehouse/scripts/linear-recipe-check.py` (the recipe check)
+- `skills/warehouse/scripts/linear-mcp-tools.json` (the list of Linear MCP tools that the check reads)
+- `evals/README.md` (the page that says how to run the check)
+- `evals/linear/test_linear_recipe_check.py`, `evals/linear/test_linear_recipe_check_cli.py`,
+  `evals/linear/linear_recipe_check_cases.py` and `evals/linear/fixtures/recipe-check/` (the tests of the
+  check, their helper and their fixtures)
+- `evals/linear/README.md` (this page)
+- by its fix plans only: `skills/warehouse/scripts/linear_board.py` (ISSUE-149: the builder of a plan is
+  read from the earliest live claim, and one sentence of the script header about the success criteria,
+  ISSUE-165) and its tests `evals/linear/test_linear_board_reading.py`,
+  `evals/linear/test_linear_board_breaches.py` and `evals/linear/test_linear_board_parser.py`
+
+Run `git status --porcelain -- plugins/guild` and `git diff --stat -- plugins/guild` from the repository root.
+Every path of the work of PROJ-016 must be in the list above. A path of a local or Kumiai file means the project
+went outside its scope.
