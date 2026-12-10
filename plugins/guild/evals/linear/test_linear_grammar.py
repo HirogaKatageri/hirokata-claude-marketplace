@@ -90,10 +90,13 @@ def classify(body):
     """`ignored` (not a guild comment), `refused` (reported with its row) or `accepted`.
 
     The page: a first token that does not start with `guild:` is ignored and never an error; a first token
-    that starts with `guild:` and a first line that does not match is reported; the reason of `cancelled`
-    and `closed` is 1 to 500 characters after trimming."""
+    `guild:` plus a kind that the kinds table does not name is ignored too, like any other comment; a first
+    token with a kind of the table and a first line that does not match is reported; the reason of
+    `cancelled` and `closed` is 1 to 500 characters after trimming."""
     tokens = body.split()
     if not tokens or not tokens[0].startswith("guild:"):
+        return "ignored"
+    if tokens[0][len("guild:"):] not in page_kinds():
         return "ignored"
     parsed = parse_first_line(body)
     if parsed is None:
@@ -257,10 +260,23 @@ class CommentGrammarTest(guard.GuardedTestCase):
             with self.subTest(agent=agent):
                 self.assertEqual(classify("guild:claim %s 2026-12-10T09:00:00Z" % agent), "accepted")
 
-    def test_an_unknown_kind_is_refused_and_a_kind_with_a_capital_too(self):
+    def test_an_unknown_kind_is_ignored_and_a_kind_with_a_capital_too(self):
         for kind in ("nap", "Claim", "fact:other", "fact:", "claims", ""):
             with self.subTest(kind=kind):
-                self.assertEqual(classify("guild:%s developer 2026-12-10T09:00:00Z" % kind), "refused")
+                self.assertEqual(classify("guild:%s developer 2026-12-10T09:00:00Z" % kind), "ignored")
+
+    def test_the_page_says_an_unknown_kind_is_ignored_by_readers_and_a_known_kind_with_a_bad_shape_is_reported(self):
+        text = section(guard.read_page(), "1.6")
+        bullets = [part for part in re.split(r"\n(?=- )", text)
+                   if part.startswith("- A comment whose first token is `guild:")]
+
+        self.assertEqual(len(bullets), 2)
+        unknown, known = " ".join(bullets[0].split()), " ".join(bullets[1].split())
+        self.assertIn("kind that the table below does not name", unknown)
+        self.assertIn("ignored by readers", unknown)
+        self.assertIn("not a breach", unknown)
+        self.assertIn("reported with its row and never guessed", known)
+        self.assertIn("comment-grammar", known)
 
     def test_a_comment_that_does_not_start_with_guild_is_ignored_and_never_an_error(self):
         for body in ("Looks good to me.", "", "   ", "Guild:claim developer 2026-12-10T09:00:00Z",
@@ -271,10 +287,13 @@ class CommentGrammarTest(guard.GuardedTestCase):
     def test_only_the_first_line_is_read(self):
         valid_then_junk = "guild:log developer 2026-12-10T09:00:00Z summary | with a pipe and `ticks`\nnot parsed: guild:nap x"
         junk_then_valid = "guild:nap developer 2026-12-10T09:00:00Z x\nguild:claim developer 2026-12-10T09:00:00Z"
+        bad_shape_then_valid = ("guild:claim Developer 2026-12-10T09:00:00Z x\n"
+                                "guild:claim developer 2026-12-10T09:00:00Z")
 
         self.assertEqual(parse_first_line(valid_then_junk),
                          ("log", "developer", "2026-12-10T09:00:00Z", "summary | with a pipe and `ticks`"))
-        self.assertEqual(classify(junk_then_valid), "refused")
+        self.assertEqual(classify(junk_then_valid), "ignored")
+        self.assertEqual(classify(bad_shape_then_valid), "refused")
 
     def test_an_empty_text_is_allowed_and_a_trailing_space_gives_an_empty_text(self):
         self.assertEqual(parse_first_line("guild:claim developer 2026-12-10T09:00:00Z"),

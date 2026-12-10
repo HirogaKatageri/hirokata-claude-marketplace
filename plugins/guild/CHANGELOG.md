@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read from a real tool are marked unconfirmed until the sandbox run. Unit tests with mocked calls
   are in `evals/linear/`. Local and Kumiai text is unchanged.
 
+- **Linear helper script (PROJ-015, for `backend: linear`).** `skills/warehouse/scripts/linear_board.py`
+  replaces the database views, triggers and checks, which Linear does not have. It reads the Linear
+  rows on standard input and prints the ready, blocked, running and stuck plans, the project and goal
+  lists, the brief facts, the roll-up moves, 77 breach checks and the dashboard rows. It makes no
+  call and writes nothing. Rules the database enforced are reported as breaches, never refused. The
+  helper input and output are described in section 1.8 of `linear.md`. 599 unit tests with mocked
+  rows are in `evals/linear/`.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,

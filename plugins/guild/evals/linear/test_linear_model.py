@@ -413,10 +413,13 @@ class StatusTableTest(guard.GuardedTestCase):
 
     def test_the_team_statuses_of_the_tables_are_the_four_keys_of_the_config(self):
         _forward, reverse = status_tables()
-        team_cells = {strip_ticks(row[1]) for row in reverse[1:] if row[0] in ("requirement or plan", "review finding")}
+        keys = {"status_todo", "status_in_progress", "status_done", "status_canceled"}
+        work_cells = {strip_ticks(row[1]) for row in reverse[1:] if row[0] == "requirement or plan"}
+        finding_cells = {strip_ticks(row[1]) for row in reverse[1:] if row[0] == "review finding"}
 
-        self.assertEqual(team_cells, {"status_todo", "status_in_progress", "status_done", "status_canceled"})
-        self.assertTrue(team_cells <= set(keys_table()))
+        self.assertEqual(work_cells, keys)
+        self.assertEqual(finding_cells, keys | {"Backlog"})
+        self.assertTrue(work_cells <= set(keys_table()))
 
     def test_every_marker_of_the_tables_is_a_key_of_the_config(self):
         _forward, reverse = status_tables()

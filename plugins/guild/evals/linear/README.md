@@ -86,3 +86,53 @@ When nothing is committed yet, use `git status --porcelain -- plugins/guild` tog
 
 Later projects of GOAL-006 change more files, so this list is the check of the foundation only. It does
 not hold for the branch once those projects land.
+
+## The tests of the board script (PROJ-015)
+
+These tests check `skills/warehouse/scripts/linear_board.py`, the script that turns the rows of a Linear
+board into the lists, the roll-up moves and the breach report of the guild. They use mocked rows only.
+**No test calls Linear, Orca or an MCP tool, and none is a browser or end-to-end test.** The script reads
+one JSON document on standard input and writes JSON on standard output; the tests build that document in
+memory (a copy of `skills/warehouse/scripts/fixtures/linear-board-sample.json`, or a small board built in
+code) and make one change for each case.
+
+Run only these tests, from the repository root:
+
+```bash
+python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_linear_board_*.py' -t plugins/guild/evals/linear
+```
+
+The whole folder (the foundation tests too) runs with the command at the top of this page. Both finish in
+well under 30 seconds.
+
+| File | Covers |
+|---|---|
+| `linear_board_cases.py` | The helper of these tests, with no test in it: it loads the script, copies the sample fixture, adds and changes rows, and runs the script in this process or in a child process. |
+| `test_linear_board_contract.py` | The input and output contract: the exit codes, the header of the script against the fixture and against section 1.8 of `linear.md`, refusals, usage errors, internal errors, empty and large boards, and that nothing is called. |
+| `test_linear_board_parser.py` | The comment grammar and the Document title grammar as the script reads them, with malformed lines and the order of comments. |
+| `test_linear_board_reading.py` | How rows are read: statuses and the names table, the Guild record, priority, plan fields, cancel reasons, parents and Document status. |
+| `test_linear_board_lists.py` | Every list, the brief facts (against `v_brief` in `schema.sql`), the recent changes and the dashboard rows. |
+| `test_linear_board_rollup.py` | The roll-up moves: start, finish, chains, order, idempotence, projects that wait for their owner, and cancelled work. |
+| `test_linear_board_breaches.py` | One case for each breach name of the script (the table `CASES`), each with its clean twin, and the cases the requirements name. |
+| `test_linear_board_breach_list.py` | `--list-breaches`: its shape and order, that it equals the constants of the script, that every name is fired by a case, and that every `same_as` is in `docs/expectations.md`. |
+
+### The changed-files check of PROJ-015
+
+PROJ-015 may change only these paths under `plugins/guild`:
+
+- `skills/warehouse/scripts/linear_board.py` (the script)
+- `skills/warehouse/scripts/fixtures/linear-board-sample.json` (its sample fixture)
+- `skills/warehouse/references/linear.md` (only the section of the helper input and output, 1.8)
+- `evals/linear/*` (the tests, the helper and this page)
+
+Run this from the repository root:
+
+```bash
+git diff --stat main -- plugins/guild
+git status --porcelain -- plugins/guild
+```
+
+The first command shows changes to files that git already knows; the second also shows new files. When the
+branch sits on other work that is not in `main` yet, use the commit before PROJ-015 in place of `main`. Every
+path that belongs to PROJ-015 must be in the list above. A path of a local or Kumiai file (for example `.guild/` or a file of the
+`kumiai` text) means the project went outside its scope.

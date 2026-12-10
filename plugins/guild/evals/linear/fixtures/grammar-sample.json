@@ -275,7 +275,7 @@
       },
       {
         "name": "unknown kind",
-        "outcome": "refused",
+        "outcome": "ignored",
         "comment": {
           "id": "bad-0007",
           "createdAt": "2026-12-10T09:00:00.000Z",
@@ -285,7 +285,7 @@
       },
       {
         "name": "unknown fact kind",
-        "outcome": "refused",
+        "outcome": "ignored",
         "comment": {
           "id": "bad-0008",
           "createdAt": "2026-12-10T09:00:00.000Z",

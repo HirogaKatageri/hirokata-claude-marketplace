@@ -329,6 +329,8 @@ line and nothing in this section.
 **The statuses of the team** (requirements, plans and review findings) are the four names of 0.1:
 `status_todo`, `status_in_progress`, `status_done` and `status_canceled`. **`In Review` is not used.**
 A team that has it leaves it alone, and a row found in it is reported (see the reverse reading below).
+A review finding found in the team's Backlog status (a finding filed by a person) reads as `open`; the
+guild never writes Backlog.
 
 **The statuses of a Linear Project.** Read on 2026-12-10: the owner has seen Backlog, Planned and In
 Progress. Completed and Canceled are **unconfirmed, settled by the sandbox project (PROJ-020)**, which
@@ -419,6 +421,7 @@ the reading.
 | review finding | `status_in_progress` | none | `in-progress` |
 | review finding | `status_done` | none | `done` |
 | review finding | `status_canceled` | none | `wontfix` |
+| review finding | Backlog | none | `open` |
 | goal | Planned | none | `open` |
 | goal | Active | none | `in-progress` |
 | goal | Completed | none | `done` |
@@ -426,9 +429,11 @@ the reading.
 
 **When the record and the status disagree.** The status wins for the status, and the Guild record wins
 for its stamps (1.5). The reason is that the status is what Linear shows the owner, and the record is
-the only place that holds the approval and review stamps. The helper script reports a mismatch, for
-example a project whose record has a `documented_at` but whose Linear status is not Completed or In
-Progress with the human review label. It never repairs one by itself.
+the only place that holds the approval and review stamps. The helper script reports a mismatch that it
+can check, and never repairs one by itself. For example, a project whose record has `reviewed_at` while
+its status is not Completed, not In Progress with the human review label and not sent back is the breach
+`reviewed-before-done`; a project past proposed whose record has no approval is the breach
+`approved-without-who-or-when`.
 
 #### Priority
 
@@ -831,15 +836,20 @@ hand outside the guild.
 
 **Faults.** The reader reports each of these with the project, and never repairs one silently:
 
-- **No record:** the project reads as a draft with every field empty, and the missing record is reported.
+- **No record:** every stamp reads empty. That is fine for a draft. A project past draft or proposed
+  without a record has no approval stamps, so the helper script reports it as
+  `approved-without-who-or-when` (G4).
 - **Two records, or a record that cannot be read** (a line that does not match, an unknown field, a
   field out of order, a value of the wrong type, a time that does not end in `Z`): reported, and the
   guild never guesses a missing field.
 - **A person edits the record by hand and breaks the format:** the same fault, reported.
 
-**The record is the source of truth for the approval stamps.** The Linear status and the `approved`
-comment (1.6) must agree with it. A disagreement is a breach that the helper script reports, not
-something it repairs. (The status wins for the status, and the record for the stamps: 0.5.)
+**The record is the source of truth for the approval and review stamps.** The helper script compares the
+Linear status with the record's stamps (G4: `approved-without-who-or-when`, `reviewed-before-done`,
+`documented-before-reviewed`) and reports a disagreement; it never repairs one. It does **not** compare the
+`approved` comment (1.6) with `approved_by` or `approved_at`: the comment is read only to excuse a done
+plan of a project that was sent back to draft or proposed (G6). (The status wins for the status, and the
+record for the stamps: 0.5.)
 
 **Size.** The description size limit of Linear is **unconfirmed**: the schema of `save_project` was not
 readable in the session that wrote this page, and PROJ-020 records the limit if there is one. The record
@@ -905,9 +915,14 @@ empty). The expressions of this page are written for the Python `re` module.
 
 - A comment whose first token does not start with `guild:` is **not a guild comment**. Readers ignore it.
   It is never an error.
-- A comment whose first token starts with `guild:` but whose first line does not match the expression
-  (an unknown kind, a bad time, a missing agent, a name with a space or a slash) is **reported with its
-  row and never guessed**. This holds for a comment typed by hand in Linear too.
+- A comment whose first token is `guild:` followed by a kind that the table below does not name (an
+  unknown kind such as `guild:nap`, `guild:fact:other`, `guild:Claim`, or `guild:` alone) is **ignored by
+  readers**, like any other comment: it is not a breach, because people may comment on a row. Writers never
+  write one: the recipes use only the kinds of the table.
+- A comment whose first token is `guild:<kind>` with a kind of the table, but whose first line does not
+  match the expression (a bad time, a missing agent, a name with a space, a slash or a capital), is
+  **reported with its row and never guessed** (the helper script's breach `comment-grammar`). This holds
+  for a comment typed by hand in Linear too.
 
 **The kinds.** No kind is written anywhere that this table does not name, and this part of the guild adds
 none of its own: the later projects of the goal use only these.
@@ -1015,6 +1030,82 @@ cases with the outcome each must have, and the cases of the newest-comment rule.
 sample. The helper script and the recipes use exactly this grammar and this sample. The shape of the
 answers in it was not read from a live answer, so it is **unconfirmed**, settled by the sandbox project
 (PROJ-020); the file says so in its `source`.
+
+### 1.8 Helper input and output
+
+Linear has no views, triggers or checks, so one helper script holds them: the lists, the roll-up moves
+and the validate checks of the other backends (1.4, "no database checks"). It is
+`skills/warehouse/scripts/linear_board.py`, standard library only, and it makes no call. The session
+reads the rows from Linear, puts them in one JSON document, and runs
+
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/linear_board.py" < rows.json
+```
+
+The script header is the full description of the input and the output. This section is the same
+description in short. If the two ever differ, the header and the sample fixture win, and a unit test
+compares the header with the fixture.
+
+**The input** is one JSON object. Times are `YYYY-MM-DDTHH:MM:SSZ` (a row time may carry fractional
+seconds: unconfirmed, settled by PROJ-020). Keys and fields that are not named here are ignored.
+
+| Key | Required | Meaning |
+|---|---|---|
+| `schema` | yes | the integer `1` |
+| `team` | yes | the team key (`linear.team`, 0.1) |
+| `now` | no | the time of the run; without it the script reads the clock |
+| `last_checkin` | no | the time of the newest `fact:last-checkin` comment, or null |
+| `names` | no | the `linear:` keys of 0.1 that the team changed, for example `{"status_todo": "To Do"}` |
+| `initiatives` | yes | the goals: Initiative rows |
+| `projects` | yes | the Linear Projects |
+| `issues` | yes | requirements, plans and guild issues (a row with the `label_review_finding` label is a guild issue; else a row with a `parent` is a plan; else a requirement) |
+| `documents` | yes | the library Documents |
+
+The fields of each row type are:
+
+| Row | Fields (`id` is the only required one) |
+|---|---|
+| Initiative | `id` (the exact title), `title`, `status`, `description`, `priority`, `success_criteria`, `url`, `created_at`, `updated_at`, `comments` |
+| Project | `id`, `title`, `status`, `labels`, `description`, `initiative`, `priority`, `url`, `created_at`, `updated_at`, `completed_at`, `comments` |
+| Issue | `id`, `title`, `status`, `labels`, `description`, `priority`, `url`, `created_at`, `updated_at`, `parent`, `project`, `requirement`, `plan`, `fix_plan`, `found_by`, `file`, `line`, `files`, `relations`, `comments` |
+| Document | `id`, `title`, `content`, `url`, `project`, `author`, `status`, `created_at`, `updated_at` |
+| comment | `id`, `created_at`, `body` |
+| relation | `type` (`blocks`, `blocked-by`, `related`, `duplicate`), `issue` |
+
+Keys are snake_case as named here: the session turns a tool's `createdAt` into `created_at`. A guild
+comment with no `created_at` is reported (`bad-timestamp`). Every `id` is unique within its list; a
+repeated id is reported (`duplicate-id`, G1). C1.a counts live children only: a project whose
+requirements are all cancelled, or a requirement whose plans are all cancelled, is not fully written.
+This is stricter than the SQL of `docs/expectations.md`.
+
+The session reads the `requirement`, `plan`, `fix_plan`, `found_by`, `file` and `line` of a guild issue
+from the lines of its description (1.1) and passes them in those fields. The script never parses a
+description for them. The text of the Guild record (1.5) and of the goal record (1.2) it does parse.
+
+**The output** is one JSON object. Its sections, in order: `generated_at`, `plans_ready`,
+`plans_blocked`, `plans_running`, `plans_stuck`, `goals_without_projects`,
+`projects_without_requirements`, `requirements_without_plans`, `plans_without_capabilities`,
+`projects_to_propose`, `projects_proposed`, `projects_ready`, `projects_to_review`,
+`projects_to_document`, `projects_for_human_review`, `projects_sent_back`, `goals_complete`,
+`goal_progress`, `project_progress`, `requirement_progress`, `open_issues`, `issues_without_fix`,
+`issues_open_on_cancelled_work`, `docs_current`, `brief` (with `facts`), `recent_changes`,
+`recent_changes_truncated`, `moves`, `breaches`, `checked`, `not_checked`, `ok` and `rows`. The lists
+follow the views of the same name in `schema.sql`. `moves` is the roll-up the orchestrator applies.
+
+**The exit codes.** 0: a result. 1: a refusal (the input is empty, not JSON, nested too deeply to read,
+not an object, has an unknown `schema`, lacks a required key, or has a row that cannot be read); nothing is printed on standard
+output and one line on standard error. 2: a usage error (the only option is `--list-breaches`). 3: an
+internal error, one line on standard error.
+
+**The sample fixture** is `skills/warehouse/scripts/fixtures/linear-board-sample.json`: a small clean
+board that holds every key and field above.
+
+**The grammar.** The script parses only the comment grammar of 1.6 and the Document title grammar of 1.7,
+and no other.
+
+- The statement of the rules the database enforced is in the script header, section "Rules the database enforced".
+- The breach list is printed by `python3 -I skills/warehouse/scripts/linear_board.py --list-breaches`.
+- The Linear expectations are written once, in `docs/expectations-linear.md`, by a later project.
 
 ---
 
