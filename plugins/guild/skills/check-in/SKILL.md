@@ -48,6 +48,8 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
 - `references/dispatch-prompts.md` — the exact prompt for every agent you spawn
 - `references/board-sql.md` — the exact writes: ids, approval, shape, stops, issues, reviews
 - `references/board-kumiai.md` — the same writes as tool calls, on `backend: kumiai`
+- `references/board-linear.md` — the same writes as `orca linear` commands and Linear MCP calls, on
+  `backend: linear`
 
 ## The rules underneath everything
 
@@ -82,6 +84,31 @@ you write the SQL. On `backend: kumiai` there is no SQL: you call tools, see **B
     `reviewed_at` or `documented_at`. A goal that holds it is not complete, and a project or plan
     that depends on it is blocked by it. Step 5.4 says what you do after an owner Send back.
 
+**On Linear** (`backend: linear`). The rules above are not reworded. This is what stands in for each rule
+that is wrong on Linear, and every section named here is in `references/board-linear.md`:
+
+- **Rule 2:** the views are the output of the helper script (*The helper script*). Still never work a
+  rule out from the rows by hand.
+- **Rule 3:** Linear has no triggers. The orchestrator applies the roll-up moves the script lists, and
+  no one else rolls up (*Roll up the status*). Linear may lag by one step during a long build.
+- **Rule 7:** there is no `RETURNING`. Read the row, check that its status is the `from` of the move,
+  write, read it back, and write the move comment last (*Roll up the status*, *Move comments*).
+- **Rule 8:** Linear does not refuse a reviewer who built a plan. Check the claim comments of the
+  project first (*Review scope*).
+- **Rule 10:** a project waits for human review when its Project status is `In Review` and its Guild
+  record holds `reviewed_by`, `reviewed_at` and `documented_at`. You set `In Review` only in the closing
+  write and never take it off, and the roll-up never moves a project into or out of it. You never move
+  the project to Completed or Canceled except as the user says in a check-in (cancel only), and you never
+  touch its stamps. Mark done (the owner sets Completed) and Send back (the owner sets In Progress and
+  writes a `Send back:` comment) are the owner's (*Close the documentation*, *After a Send back*).
+  `In Review` is unconfirmed until the sandbox run (PROJ-020).
+- **The approval** is asked in the chat first and only then written: the record, then Planned, then the
+  approval comment (*Propose, approve, send back*).
+- **Every status move** gets a move comment (*Move comments*).
+- **Any other refusal of the database** (an approval needs a proposed project, a plan starts only in an
+  approved or running project, a cancel carries a reason, no child under a cancelled or waiting parent)
+  is a check you make first, in the words "Linear will not refuse this: check it first".
+
 ## Dropped work — cancel it, with a reason
 
 When work will not be built (the user drops a project, a requirement is wrong and the user drops
@@ -108,6 +135,9 @@ user): an agent reports that work is not needed and never moves a status.
 - The statuses of each level, and what each can be cancelled from, are in the warehouse's
   `references/schema.md` (*Statuses*). The recipes are `board-sql.md` § *Cancel work* and *Bring
   cancelled work back*, or `board-kumiai.md` for the calls.
+- **On `backend: linear`** there is no cascade and no automatic issue closing: you cancel the children
+  and close the issues yourself (`board-linear.md` § *Cancel work*, *Bring cancelled work back*, *Close
+  or reopen an issue*).
 
 ## Running SQL
 
@@ -126,8 +156,8 @@ tursodb -q -m list .guild/guild.db < /tmp/guild-q.sql
 Free text always crosses as `CAST(x'<hex>' AS TEXT)`.
 
 **Backend.** Read `backend:` from `.guild/config.yaml`. Absent means `local`, unless the file has
-a `kumiai:` block: then it is not `local`, so stop and ask the user which backend the board uses.
-Any value other than `local` and `kumiai` is a stop that names the value.
+a `kumiai:` or `linear:` block: then it is not `local`, so stop and ask the user which backend the board uses.
+Any value other than `local`, `kumiai` and `linear` is a stop that names the value.
 
 - **`local`** — the board is `.guild/guild.db`, and every block of SQL in this skill runs as
   written.
@@ -139,6 +169,17 @@ Any value other than `local` and `kumiai` is a stop that names the value.
   step of this skill unchanged and make its reads and writes with those calls. Never open
   `.guild/guild.db`, and never fall back to `tursodb` when a Kumiai tool is missing: stop and say so,
   because a local write lands on a board nobody else reads.
+- **`linear`** — the board is the Linear team named by the `linear:` block of `.guild/config.yaml`.
+  **There is no SQL.** Load `references/board-linear.md` and the warehouse's `references/linear.md`.
+  Every block of SQL in this skill has a section of the same name in `board-linear.md`. The tool split:
+  `orca linear` does everything it can, and the Linear MCP tools are used only for projects,
+  initiatives, documents, label creation and comments on projects and initiatives. A `backend: linear`
+  with no team in the `linear:` block is a stop that tells the user to fix `.guild/config.yaml`. The
+  config is read by the reader of `linear.md` section 0.1, and this skill carries no second copy of it.
+  The MCP argument names and the Project and Initiative status words, the Project status `In Review`
+  included, follow `linear.md` 0.3 and 0.5 and are unconfirmed until PROJ-020.
+  Never open `.guild/guild.db`, and never fall back to `tursodb`, to Kumiai tools or to a copy of the
+  board when a Linear tool is missing: stop and say so.
 
 The prefix of a Kumiai tool depends on how the server is connected: `mcp__plugin_guild_kumiai__`
 (shipped with the plugin), `mcp__kumiai__` (added with `claude mcp add --scope project`) or
@@ -151,6 +192,9 @@ claude mcp add --scope project --transport http kumiai <url>/mcp
 ```
 
 The plugin ships a `kumiai` server, so signing in with `/mcp` is usually enough.
+
+On `backend: linear` the Linear MCP tools also come under three prefixes (`linear.md` section 0.2), and
+one prefix is used for the whole run.
 
 On Kumiai a builder claims, logs and finishes its own plans with `claim_plan`, `log_plan` and
 `finish_plan`, and the builder does not file the `requirement` issue itself: it reports the
@@ -185,7 +229,7 @@ b. `whoami {}`: `contract` must be a 4.x contract (the rule, and the script that
    `UNAUTHENTICATED` stops with "authenticate in `/mcp`". A shift runs through this step and keeps
    the same answer.
 c. **No `.guild/config.yaml`, check-in only:** `AskUserQuestion` which backend holds the board
-   (**local** or **kumiai**). For `kumiai` call `list_workspaces`, let the user pick one (or
+   (**local**, **kumiai** or **linear**). For `kumiai` call `list_workspaces`, let the user pick one (or
    create one with `create_workspace`, named by the user), then write the config with `backend:
    kumiai`, `kumiai:` `url` and `workspace`, and the `.gitignore` below minus the `guild.db`
    lines. Never write a workspace id the user did not pick. A shift never sets up a board.
@@ -193,7 +237,61 @@ d. **A config exists:** the `kumiai.workspace` id is the one `list_workspaces` h
    that holds guild 10 data (a plan with its own approval) is not converted: check-in asks the
    user to start a new workspace, a shift stops and reports it.
 
-Then go to 1.2. Everything below in 1.1 is for `backend: local`.
+**On `backend: linear`** there is no file to create, no `schema.sql` to apply and no schema version to
+read. Setup only reads. It stops at the first failure, except that checks 1, 2 and 3 are all made and
+named together. **Run the script and show its stop line:** the session makes each read of the warehouse's
+`references/linear.md` section 0.6, in order, gives the answers to `linear-setup-check.py` as that section
+shows, and prints each `stop` line it answers, word for word, with the angle brackets filled in. The
+script holds the rule. The words below are the same as its messages, and they are written here once:
+`board-linear.md` and `guild:shift` point at them.
+
+1. `orca` is not on the PATH: `Orca is not installed: the Linear backend needs the orca command.`
+2. `orca linear team list` fails or returns no team: `Orca is installed but Linear is not connected: "orca linear team list" returned no team. Connect Linear in Orca.`
+3. No Linear MCP tool exists under any prefix, or a tool answers that it is not signed in: `The Linear MCP server is not signed in, or no Linear MCP tool is connected. Sign in with /mcp.`
+4. The configured team is not in the team list (compared as written, case-sensitively, by its key only): `Team "<KEY>" from .guild/config.yaml was not found in Linear. Teams found: <teams>.`
+5. The team lacks a status the guild needs, one line for each missing status: `Team "<KEY>" has no status "<name>" that the guild needs.`
+6. Initiatives are refused because the workspace plan has none: `Initiatives are not available in this Linear workspace: goals will be kept as a label instead.`
+7. The Project status `In Review` is missing: `The workspace has no Project status named 'In Review'. Add it in Linear: Settings, Projects, Project statuses, add 'In Review' in the In Progress group. Then run again.`
+
+The first five are stops. The sixth is not a stop and not a step of setup: the script does not read the
+Initiatives, and a read that says the plan has none proves nothing. Say it to the user once, and keep
+goals as a label, only when the create of an Initiative is refused because the workspace plan has none
+(`linear.md` recipe 4.1). A refusal for another reason (rights, a rate limit, not signed in) is reported
+in its own words and is never read as "no initiatives". Only a create proves it, so this check belongs to
+the moment the first Initiative is made.
+
+The seventh is not a step of setup either. No tool reads the Project statuses, so setup cannot check
+`In Review` and says "not checked" for it. The first write that sets `In Review` (recipe 4.14) stops with
+the seventh message when it is refused or the status is unknown. `In Review` is unconfirmed until the
+sandbox run (PROJ-020) tests the move once for real.
+
+A check whose input failed (message 4 needs the team list, message 5 needs the team) is skipped, and the
+script's `skip` line says so. When Orca and the MCP server are on different Linear workspaces, the team
+check runs on the Orca list, and a team the MCP tools cannot find is reported by the first MCP call that
+names it, in the error words of `linear.md`. Do not guess which side is wrong. Several teams with the
+same name but different keys are told apart by the key only.
+
+**Labels, check-in only.** When the checks pass, read the team's labels (`orca linear team labels`) and
+the workspace project labels (`list_project_labels`), and create the labels the guild needs and the team
+lacks with the label bootstrap of `linear.md` section 1.3 (label creation is an MCP call, and Orca may
+use a label only after it exists). A label that exists under the same name in another case is used as
+found and not created again. Say in one line which labels were created. **A shift never creates a
+label:** it stops with a message that names each missing label. Setup creates nothing else.
+
+Only `proposed` and the other labels of `linear.md` section 1.3 are created. No label marks a project
+that waits for review: it waits as the Project status `In Review`. The workspace needs that status.
+Setup cannot check it, because no tool reads Project statuses. If the first move into review is
+refused, message 7 above is shown.
+
+**No `.guild/config.yaml`, check-in only:** the backend question of 1.1c above has `linear` as its third
+answer. For `linear` run `orca linear team list`, let the user pick the team, and write the config with
+`backend: linear` and a `linear:` block with `team: <KEY>`, the picked team key (and any other key
+`linear.md` section 0.1 marks as required). The `.gitignore` is the one of `backend: local` below minus the
+`guild.db` lines. Never write a team key the user did not pick. A key the user gives that is not in the
+list is asked again, and nothing is written. A shift never sets up a board. **A config exists:** its team
+key is the one of message 4.
+
+Then go to 1.2 (from the Kumiai branch and from the Linear branch). Everything below in 1.1 is for `backend: local`.
 
 **No `.guild/config.yaml`** — a first check-in:
 
@@ -304,6 +402,10 @@ to Step 5.4 when an open issue has no fix plan yet, or to Step 4 when its fix pl
 fix round ends with new docs: the librarian runs again (Step 6). A local board and a 4.0.x server skip
 this. A shift runs this step too.
 
+**On `backend: linear`** the running plans and the projects the owner sent back come from the helper
+script. Settle the Send backs first, then apply the roll-up once (`board-linear.md` § *Set up and report
+(Steps 1.1 to 1.4)*, § *After a Send back*, § *Roll up the status*).
+
 ### 1.4 Report
 
 ```sql
@@ -354,6 +456,17 @@ human review, issues are closed with a reason" when close-as is `close-issue`, "
 4.1.0: finished projects wait for human review" when finish-as is `for-human-review` and close-as is
 `update-issue`, and "Kumiai contract 4.0.0: finished projects end done" when finish-as is `done`
 (`references/board-kumiai.md`, *Set up and report*). A local board says nothing of it.
+
+**On Linear, add one line instead:** "Linear team <key>: finished projects wait for human review, issues
+are closed with a reason". The Kumiai contract text, `contract-gate.py`, finish-as and close-as are not
+used on Linear: Linear always finishes a project into human review, as the Project status `In Review`
+(`references/board-linear.md`, *Close the documentation*). A project there waits for its owner: Mark done
+is the owner setting Completed, and Send back is the owner setting In Progress and writing a `Send back:`
+comment.
+
+**On `backend: linear`** every read of this report is a field of the helper script, and each issue filed
+on cancelled work is closed with a reason (`board-linear.md` § *Set up and report (Steps 1.1 to 1.4)*,
+§ *Close or reopen an issue*).
 
 ### 1.5 Route
 
@@ -408,6 +521,9 @@ the codebase and the docs alone.
 **Repeat Step 2 until it finds nothing missing.** Projects have no requirements yet and
 requirements no plans, so the cascade takes up to three rounds.
 
+**On `backend: linear`** the missing items are fields of the helper script, and what an agent wrote is
+read back with the reads of the same page (`board-linear.md` § *Define (Step 2)*, § *Read back*).
+
 ### 2.1 Propose
 
 ```sql
@@ -422,6 +538,9 @@ Each row is fully written. **Check the roster covers every plan** with
 UPDATE project SET status = 'proposed' WHERE id = 'PROJ-002' AND status = 'draft'
 RETURNING id, status;
 ```
+
+**On `backend: linear`** a project is proposed by moving it to Backlog with the label `proposed`, and a
+move comment is written (`board-linear.md` § *Propose, approve, send back*).
 
 ---
 
@@ -457,9 +576,16 @@ Then `AskUserQuestion`, one question per project, up to four per call:
 There is **no per-plan approval**. Approving the project approves its requirements and plans
 together.
 
+**On `backend: linear`** nothing is written before the user answers. Approve writes the record, then
+Planned, then the approval comment, in that order (`board-linear.md` § *Project card*, § *Propose,
+approve, send back*).
+
 ### 3.2 Shift only
 
 `guild:shift` has the rules by which the orchestrator approves a project.
+
+**On `backend: linear`** the shift writes the same three things with `approved_by` `orchestrator`
+(`board-linear.md` § *Shift (the calls of `guild:shift`)*).
 
 ---
 
@@ -493,6 +619,9 @@ When unsure, choose **single**. A wrong parallel run costs a file collision. A w
 costs time.
 
 Record the shape: `board-sql.md` § *Start a run*.
+
+**On `backend: linear`** the ready plans and projects are fields of the helper script, and the shape is
+one field of the Guild record (`board-linear.md` § *Start a run*).
 
 ### 4.2 Pick the agent for each group
 
@@ -542,6 +671,9 @@ They file out-of-scope finds as `discovered` issues. You do nothing with those h
 **A stuck plan whose issue is resolved**: set the plan back to `open` once so it runs again, or
 to `done` when the fix covered it. Say which in `plan_log`.
 
+**On `backend: linear`** read the statuses and the comments of the plan sub-issues, then apply the
+roll-up (`board-linear.md` § *Start a run*, § *Reset a plan*, § *File an issue*, § *Roll up the status*).
+
 ### 4.5 A requirement is wrong — stop
 
 A builder reports `STOPPED — REQUIREMENT` only when what the requirement **asks for** cannot or
@@ -555,6 +687,8 @@ criterion that cannot be met. A harder way to build it is not a stop.
 5. Go to Step 3. **Check-in:** the user decides now (approve again, request changes, or drop
    the project: cancel it with a reason). **Shift:** the project waits for the user.
 
+**On `backend: linear`** the stop is done by hand, in the order of `board-linear.md` § *Requirement stop*.
+
 ### 4.6 After each result, look again
 
 ```sql
@@ -566,6 +700,10 @@ SELECT id, open_issues FROM v_projects_to_document;
 New ready plans in a running project → hand them to a builder (4.2). A project to review →
 Step 5. A project to document → Step 6. Review and documentation run beside building another
 project only when that project touches different files. Otherwise do them in turn.
+
+**On `backend: linear`** the ready plans, the projects to review and the projects to document are fields
+of the helper script, and the roll-up is applied after each result and when you look again
+(`board-linear.md` § *Start a run*, § *Roll up the status*).
 
 ---
 
@@ -590,6 +728,9 @@ The scope for each reviewer is the project's requirements and the files of its d
 (`board-sql.md` § *Review scope*). Spawn them in the background (*review* prompt). The `audit`
 lens runs the project's checks, so nothing else may be editing files while it runs.
 
+**On `backend: linear`** the orchestrator checks the claim comments of the project before the review is
+recorded (`board-linear.md` § *Review scope*).
+
 ### 5.2 Collect, merge, file
 
 Each reviewer ends with `DONE —` or `FAILED —` and a `findings` block of one JSON object per
@@ -609,6 +750,8 @@ File every merged finding as a `review` issue, then close the review (`board-sql
 review*). That sets `reviewed_by`, `reviewed_at` and adds one to `review_rounds`.
 
 Say it in one line: `PROJ-002 reviewed by reviewer: 1 critical, 3 major, 4 minor (ISSUE-014 to ISSUE-021)`.
+
+**On `backend: linear`** see `board-linear.md` § *Filing the merged findings* and § *Close a review*.
 
 ### 5.3 Decide
 
@@ -653,6 +796,9 @@ Step 4 for it. A fix plan nobody on the
 roster covers is a roster gap. When the fixes are done, the project is reviewed again by a
 **new** reviewer (Step 5). Then it is documented, whatever is left.
 
+**On `backend: linear`** see `board-linear.md` § *Reopen for fixes*, and § *After a Send back* for a
+project the owner sent back.
+
 ---
 
 ## Step 6 — Document
@@ -681,6 +827,12 @@ That page is the one source of the call, so it is not repeated here. Four rules 
   goal over it.
 
 On a local board and on a 4.0.x server the project ends `done`, as before.
+
+**On `backend: linear`** the closing write sets the Project status `In Review` and records
+`documented_at` in one write, then writes the comments, and after it the project is "waiting for human
+review" (`board-linear.md` § *Close the documentation*). Mark done is the owner setting Completed. Send
+back is the owner setting In Progress and writing a `Send back:` comment. If the write is refused because
+the workspace has no such Project status, message 7 of Step 1.1 is shown.
 
 ---
 
@@ -713,6 +865,10 @@ A shift never closes a goal. It lists the rows in its report, "close it by hand 
 A goal that holds a project waiting for human review (Kumiai 4.1 or later) is **not complete**: the
 board does not close it, `v_goals_complete` does not list it, and you never offer to close it. Say
 that the goal waits on its project and on the owner.
+
+**On `backend: linear`** the script lists the complete goals, and a standing goal is marked as
+`board-linear.md` § *Standing goal* says. The orchestrator applies the move of an Initiative, and the
+board never closes one by itself (§ *Goals that may be complete (Step 7)*).
 
 ---
 
@@ -752,6 +908,9 @@ Then stamp the check-in, **last**:
 UPDATE guild_state SET value = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
  WHERE key = 'last-checkin' RETURNING key, value;
 ```
+
+**On `backend: linear`** apply the roll-up once, then stamp `last-checkin` last as a comment on the
+Initiative. The summary gains `waiting for human review: {n}` (`board-linear.md` § *Wrap up (Step 8)*).
 
 ## Key rules — the checklist
 

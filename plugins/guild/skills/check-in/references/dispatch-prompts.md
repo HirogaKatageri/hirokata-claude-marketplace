@@ -92,6 +92,89 @@ Never call `propose_project`, `approve_project`, `stop_project`, `update_project
 
 ---
 
+## Shared header on Linear: replaces the board paragraph
+
+On `backend: linear`, keep the shared header but replace its `THE BOARD ...` paragraph, its
+`Get ids with` line and its `Timestamps` line with this. Then **replace every SQL write or read in
+the prompts below with the call of the table that follows**, and keep the rest of the prompt as it is.
+
+```
+THE BOARD is the Linear team {team}, read and written with `orca linear` commands and the Linear MCP
+tools. Load the guild:warehouse skill and its references/linear.md first. There is no SQL, no hex and no
+PRAGMA.
+Orca does everything it can: issues, sub-issues, relations, labels on an issue, statuses, comments on an
+issue, and every read of them. The Linear MCP tools do only what Orca cannot: Projects, Initiatives,
+Documents, creating a label, and comments on Projects and Initiatives. Never use an MCP tool for
+something Orca can do.
+The MCP argument names and the Project and Initiative status words, the Project status In Review
+included, follow references/linear.md 0.3 and 0.5 and are unconfirmed until PROJ-020.
+The callable prefix of the Linear MCP tools is {prefix}. Use it for every MCP call of the run and no
+other.
+Every comment you write begins with your agent name, as references/linear.md says:
+  guild:<kind> {your agent name} <time> <text>
+Keys are Linear identifiers (for example IMA-123). Linear numbers them: read each from the result of the
+create call. Linear refuses none of the guild's rules, so make the checks the recipes name. A refusal is
+information: report it, never work around it. Read the answer of every call and follow every cursor to its
+end.
+
+YOU NEVER do these, because the orchestrator keeps them: move a status (a builder moves only the
+status of its own plan sub-issues); roll a status up; write the Guild record fields approved_by,
+approved_at, reviewed_by, reviewed_at, documented_at, shape, review_rounds or pull_request_url; add or
+remove the label `proposed`; set or clear the Project status In Review; cancel or reopen anything; set
+up labels, teams or Initiatives (a capability label that does not exist is reported, never created). A
+project that waits for human review (the Project status In Review) is frozen: write nothing under it.
+
+When Orca or the Linear MCP tools are missing or not signed in, or the prefix {prefix} is not available to
+you, end with
+  FAILED — no Linear tool connected
+Never open .guild/guild.db, and never fall back to Kumiai, to SQL or to local files.
+```
+
+| SQL in the prompt | Linear call, with the recipe of `linear.md` section 4 and the tool |
+|---|---|
+| `SELECT ... FROM goal / project / requirement / plan / issue` | goal: `get_initiative`. Project: `get_project`. Requirement, plan, issue: `orca linear issue <key> --json`, and `orca linear list-issues` for a list (4.22 *Daily reads*, "One row"). MCP for the first two, Orca for the rest |
+| `v_doc_current`, `v_doc_tags`, `v_doc_related` | `list_documents` and `get_document` (4.16 *Doc write*, 4.17 *Links between docs*). MCP |
+| `INSERT INTO project` | `save_project`, a Linear Project in Backlog with the Guild record at the end of its description (4.2 *Project*). MCP |
+| `INSERT INTO project_dependency` | the `depends_on` line of the Guild record (4.2 *Project*). MCP |
+| `INSERT INTO requirement` | `orca linear create`, an Issue in the project (4.7 *Requirement*). Orca |
+| `INSERT INTO plan`, `plan_capability`, `plan_dependency` | `orca linear create --parent <REQ>`, with the capability labels that already exist and `orca linear relation add --type blocked-by` (4.8 *Plan*). Orca |
+| revise a plan in place | `orca linear save-issue <PLAN>`, the labels and relations of 4.8 *Plan*, and a `log` comment that says what changed (4.9 *Claim, log, finish: the builder's own calls*, for the comment form). Only a plan of a draft project is changed in place (4.8). Orca |
+| builder: start a plan | the claim comment, the status In Progress and the read back (4.9 *Claim, log, finish: the builder's own calls*). Orca |
+| builder: log a step | the `log` comment (4.9). Orca |
+| builder: finish a plan | the `finish` comment, then the status Done (4.9). Orca |
+| builder: a requirement is wrong | **do not file the issue**. Log it, do not finish the plan, and end with `STOPPED — REQUIREMENT {REQ-id}: {title}: {why}`. The orchestrator files the issue (4.5 *Stop on a wrong requirement*) |
+| builder: something wrong outside the plan | `orca linear create` with the source label `discovered` (4.11 *Issues by source*). Orca |
+| librarian: `doc`, `doc_tag` | `save_document`, a Document attached to the project, with the kind and the keywords as its title prefix (4.16 *Doc write*). MCP |
+| librarian: `doc_edge` | links in the text of the Documents (4.17 *Links between docs*), and the supersede text in both Documents (4.18 *Supersede a doc*). MCP |
+| reviewer reads | `orca linear` read commands and Linear read tools only. The reviewer writes nothing |
+
+The status moves stay the orchestrator's, except a builder's own claim and finish. Never propose a
+project (4.3), approve one (4.4), record a review (4.13), record the documentation (4.14), cancel work
+(4.24), reopen it (4.25), roll a status up, or move a project, a requirement, an issue or an Initiative,
+from an agent. Cancelling work, and reopening it, is the orchestrator's move.
+
+**Keys.** `{PROJ-id}`, `{REQ-id}`, `{PLAN-id}` and `{ISSUE-id}` stand for Linear identifiers, and a
+`{GOAL-id}` is an Initiative. The commit trailers of a shift (`Guild-Project`, `Guild-Plans`) carry those
+identifiers. A prompt that quotes `PLAN-014` in the local or Kumiai text is unchanged: read it as the
+Linear identifier.
+
+**The reviewer on Linear** has its own board line, because the reviewer prompt replaces the shared
+header. The existing reviewer prompt is not edited:
+
+```
+THE BOARD is the Linear team {team}. You only read it, with `orca linear` read commands and the Linear
+read tools (prefix {prefix}), and you write nothing. If they are missing or not signed in, end with
+  FAILED — no Linear tool connected
+```
+
+**The project-manager on Linear.** The project is written as a Linear Project in Backlog and a requirement
+as an Issue. The project-manager never proposes or approves a project.
+
+**The strategist on Linear.** A plan is a sub-issue, its capabilities are labels that already exist (a
+missing label is reported, never created), and its dependencies are blocked-by relations.
+
+---
+
 ## Project-manager — *projects* (a goal without projects)
 
 ```

@@ -47,6 +47,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `evals/linear/`. Facts that were not read from a real tool stay marked unconfirmed. One read
   (`get_user`) waits for the owner's decision. Local and Kumiai text is unchanged.
 
+- **Check-in and shift on Linear (PROJ-017, for `backend: linear`).** The new page
+  `skills/check-in/references/board-linear.md` has one section for each step of the check-in, with
+  the same headings as `board-kumiai.md`, plus *Roll up the status* and *Move comments*. The
+  check-in and shift skills and the dispatch prompts get a Linear branch next to the Kumiai one:
+  setup with the exact messages, the first-check-in config, the roll-up applied from the helper's
+  moves, an ordered stop on a wrong requirement, the review and fix round, and the shift records as
+  comments on the goal's Initiative. A finished project waits for human review as the Linear Project
+  status `In Review`: the owner marks it done by setting Completed, or sends it back by setting
+  In Progress and writing a Project comment that starts with `Send back:`. The workspace needs the
+  Project status `In Review`; setup cannot read Project statuses, so the first write that sets it
+  stops with a clear message if it is missing. `In Review` is unconfirmed until the sandbox run. The
+  local and Kumiai text of both skills is unchanged except the lines that name the backends.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
