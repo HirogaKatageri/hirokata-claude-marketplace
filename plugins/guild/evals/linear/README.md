@@ -115,10 +115,10 @@ well under 30 seconds.
 | `linear_board_cases.py` | The helper of these tests, with no test in it: it loads the script, copies the sample fixture, adds and changes rows, and runs the script in this process or in a child process. |
 | `test_linear_board_contract.py` | The input and output contract: the exit codes, the header of the script against the fixture and against section 1.8 of `linear.md`, refusals, usage errors, internal errors, empty and large boards, and that nothing is called. |
 | `test_linear_board_parser.py` | The comment grammar and the Document title grammar as the script reads them, with malformed lines and the order of comments. |
-| `test_linear_board_reading.py` | How rows are read: statuses and the names table, the Guild record, priority, plan fields, cancel reasons, parents and Document status. |
-| `test_linear_board_lists.py` | Every list, the brief facts (against `v_brief` in `schema.sql`), the recent changes and the dashboard rows. |
-| `test_linear_board_rollup.py` | The roll-up moves: start, finish, chains, order, idempotence, projects that wait for their owner, and cancelled work. |
-| `test_linear_board_breaches.py` | One case for each breach name of the script (the table `CASES`), each with its clean twin, and the cases the requirements name. |
+| `test_linear_board_reading.py` | How rows are read: statuses and the names table (the Project status `In Review` and its renamed word read as `for-human-review`; the old label of that name is an unknown label and is ignored), the Guild record, priority, plan fields, cancel reasons, parents and Document status. |
+| `test_linear_board_lists.py` | Every list, the brief facts (against `v_brief` in `schema.sql`), the recent changes and the dashboard rows. `projects_for_human_review` is read from the Project status `In Review`; `projects_sent_back` is read by its rule and carries the `reason` of the newest `Send back:` Project comment made after the move into review. |
+| `test_linear_board_rollup.py` | The roll-up moves: start, finish, chains, order, idempotence, projects that wait for their owner (a project in the status `In Review` and a sent-back project are never moved, and the roll-up never moves a project into or out of `In Review`), and cancelled work. |
+| `test_linear_board_breaches.py` | One case for each breach name of the script (the table `CASES`), each with its clean twin, and the cases the requirements name (among them `for-human-review-unsound` for a project in the status `In Review`, and `reviewed-before-done`). |
 | `test_linear_board_breach_list.py` | `--list-breaches`: its shape and order, that it equals the constants of the script, that every name is fired by a case, and that every `same_as` is in `docs/expectations.md`. |
 
 ### The changed-files check of PROJ-015

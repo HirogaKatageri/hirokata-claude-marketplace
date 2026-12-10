@@ -601,7 +601,41 @@ class G4Test(guard.GuardedTestCase):
         result = cases.output(cases.clean_board())
 
         self.assertEqual([row["id"] for row in result["projects_for_human_review"]], ["P-IMA-2"])
+        self.assertEqual(cases.find(cases.clean_board(), "P-IMA-2")["status"], "In Review")
         self.assertEqual([line for line in result["breaches"]["G4"] if line["row"] == "P-IMA-2"], [])
+
+    def test_a_project_in_review_with_stamps_and_no_move_comment_does_not_fire_reviewed_before_done(self):
+        board = cases.clean_board()
+        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+
+        self.assertNotIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(cases.output(board)))
+
+    def test_a_running_project_with_stamps_and_no_move_into_review_fires_reviewed_before_done(self):
+        board = cases.clean_board()
+        linear("P-IMA-2", "In Progress")(board)
+        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+
+        result = cases.output(board)
+
+        self.assertIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(result))
+        self.assertEqual(result["projects_sent_back"][0]["id"], "P-IMA-3")
+
+    def test_the_old_label_for_human_review_does_not_excuse_stamps_on_a_running_project_unknown_label(self):
+        board = cases.clean_board()
+        linear("P-IMA-2", "In Progress", ["for-human-review"])(board)
+        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+
+        result = cases.output(board)
+
+        self.assertIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(result))
+        self.assertNotIn(("G5", "for-human-review-unsound", "P-IMA-2"), pairs_of(result))
+        self.assertEqual([row["id"] for row in result["projects_for_human_review"]], [])
+
+    def test_a_sent_back_project_with_a_send_back_comment_does_not_fire_reviewed_before_done(self):
+        board = cases.clean_board()
+
+        self.assertIn("Send back:", cases.find(board, "P-IMA-3")["comments"][-1]["body"])
+        self.assertNotIn(("G4", "reviewed-before-done", "P-IMA-3"), pairs_of(cases.output(board)))
 
     def test_a_draft_project_with_half_an_approval_is_a_breach_and_has_no_missing_approval(self):
         names = names_of(run_case(record("P-IMA-7", approved_by="user")))
@@ -789,6 +823,69 @@ class G5Test(guard.GuardedTestCase):
         self.assertIn("documented_at is missing", details)
         self.assertIn("goal Onboarding is done", details)
         self.assertIn("live requirement IMA-5", details)
+
+    def test_a_project_in_review_with_one_stamp_missing_is_unsound_for_that_stamp_only(self):
+        for field in ("reviewed_by", "reviewed_at", "documented_at"):
+            board = cases.clean_board()
+            record("P-IMA-2", **{field: None})(board)
+            with self.subTest(missing=field):
+                lines = [line for line in cases.output(board)["breaches"]["G5"]
+                         if line["breach"] == "for-human-review-unsound"]
+
+                self.assertEqual([(line["row"], line["detail"]) for line in lines],
+                                 [("P-IMA-2", "%s is missing" % field)])
+
+    def test_a_project_in_review_with_a_live_plan_or_a_live_requirement_is_unsound(self):
+        board = cases.clean_board()
+        status("IMA-5", "in-progress")(board)
+        cases.add_plan(board, "IMA-90", "IMA-5", "In Progress")
+
+        details = sorted(line["detail"] for line in cases.output(board)["breaches"]["G5"]
+                         if line["breach"] == "for-human-review-unsound" and line["row"] == "P-IMA-2")
+
+        self.assertEqual(details, ["live plan IMA-90", "live requirement IMA-5"])
+
+    def test_a_project_in_review_under_a_cancelled_goal_is_unsound(self):
+        board = cases.clean_board()
+        marked = cases.blank_board()
+        cases.add_goal(marked, "Onboarding", "Planned", cancelled=True)
+        cases.find(board, "Onboarding")["description"] = marked["initiatives"][0]["description"]
+        cases.add_comment(board, "Onboarding", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "no longer wanted")
+
+        details = [line["detail"] for line in cases.output(board)["breaches"]["G5"]
+                   if line["breach"] == "for-human-review-unsound" and line["row"] == "P-IMA-2"]
+
+        self.assertIn("goal Onboarding is cancelled", details)
+
+    def test_the_sample_project_in_review_is_sound(self):
+        result = cases.output(cases.clean_board())
+
+        self.assertEqual([line for line in result["breaches"]["G5"] if line["breach"] == "for-human-review-unsound"],
+                         [])
+
+    def test_a_running_project_with_the_old_label_is_never_unsound_unknown_label(self):
+        board = cases.clean_board()
+        linear("P-IMA-2", "In Progress", ["for-human-review"])(board)
+        record("P-IMA-2", documented_at=None)(board)
+
+        self.assertNotIn(("G5", "for-human-review-unsound"), names_of(cases.output(board)))
+
+    def test_a_renamed_in_review_status_is_unsound_when_a_stamp_is_missing(self):
+        board = cases.clean_board()
+        linear("P-IMA-2", "Waiting for review")(board)
+        board["names"] = dict(board["names"], status_project_in_review="Waiting for review")
+        record("P-IMA-2", documented_at=None)(board)
+
+        self.assertIn(("G5", "for-human-review-unsound", "P-IMA-2"), pairs_of(cases.output(board)))
+
+    def test_in_review_with_the_label_proposed_is_a_vocabulary_breach_and_not_a_waiting_project(self):
+        board = cases.clean_board()
+        label("P-IMA-2", "proposed")(board)
+
+        result = cases.output(board)
+
+        self.assertIn(("G2", "project.status", "P-IMA-2"), pairs_of(result))
+        self.assertNotIn("P-IMA-2", [row["id"] for row in result["projects_for_human_review"]])
 
 
 class G6G7Test(guard.GuardedTestCase):

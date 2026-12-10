@@ -112,10 +112,8 @@
     {
       "id": "P-IMA-2",
       "title": "Email verification",
-      "status": "In Progress",
-      "labels": [
-        "for-human-review"
-      ],
+      "status": "In Review",
+      "labels": [],
       "description": "Body of Email verification.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:05:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:10:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:10:00Z\npull_request_url: https://github.com/example/repo/pull/42\ndepends_on: P-IMA-1\npriority: 2\n```",
       "initiative": "Onboarding",
       "priority": 2,
@@ -196,6 +194,11 @@
           "id": "cmt-0019",
           "created_at": "2026-12-09T16:30:00.000Z",
           "body": "guild:move orchestrator 2026-12-09T16:30:00Z done -> for-human-review"
+        },
+        {
+          "id": "cmt-0019b",
+          "created_at": "2026-12-10T07:30:00.000Z",
+          "body": "Send back: the reset link must also work on the phone"
         }
       ]
     },

@@ -27,11 +27,18 @@ def scene(goal="in-progress", project="in-progress", requirement="in-progress", 
 
 
 def send_back(board, project_id="P-IMA-1"):
-    """Make a project one the owner sent back: it is in progress, holds the review stamps, and its newest move
-    comment is the move into review."""
+    """Make a project one the owner sent back: its Project status is In Progress, it holds the review stamps
+    (the scene is `documented`), and its newest move comment is the move into review. The owner's `Send back:`
+    comment is not needed: it is only the reason (see `with_send_back_comment`)."""
     project = cases.find(board, project_id)
     project["comments"] = []
     cases.add_comment(board, project_id, "move", "orchestrator", "2026-12-09T16:20:00Z", "done -> for-human-review")
+    return board
+
+
+def with_send_back_comment(board, created_at, reason="more tests", project_id="P-IMA-1"):
+    """The owner's Project comment that starts with `Send back:`. It is a plain comment, not a guild comment."""
+    cases.add_raw_comment(board, project_id, "Send back: " + reason, created_at=created_at)
     return board
 
 
@@ -459,6 +466,155 @@ class OwnerWaitingProjectsTest(guard.GuardedTestCase):
         cases.set_record_field(cases.find(board, "P-IMA-1"), "reviewed_at", None)
 
         self.assertEqual([entry["row"] for entry in moves_of(board)], ["P-IMA-1", "Goal"])
+
+
+class InReviewStatusTest(guard.GuardedTestCase):
+    """REQ-142 and REQ-143 on the Project status `In Review` (linear.md 1.8 and 3.7): a project in that status
+    is guild `for-human-review`; the roll-up never moves a project into it or out of it. The owner's Mark done
+    and Send back are the owner's own writes."""
+
+    def test_the_scene_of_a_project_for_human_review_is_the_status_in_review_with_no_label(self):
+        board = scene(project="for-human-review", documented=True)
+
+        project = cases.find(board, "P-IMA-1")
+
+        self.assertEqual((project["status"], project["labels"]), ("In Review", []))
+
+    def test_a_project_in_review_is_never_moved_whatever_state_its_requirements_are_in(self):
+        for requirement, plans in (("open", ("open",)), ("in-progress", ("in-progress",)), ("done", ("done",)),
+                                   ("cancelled", ("cancelled",))):
+            board = scene(project="for-human-review", requirement=requirement, plans=plans, documented=True)
+            with self.subTest(requirement=requirement):
+                self.assertEqual([entry for entry in moves_of(board) if entry["level"] == "project"], [])
+                self.assertEqual([entry for entry in moves_of(board) if entry["level"] == "goal"], [])
+
+    def test_no_move_names_a_project_in_review_as_its_row_or_goes_into_or_out_of_for_human_review(self):
+        board = scene("open", "for-human-review", "done", ("done",), documented=True)
+        second_project(board, "P-IMA-2", "in-progress", documented=True)
+        cases.add_requirement(board, "IMA-20", "P-IMA-2")
+        cases.set_guild_status(board, "IMA-20", "done")
+        cases.add_plan(board, "IMA-21", "IMA-20", "Done")
+
+        moves = moves_of(board)
+
+        self.assertNotIn("P-IMA-1", [entry["row"] for entry in moves])
+        self.assertEqual([entry for entry in moves if "for-human-review" in (entry["from"], entry["to"])], [])
+
+    def test_the_goal_of_a_project_in_review_is_not_complete_and_not_closed(self):
+        board = scene(project="for-human-review", requirement="done", plans=("done",), documented=True)
+        second_project(board, "P-IMA-2", "done", documented=True)
+
+        result = cases.output(board)
+
+        self.assertEqual(result["goals_complete"], [])
+        self.assertEqual(result["moves"], [])
+
+    def test_the_goal_is_complete_when_the_owner_has_set_the_project_to_completed(self):
+        board = scene(project="for-human-review", requirement="done", plans=("done",), documented=True)
+        cases.set_status(board, "P-IMA-1", "Completed")
+
+        result = cases.output(board)
+
+        self.assertEqual([row["id"] for row in result["goals_complete"]], ["Goal"])
+        self.assertEqual([(entry["row"], entry["to"]) for entry in result["moves"]], [("Goal", "done")])
+
+    def test_a_project_in_a_renamed_in_review_status_is_frozen_the_same_way(self):
+        board = scene(project="for-human-review", requirement="done", plans=("done",), documented=True)
+        cases.set_status(board, "P-IMA-1", "Waiting for review")
+        board["names"] = {"status_project_in_review": "Waiting for review"}
+
+        self.assertEqual(moves_of(board), [])
+
+    def test_the_old_label_is_an_unknown_label_on_a_running_project_so_it_moves_like_any_running_project(self):
+        board = scene(project="in-progress", requirement="done", plans=("done",), documented=True)
+        cases.set_status(board, "P-IMA-1", "In Progress", ["for-human-review"])
+
+        self.assertEqual([(entry["row"], entry["to"]) for entry in moves_of(board)],
+                         [("P-IMA-1", "done"), ("Goal", "done")])
+
+    def test_the_old_label_on_a_project_in_review_changes_nothing_unknown_label(self):
+        board = scene(project="for-human-review", requirement="done", plans=("done",), documented=True)
+        cases.set_status(board, "P-IMA-1", "In Review", ["for-human-review"])
+
+        self.assertEqual(moves_of(board), [])
+
+    def test_a_project_in_review_with_the_label_proposed_is_unknown_and_never_moves(self):
+        board = scene(project="for-human-review", requirement="done", plans=("done",), documented=True)
+        cases.set_status(board, "P-IMA-1", "In Review", ["proposed"])
+
+        self.assertEqual(moves_of(board), [])
+
+    def test_applying_the_moves_around_a_project_in_review_leaves_it_in_review_and_a_second_run_has_none(self):
+        board = scene(project="for-human-review", requirement="open", plans=("done",), documented=True)
+
+        cases.apply_moves(board, moves_of(board))
+
+        self.assertEqual(cases.find(board, "P-IMA-1")["status"], "In Review")
+        self.assertEqual(moves_of(board), [])
+
+
+class SendBackReasonTest(guard.GuardedTestCase):
+    """The owner's Send back (linear.md 1.8): In Progress, the review stamps kept and the newest move into
+    review make a project sent back. The `Send back:` comment is only the reason, so it never changes a move."""
+
+    def test_a_sent_back_project_with_a_newer_send_back_comment_is_still_not_finished(self):
+        board = with_send_back_comment(
+            send_back(scene(project="in-progress", requirement="done", plans=("done",), documented=True)),
+            "2026-12-09T17:00:00.000Z")
+
+        self.assertEqual(moves_of(board), [])
+        self.assertEqual([row["id"] for row in cases.output(board)["projects_sent_back"]], ["P-IMA-1"])
+
+    def test_a_sent_back_project_with_an_older_send_back_comment_is_still_not_finished(self):
+        board = with_send_back_comment(
+            send_back(scene(project="in-progress", requirement="done", plans=("done",), documented=True)),
+            "2026-12-09T15:30:00.000Z")
+
+        self.assertEqual(moves_of(board), [])
+        self.assertEqual(cases.output(board)["projects_sent_back"][0]["reason"], "")
+
+    def test_a_sent_back_project_with_no_send_back_comment_is_not_finished_either(self):
+        board = send_back(scene(project="in-progress", requirement="done", plans=("done",), documented=True))
+
+        self.assertEqual(moves_of(board), [])
+        self.assertEqual(cases.output(board)["projects_sent_back"][0]["reason"], "")
+
+    def test_a_send_back_comment_alone_does_not_make_a_sent_back_project_so_it_is_rolled_up(self):
+        board = scene(goal="open", project="in-progress", requirement="done", plans=("done",), documented=True)
+        with_send_back_comment(board, "2026-12-09T17:00:00.000Z")
+
+        self.assertEqual(cases.output(board)["projects_sent_back"], [])
+        self.assertEqual([(entry["row"], entry["to"]) for entry in moves_of(board)],
+                         [("P-IMA-1", "done"), ("Goal", "in-progress"), ("Goal", "done")])
+
+    def test_a_send_back_comment_is_read_after_the_newest_move_comment_so_a_later_move_cancels_the_send_back(self):
+        board = with_send_back_comment(
+            send_back(scene(project="in-progress", requirement="done", plans=("done",), documented=True)),
+            "2026-12-09T17:00:00.000Z")
+        cases.add_comment(board, "P-IMA-1", "move", "orchestrator", "2026-12-09T18:00:00Z", "done -> in-progress")
+
+        self.assertEqual(cases.output(board)["projects_sent_back"], [])
+        self.assertIn(("P-IMA-1", "done"), [(entry["row"], entry["to"]) for entry in moves_of(board)])
+
+    def test_a_sent_back_project_waits_while_it_is_sent_back_and_is_finished_once_the_orchestrator_takes_it_in(self):
+        board = with_send_back_comment(
+            send_back(scene(project="in-progress", requirement="done", plans=("done",), documented=True)),
+            "2026-12-09T17:00:00.000Z")
+        self.assertEqual(moves_of(board), [])
+        # the orchestrator takes the send back in: it clears the review stamps and writes a move comment
+        project = cases.find(board, "P-IMA-1")
+        cases.set_record_field(project, "reviewed_by", None)
+        cases.set_record_field(project, "reviewed_at", None)
+        cases.set_record_field(project, "documented_at", None)
+
+        self.assertEqual(cases.output(board)["projects_sent_back"], [])
+        self.assertEqual([entry["row"] for entry in moves_of(board)], ["P-IMA-1"])
+
+    def test_a_send_back_comment_is_not_a_guild_comment_and_adds_no_breach_to_the_clean_sample(self):
+        result = cases.output(cases.clean_board())
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["moves"], [])
 
 
 class NeverMovesTest(guard.GuardedTestCase):

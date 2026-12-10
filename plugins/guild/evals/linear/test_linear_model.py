@@ -392,18 +392,32 @@ class StatusTableTest(guard.GuardedTestCase):
 
         self.assertEqual(reverse_words, words_by_kind)
 
-    def test_in_review_is_not_mapped_to_any_guild_word(self):
+    def test_in_review_is_not_mapped_to_any_guild_word_of_an_issue(self):
         _forward, reverse = status_tables()
-        linear_statuses = [row[1] for row in reverse[1:]]
+        issue_rows = [row for row in reverse[1:] if row[0] != "project"]
 
-        self.assertEqual([cell for cell in linear_statuses if "In Review" in cell], [])
-        self.assertIn("`In Review` is not used.", heading_block(guard.read_page(), "### 0.5"))
+        self.assertEqual([row for row in issue_rows if "In Review" in row[1] or "in_review" in row[1]], [])
+        block = " ".join(heading_block(guard.read_page(), "### 0.5").split())
+        self.assertIn("`In Review` is not used for the issues of the team.", block)
+
+    def test_the_project_status_in_review_is_the_guild_word_for_human_review_and_has_no_label(self):
+        forward, reverse = status_tables()
+        project_forward = {strip_ticks(row[0]): (strip_ticks(row[1]), strip_ticks(row[2])) for row in forward[0][1:]}
+        project_reverse = {(strip_ticks(row[1]), strip_ticks(row[2])): strip_ticks(row[3])
+                           for row in reverse[1:] if row[0] == "project"}
+
+        self.assertEqual(project_forward["for-human-review"], ("status_project_in_review", "none"))
+        self.assertEqual(project_reverse[("status_project_in_review", "none")], "for-human-review")
+        self.assertNotIn("label_project_for_human_review", guard.read_page().split("\n## 2. ")[0])
+        self.assertIn("status_project_in_review", keys_table())
+        self.assertEqual(keys_table()["status_project_in_review"], "In Review")
 
     def test_a_status_the_table_does_not_list_is_not_mapped(self):
         entries = reverse_entries()
 
         for combination in (("project", "Planned", "label_project_proposed"),
                             ("project", "In Progress", "label_project_proposed"),
+                            ("project", "In Progress", "label_project_for_human_review"),
                             ("project", "Completed", "label_project_for_human_review"),
                             ("project", "In Review", "none"),
                             ("requirement or plan", "In Review", "none"),
@@ -425,14 +439,15 @@ class StatusTableTest(guard.GuardedTestCase):
         _forward, reverse = status_tables()
         markers = {strip_ticks(row[2]) for row in reverse[1:]} - {"none"}
 
-        self.assertEqual(markers, {"label_project_proposed", "label_project_for_human_review", "label_goal_cancelled"})
+        self.assertEqual(markers, {"label_project_proposed", "label_goal_cancelled"})
         self.assertTrue(markers <= set(keys_table()))
 
-    def test_the_project_statuses_of_the_tables_are_the_five_the_setup_check_reads(self):
+    def test_the_project_statuses_of_the_tables_are_the_five_the_setup_check_reads_and_the_in_review_key(self):
         _forward, reverse = status_tables()
-        project_statuses = {row[1] for row in reverse[1:] if row[0] == "project"}
+        project_statuses = {strip_ticks(row[1]) for row in reverse[1:] if row[0] == "project"}
 
-        self.assertEqual(project_statuses, {"Backlog", "Planned", "In Progress", "Completed", "Canceled"})
+        self.assertEqual(project_statuses,
+                         {"Backlog", "Planned", "In Progress", "Completed", "Canceled", "status_project_in_review"})
 
 
 # ---- the priority table of 0.5 -------------------------------------------------------------------
@@ -524,7 +539,7 @@ class LabelTest(guard.GuardedTestCase):
 
         self.assertEqual(len(label_rows()), len(config_labels))
         self.assertEqual(set(label_rows()), config_labels)
-        self.assertEqual(len(config_labels), 17)
+        self.assertEqual(len(config_labels), 16)
 
     def test_every_label_default_of_1_3_equals_the_default_of_the_0_1_table(self):
         defaults = keys_table()
@@ -550,10 +565,10 @@ class LabelTest(guard.GuardedTestCase):
         self.assertEqual(scopes, {"team issue label", "team issue label family", "workspace project label",
                                   "marker of the Initiative record (1.2), not a Linear label"})
 
-    def test_the_two_project_label_keys_are_the_ones_the_setup_check_reads(self):
+    def test_the_one_project_label_key_is_the_one_the_setup_check_reads(self):
         projects = {key for key, (_default, scope) in label_rows().items() if scope == "workspace project label"}
 
-        self.assertEqual(projects, {"label_project_proposed", "label_project_for_human_review"})
+        self.assertEqual(projects, {"label_project_proposed"})
 
 
 if __name__ == "__main__":

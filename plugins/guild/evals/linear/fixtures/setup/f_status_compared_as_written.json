@@ -54,15 +54,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "proposed"
     ]
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop f team IMA lacks these statuses: Todo. Rename the status in Linear, or set its name in .guild/config.yaml under linear, then run the check again."
+    "stdout": "stop f Team \"IMA\" has no status \"Todo\" that the guild needs."
   }
 }

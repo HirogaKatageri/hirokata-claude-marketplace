@@ -77,7 +77,7 @@ def blank_board(team=TEAM, now=NOW):
 GOAL_LINEAR = {"open": "Planned", "in-progress": "Active", "done": "Completed"}
 PROJECT_LINEAR = {
     "draft": ("Backlog", []), "proposed": ("Backlog", ["proposed"]), "approved": ("Planned", []),
-    "in-progress": ("In Progress", []), "for-human-review": ("In Progress", ["for-human-review"]),
+    "in-progress": ("In Progress", []), "for-human-review": ("In Review", []),
     "done": ("Completed", []), "cancelled": ("Canceled", []),
 }
 WORK_LINEAR = {"open": "Todo", "in-progress": "In Progress", "done": "Done", "cancelled": "Canceled"}

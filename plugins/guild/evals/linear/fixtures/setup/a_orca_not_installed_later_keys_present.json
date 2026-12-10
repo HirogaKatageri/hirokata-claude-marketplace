@@ -41,15 +41,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "proposed"
     ]
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop a Orca is not installed: `orca` was not found on the path. Install Orca and connect Linear in it, then run the check again."
+    "stdout": "stop a Orca is not installed: the Linear backend needs the orca command.\nskip b Skipped: \"orca linear team list\" needs the orca command, which was not found.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

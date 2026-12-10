@@ -1,0 +1,61 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "IMA",
+            "name": "Team IMA"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done",
+      "Canceled"
+    ],
+    "project_statuses": null,
+    "project_labels": [
+      "proposed"
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); not proven: Project status 'In Review' (only the first move into review proves it, recipe 4.14); not checked: project statuses"
+  }
+}

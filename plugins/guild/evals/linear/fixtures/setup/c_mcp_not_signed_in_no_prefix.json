@@ -22,6 +22,6 @@
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop c The Linear MCP server is not signed in: no Linear MCP tool answered under any prefix of section 0.2. Sign in with /mcp, or add the server at project scope, then run the check again."
+    "stdout": "stop c The Linear MCP server is not signed in, or no Linear MCP tool is connected. Sign in with /mcp.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

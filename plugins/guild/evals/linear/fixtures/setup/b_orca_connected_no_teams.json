@@ -10,10 +10,29 @@
         "ok": true,
         "teams": []
       }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop b Orca has Linear connected but no teams. Orca also answers an empty list when Linear is not connected in it: connect Linear in Orca and check that the account has teams, then run the check again."
+    "stdout": "stop b Orca is installed but Linear is not connected: \"orca linear team list\" returned no team. Connect Linear in Orca.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

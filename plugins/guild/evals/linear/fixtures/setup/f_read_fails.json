@@ -51,15 +51,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "proposed"
     ]
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop f could not read the statuses of team IMA: boom. Run the check again when `orca linear team states --team IMA` works."
+    "stdout": "stop f Could not read the statuses of team \"IMA\": boom. Run the check again when `orca linear team states --team IMA` works."
   }
 }

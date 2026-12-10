@@ -69,19 +69,16 @@ def reasons_for(result, name, row):
 
 PROJECT_PAIRS = [
     ("Backlog", [], "draft"), ("Backlog", ["proposed"], "proposed"), ("Planned", [], "approved"),
-    ("In Progress", [], "in-progress"), ("In Progress", ["for-human-review"], "for-human-review"),
+    ("In Progress", [], "in-progress"), ("In Review", [], "for-human-review"),
     ("Completed", [], "done"), ("Canceled", [], "cancelled"),
 ]
 PROJECT_FORBIDDEN = [
     ("Planned", ["proposed"], "unknown:Planned+proposed"),
     ("In Progress", ["proposed"], "unknown:In Progress+proposed"),
-    ("Backlog", ["for-human-review"], "unknown:Backlog+for-human-review"),
-    ("Planned", ["for-human-review"], "unknown:Planned+for-human-review"),
-    ("Completed", ["for-human-review"], "unknown:Completed+for-human-review"),
+    ("In Review", ["proposed"], "unknown:In Review+proposed"),
     ("Completed", ["proposed"], "unknown:Completed+proposed"),
     ("Canceled", ["proposed"], "unknown:Canceled+proposed"),
-    ("In Progress", ["proposed", "for-human-review"], "unknown:In Progress+proposed+for-human-review"),
-    ("In Review", [], "unknown:In Review"),
+    ("status_project_in_review", [], "unknown:status_project_in_review"),
     ("Triage", [], "unknown:Triage"),
     ("In Progress ", [], "unknown:In Progress "),
     ("in progress", [], "unknown:in progress"),
@@ -104,12 +101,41 @@ class ProjectStatusTest(guard.GuardedTestCase):
 
     def test_a_label_that_has_nothing_to_do_with_the_table_changes_nothing(self):
         self.assertEqual(project_status("Backlog", ["team-a", "urgent"]), "draft")
-        self.assertEqual(project_status("In Progress", ["for-human-review", "team-a"]), "for-human-review")
+        self.assertEqual(project_status("In Review", ["team-a"]), "for-human-review")
 
     def test_a_label_is_matched_as_written_and_never_guessed(self):
         self.assertEqual(project_status("Backlog", ["Proposed"]), "draft")
         self.assertEqual(project_status("Backlog", [" proposed"]), "draft")
+
+    def test_the_old_label_for_human_review_is_an_unknown_label_and_is_ignored_on_every_status(self):
+        # The one allowed use of the old label: it marks nothing any more (linear.md 1.8).
+        old = "for-human-review"
+        for status, word in (("Backlog", "draft"), ("Planned", "approved"), ("In Progress", "in-progress"),
+                             ("In Review", "for-human-review"), ("Completed", "done"), ("Canceled", "cancelled")):
+            with self.subTest(status=status):
+                self.assertEqual(project_status(status, [old]), word)
         self.assertEqual(project_status("In Progress", ["For-Human-Review"]), "in-progress")
+        self.assertEqual(project_status("Backlog", ["proposed", old]), "proposed")
+
+    def test_the_old_label_for_human_review_on_in_progress_is_an_unknown_label_no_vocabulary_breach_and_no_waiting_project(self):
+        result = cases.output(project_board("In Progress", ["for-human-review"]))
+
+        self.assertNotIn("project.status", cases.breach_names(result))
+        self.assertEqual(result["projects_for_human_review"], [])
+        self.assertEqual(result["projects_sent_back"], [])
+
+    def test_the_status_in_review_is_read_as_for_human_review_and_is_no_vocabulary_breach(self):
+        result = cases.output(project_board("In Review"))
+
+        self.assertEqual(row_of(result, "projects", "P-IMA-1")["status"], "for-human-review")
+        self.assertNotIn("project.status", cases.breach_names(result))
+
+    def test_in_review_with_the_label_proposed_is_one_vocabulary_breach(self):
+        result = cases.output(project_board("In Review", ["proposed"]))
+
+        self.assertEqual(row_of(result, "projects", "P-IMA-1")["status"], "unknown:In Review+proposed")
+        self.assertEqual(reasons_for(result, "project.status", "P-IMA-1"), ["unknown:In Review+proposed"])
+        self.assertFalse(result["ok"])
 
     def test_a_combination_that_the_table_does_not_allow_reads_as_unknown_with_its_words(self):
         for status, labels, word in PROJECT_FORBIDDEN:
@@ -359,6 +385,31 @@ class NamesTest(guard.GuardedTestCase):
 
         self.assertEqual(row_of(cases.output(board), "projects", "P-IMA-1")["status"], "approved")
 
+    def test_a_renamed_in_review_status_is_read_as_for_human_review(self):
+        board = project_board("Waiting for review")
+        board["names"] = {"status_project_in_review": "Waiting for review"}
+
+        result = cases.output(board)
+
+        self.assertEqual(row_of(result, "projects", "P-IMA-1")["status"], "for-human-review")
+        self.assertNotIn("project.status", cases.breach_names(result))
+
+    def test_the_default_in_review_word_no_longer_matches_when_the_team_renamed_it(self):
+        board = project_board("In Review")
+        board["names"] = {"status_project_in_review": "Waiting for review"}
+
+        result = cases.output(board)
+
+        self.assertEqual(row_of(result, "projects", "P-IMA-1")["status"], "unknown:In Review")
+        self.assertEqual(reasons_for(result, "project.status", "P-IMA-1"), ["unknown:In Review"])
+
+    def test_a_renamed_in_review_status_with_the_label_proposed_is_unknown_with_the_renamed_word(self):
+        board = project_board("Waiting for review", ["proposed"])
+        board["names"] = {"status_project_in_review": "Waiting for review"}
+
+        self.assertEqual(row_of(cases.output(board), "projects", "P-IMA-1")["status"],
+                         "unknown:Waiting for review+proposed")
+
     def test_a_renamed_label_is_matched_as_written(self):
         board = project_board("Backlog", ["pending"])
         board["names"] = {"label_project_proposed": "pending"}
@@ -449,7 +500,7 @@ class StatusTablesAgreeWithThePageTest(guard.GuardedTestCase):
         for (status, marker), word in self.page("project").items():
             labels = [] if marker is None else [SCRIPT.DEFAULT_NAMES[marker]]
             with self.subTest(project=(status, labels)):
-                self.assertEqual(project_status(status, labels), word)
+                self.assertEqual(project_status(SCRIPT.DEFAULT_NAMES.get(status, status), labels), word)
 
     def test_the_priority_table_of_the_page_is_the_priority_table_of_the_script(self):
         table = tables(heading_block(guard.read_page(), "#### Priority"))[0]

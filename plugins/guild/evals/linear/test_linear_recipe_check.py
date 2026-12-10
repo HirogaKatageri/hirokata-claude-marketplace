@@ -581,7 +581,7 @@ class Names(guard.GuardedTestCase):
         self.assertEqual((code, cases.defects(lines)), (0, []))
 
     def test_labels_in_a_json_call_are_checked(self):
-        good = cases.plant(cases.good_text(), '"state": "Planned"', '"labels": ["proposed", "for-human-review"]')
+        good = cases.plant(cases.good_text(), '"state": "Planned"', '"state": "Backlog", "labels": ["proposed"]')
         lines, code = cases.check(good)
         self.assertEqual((code, cases.defects(lines)), (0, []))
         bad = cases.plant(cases.good_text(), '"state": "Planned"', '"labels": ["proposed", "bogus-label"]')
@@ -589,9 +589,47 @@ class Names(guard.GuardedTestCase):
         self.assertEqual(code, 1)
         self.assertIn("`bogus-label` is not a label", cases.defects(lines)[0])
 
+    def test_the_project_status_in_review_is_a_state_of_a_save_project_call(self):
+        for state in ("In Review", "<status_project_in_review>"):
+            text = cases.plant(cases.good_text(), '"state": "Planned"', '"state": "%s"' % state)
+            lines, code = cases.check(text)
+            self.assertEqual((code, cases.defects(lines)), (0, []), state)
+
+    def test_the_old_label_for_human_review_in_a_labels_list_is_a_defect(self):
+        # the old label of human review: it is removed, with no fallback (the Project status In Review replaces it)
+        for spelling in ("for-human-review", "For-Human-Review", "FOR_HUMAN_REVIEW"):
+            text = cases.plant(cases.good_text(), '"state": "Planned"',
+                               '"labels": ["proposed", "%s"]' % spelling)
+            lines, code = cases.check(text)
+            found = cases.defects(lines)
+            self.assertEqual(code, 1, spelling)
+            self.assertEqual(len(found), 1, spelling)
+            self.assertIn("`%s` is the old label of human review" % spelling, found[0])
+            self.assertIn("`<status_project_in_review>`", found[0])
+
+    def test_the_old_label_for_human_review_after_a_label_flag_is_a_defect(self):
+        text = cases.plant(cases.good_text(), "--label review-finding", "--label for-human-review")
+        lines, code = cases.check(text)
+        self.assertEqual(code, 1)
+        self.assertIn("is the old label of human review", cases.defects(lines)[0])
+
+    def test_the_old_label_placeholder_for_human_review_is_a_defect(self):
+        text = cases.plant(cases.good_text(), "<label_kind_build>", "<label_project_for_human_review>")
+        lines, code = cases.check(text)
+        found = cases.defects(lines)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(found), 1)
+        self.assertIn("`<label_project_for_human_review>` is the old label of human review", found[0])
+
+    def test_the_status_in_review_is_not_a_team_status_for_orca(self):
+        text = cases.plant(cases.good_text(), "--to '<status_done>'", "--to 'In Review'")
+        lines, code = cases.check(text)
+        self.assertEqual(code, 1)
+        self.assertIn("`In Review` is not a status of the foundation's mapping", cases.defects(lines)[0])
+
     def test_a_name_spelled_two_ways_is_a_defect(self):
         for spelling, wanted in (("Cancelled", "Canceled"), ("In-Progress", "In Progress"),
-                                 ("For_Human_Review", "for-human-review")):
+                                 ("In_Review", "In Review")):
             text = cases.plant(cases.good_text(), "The states are `Planned`, `Done` and `Canceled`.",
                                "The states are `Planned`, `Done` and `%s`." % spelling)
             lines, code = cases.check(text)

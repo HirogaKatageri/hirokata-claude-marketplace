@@ -1,8 +1,10 @@
 {
-  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys); the error text is hand-made (the real text is unconfirmed)",
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
   "answers": {
     "config": {
-      "team": "IMA"
+      "team": "IMA",
+      "label_project_proposed": "pending",
+      "status_project_in_review": "Waiting for review"
     },
     "orca": {
       "found": true,
@@ -40,8 +42,7 @@
       }
     },
     "initiatives": {
-      "ok": false,
-      "error": "Initiatives are not available on your plan"
+      "ok": true
     },
     "team_states": [
       "Backlog",
@@ -55,15 +56,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "Waiting for review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "pending"
     ]
   },
   "expect": {
-    "exit": 1,
-    "stdout": "stop e initiatives are not available in this Linear workspace: the Initiatives list answered that they are not available on its plan. The goal then falls back to a label (section 1.2, untested). Ask the owner before you go on."
+    "exit": 0,
+    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)"
   }
 }

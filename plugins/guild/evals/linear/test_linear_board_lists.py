@@ -576,6 +576,7 @@ class ProjectStageListsTest(guard.GuardedTestCase):
     def test_a_reviewed_project_a_project_for_human_review_and_a_running_one_are_not_listed_to_review(self):
         reviewed = world("done", plans=("done",), documented=True)
         waiting = world("for-human-review", plans=("done",), documented=True)
+        self.assertEqual(cases.find(waiting, "P-IMA-1")["status"], "In Review")
         running = world("in-progress")
 
         for board in (reviewed, waiting, running):
@@ -616,9 +617,10 @@ class ProjectStageListsTest(guard.GuardedTestCase):
 class WaitingForOwnerTest(guard.GuardedTestCase):
     """REQ-124 criteria 8, 12 and 13: for human review and sent back."""
 
-    def waiting_board(self, label_review=True, move_text="done -> for-human-review", **extra):
-        """P-IMA-1 for-human-review (or, without the label, in progress with a move into review)."""
-        board = world("for-human-review" if label_review else "in-progress", "done", ("done",), documented=True)
+    def waiting_board(self, in_review=True, move_text="done -> for-human-review", **extra):
+        """P-IMA-1 in the Project status In Review (or, with `in_review` false, In Progress with a move into
+        review: the owner sent it back)."""
+        board = world("for-human-review" if in_review else "in-progress", "done", ("done",), documented=True)
         project = cases.find(board, "P-IMA-1")
         project["comments"] = []
         cases.add_comment(board, "P-IMA-1", "move", "orchestrator", "2026-12-09T16:20:00Z", move_text)
@@ -646,14 +648,14 @@ class WaitingForOwnerTest(guard.GuardedTestCase):
     def test_projects_for_human_review_are_listed_oldest_review_first(self):
         board = self.waiting_board()
         for project_id, reviewed in (("P-IMA-2", "2026-12-08T10:00:00Z"), ("P-IMA-3", "2026-12-10T10:00:00Z")):
-            cases.add_project(board, project_id, "Goal", "In Progress", ["for-human-review"],
+            cases.add_project(board, project_id, "Goal", "In Review", [],
                               reviewed_by="reviewer", reviewed_at=reviewed, review_rounds="1",
                               documented_at=reviewed)
 
         self.assertEqual(plan_ids(board, "projects_for_human_review"), ["P-IMA-2", "P-IMA-1", "P-IMA-3"])
 
     def test_a_project_that_the_owner_sent_back_is_listed_with_its_fields(self):
-        board = self.waiting_board(label_review=False)
+        board = self.waiting_board(in_review=False)
         cases.add_requirement(board, "IMA-8", "P-IMA-1", "Todo")
         cases.add_plan(board, "IMA-9", "IMA-8", kind="fix")
         cases.add_plan(board, "IMA-10", "IMA-8", "Canceled", kind="fix")
@@ -666,24 +668,117 @@ class WaitingForOwnerTest(guard.GuardedTestCase):
 
         self.assertEqual(rows, [{"id": "P-IMA-1", "goal": "Goal", "review_rounds": 1,
                                  "reviewed_at": "2026-12-09T15:00:00Z", "moved_at": "2026-12-09T16:20:00Z",
-                                 "open_issues": 1, "fix_plans": 2, "title": "P-IMA-1"}])
+                                 "reason": "", "open_issues": 1, "fix_plans": 2, "title": "P-IMA-1"}])
         self.assertEqual(listed(board, "projects_for_human_review"), [])
 
-    def test_a_project_with_the_label_is_for_human_review_and_never_sent_back(self):
+    def test_a_project_in_the_status_in_review_is_for_human_review_and_never_sent_back(self):
         board = self.waiting_board()
+
+        self.assertEqual(cases.find(board, "P-IMA-1")["status"], "In Review")
+        self.assertEqual(plan_ids(board, "projects_for_human_review"), ["P-IMA-1"])
+        self.assertEqual(plan_ids(board, "projects_sent_back"), [])
+
+    def test_a_project_in_review_stays_for_human_review_with_stamps_a_move_and_a_send_back_comment(self):
+        board = self.waiting_board()
+        cases.add_raw_comment(board, "P-IMA-1", "Send back: more tests", created_at="2026-12-09T17:00:00.000Z")
 
         self.assertEqual(plan_ids(board, "projects_for_human_review"), ["P-IMA-1"])
         self.assertEqual(plan_ids(board, "projects_sent_back"), [])
 
+    def test_the_old_label_on_an_in_progress_project_makes_it_neither_waiting_nor_sent_back_unknown_label(self):
+        board = self.waiting_board(in_review=False, move_text="done -> in-progress")
+        cases.set_status(board, "P-IMA-1", "In Progress", ["for-human-review"])
+
+        result = cases.output(board)
+
+        self.assertEqual((result["projects_for_human_review"], result["projects_sent_back"]), ([], []))
+        self.assertEqual(row_of(result, "projects", "P-IMA-1")["status"], "in-progress")
+
+    def test_the_old_label_on_an_in_review_project_changes_nothing_unknown_label(self):
+        board = self.waiting_board()
+        cases.set_status(board, "P-IMA-1", "In Review", ["for-human-review"])
+
+        self.assertEqual(plan_ids(board, "projects_for_human_review"), ["P-IMA-1"])
+
+    def test_a_project_in_a_renamed_in_review_status_is_for_human_review(self):
+        board = self.waiting_board()
+        cases.set_status(board, "P-IMA-1", "Waiting for review")
+        board["names"] = {"status_project_in_review": "Waiting for review"}
+
+        self.assertEqual(plan_ids(board, "projects_for_human_review"), ["P-IMA-1"])
+
+    def test_the_plans_of_a_project_in_review_are_in_neither_ready_nor_blocked(self):
+        board = self.waiting_board()
+        cases.add_requirement(board, "IMA-8", "P-IMA-1", "Todo")
+        cases.add_plan(board, "IMA-9", "IMA-8", "Todo")
+
+        self.assertEqual(plan_ids(board, "plans_ready") + plan_ids(board, "plans_blocked"), [])
+
+    # ---- the reason of a send back (the text after `Send back:` of a newer Project comment) ----
+
+    def reason_of(self, *comments):
+        """The `reason` of the sent-back project P-IMA-1 after these Project comments, (time, body)."""
+        board = self.waiting_board(in_review=False)
+        for number, (time, body) in enumerate(comments):
+            cases.add_raw_comment(board, "P-IMA-1", body, created_at=time, id="owner-%d" % number)
+        rows = listed(board, "projects_sent_back")
+        self.assertEqual(ids(rows), ["P-IMA-1"])
+        return rows[0]["reason"]
+
+    def test_the_reason_is_the_text_after_send_back_of_a_comment_newer_than_the_move_into_review(self):
+        self.assertEqual(self.reason_of(("2026-12-09T17:00:00.000Z", "Send back: The tests miss the login case")),
+                         "The tests miss the login case")
+
+    def test_a_send_back_comment_older_than_the_move_into_review_gives_no_reason(self):
+        self.assertEqual(self.reason_of(("2026-12-09T15:00:00.000Z", "Send back: from an earlier round")), "")
+
+    def test_a_send_back_comment_made_at_the_time_of_the_move_gives_no_reason(self):
+        self.assertEqual(self.reason_of(("2026-12-09T16:20:00.000Z", "Send back: same second")), "")
+
+    def test_no_send_back_comment_gives_an_empty_reason_and_the_project_is_still_sent_back(self):
+        self.assertEqual(self.reason_of(), "")
+        self.assertEqual(self.reason_of(("2026-12-09T17:00:00.000Z", "A remark that is not a send back")), "")
+
+    def test_the_newest_send_back_comment_gives_the_reason_by_created_time_not_by_order_in_the_list(self):
+        self.assertEqual(self.reason_of(("2026-12-09T19:00:00.000Z", "Send back: second thoughts"),
+                                        ("2026-12-09T17:00:00.000Z", "Send back: first thoughts")),
+                         "second thoughts")
+
+    def test_a_comment_that_only_contains_send_back_later_in_its_text_is_not_a_reason(self):
+        self.assertEqual(self.reason_of(("2026-12-09T17:00:00.000Z", "Please do not Send back: this one")), "")
+        self.assertEqual(self.reason_of(("2026-12-09T17:00:00.000Z", "send back: lower case")), "")
+
+    def test_the_reason_ignores_leading_blank_space_and_trims_the_text(self):
+        self.assertEqual(self.reason_of(("2026-12-09T17:00:00.000Z", "  Send back:   needs a fix  \n")), "needs a fix")
+
+    def test_a_send_back_comment_with_no_created_time_gives_no_reason(self):
+        board = self.waiting_board(in_review=False)
+        cases.add_raw_comment(board, "P-IMA-1", "Send back: no time")
+        del cases.find(board, "P-IMA-1")["comments"][-1]["created_at"]
+
+        self.assertEqual(listed(board, "projects_sent_back")[0]["reason"], "")
+
+    def test_a_send_back_comment_is_not_a_guild_comment_and_breaks_no_grammar(self):
+        board = self.waiting_board(in_review=False)
+        cases.add_raw_comment(board, "P-IMA-1", "Send back: more tests", created_at="2026-12-09T17:00:00.000Z")
+
+        self.assertNotIn("comment-grammar", cases.breach_names(cases.output(board)))
+
+    def test_a_send_back_comment_without_a_move_into_review_does_not_make_a_sent_back_project(self):
+        board = self.waiting_board(in_review=False, move_text="done -> in-progress")
+        cases.add_raw_comment(board, "P-IMA-1", "Send back: more tests", created_at="2026-12-09T17:00:00.000Z")
+
+        self.assertEqual(listed(board, "projects_sent_back"), [])
+
     def test_a_running_project_with_stamps_whose_newest_move_is_another_move_is_not_sent_back(self):
         for text in ("done -> in-progress", "approved -> in-progress", "in-progress -> done"):
-            board = self.waiting_board(label_review=False, move_text=text)
+            board = self.waiting_board(in_review=False, move_text=text)
             with self.subTest(move=text):
                 self.assertEqual(listed(board, "projects_sent_back"), [])
                 self.assertEqual(listed(board, "projects_for_human_review"), [])
 
     def test_only_the_newest_move_comment_counts_and_by_created_time(self):
-        board = self.waiting_board(label_review=False)
+        board = self.waiting_board(in_review=False)
         cases.add_comment(board, "P-IMA-1", "move", "orchestrator", "2026-12-09T17:00:00Z", "done -> in-progress")
         self.assertEqual(listed(board, "projects_sent_back"), [])
         cases.add_comment(board, "P-IMA-1", "move", "orchestrator", "2026-12-09T18:00:00Z",
@@ -693,13 +788,13 @@ class WaitingForOwnerTest(guard.GuardedTestCase):
 
     def test_a_sent_back_project_needs_both_review_stamps(self):
         for field in ("reviewed_by", "reviewed_at"):
-            board = self.waiting_board(label_review=False)
+            board = self.waiting_board(in_review=False)
             cases.set_record_field(cases.find(board, "P-IMA-1"), field, None)
             with self.subTest(missing=field):
                 self.assertEqual(listed(board, "projects_sent_back"), [])
 
     def test_a_project_is_in_at_most_one_of_the_two_lists(self):
-        for board in (self.waiting_board(), self.waiting_board(label_review=False), cases.clean_board()):
+        for board in (self.waiting_board(), self.waiting_board(in_review=False), cases.clean_board()):
             result = cases.output(board)
             self.assertEqual(set(ids(result["projects_sent_back"])) & set(ids(result["projects_for_human_review"])),
                              set())
@@ -711,6 +806,9 @@ class WaitingForOwnerTest(guard.GuardedTestCase):
         self.assertEqual(ids(result["projects_sent_back"]), ["P-IMA-3"])
         sent_back = result["projects_sent_back"][0]
         self.assertEqual((sent_back["fix_plans"], sent_back["open_issues"], sent_back["review_rounds"]), (1, 1, 1))
+        self.assertEqual(sent_back["reason"], "the reset link must also work on the phone")
+        self.assertEqual(list(sent_back), ["id", "goal", "review_rounds", "reviewed_at", "moved_at", "reason",
+                                           "open_issues", "fix_plans", "title"])
 
     def test_both_kinds_are_marked_waiting_for_owner_in_the_rows_and_no_other_project_is(self):
         result = cases.output(cases.clean_board())

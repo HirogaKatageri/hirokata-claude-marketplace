@@ -41,7 +41,11 @@ What it checks, in sections 2 to 4 of the page:
              helper script, and the kind and keywords it shows are the ones read back.
     names    every `<status_...>` and `<label_...>` placeholder is a key of the `linear:` block of
              `linear.md` 0.1, every literal status or label in a call is a name of the foundation's
-             mapping, and no name is spelled two ways.
+             mapping, and no name is spelled two ways. Human review is the Project status
+             `<status_project_in_review>` (the literal `In Review`), set in a `save_project` call as its
+             `state`. It is never a label: the word `for-human-review` (any case, with a hyphen, an
+             underscore or a space) inside a `labels` list or after `--label`, and the placeholder
+             `<label_project_for_human_review>`, are defects of their own.
     quote    the quoting rule of `linear.md` 4 layout, item 7: an `orca linear` line holds no double
              quote, and a free-text or configurable placeholder (`<title>`, `<words>`, `<project>`,
              `<team>`, `<state>`, `<label>`, `<capability-label>`, `<status_...>`, `<label_...>`) is
@@ -524,7 +528,7 @@ def fill(line):
 
 def guild_words(helper):
     """The guild status words, from the helper's own reading tables."""
-    words = {"proposed", "approved", "draft", "for-human-review"}
+    words = {"proposed", "approved", "draft"}  # `for-human-review` comes from PROJECT_STATUS (In Review)
     for table in ("PROJECT_STATUS", "WORK_STATUS", "ISSUE_STATUS", "GOAL_STATUS"):
         words.update(getattr(helper, table, {}).values())
     return words
@@ -652,13 +656,20 @@ def normal(name):
 def known_names(helper):
     """The names of the foundation's mapping: (team statuses, project and initiative statuses, labels, keys)."""
     names = helper.DEFAULT_NAMES
-    team = {names[key] for key in names if key.startswith("status_")}
-    wider = set(team)
+    in_review = names["status_project_in_review"]
+    # The Project status of human review is not a team status: `orca linear status set --to` never takes it.
+    team = {names[key] for key in names if key.startswith("status_") and key != "status_project_in_review"}
+    wider = set(team) | {in_review}
     for table in ("PROJECT_STATUS", "GOAL_STATUS"):
         for key in getattr(helper, table, {}):
             wider.add(key[0] if isinstance(key, tuple) else key)
     labels = {value for key, value in names.items() if key.startswith("label_") and key != "label_capability_prefix"}
     return team, wider, labels, set(names)
+
+
+def is_review_label(name):
+    """`for-human-review` in any case and any spelling of its separators: the old label of human review."""
+    return normal(name) == "forhumanreview"
 
 
 def check_names(blocks, prose, helper):
@@ -703,7 +714,11 @@ def check_names(blocks, prose, helper):
             continue
         checked += 1
         if kind == "placeholder":
-            if name not in keys:
+            if name == "label_project_for_human_review":
+                defects.append("defect %s: name: `<%s>` is the old label of human review; human review is the "
+                               "Project status `<status_project_in_review>`, never a label (%s)"
+                               % (recipe, name, where))
+            elif name not in keys:
                 defects.append("defect %s: name: `<%s>` is not a key of the linear: block of linear.md 0.1 (%s)"
                                % (recipe, name, where))
         elif kind == "team status":
@@ -718,7 +733,11 @@ def check_names(blocks, prose, helper):
                 defects.append("defect %s: name: `%s` is not a status of the foundation's mapping (%s)"
                                % (recipe, name, where))
         elif kind == "label":
-            if name not in labels and not name.startswith(prefix):
+            if is_review_label(name):
+                defects.append("defect %s: name: `%s` is the old label of human review; human review is the "
+                               "Project status `<status_project_in_review>`, never a label (%s)"
+                               % (recipe, name, where))
+            elif name not in labels and not name.startswith(prefix):
                 defects.append("defect %s: name: `%s` is not a label of the foundation's list (%s)"
                                % (recipe, name, where))
 

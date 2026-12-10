@@ -54,6 +54,6 @@
   },
   "expect": {
     "exit": 0,
-    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); not checked: project statuses, project labels"
+    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); not proven: Project status 'In Review' (only the first move into review proves it, recipe 4.14); not checked: project statuses, project labels"
   }
 }

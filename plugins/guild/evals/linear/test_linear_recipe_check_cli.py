@@ -108,6 +108,13 @@ class RunOnAFile(Scratch):
         self.assertRegex(out, r"\b0 defects, 1 warnings\n$")
         self.assertIn("warning 4.20: json: `get_user` waits for an owner decision", out)
 
+    def test_the_real_page_has_no_label_for_human_review(self):
+        """Human review is the Project status In Review: the old label and its placeholder are gone."""
+        with open(guard.PAGE, encoding="utf-8") as handle:
+            page = handle.read()
+        self.assertNotIn("label_project_for_human_review", page)
+        self.assertIn("status_project_in_review", page)
+
     def test_the_defaults_are_the_files_next_to_the_script(self):
         script = cases.load_script()
         self.assertEqual(os.path.basename(script.DEFAULT_PAGE), "linear.md")

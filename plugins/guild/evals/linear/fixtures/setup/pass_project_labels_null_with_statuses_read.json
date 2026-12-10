@@ -1,5 +1,5 @@
 {
-  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6; a server error or a rate limit is not read as unavailable (ISSUE-125)",
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
   "answers": {
     "config": {
       "team": "IMA"
@@ -39,13 +39,25 @@
         }
       }
     },
-    "initiatives": {
-      "ok": false,
-      "error": "Rate limit exceeded: upgrade your plan or retry in 30 seconds"
-    }
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done",
+      "Canceled"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled",
+      "In Review"
+    ],
+    "project_labels": null
   },
   "expect": {
-    "exit": 3,
-    "stdout": "ask f"
+    "exit": 0,
+    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); not checked: project labels"
   }
 }

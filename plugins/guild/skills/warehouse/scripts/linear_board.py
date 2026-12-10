@@ -73,9 +73,12 @@ Rows of `projects` (a project; the key is the identifier the tools show, for exa
 
     `id`           required  The key of the Linear Project.
     `title`        optional  The name of the Project.
-    `status`       optional  The Linear Project status: Backlog, Planned, In Progress, Completed or
-                             Canceled (Completed and Canceled are unconfirmed, settled by PROJ-020).
-    `labels`       optional  The workspace project labels, a list of names (`proposed`, `for-human-review`).
+    `status`       optional  The Linear Project status: Backlog, Planned, In Progress, In Review (the name
+                             of `status_project_in_review`: a project that waits for human review),
+                             Completed or Canceled (In Review, Completed and Canceled are unconfirmed,
+                             settled by PROJ-020).
+    `labels`       optional  The workspace project labels, a list of names (`proposed`). No label marks
+                             human review: the Project status `In Review` does.
     `description`  optional  The description, with the Guild record at its end (`linear.md` 1.5).
     `initiative`   optional  The key of the Initiative the project belongs to.
     `priority`     optional  The Linear priority, 0 to 4. The exact guild value is in the record.
@@ -83,7 +86,9 @@ Rows of `projects` (a project; the key is the identifier the tools show, for exa
     `created_at`   optional  Time.
     `updated_at`   optional  Time.
     `completed_at` optional  Time the project was completed in Linear.
-    `comments`     optional  A list of comments: approved, reviewed, documented, move and cancelled.
+    `comments`     optional  A list of comments: approved, reviewed, documented, move and cancelled, and
+                             the owner's Project comments that start with `Send back:` (the reason of a
+                             Send back; they are not guild comments, `linear.md` 1.8).
 
 Rows of `issues`. A row is a **guild issue** (a review finding, an execution failure, a discovered,
 requirement-source or user issue) when its labels hold `label_review_finding`. Else it is a **plan** when
@@ -163,8 +168,9 @@ there: an empty list, a count of 0, `breaches` `{}` and `ok` true on an empty bo
     `projects_ready`                 Approved or running projects whose own dependencies are done.
     `projects_to_review`             Done projects nobody has reviewed.
     `projects_to_document`           Reviewed projects nobody has documented.
-    `projects_for_human_review`      Projects that wait for their owner, oldest first.
-    `projects_sent_back`             Projects the owner sent back from human review.
+    `projects_for_human_review`      Projects in the Project status `In Review`, oldest first.
+    `projects_sent_back`             Projects the owner sent back from human review (In Progress, review
+                                     stamps kept, the newest move is into review), with the reason.
     `goals_complete`                 Goals that may be complete.
     `goal_progress`                  Totals per goal.
     `project_progress`               Totals per project.
@@ -272,8 +278,8 @@ the earlier rounds are applied, and the rounds repeat until nothing is new, so o
 chain, and applying the list and running again prints nothing (the roll-up is idempotent). The list is
 child first (requirement, project, goal), then by identifier, so applying it in order is always valid;
 the two moves of one row stay in the order they happen. A plan never moves. A project that waits for its
-owner (`for-human-review`), and a project the owner sent back (`is_sent_back`), is never moved and never
-moves its goal; the requirement moves under it still print. A cancelled row is never moved, no start
+owner (`for-human-review`, the Project status `In Review`), and a project the owner sent back
+(`is_sent_back`), is never moved and never moves its goal; the requirement moves under it still print. A cancelled row is never moved, no start
 is printed for a cancelled requirement, project or goal, and a requirement or project with only
 cancelled children finishes nothing; a cancelled child counts as a finished sibling when at least one
 child is done. A goal that `goal_is_complete` calls complete, whose `auto_close` is true, gets the move
@@ -281,7 +287,7 @@ to `done`; a standing goal (`auto_close` false) gets none and stays in `goals_co
 prints a cancel move. A complete goal that the board missed gets its close move on every run until it is
 applied (the local board waits for the owner instead). A row with an `unknown:` status never moves
 and never moves a parent, and nothing moves back, to `draft`, `proposed` or `approved`, or into or out
-of `for-human-review`.
+of `for-human-review` (the Project status `In Review`).
 
 Brief facts
 -----------
@@ -303,8 +309,9 @@ Dashboard rows
 ordered by priority, created time and identifier. Every row has exactly the keys of `ROW_FIELDS[level]`
 (a module constant, in order), named like the columns of the local tables; a value that is not known is
 `null`, never missing. Cancelled rows are present with status `cancelled`, and every project that waits
-for its owner is present with status `for-human-review`. A project row has `waiting_for_owner` (true for
-a project in `projects_for_human_review` or `projects_sent_back`) and `record_ok`; with an unreadable
+for its owner is present with status `for-human-review` (read from the Project status `In Review`). A
+project row has `waiting_for_owner` (true for a project in `projects_for_human_review` or
+`projects_sent_back`) and `record_ok`; with an unreadable
 record its stamps and `review_rounds` are `null` and `record_ok` is false. A plan with no claim comment
 has `claimed_by` null. A Document with no readable prefix has kind `reference` and no keywords. `rows`
 also holds `goal_progress`, `project_progress`, `requirement_progress`, `recent_changes` and
@@ -550,8 +557,8 @@ BREACHES = (
                  "An open or in-progress guild issue whose own plan, requirement or project is cancelled.",
                  "issue-open-on-cancelled-work"),
     breach_entry("G5", "for-human-review-unsound",
-                 "A project that waits for its owner lacks a review or documentation stamp, has a done or "
-                 "cancelled goal, or has live work under it.",
+                 "A project in the Project status In Review (it waits for its owner) lacks a review or "
+                 "documentation stamp, has a done or cancelled goal, or has live work under it.",
                  "for-human-review-unsound"),
     # G6: no plan out of turn.
     breach_entry("G6", "plan-out-of-turn",
@@ -921,7 +928,7 @@ def run_time(data):
 # The keys of the `linear:` block of linear.md 0.1 and their defaults (`team` is the top-level `team`).
 DEFAULT_NAMES = {
     "status_todo": "Todo", "status_in_progress": "In Progress", "status_done": "Done",
-    "status_canceled": "Canceled",
+    "status_canceled": "Canceled", "status_project_in_review": "In Review",
     "label_review_finding": "review-finding", "label_capability_prefix": "capability-",
     "label_kind_build": "kind-build", "label_kind_fix": "kind-fix",
     "label_source_review": "source-review", "label_source_execution": "source-execution",
@@ -929,7 +936,7 @@ DEFAULT_NAMES = {
     "label_source_user": "source-user",
     "label_severity_critical": "severity-critical", "label_severity_major": "severity-major",
     "label_severity_minor": "severity-minor", "label_severity_nit": "severity-nit",
-    "label_project_proposed": "proposed", "label_project_for_human_review": "for-human-review",
+    "label_project_proposed": "proposed",
     "label_goal_standing": "goal-standing", "label_goal_cancelled": "goal-cancelled",
     "sandbox_initiative": "guild-linear-sandbox", "sandbox_project": "guild-linear-sandbox",
 }
@@ -937,13 +944,15 @@ STATUS_KEYS = ("status_todo", "status_in_progress", "status_done", "status_cance
 
 # The reverse tables of linear.md 0.5: a Linear status (the default word, after the configured name
 # has been mapped back) and the marker that changes the reading, to the guild word. A marker is the
-# config key of the label. A pair that is not in a table reads as `unknown:<name>`.
+# config key of the label. The Project status of human review is written as its config key
+# (`status_project_in_review`), like the other renamable statuses. A pair that is not in a table reads as
+# `unknown:<name>`.
 PROJECT_STATUS = {
     ("Backlog", None): "draft",
     ("Backlog", "label_project_proposed"): "proposed",
     ("Planned", None): "approved",
     ("In Progress", None): "in-progress",
-    ("In Progress", "label_project_for_human_review"): "for-human-review",
+    ("status_project_in_review", None): "for-human-review",
     ("Completed", None): "done",
     ("Canceled", None): "cancelled",
 }
@@ -1133,6 +1142,27 @@ def read_goal(row, names, faults):
             "cancel_reason": cancel_reason_of(comments), "record_ok": record["ok"]}
 
 
+SEND_BACK_PREFIX = "Send back:"
+
+
+def send_back_comments(raw):
+    """The owner's Send back comments of a Project: the comments whose text starts with `Send back:`, as
+    (created time, reason), oldest first. They are plain Linear comments, not guild comments, so the comment
+    parser (`linear.md` 1.6) never reads them. A comment with no readable created time is left out: it
+    cannot be said to come after a move."""
+    found = []
+    for comment in raw if isinstance(raw, list) else []:
+        if not isinstance(comment, dict) or not isinstance(comment.get("body"), str):
+            continue
+        body = comment["body"].lstrip()
+        moment = parse_time(comment.get("created_at")) if isinstance(comment.get("created_at"), str) else None
+        if body.startswith(SEND_BACK_PREFIX) and moment is not None:
+            identifier = comment.get("id") if isinstance(comment.get("id"), str) else ""
+            found.append((moment, identifier, body[len(SEND_BACK_PREFIX):].strip()))
+    found.sort(key=lambda item: (item[0], item[1]))
+    return [(moment, reason) for moment, _identifier, reason in found]
+
+
 def read_project(row, names, faults):
     row_id = row["id"]
     comments = read_comments(row_id, row.get("comments"), faults)
@@ -1140,16 +1170,16 @@ def read_project(row, names, faults):
     labels = label_names(row)
     linear_status = row.get("status") if isinstance(row.get("status"), str) else ""
     proposed = names["label_project_proposed"] in labels
-    for_review = names["label_project_for_human_review"] in labels
-    if proposed and for_review:
-        status = "unknown:" + linear_status + "+" + names["label_project_proposed"] + "+" \
-            + names["label_project_for_human_review"]
-    else:
-        marker = "label_project_proposed" if proposed else (
-            "label_project_for_human_review" if for_review else None)
-        status = PROJECT_STATUS.get((linear_status, marker))
-        if status is None:
-            status = "unknown:" + linear_status + ("+" + names[marker] if marker else "")
+    # the Project status of human review is read through its config name, the others by their own words;
+    # no label marks human review (a label of that old name is just an unknown label and is ignored)
+    in_review = linear_status == names["status_project_in_review"]
+    table_status = "status_project_in_review" if in_review else linear_status
+    marker = "label_project_proposed" if proposed else None
+    # a Linear status that is spelled like the config key itself is not the status of human review
+    status = None if linear_status == "status_project_in_review" and not in_review \
+        else PROJECT_STATUS.get((table_status, marker))
+    if status is None:
+        status = "unknown:" + linear_status + ("+" + names[marker] if marker else "")
     if status.startswith("unknown:"):
         faults.append(("G2", "project.status", row_id, status))
     record = parse_record(row.get("description"))
@@ -1186,6 +1216,7 @@ def read_project(row, names, faults):
             "created_at": optional_text(row.get("created_at")),
             "updated_at": optional_text(row.get("updated_at")),
             "completed_at": optional_text(row.get("completed_at")), "comments": comments,
+            "send_backs": send_back_comments(row.get("comments")),
             "cancel_reason": cancel_reason_of(comments)}
 
 
@@ -1532,15 +1563,28 @@ def newest_move_into_review(project):
 
 
 def is_sent_back(project):
-    """THE ONE DEFINITION of a project the owner sent back from human review: it is `in-progress`, its
-    record holds `reviewed_by` and `reviewed_at`, it has no `for-human-review` label (a labelled project
-    reads as `for-human-review`, not `in-progress`) and its newest `move` comment is the move into
-    `for-human-review`. The roll-up, the breach checks and the rows all call this function."""
+    """THE ONE DEFINITION of a project the owner sent back from human review: its Project status is
+    `In Progress` (guild `in-progress`; a project in the status `In Review` reads as `for-human-review`,
+    never as sent back), its record still holds `reviewed_by` and `reviewed_at`, and its newest `move`
+    comment is the move into `for-human-review`. The owner's `Send back:` comment is only the reason (see
+    `send_back_reason`), never a part of the test. The roll-up, the breach checks and the rows all call
+    this function."""
     if project["status"] != "in-progress":
         return False
     if not project["reviewed_by"] or not project["reviewed_at"]:
         return False
     return newest_move_into_review(project) is not None
+
+
+def send_back_reason(project):
+    """The reason of a Send back: the text after `Send back:` of the newest Project comment that starts with
+    it and was created after the move into review; empty when there is none."""
+    moved = newest_move_into_review(project)
+    if moved is None:
+        return ""
+    after = order_key(moved)[0]
+    later = [(moment, reason) for moment, reason in project["send_backs"] if moment > after]
+    return later[-1][1] if later else ""
 
 
 def goal_is_complete(board, goal, working=None):
@@ -1669,6 +1713,7 @@ def project_lists(board):
     out["projects_sent_back"] = [
         {"id": p["id"], "goal": p["goal_id"], "review_rounds": p["review_rounds"],
          "reviewed_at": p["reviewed_at"], "moved_at": newest_move_into_review(p).time,
+         "reason": send_back_reason(p),
          "open_issues": open_issue_count(board, p["id"]),
          "fix_plans": sum(1 for plan in board.plans_in.get(p["id"], [])
                           if plan["kind"] == "fix" and plan["status"] != "cancelled"),

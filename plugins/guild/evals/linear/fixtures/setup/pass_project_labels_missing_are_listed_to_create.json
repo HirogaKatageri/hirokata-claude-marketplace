@@ -54,12 +54,13 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": []
   },
   "expect": {
     "exit": 0,
-    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); project labels to create: proposed, for-human-review"
+    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); project labels to create: proposed"
   }
 }

@@ -59,6 +59,20 @@ class PrintedShapeTest(guard.GuardedTestCase):
             self.assertNotIn("\n", meaning)
         self.assertEqual(len(meanings), len(set(meanings)))
 
+    def test_the_for_human_review_breach_is_worded_for_the_project_status_in_review_and_no_label(self):
+        entry = next(item for item in listed()["breaches"] if item["breach"] == "for-human-review-unsound")
+
+        self.assertEqual(entry["id"], "G5")
+        self.assertIn("In Review", entry["meaning"])
+        self.assertNotIn("label", entry["meaning"].lower())
+
+    def test_no_printed_text_of_the_list_names_a_label_for_human_review(self):
+        text = json.dumps(listed())
+
+        self.assertNotIn("label_project_for_human_review", text)
+        self.assertNotIn("for-human-review label", text)
+        self.assertNotIn("label for-human-review", text)
+
     def test_every_not_checked_entry_has_an_id_and_a_reason(self):
         for entry in listed()["not_checked"]:
             self.assertEqual(list(entry), NOT_CHECKED_KEYS)

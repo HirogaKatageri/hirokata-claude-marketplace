@@ -6,10 +6,29 @@
     },
     "orca": {
       "found": false
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop a Orca is not installed: `orca` was not found on the path. Install Orca and connect Linear in it, then run the check again."
+    "stdout": "stop a Orca is not installed: the Linear backend needs the orca command.\nskip b Skipped: \"orca linear team list\" needs the orca command, which was not found.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

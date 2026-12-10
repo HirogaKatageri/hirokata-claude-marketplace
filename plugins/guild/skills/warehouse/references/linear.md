@@ -36,6 +36,7 @@ does not move.
 cfg=.guild/config.yaml
 backend=local; team=
 status_todo='Todo'; status_in_progress='In Progress'; status_done='Done'; status_canceled='Canceled'
+status_project_in_review='In Review'
 label_review_finding='review-finding'; label_capability_prefix='capability-'
 label_kind_build='kind-build'; label_kind_fix='kind-fix'
 label_source_review='source-review'; label_source_execution='source-execution'
@@ -43,7 +44,7 @@ label_source_requirement='source-requirement'; label_source_discovered='source-d
 label_source_user='source-user'
 label_severity_critical='severity-critical'; label_severity_major='severity-major'
 label_severity_minor='severity-minor'; label_severity_nit='severity-nit'
-label_project_proposed='proposed'; label_project_for_human_review='for-human-review'
+label_project_proposed='proposed'
 label_goal_standing='goal-standing'; label_goal_cancelled='goal-cancelled'
 sandbox_initiative='guild-linear-sandbox'; sandbox_project='guild-linear-sandbox'
 if [ -e "$cfg" ]; then
@@ -70,12 +71,12 @@ if [ -e "$cfg" ]; then
     *)  echo "STOP: backend is '${line#found }', not local, kumiai or linear"; exit 1 ;;
   esac
   if [ "$backend" = linear ]; then
-    for key in team status_todo status_in_progress status_done status_canceled \
+    for key in team status_todo status_in_progress status_done status_canceled status_project_in_review \
         label_review_finding label_capability_prefix label_kind_build label_kind_fix \
         label_source_review label_source_execution label_source_requirement \
         label_source_discovered label_source_user \
         label_severity_critical label_severity_major label_severity_minor label_severity_nit \
-        label_project_proposed label_project_for_human_review label_goal_standing label_goal_cancelled \
+        label_project_proposed label_goal_standing label_goal_cancelled \
         sandbox_initiative sandbox_project; do
       value=$(linear_key "$key") || { echo "STOP: $cfg exists and cannot be read"; exit 1; }
       # An empty value counts as absent: the default stays. Only team has no default.
@@ -120,6 +121,7 @@ status or a label name uses the variable of the key, never the default word:
 | `status_in_progress` | name of the team status for work in progress | `In Progress` |
 | `status_done` | name of the team status for finished work | `Done` |
 | `status_canceled` | name of the team status for cancelled work | `Canceled` |
+| `status_project_in_review` | name of the Linear Project status of a project that waits for human review (unconfirmed until PROJ-020) | `In Review` |
 | `label_review_finding` | team label that marks an issue as a review finding | `review-finding` |
 | `label_capability_prefix` | prefix of the capability labels; the label of a capability is the prefix and the capability word, for example `capability-rust` | `capability-` |
 | `label_kind_build` | team label for a plan of kind `build` | `kind-build` |
@@ -134,7 +136,6 @@ status or a label name uses the variable of the key, never the default word:
 | `label_severity_minor` | team label for severity `minor` | `severity-minor` |
 | `label_severity_nit` | team label for severity `nit` | `severity-nit` |
 | `label_project_proposed` | workspace project label for a proposed project | `proposed` |
-| `label_project_for_human_review` | workspace project label for a project that waits for human review | `for-human-review` |
 | `label_goal_standing` | marker of a standing goal (`auto_close` false) on an Initiative | `goal-standing` |
 | `label_goal_cancelled` | marker of a cancelled goal on an Initiative | `goal-cancelled` |
 | `sandbox_initiative` | name of the Initiative that real-write checks use | `guild-linear-sandbox` |
@@ -153,7 +154,7 @@ linear:
 are likely to exist already in a team as ordinary labels. The guild therefore qualifies each group with
 a family prefix, once, in the defaults above: `capability-` for capabilities, `kind-` for the plan kind,
 `source-` for the source of a finding, `severity-` for severity and `goal-` for the goal markers. The
-three names the owner chose, `review-finding`, `proposed` and `for-human-review`, stay as they are. A
+two names the owner chose, `review-finding` and `proposed`, stay as they are. A
 team may rename any of them with a key of the table. Section 1.3 copies these defaults exactly.
 
 ### 0.2 Which tools: the three prefixes and the one-prefix rule
@@ -327,16 +328,30 @@ name set by that key in 0.1" (default `Todo`). A team that renamed `Todo` to `To
 line and nothing in this section.
 
 **The statuses of the team** (requirements, plans and review findings) are the four names of 0.1:
-`status_todo`, `status_in_progress`, `status_done` and `status_canceled`. **`In Review` is not used.**
-A team that has it leaves it alone, and a row found in it is reported (see the reverse reading below).
+`status_todo`, `status_in_progress`, `status_done` and `status_canceled`. **`In Review` is not used for
+the issues of the team.** A team that has it leaves it alone, and a row found in it is reported (see the
+reverse reading below). `In Review` is used in one place only: as the Project status of a project that
+waits for human review, written `status_project_in_review` (default `In Review`).
 A review finding found in the team's Backlog status (a finding filed by a person) reads as `open`; the
 guild never writes Backlog.
 
 **The statuses of a Linear Project.** Read on 2026-12-10: the owner has seen Backlog, Planned and In
 Progress. Completed and Canceled are **unconfirmed, settled by the sandbox project (PROJ-020)**, which
 also reads the full list. The list of a Project is the workspace's, not the team's, and the guild does
-not rename it: the words are fixed in the tables below. A Project status that is not in the tables is
-reported, never guessed.
+not rename it, except the one name of `status_project_in_review`: the words are fixed in the tables
+below. A Project status that is not in the tables is reported, never guessed.
+
+**The Project status `In Review` (unconfirmed until PROJ-020).** The owner decided on 2026-12-10 that a
+finished project waits for human review as the Project status `In Review`, with no label. The workspace
+must have this Project status (Settings, Projects, Project statuses; `In Review` goes in the In Progress
+group). No tool can read the Project statuses, so setup cannot check it. The first write that sets it
+gives the clear message of 0.6. The sandbox run (PROJ-020) tests the status and the write for real. The
+owner marks the project done by setting Completed. The owner sends it back by setting In Progress and
+writing a Project comment that starts with `Send back:` and gives the reason. The roll-up (3.7) never
+moves a project into or out of `In Review`. A project in `In Review` is **frozen**: no plan is claimed,
+logged or finished for it, and no requirement or plan is added or moved under it. It is **not done**: its
+goal does not close, and what depends on it stays blocked. Only the owner takes it out of `In Review`
+(Mark done or Send back). The guild never does.
 
 **The statuses of an Initiative.** The schema of `save_initiative` was not readable in the session that
 wrote this page, so the list is **unconfirmed, settled by PROJ-020**. The words used here are Planned,
@@ -354,7 +369,7 @@ Project (the Linear Project):
 | `proposed` | Backlog | `label_project_proposed` | the status and the label |
 | `approved` | Planned | none | the status alone |
 | `in-progress` | In Progress | none | the status alone |
-| `for-human-review` | In Progress | `label_project_for_human_review` | the status and the label |
+| `for-human-review` | `status_project_in_review` | none | the status alone |
 | `done` | Completed | none | the status alone |
 | `cancelled` | Canceled | none | the status; the reason is a `cancelled` comment (1.6) |
 
@@ -399,8 +414,8 @@ reason.
 #### Reverse table: from Linear to the guild word
 
 From a Linear status and the marker that changes the reading, exactly one guild word follows. A
-combination that is not in the table (a status the table does not list, `In Review`, a label on the
-wrong status, the Project label `proposed` on a Planned Project) is **reported with its row and never
+combination that is not in the table (a status the table does not list, `In Review` on an issue, a
+label on the wrong status, the Project label `proposed` on a Planned Project) is **reported with its row and never
 guessed**. In the goal rows the marker is the cancelled marker only: the standing marker does not change
 the reading.
 
@@ -410,7 +425,7 @@ the reading.
 | project | Backlog | `label_project_proposed` | `proposed` |
 | project | Planned | none | `approved` |
 | project | In Progress | none | `in-progress` |
-| project | In Progress | `label_project_for_human_review` | `for-human-review` |
+| project | `status_project_in_review` | none | `for-human-review` |
 | project | Completed | none | `done` |
 | project | Canceled | none | `cancelled` |
 | requirement or plan | `status_todo` | none | `open` |
@@ -431,7 +446,7 @@ the reading.
 for its stamps (1.5). The reason is that the status is what Linear shows the owner, and the record is
 the only place that holds the approval and review stamps. The helper script reports a mismatch that it
 can check, and never repairs one by itself. For example, a project whose record has `reviewed_at` while
-its status is not Completed, not In Progress with the human review label and not sent back is the breach
+its status is not Completed, not `status_project_in_review` and not sent back is the breach
 `reviewed-before-done`; a project past proposed whose record has no approval is the breach
 `approved-without-who-or-when`.
 
@@ -492,8 +507,8 @@ share a Linear value). A label and a priority that disagree are a data fault.
 ### 0.6 Setup check
 
 A session on `backend: linear` runs this check **once, before any other Linear call**. It stops at the
-first problem, and names exactly what is missing and how to fix it. It is the Linear counterpart of the
-version check of `kumiai.md` 0.6.
+first failure, except that checks a, b and c are all made and named together. It names exactly what is
+missing and how to fix it. It is the Linear counterpart of the version check of `kumiai.md` 0.6.
 
 - **It runs only on `backend: linear`.** On `local` and `kumiai` it is not run, and no `orca` command or
   Linear tool is called for it.
@@ -519,45 +534,66 @@ and label names of 0.1 only when the config changed them.
 
 | Key | The shape the session gives |
 |---|---|
-| `config` | `{"team": "IMA"}`, plus any of `status_todo`, `status_in_progress`, `status_done`, `status_canceled`, `label_project_proposed`, `label_project_for_human_review` |
+| `config` | `{"team": "IMA"}`, plus any of `status_todo`, `status_in_progress`, `status_done`, `status_canceled`, `status_project_in_review`, `label_project_proposed` |
 | `orca` | `{"found": true, "team_list": {"ok": true, "teams": [{"key": "IMA", "name": "Humans"}]}}`, or `{"found": false}`, or a `team_list` of `{"ok": false, "error": "..."}`. Add `"version"` when the session knows the Orca version |
 | `mcp` | `{"prefixes": {"<prefix>": {"team_list": {"ok": true, "teams": [...]}}}}`, one entry for each prefix that has a Linear tool (0.2), and `{"prefixes": {}}` when none has |
-| `initiatives` | `{"ok": true}` or `{"ok": false, "error": "..."}` |
+| `initiatives` | not asked. An answer under this key is accepted and ignored (step e below) |
 | `team_states` | the list of the names of the team statuses, or `{"ok": false, "error": "..."}` |
 | `project_statuses` | the list of the names of the Linear Project statuses, or `null` when no tool reads them |
 | `project_labels` | the list of the names of the workspace project labels, or `null` when no tool reads them |
 
-The script prints one line:
+The script prints one line, or several lines of one kind:
 
 | Line | Exit | Meaning |
 |---|---|---|
 | `ask <step>` | 3 | make the read of that step (the table below), add its answer, run again |
-| `stop <step> <message>` | 1 | the first step that failed: print the message to the user and stop |
+| `stop <step> <message>` | 1 | a step that failed: print the message to the user and stop |
+| `skip <step> <message>` | 1 | printed after the stop lines: a step that was not made, and why |
 | `pass <line>` | 0 | the board is ready; the line names the team, the prefix in use and the points that are not proven or not checked |
 
 Input that is not JSON, or has a key of the wrong shape, exits 2 and prints nothing on standard output.
-The steps run in order, a to g. **The script asks for a step only when every earlier step passed**, so a
-read is never made on a base that already failed, and a stop names only the step that failed.
+The steps run in order, a to g. **The check stops at the first failure, except that checks a, b and c are
+all made and named together.** They do not depend on each other's results: b needs the orca command of a,
+and c is independent. So the script asks for every one of them that can run, and prints one `stop` line
+for each failure, in the order a, b, c. A step whose input failed is not made, and a `skip` line says so:
+b needs a, d needs the team lists of b and c, and f needs the team that d confirmed. **The script asks for
+any other step only when every earlier step passed**, so a read is never made on a base that already
+failed. Step f prints one `stop` line for each missing status. After a stop, the steps that follow are not
+made. The user fixes what the lines name, and the check is run again.
 
 **The steps.** Every read in the table is a read. The words in angle brackets are filled by the script.
 
 | Step | The read | The message when it fails | The fix |
 |---|---|---|---|
-| a | `command -v orca` | `` Orca is not installed: `orca` was not found on the path. Install Orca and connect Linear in it, then run the check again. `` | install Orca |
-| b | `orca linear team list --json`; the teams are in `result.teams`; an answer with `"ok": false` is a failure | `` Orca has no Linear connected: `orca linear team list` failed. Connect Linear in Orca, then run the check again. `` | connect Linear in Orca |
-| b, when the Orca version is known | the same read | the message of b, then ` Orca version: <version>. An Orca that is too old has no `orca linear`: update Orca.` | connect Linear in Orca, or update it |
-| b, when the list is empty | the same read | `` Orca has Linear connected but no teams. Orca also answers an empty list when Linear is not connected in it: connect Linear in Orca and check that the account has teams, then run the check again. `` | connect Linear in Orca |
-| c | `list_teams`, on every prefix of 0.2 that has a Linear tool | `The Linear MCP server is not signed in: no Linear MCP tool answered under any prefix of section 0.2. Sign in with /mcp, or add the server at project scope, then run the check again.` | sign in with `/mcp` |
+| a | `command -v orca` | `Orca is not installed: the Linear backend needs the orca command.` | install Orca |
+| b | `orca linear team list --json`; the teams are in `result.teams`; an answer with `"ok": false`, or with no team, is a failure. Needs a | `` Orca is installed but Linear is not connected: "orca linear team list" returned no team. Connect Linear in Orca. `` | connect Linear in Orca |
+| b, when the Orca version is known | the same read | the message of b, then `` Orca version: <version>. An Orca that is too old has no `orca linear`: update Orca. `` | connect Linear in Orca, or update it |
+| c | `list_teams`, on every prefix of 0.2 that has a Linear tool. Does not need a or b | `The Linear MCP server is not signed in, or no Linear MCP tool is connected. Sign in with /mcp.` | sign in with `/mcp` |
 | c, when prefixes answered with an error | the same read | the message of c, then ` Prefixes tried: <prefixes>.` | sign in with `/mcp` |
-| d | none: it reads the answers of b and c | `team <KEY> not found, these teams exist: <teams>. Set linear.team in .guild/config.yaml to one of them, then run the check again.` | fix `linear.team` |
-| d, two accounts | none | `team <KEY> is in the Orca team list but not in the Linear MCP team list, so Orca and the Linear MCP server may be signed in to different Linear accounts. Orca teams: <teams>. Linear MCP teams by prefix: <mcp teams>. Sign in to the same account in both, then run the check again.` | use one Linear account |
-| d, two prefixes | none | `team <KEY> is in the team list of more than one Linear MCP prefix: <prefixes>. Use one prefix: remove the server that does not belong, then run the check again.` | remove one server |
-| e | `list_initiatives` (a read) | `initiatives are not available in this Linear workspace: the Initiatives list answered that they are not available on its plan. The goal then falls back to a label (section 1.2, untested). Ask the owner before you go on.` | ask the owner |
-| f | `orca linear team states --team <KEY> --json`; the names of the statuses | `team <KEY> lacks these statuses: <missing>. Rename the status in Linear, or set its name in .guild/config.yaml under linear, then run the check again.` | rename the status, or set its name in the config |
-| f, when the read fails | the same read | `` could not read the statuses of team <KEY>: <error>. Run the check again when `orca linear team states --team <KEY>` works. `` | fix the read |
-| g | `list_project_labels` for the labels (**unconfirmed**, as in 0.3); no tool is known that reads the statuses of a Linear Project, so the session gives `null` for them | `Linear Projects lack these statuses: <missing>. Add them in the Linear workspace settings, then run the check again.` | add the status in Linear |
+| d | none: it reads the answers of b and c. Needs b and c | `Team "<KEY>" from .guild/config.yaml was not found in Linear. Teams found: <teams>.` | fix `linear.team` |
+| d, two accounts | none | `Team "<KEY>" is in the Orca team list but not in the Linear MCP team list, so Orca and the Linear MCP server may be signed in to different Linear accounts. Orca teams: <teams>. Linear MCP teams by prefix: <mcp teams>. Sign in to the same account in both.` | use one Linear account |
+| d, two prefixes | none | `Team "<KEY>" is in the team list of more than one Linear MCP prefix: <prefixes>. Use one prefix: remove the server that does not belong.` | remove one server |
+| e | not read at setup (see below) | `Initiatives are not available in this Linear workspace: goals will be kept as a label instead.` Not a stop | none |
+| f | `orca linear team states --team <KEY> --json`; the names of the statuses. Needs d | one line for each missing status: `Team "<KEY>" has no status "<name>" that the guild needs.` | rename the status, or set its name in the config |
+| f, when the read fails | the same read | `` Could not read the statuses of team "<KEY>": <error>. Run the check again when `orca linear team states --team <KEY>` works. `` | fix the read |
+| g | `list_project_labels` for the labels (**unconfirmed**, as in 0.3); no tool is known that reads the statuses of a Linear Project, so the session gives `null` for them | `Linear Projects lack these statuses: <missing>. Add them in the Linear workspace settings.` (Backlog, Planned, In Progress, Completed and Canceled are compared) | add the status in Linear |
+| g, `in_review` | the same read, when the statuses were read | `The workspace has no Project status named '<status>'. Add it in Linear: Settings, Projects, Project statuses, add '<status>' in the In Progress group. Then run again.` with `<status>` the name of `status_project_in_review` (default `In Review`) | add the Project status in Linear |
 
-Step e stops only when the failed read answers in words that say the workspace plan has no Initiatives (for example "not available on your plan"). The script matches a few plan-limit phrases; those phrases are **unconfirmed**, settled by the sandbox project (PROJ-020). A rate limit or a server error is never a stop at e: retry it as section 0.4 says before you give the answer, and when it still fails, give the failed answer and the check goes on to step f.
+The `in_review` message is held here and in the `MESSAGES` of the script, and recipe 4.14 quotes it word for word. Setup cannot
+read the Project statuses, so it usually cannot print it. The first write that sets the status (recipe
+4.14) prints it, word for word, when that write is refused or the status is
+unknown. **`In Review` is unconfirmed until the sandbox run (PROJ-020) tests the move for real.**
+
+The skip lines are `skip b Skipped: "orca linear team list" needs the orca command, which was not found.`,
+`skip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.`
+and `skip f Skipped: the status check needs the team, and the team was not confirmed.`
+
+**Step e is not a stop and is not read at setup.** Only a create proves that Initiatives work, so the
+setup does not read the Initiatives list, and the script does not ask for it. An `initiatives` answer in
+the input is accepted and ignored. The message of e is said once to the user, by the first-create recipe
+(4.1), when the create of an Initiative is refused because the workspace plan has none. A refusal for
+another reason (rights, a rate limit, not signed in) is reported in its own words and is never read as
+"no Initiatives". The words of the refusal are **unconfirmed**, settled by the sandbox project (PROJ-020).
 
 The passing line is built from these parts, joined with a semicolon. The last two are left out when they
 have nothing to say:
@@ -566,28 +602,29 @@ have nothing to say:
 |---|---|
 | the team and the prefix in use | `team <KEY>; prefix <prefix>` |
 | always | `not proven: initiatives (only a create proves them)` |
+| when the Project statuses were not read | `` not proven: Project status '<status>' (only the first move into review proves it, recipe 4.14) `` |
 | when a point was not read | `not checked: <points>` |
 | when a project label is missing | `project labels to create: <labels>` |
 
 **What each step proves, and what it does not.**
 
-- **Step b and step d are two different messages.** "Orca has no Linear connected" is the answer when the
-  list call fails. "team <KEY> not found, these teams exist" is the answer when the list works and lacks
-  the key. A real Orca with no Linear connected was seen to answer the team list with success and an
-  empty list: that is the "no teams" message of step b.
-- **Step e reads and cannot prove.** The owner's fact is that only a create proves that Initiatives work.
-  The check therefore reads the Initiatives list, treats a plan-limit or not-available answer as
-  "initiatives are not available" (the stop above), and otherwise reports initiatives as "not proven
-  until the first create". Any other failure of that read does not stop the check. It never creates an
-  Initiative to find out.
+- **Step b and step d are two different messages.** "Orca is installed but Linear is not connected" is
+  the answer when the list call fails or returns no team. A real Orca with no Linear connected was seen
+  to answer the team list with success and an empty list: that is the same message. "Team ... was not
+  found in Linear" is the answer when the list works and lacks the key.
+- **Step e reads nothing and proves nothing at setup.** The owner's fact is that only a create proves that
+  Initiatives work. The check never creates an Initiative to find out, and the pass line says that
+  initiatives are "not proven" until the first create.
 - **Step f compares names as written** with the four configured status names (0.1). The message names
-  every missing status, not only the first.
+  every missing status, one line for each.
 - **Step g reads what a tool can read and prints "not checked" for the rest.** It never passes a status
-  or a label it did not read. A missing project label is not a stop: the label bootstrap (1.3) creates
+  or a label it did not read. Because no tool reads the Project statuses, the usual pass line says that
+  `In Review` is proven only by the first move into review (recipe 4.14). A missing project label is not a stop: the label bootstrap (1.3) creates
   it, and the passing line says which are still to create.
 - **An old Orca** that lacks `orca linear` reads as "no Linear connected", with its version in the message
   when the session knows it.
-- **The first failed step ends the check.** The message names only that step.
+- **The first failed step ends the check**, except that checks a, b and c are all made and named
+  together. The message names the failed steps and the steps it skipped.
 
 ---
 
@@ -602,7 +639,7 @@ mapping. The tool of each row follows the split of 0.3. The team is the configur
 | Guild object | Linear home | Written with | Where its guild fields are kept |
 |---|---|---|---|
 | goal | an **Initiative**, found by its title and created on demand (1.2) | MCP: `save_initiative`; its comments with `save_comment` and `initiativeId` | the title is the name; the body is the description; the standing and cancelled markers and the exact priority are lines of the Initiative record (1.2, 1.5); status per 0.5; facts as `fact:` comments (1.6) |
-| project | a **Linear Project** | MCP: `save_project` | title is the name; body is the description above the Guild record; the Guild record is the last block of the description (1.5); status and the two project labels per 0.5; the comments of 1.6 |
+| project | a **Linear Project** | MCP: `save_project` | title is the name; body is the description above the Guild record; the Guild record is the last block of the description (1.5); status per 0.5 (and the project label `proposed`); the comments of 1.6 |
 | requirement | an **Issue** of the team, in the Linear Project of its guild project | orca: `create`, `save-issue` | title, description, status and priority per 0.5; the exact priority marker when it is 5 (0.5) |
 | plan | a **sub-issue** of its requirement's Issue, in the same Linear Project | orca: `create --parent`, `save-issue` | title, description (the plan body, with its files), status per 0.5; kind and capabilities are labels (1.3); who holds it and the work log are comments (1.6); `started_at` and `finished_at` are what Linear shows when the status moved (**unconfirmed**, settled by PROJ-020) |
 | review finding | an **Issue** of the team labelled `review-finding` (the `label_review_finding` name), in the Linear Project it was found in | orca: `create`, `save-issue` | severity: the Linear priority and a severity label; source: a source label (1.3); status per 0.5; file, line, who found it and the fix plan: lines of the description; the reason of a close: a `closed` comment (1.6) |
@@ -669,13 +706,14 @@ The body of the finding starts here.
 1. A skill that needs the goal looks for an Initiative by its title first (`list_initiatives`, then
    compare the exact title).
 2. When there is none, the guild creates one with MCP (`save_initiative`). It does not create it
-   anywhere else, and the setup check of 0.6 never creates one: it only reads.
+   anywhere else, and the setup check of 0.6 neither creates one nor reads the list: only a create proves
+   that Initiatives work.
 3. **Two Initiatives with the same title: stop and ask the owner.** Never pick one.
 
 **The fallback is a label, and it is untested.** The owner decided that a label holds the goal only
 when the workspace plan cannot have Initiatives at all. This fallback has never been run: it is untested,
-and the sandbox project (PROJ-020) is where it is tried, only if the setup check finds Initiatives not
-available. Its form:
+and the sandbox project (PROJ-020) is where it is tried, only if the create of an Initiative is refused
+because the workspace plan has none (the message `e` of 0.6, which is not a stop). Its form:
 
 - The goal is a **workspace project label** named `goal-` and the goal title in lowercase, with the words
   joined by hyphens, put on each Linear Project of the goal.
@@ -744,7 +782,6 @@ of the 0.1 table, copied exactly. A test compares the two tables.
 | `label_severity_minor` | `severity-minor` | team issue label | severity `minor` |
 | `label_severity_nit` | `severity-nit` | team issue label | severity `nit` |
 | `label_project_proposed` | `proposed` | workspace project label | the Linear Project is a proposed project, waiting for the owner |
-| `label_project_for_human_review` | `for-human-review` | workspace project label | the Linear Project is finished and waits for its owner to review |
 | `label_goal_standing` | `goal-standing` | marker of the Initiative record (1.2), not a Linear label | the goal is a standing goal (`auto_close` false) |
 | `label_goal_cancelled` | `goal-cancelled` | marker of the Initiative record (1.2), not a Linear label | the goal is cancelled |
 
@@ -762,6 +799,8 @@ The rules of the bootstrap:
   capabilities the plans name. The prefix is the one of the config.
 - **A Document has no label.** The library uses the title prefix of 1.7. No row of this page says "label"
   for a Document.
+- **A project that waits for human review has no label.** It waits as the Project status `In Review` (see
+  0.5).
 
 ### 1.4 What Linear cannot hold alone
 
@@ -1088,7 +1127,7 @@ seconds: unconfirmed, settled by PROJ-020). Keys and fields that are not named h
 | `team` | yes | the team key (`linear.team`, 0.1) |
 | `now` | no | the time of the run; without it the script reads the clock |
 | `last_checkin` | no | the time of the newest `fact:last-checkin` comment, or null |
-| `names` | no | the `linear:` keys of 0.1 that the team changed, for example `{"status_todo": "To Do"}` |
+| `names` | no | the `linear:` keys of 0.1 that the team changed, for example `{"status_todo": "To Do"}`; the key `status_project_in_review` renames the Project status of human review (default `In Review`) |
 | `initiatives` | yes | the goals: Initiative rows |
 | `projects` | yes | the Linear Projects |
 | `issues` | yes | requirements, plans and guild issues (a row with the `label_review_finding` label is a guild issue; else a row with a `parent` is a plan; else a requirement) |
@@ -1110,6 +1149,23 @@ comment with no `created_at` is reported (`bad-timestamp`). Every `id` is unique
 repeated id is reported (`duplicate-id`, G1). C1.a counts live children only: a project whose
 requirements are all cancelled, or a requirement whose plans are all cancelled, is not fully written.
 This is stricter than the SQL of `docs/expectations.md`.
+
+**Human review is read from the Project status.** A Project whose `status` is the word of
+`status_project_in_review` (default `In Review`) reads as the guild status `for-human-review`, with no label
+(the reverse table of 0.5). The old label `for-human-review` is gone: on a project it is only an unknown label
+that the script ignores. `In Review` is unconfirmed until the sandbox run (PROJ-020) tests it for real. A
+`proposed` label on an `In Review` Project reads as `unknown:In Review+proposed`. The `comments` of a Project
+must hold every Project comment, because the owner's Send back (below) is a plain comment, not a guild
+comment (1.6).
+
+**Sent back.** The script lists a project in `projects_sent_back` when all three hold: its status is
+`In Progress` (a project in `In Review` is in `projects_for_human_review`, never here), its record still holds
+`reviewed_by` and `reviewed_at`, and its newest `move` comment is the move into `for-human-review`. The owner
+sends a project back by setting `In Progress` and writing a Project comment that starts with `Send back:`.
+That comment is read only as the reason: the row has `reason`, the text after `Send back:` of the newest such
+comment that was created after the move into review, and an empty text when there is none. The comment is
+read by its own small reader and not by the comment parser, so the grammar of 1.6 is unchanged. A project is
+in at most one of the two lists.
 
 The session reads the `requirement`, `plan`, `fix_plan`, `found_by`, `file` and `line` of a guild issue
 from the lines of its description (1.1) and passes them in those fields. The script never parses a
@@ -1156,7 +1212,7 @@ by the split of 0.3). Every MCP tool name and argument is **unconfirmed** (0.3).
 | `INSERT INTO project` (status `draft`) | `list_projects`, `get_project`, then `save_project` (the description with the Guild record, status `Backlog`) | MCP | project-manager | 4.2 |
 | a draft that is fully written moves to `proposed` | `get_project`, `save_project` (the `proposed` label), `save_comment` | MCP | orchestrator | 4.3 |
 | the user approves a project | `get_project`, `save_project` (the record), `save_project` (the status), `save_comment` (`approved`, `move`) | MCP | user (check-in), orchestrator (shift) | 4.4 |
-| a requirement is wrong, the run stops | `orca linear comment add` and `orca linear status set` (each running plan back to Todo), `save_project` (back to `proposed`), `save_comment` (`stopped`, `move`) | orca + MCP | orchestrator | 4.5 |
+| a requirement is wrong, the run stops | `save_project` (the record cleared first, then back to `proposed`), `orca linear comment add` and `orca linear status set` (each running plan back to Todo), `save_comment` (`stopped`, `move`) | orca + MCP | orchestrator | 4.5 |
 | choose how a run is staffed | `save_project` (the `shape` line of the record) | MCP | orchestrator | 4.6 |
 | `INSERT INTO requirement` | `orca linear list-issues`, `orca linear create`, `orca linear save-issue` | orca | project-manager | 4.7 |
 | `INSERT INTO plan` with capabilities and dependencies | `orca linear create` (with a parent), `orca linear label set`, `orca linear relation add` (blocked-by); `create_issue_label` only when a capability label is missing | orca + MCP | strategist | 4.8 |
@@ -1169,10 +1225,10 @@ by the split of 0.3). Every MCP tool name and argument is **unconfirmed** (0.3).
 | link a fix plan and close an issue | `orca linear create` (the fix plan, 4.8), `orca linear relation add`, `orca linear save-issue`, `orca linear status set`; `save_project` only to put a done project back to In Progress | orca + MCP | orchestrator | 4.12 |
 | drop an issue with a reason, and take it back | `orca linear comment add` (`closed`), then `orca linear status set` to Canceled; the take back is `orca linear status set` | orca | orchestrator, user | 4.12 |
 | record the review | `get_project`, `save_project` (`reviewed_by`, `reviewed_at`, `review_rounds`), `save_comment` (`reviewed`) | MCP | orchestrator | 4.13 |
-| record the documentation | `save_project` (`documented_at`, and for finish-as `for-human-review` the status and the label), `save_comment` (`documented`, `move`) | MCP | orchestrator | 4.14 |
+| record the documentation | `save_project` (`documented_at`, and for finish-as `for-human-review` the status `<status_project_in_review>` in the same call; no label), `save_comment` (`documented`, `move`) | MCP | orchestrator | 4.14 |
 | write a doc with tags | `list_documents`, then `save_document` (the title prefix holds the kind and the keywords) | MCP | librarian | 4.16 |
 | link and unlink docs | `get_document`, then `save_document` (the `## Links` lines) | MCP | librarian | 4.17 |
-| supersede a doc | `save_document` for the new Document and for the old one | MCP | orchestrator | 4.18 |
+| supersede a doc | `save_document` for the new Document and for the old one | MCP | librarian (the orchestrator writes nothing) | 4.18 |
 | `INSERT INTO event` by hand | the move comment: `orca linear comment add`, or `save_comment` for a Project or an Initiative | orca + MCP | orchestrator | 4.19 |
 | the last check-in mark | `list_initiatives`, `list_comments`, `get_user` (owner decision pending, 0.3), `save_comment` (`fact:last-checkin`) | MCP | orchestrator | 4.20 |
 | shift events | `save_comment` (`fact:shift-start`, `fact:shift-end`) | MCP | orchestrator | 4.21 |
@@ -1455,8 +1511,9 @@ Two rules hold for every row of the table:
 - **Cancelled work never rolls up and never finishes a parent.** A move never cancels a row and never moves
   a cancelled one. A requirement whose plans are all cancelled, and a project whose requirements are all
   cancelled, do not go `done`: the owner cancels the parent (4.24).
-- **The roll-up never moves a project into `for-human-review`.** It ends a project at `done`. Only the
-  guild's finishing call does the other (4.14).
+- **The roll-up never moves a project into or out of `In Review`.** It ends a project at `done`. Only the
+  guild's finishing call puts a project in `In Review` (4.14), and only the owner takes it out (Mark done
+  or Send back). A project in `In Review` is frozen: its goal is not complete.
 
 #### Applying the moves
 
@@ -1464,8 +1521,18 @@ The orchestrator applies the list that the helper script prints in `moves`, and 
 works a roll-up out by itself:** the list is read, not re-derived.
 
 **When it runs.** After every result the orchestrator records (a plan `<status_done>`, an issue closed, a
-cancel, a review or a documentation) and at the start of a session. Fetch the rows (4.22) and run the
-helper, with the input in a temporary file that is deleted after the run:
+cancel, a review or a documentation) and at the start of a session. **A cancel is a recorded result:** it is
+the first of the six points of `board-linear.md` § *Roll up the status*, so there are not more than six
+points. The last live child that is cancelled can let the helper list a move for its parent, because a
+cancelled child counts as finished. A reopen of cancelled work is not a recorded result of this kind: it
+waits for the next point. **The rows come from the daily read of
+4.22, which includes the Project comments of every candidate Send back.** Those comments are what let the
+helper see a project the owner sent back. **A roll-up made from a read without them must not apply the move of
+a project whose record has `reviewed_at` set:** skip that move and report that the Project comments were not
+read, and read again. When the full read is over 40 calls (4.22, "A large board"), the roll-up after a
+recorded result reads only the Project of that result and its goal, and says so in one line; the full read is
+still made at the start of a session and for the validate read. Fetch the rows (4.22) and run the helper, with
+the input in a temporary file that is deleted after the run:
 
 ```sh
 rows=$(mktemp)
@@ -1519,8 +1586,8 @@ so a stop halfway can only leave a parent behind, never ahead.
    save_initiative {"id": "<initiative>", "status": "Completed"}
    ```
 
-   Returns: the Initiative as saved (unconfirmed). The helper never lists a move into or out of `for-human-review`,
-   and a move that would put a label on or take one off is never listed. A `to` status that the team or
+   Returns: the Initiative as saved (unconfirmed). The helper never lists a move into or out of `In Review`
+   (the guild word `for-human-review`), and a move that would put a label on or take one off is never listed. A `to` status that the team or
    the workspace lacks is a stop that names it (3.4.3).
 4. **Read the row back** and check that its status is `to`.
 5. **Write one move comment** on the row, with the row key, `from`, `to` and the actor (4.19). On a
@@ -1544,19 +1611,19 @@ not see: report it, and do not apply it a third time.
 
 **Three limits, one line each.**
 - Cancelled work never rolls up and never finishes a parent.
-- The roll-up never moves a project into `for-human-review`.
+- The roll-up never moves a project into or out of `In Review`.
 - A builder never applies a move.
 
-**Edge cases.** A move listed for a project that waits for human review is skipped and reported: the guild
-never moves it (4.14). A move whose `to` status the team lacks stops with the exact name.
+**Edge cases.** A move listed for a project in `In Review` is skipped and reported: the guild never moves
+it (4.14). A move whose `to` status the team lacks stops with the exact name.
 
 **Gap closed:** no triggers, so no roll-up on Linear: the helper script lists the moves, and the
 orchestrator applies them one by one with a guard before and a read-back after each write.
 
 ### 3.8 Recovery of a multi-write recipe
 
-A recipe with more than one write (the approval, 4.4, the stop, 4.5, the cancel, 4.24, and the fix round,
-4.12) can stop between two writes. The rule is always the same:
+A recipe with more than one write (the approval, 4.4, the stop, 4.5, the cancel, 4.24, the fix round,
+4.12, and the closing write of human review, 4.14) can stop between two writes. The rule is always the same:
 
 1. **Re-read every row the recipe touches** (the status, the Guild record, the labels, the newest comment of
    the kind the recipe writes).
@@ -1650,12 +1717,14 @@ No team key, workspace id, identifier or object name of a real workspace is writ
 | `<cursor>` | the cursor of the last page of a list | the answer of the previous page (4.22) |
 | `<label>`, `<state>` | a label name and a status name, as the key of 0.1 gives them | the `linear:` keys of 0.1 |
 | `<status_todo>`, `<status_in_progress>`, `<status_done>`, `<status_canceled>` | the team status names | the `linear:` keys of 0.1, never the default word |
+| `<status_project_in_review>` | the name of the Project status of a project that waits for human review (default `In Review`, **unconfirmed until PROJ-020**) | the `linear:` key `status_project_in_review` of 0.1 |
 | `<label_...>` | a label name | the `linear:` key of the same name in 0.1 and 1.3 |
 | `<capability-label>` | the capability label of one capability | the prefix `label_capability_prefix` and the capability word (1.3) |
 
 **The Linear Project statuses and the Initiative statuses are written as words** (`Backlog`, `Planned`,
 `In Progress`, `Completed`, `Canceled`; `Planned`, `Active`, `Completed`) because they are the
-workspace's, not the team's (0.5).
+workspace's, not the team's (0.5). The one exception is the Project status of human review, written
+`<status_project_in_review>` (default `In Review`, unconfirmed until PROJ-020), because the owner may rename it.
 
 **Gaps.** A recipe that closes one of the owner's gaps of 1.4 (the event feed, plan capabilities, the doc
 graph, the validate checks, compare-and-set, the roll-up triggers, project dependencies, goal
@@ -1709,6 +1778,17 @@ The exact guild priority is the `priority` line of the record (0.5); no `priorit
 the sandbox shows that the tool has one (unconfirmed). Read the Initiative back and check that its
 description ends with the record you wrote (3.6).
 
+**When the create is refused because the workspace plan has no Initiatives,** say message e of 0.6 to the
+user once, word for word, and use the label fallback below:
+
+```text
+Initiatives are not available in this Linear workspace: goals will be kept as a label instead.
+```
+
+A refusal for any other reason (rights, a rate limit, not signed in, service unavailable) is reported in its
+own words and is never read as "no Initiatives". The words of the refusal are **unconfirmed**, settled by the
+sandbox project (PROJ-020).
+
 **A lost response after the create:** see 3.5. The lookup key is the exact title of the Initiative.
 
 **A standing goal (`auto_close` false).** The goal is made standing by one `markers` line in the record
@@ -1731,8 +1811,8 @@ save_initiative {"id": "<initiative>", "description": "<description with the new
 Returns: the Initiative as saved. Read it back and compare the record (3.6). Setting the marker closes
 nothing and reopens nothing. Who closes a goal is in 4.26.
 
-**A workspace with no Initiatives (the label fallback, untested).** Only when the setup check of 0.6 stopped
-at step e and the owner agreed. The goal is a workspace project label named as 1.2 says. Create it once,
+**A workspace with no Initiatives (the label fallback, untested).** Only when the create of an Initiative in
+step 2 was refused because the workspace plan has no Initiatives (above). The goal is a workspace project label named as 1.2 says. Create it once,
 after reading the labels in use (1.3):
 
 ```json
@@ -1857,7 +1937,7 @@ draft is not proposed: report it, read it again, and go on to the next project. 
 labels (unconfirmed), so send the labels you read, with `<label_project_proposed>` added.
 
 ```json
-save_project {"id": "<project>", "state": "Backlog", "labels": ["<label_project_proposed>"]}
+save_project {"id": "<project>", "state": "Backlog", "labels": ["<labels read>", "<label_project_proposed>"]}
 ```
 
 Returns: the Project as saved, with its status and labels (unconfirmed). Read it back and check that the
@@ -1900,14 +1980,20 @@ get_project {"id": "<project>"}
 Returns: the status, the labels and the description with the Guild record at the end (unconfirmed). **The
 check:** the status is `Backlog`, the label `<label_project_proposed>` is on it, and the record has no
 `approved_by` and no `approved_at`. A project that is not `proposed` (a draft, one already approved, one
-running) is not approved here: stop and report what you read. Never force a status. Two states are the half
-of an earlier run of this recipe, and each one continues instead of stopping (3.8):
+running, one in `<status_project_in_review>`) is not approved here: stop and report what you read. Never force a status.
+Two states are the half of an earlier run of this recipe, and each one continues instead of stopping (3.8).
+The stop of 4.5 can no longer leave either of them, because it clears the stamps before it changes the status:
 
 - **`Backlog`, the label `<label_project_proposed>` on it, and the stamps set** (`approved_by` and `approved_at`
   both written, and `approved_at` not later than now): the run stopped after step (a). Do not write the record
   again. Continue at step (b). A record with only one of the two stamps, or with an `approved_at` later than now,
   is not a half of this recipe: stop and report what you read.
 - **`Planned` with the stamps set:** the run stopped after step (b). Write only the comments that are missing.
+
+The half of an approval is always a project with its stamps **set**. A project that is `Planned` or
+`In Progress` with `approved_by` **empty** is the other thing: a stop (4.5) that died after its first write. It
+is never a half approval. Do not approve it: finish the stop with 4.5. The same holds for a `Backlog` project
+with the label and no stamps that still has a plan `In Progress`: it is a stop that died after its second write.
 
 1. **(a) Write the Guild record.** Rewrite the whole description under the rule of 1.5: keep the body and
    every line of the record byte for byte, and change only `approved_by`, `approved_at` and `shape`. The
@@ -1985,29 +2071,62 @@ all of it. On Linear nothing refuses a stop that Kumiai would refuse, so the rec
 (3.6), and then it is these writes, in this order.
 
 **Read and check first.** Kumiai stops a project only when it is approved or in progress, and a project that
-waits for human review is refused. Read the Project:
+waits for human review is refused. On Linear that is a project in the status `<status_project_in_review>`.
+Read the Project:
 
 ```json
 get_project {"id": "<project>"}
 ```
 
 Returns: the status, the labels and the description with the Guild record (unconfirmed, 4.2). **The check:**
-the status is `Planned` or `In Progress`, and the label `<label_project_for_human_review>` is not on it. A
-project in any other state (a draft, a proposed one, a finished one, one that waits for human review) is not
-stopped here: a failed check writes nothing, and the orchestrator reports what it read. Never force a status.
+the project is in one of three states. The first is a stop that has not begun. The other two are a stop that
+an earlier run began and did not finish (3.8), and each continues instead of stopping:
 
-1. **(a) The project goes back to `proposed` and its approval is cleared.** The status goes first, because
-   it alone stops a new claim: the claim of 4.9 needs the project `Planned` or `In Progress`.
+- **`Planned` or `In Progress`, and `approved_by` set.** Start at (a).
+- **`Planned` or `In Progress`, `approved_by` empty, and no `stopped` comment for this requirement yet.** The
+  run stopped after (a). Continue at (b). The claim of 4.9 already refuses a plan of it, because its check (a)
+  needs `approved_by`.
+- **`Backlog`, the label `<label_project_proposed>` on it, `approved_by` empty, and a plan of the project still
+  `In Progress`, or the `stopped` comment or its move comment for this requirement not written yet.** The run
+  stopped after (b), or later and before the end of (e). Continue at (c).
+
+In the two continue states, read the comments of the Project too, to see whether the `stopped` comment is there:
+
+```json
+list_comments {"projectId": "<project>"}
+```
+
+Returns: the comments of the Project, newest by the rule of 1.6 (unconfirmed). Take the newest `stopped` comment
+and the newest `move` comment, and compare the requirement key of the first (1.6).
+
+A project in any other state (a draft, a proposed one with no stop to finish, a finished one, one that waits
+for human review) is not stopped here: a failed check writes nothing, and the orchestrator reports what it
+read. Never force a status.
+
+**The order of the writes is (a) the record, (b) the status, (c) the plan resets, (d) the issue, (e) the
+comments.** The reason is below the list.
+
+1. **(a) The approval is cleared in the record.** This is the record write of 4.4 step (a), with
+   `approved_by`, `approved_at` and `shape` left empty and every other line kept byte for byte. It goes first
+   because it alone stops a new claim at once: the claim of 4.9 needs `approved_by`.
 
    ```json
-   save_project {"id": "<project>", "state": "Backlog", "labels": ["<label_project_proposed>"]}
+   save_project {"id": "<project>", "description": "<description with approved_by, approved_at and shape empty>"}
    ```
 
-   Returns: the Project as saved (unconfirmed). Then the record write of 4.4 step (a), with `approved_by`,
-   `approved_at` and `shape` left empty. Read the Project back and check the status, the label and the
-   empty record fields (3.6).
+   Returns: the Project as saved (unconfirmed). Read it back and check the empty record fields (3.6).
 
-2. **(b) Every plan of the project that is `In Progress` is reset to `<status_todo>`.** Plans that are
+2. **(b) The project goes back to `proposed`.** The status is `Backlog` and the label
+   `<label_project_proposed>` is added to the labels read.
+
+   ```json
+   save_project {"id": "<project>", "state": "Backlog", "labels": ["<labels read>", "<label_project_proposed>"]}
+   ```
+
+   Returns: the Project as saved, with its status and labels (unconfirmed). Read it back and check the status
+   and the label (3.6).
+
+3. **(c) Every plan of the project that is `In Progress` is reset to `<status_todo>`.** Plans that are
    `<status_done>` are left alone. For each plan, write the reset comment first, and the status second, so a
    stop between them leaves a plan that is still `In Progress` with a released claim, which a repeat
    finishes (3.8). The reset is a `release` comment (3.1, the note on the reset):
@@ -2046,12 +2165,13 @@ stopped here: a failed check writes nothing, and the orchestrator reports what i
    The `release` of the orchestrator ends every claim before it (4.9, check (e)), so an old claim no longer
    counts when a builder claims the plan again.
 
-3. **(c) One issue for the wrong requirement,** with the source `requirement`, linked to the requirement,
+4. **(d) One issue for the wrong requirement,** with the source `requirement`, linked to the requirement,
    with its severity and `found_by` (the builder that found it). The form is the issue form of 4.11.
    The issue is filed on the same project and stays `open` until the owner has answered it.
 
-4. **(d) The comments on the Project:** the `stopped` comment, whose text is the requirement key and why,
-   and the move comment (4.19). The time is the clock of 3.2.
+5. **(e) The comments on the Project:** the `stopped` comment, whose text is the requirement key and why,
+   and the move comment (4.19). The time is the clock of 3.2. Read the newest `stopped` comment first (3.5,
+   item 6), and write only the one that is missing.
 
    ```json
    save_comment {"projectId": "<project>", "body": "guild:stopped orchestrator <time> <REQ> <why>"}
@@ -2064,15 +2184,42 @@ stopped here: a failed check writes nothing, and the orchestrator reports what i
    ```
 
    ```json
-   save_comment {"projectId": "<project>", "body": "guild:move orchestrator <time> in-progress -> proposed"}
+   save_comment {"projectId": "<project>", "body": "guild:move orchestrator <time> in-progress -> proposed stopped: <REQ> is wrong"}
    ```
 
-   Returns: the id of the comment (unconfirmed). Use `approved -> proposed` when no plan had started.
+   Returns: the id of the comment (unconfirmed). The text after the move is the reason: `stopped:` and the
+   requirement key, then `is wrong` (1.6 allows a reason after the move). Use `approved -> proposed` when no
+   plan had started.
 
-**Why (a) comes first.** It is the write that stops other builders: once the status is `Backlog`, no builder
-passes check (a) of 4.9, so a stop that dies halfway can leave plans to reset but can never let a new claim
-start. **A stop halfway is finished with 3.8:** read the project, every
-`In Progress` plan, the issue and the comments, and write only what is missing.
+   ```text
+   guild:move orchestrator 2026-12-10T09:50:30Z in-progress -> proposed stopped: ABC-117 is wrong
+   ```
+
+**Why this order.** The helper reads a project as approved only when the record and the status both say so
+(0.5, 1.5), and the claim of 4.9 needs the status `Planned` or `In Progress` and `approved_by` set. So:
+
+- **(a) comes first because it stops every new claim at once** (4.9, check (a)). After it nothing reads the
+  project as approved.
+- **(b) comes second so that a crash never leaves a project that looks half approved.** If the status went
+  first, a crash would leave `Backlog`, the label `<label_project_proposed>`, and `approved_by` and
+  `approved_at` still set. That is exactly the half of an approval that 4.4 finishes by moving the project to
+  `Planned`, without asking the owner again. With the record first, that state cannot happen.
+- **(c) to (e) come after.** A stop that dies there can leave plans to reset or a comment to write, but it can
+  never let a claim start, and it never leaves a project that looks approved.
+
+**A stop at any point is finished with 3.8:** read the project, every `In Progress` plan, the issue and the
+comments, and write only what is missing. What each crash leaves, and who refuses it:
+
+- **After (a):** `Planned` or `In Progress` with `approved_by` empty. The claim of 4.9 refuses it. The helper
+  reports it as `approved-without-who-or-when` (0.5). It is the second continue state above. **4.4 never takes it
+  as a half approval:** its guard needs `Backlog` and the label, and says to finish the stop with this recipe.
+- **After (b):** `Backlog`, the label, `approved_by` empty. It is the third continue state above. **4.4 does not
+  take it as a half approval either,** because that needs both stamps set. A plan of it that is still
+  `In Progress` is a stop to finish before the project is approved again.
+- **After (c), (d) or the first comment of (e):** the same state, with the plans reset, the issue filed or the
+  `stopped` comment written. A repeat finds each plan already `<status_todo>`, the issue already filed (3.5)
+  and the comment already there, and writes only what is missing. The issue is what tells the owner of the
+  stop, so it is written before the owner can be asked to approve again.
 
 **After the stop.** The project reads `proposed` again. The owner approves it again in the chat (4.4). The
 requirement issues that the owner has just answered are closed in 4.12 with the reference `user approved`.
@@ -2276,7 +2423,7 @@ orchestrator** (4.5). The plan is read at every claim.
 get_project {"id": "<project>"}
 ```
 
-Returns: the status of the Project, its labels and the Guild record at the end of its description, in which the
+Returns: the status of the Project and the Guild record at the end of its description, in which the
 builder reads `approved_by` (unconfirmed, 4.2). The tool is the one that 4.2 names.
 
 ```bash
@@ -2305,11 +2452,10 @@ of the plan. A blocker that is not found (3.4.1) is reported and the plan is nev
 Run them in this order. **A check that fails writes nothing at all.** The builder reports which check failed
 (the report is below).
 
-1. **(a) The project is `Planned` or `In Progress`, its record has `approved_by`, and it does not carry the label
-   `<label_project_for_human_review>`.** Read from the first call above, which returns the labels too. A project
-   that waits for human review is `In Progress` with that label and its `approved_by` set (4.14), so the status
-   and the record alone would let a plan of it be claimed. No recipe claims a plan of such a project: a hit is a
-   stop and a report.
+1. **(a) The project is `Planned` or `In Progress`, and its record has `approved_by`.** Read from the first
+   call above. A project that waits for human review has the status `<status_project_in_review>` (4.14), which
+   is neither `Planned` nor `In Progress`, so this check refuses a plan of it. No label is read. No recipe
+   claims a plan of such a project: a hit is a stop and a report.
 2. **(b) Neither the requirement nor the project is `Canceled`.** The requirement is read with the third call,
    the project with the first.
 3. **(c) The plan is `<status_todo>`.** Read from the plan call. A plan that is `<status_in_progress>` is not
@@ -2659,13 +2805,17 @@ approval.
 
 1. **Create the plan** as in 4.8, with `<label_kind_fix>` in place of `<label_kind_build>`.
 2. **Link the issue to it.** Rewrite the description of the issue with the header line `fix_plan: <FIXPLAN>`
-   added in its place (1.1), and keep every other line:
+   added in its place (1.1), and keep every other line. The header lines are the ones that were read, in their
+   order (`requirement`, `plan`, `fix_plan`, `found_by`, `file` and `line`, as the issue has them), with
+   `fix_plan` added. An issue of a review has them all:
 
    ```bash
    orca linear save-issue <ISSUE> --body-file - --json <<'BODY'
    requirement: <REQ>
    fix_plan: <FIXPLAN>
    found_by: reviewer
+   file: src/session.ts
+   line: 42
 
    <the text of the issue, unchanged>
    BODY
@@ -2795,7 +2945,17 @@ get_project {"id": "<project>"}
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
 status is `Completed`.
 
-1. **Each fix plan's requirement goes back to `<status_todo>`** and gets a move comment `done -> open`.
+1. **The project goes back to `In Progress` first.** Only the status is written here. `labels` holds the
+   labels read by the check above, unchanged: no label is removed here (a project that waits for human review
+   is never reopened here, below).
+
+   ```json
+   save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>"]}
+   ```
+
+   Returns: the Project as saved (unconfirmed). Read it back and check the status (3.6).
+
+2. **Each fix plan's requirement goes back to `<status_todo>`.**
 
    ```bash
    orca linear status set <REQ> --to '<status_todo>' --json
@@ -2803,20 +2963,25 @@ status is `Completed`.
 
    Returns: the requirement with its new state (unconfirmed).
 
-2. **Then the project goes back to `In Progress`,** with `reviewed_by`, `reviewed_at` and `documented_at`
-   cleared in the Guild record and `review_rounds` kept, so the next review knows it is the second. The
-   record write is the one of 4.4 step (a). Then the status:
+3. **Clear the stamps in the Guild record:** `reviewed_by`, `reviewed_at` and `documented_at` are cleared and
+   `review_rounds` is kept, so the next review knows it is the second. This is the record write of 4.4 step
+   (a), and it writes nothing else.
 
    ```json
-   save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>"]}
+   save_project {"id": "<project>", "description": "<description with the three stamps cleared>"}
    ```
 
-   Returns: the Project as saved (unconfirmed). `labels` holds the labels read by the check above, unchanged:
-   no label is removed here (a project that waits for human review is never reopened here, below). Read it back
-   and check the status and the cleared stamps (3.6).
+   Returns: the Project as saved (unconfirmed). Read it back and check the cleared stamps (3.6).
 
-3. **Write the move comments:** `done -> open` on each requirement (above) and `done -> in-progress` on the
-   project, with `save_comment` as in 4.3.
+4. **Write the move comments last:** `done -> open` on each requirement (above) and `done -> in-progress` on
+   the project, with `save_comment` as in 4.3.
+
+**Why this order.** A stop after write 1 leaves an `In Progress` project that still holds its review
+stamps. The helper reports that half state as the breach `reviewed-before-done` (G4). Nothing is listed for
+review, because the project is not in `<status_project_in_review>`. A repeat reads the project, the
+requirement and the record (3.8) and writes only what is missing. No roll-up is applied between the
+writes, and a repeat finishes the reopen first. The move comments come last, because a comment is not
+idempotent (3.5): a repeat reads the newest comment of its kind before it writes it again.
 
 A project that waits for human review (4.14) is never reopened here: the owner's Send back is the owner's.
 4.13 and 4.14 write the review and the documentation again after the fix round.
@@ -2879,8 +3044,8 @@ orchestrator does it: never the librarian, a builder or a reviewer.
 
 **The check first.** Read the project and its Documents. A project that was not reviewed cannot be documented:
 the status must be `Completed`, the record must hold `reviewed_by` and `reviewed_at`, and `documented_at`
-must be empty. (On the repeat of "Finished as `for-human-review`" below, the status is `In Progress` with the
-label `<label_project_for_human_review>` and `documented_at` is still empty: that is the half state of that
+must be empty. (On the repeat of "Finished as `for-human-review`" below, the status is
+`<status_project_in_review>` and `documented_at` is already set: that is the one continue state of that
 recipe, and it is finished, not refused.) No Document at all means the documentation did not happen: do not write `documented_at`, and
 report it.
 
@@ -2930,25 +3095,39 @@ goal), and this recipe shows both.
 
 #### Finished as `for-human-review`
 
-One ordered recipe, in three writes. The project waits for its owner after it. **The status and the label come
-first, and the record with `documented_at` comes second.** Reason: a project that is `Completed` and has
-`documented_at` makes its goal complete, and the roll-up of the next session would list the close move of the
-goal (3.7, 4.26). A project that is `In Progress` with the label cannot complete a goal, so no stop between the
-writes can let the goal close.
+One ordered recipe: one project write, then the comments. The project waits for its owner after it. **The
+status and the record are one write.** Reason: a project that is `Completed` and has `documented_at` makes its
+goal complete, and the roll-up of the next session would list the close move of the goal (3.7, 4.26). A
+project in `<status_project_in_review>` with no `documented_at` is unsound (the helper names it
+`for-human-review-unsound`, G5). One call that sets both leaves neither half state.
 
-1. **Set the status and the label together:** the status `In Progress` and the project label
-   `<label_project_for_human_review>` (0.5). Send the labels you read with it added.
+**The Project status `<status_project_in_review>` is unconfirmed until the sandbox run (PROJ-020).** Its
+default name is `In Review`. No tool reads the Project statuses of the workspace, so the setup check cannot
+see whether it exists (0.6). The write below is the first proof.
+
+1. **Write the status and the record together.** The status is `<status_project_in_review>` (0.5). The
+   description is the record write of 4.4 step (a): `documented_at` set, and `pull_request_url` only when it
+   is known (the address rule below), every other field kept byte for byte. The time is the clock of 3.2. No
+   label is sent and none is changed: `labels` is left out.
 
    ```json
-   save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>", "<label_project_for_human_review>"]}
+   save_project {"id": "<project>", "state": "<status_project_in_review>", "description": "<description with documented_at set>"}
    ```
 
-   Returns: the Project as saved, with its status and labels (unconfirmed). Read it back and check both.
+   Returns: the Project as saved, with its status and description (unconfirmed). Read it back and check both:
+   the status is `<status_project_in_review>` and the record holds `documented_at` (3.6).
 
-2. **Write `documented_at` and, only when it is known, `pull_request_url`** in the record, in one record write
-   (the record write of 4.4 step (a), every other field kept byte for byte). The time is the clock of 3.2.
+   **When this write is refused, or the status is unknown, stop.** Write nothing else. Say this message, word
+   for word. It is the message of 0.6, step g, with the configured name in place of `In Review`:
 
-3. **Write the `documented` comment** (as above) and the move comment:
+   ```text
+   The workspace has no Project status named 'In Review'. Add it in Linear: Settings, Projects, Project statuses, add 'In Review' in the In Progress group. Then run again.
+   ```
+
+   Never write another status in its place, and never use a label instead.
+
+2. **Write the `documented` comment** (as above) **and the move comment.** The words of a move comment are
+   guild words (4.19), so the status `<status_project_in_review>` is written `for-human-review` here:
 
    ```text
    guild:move orchestrator 2026-12-10T10:03:00Z done -> for-human-review
@@ -2960,13 +3139,21 @@ writes can let the goal close.
 
    Returns: the id of the comment (unconfirmed).
 
-**A stop between write 1 and write 2.** The project then reads `In Progress` with the label and no
-`documented_at`. The goal stays open: the project is not `Completed`, so the roll-up lists no close move. The
-helper names the half state as the breach `for-human-review-unsound` (G5) until write 2 is made. A repeat
-reads the project (3.8), sees the status and the label already there, and finishes writes 2 and 3. **A stop
-between write 2 and the comments** is finished by writing only the comments. Because of this order the check
-first (above) also accepts a project that is `In Progress` with the label and no `documented_at`, when it is
-the repeat of this recipe.
+**A stop after write 1.** Nothing is half written: the status and the record landed in one call. The project
+reads `<status_project_in_review>` with `documented_at` set, and the `documented` comment, the move comment or
+both are missing. **This is the one continue state of this recipe.** A repeat reads the project and its
+comments (3.8, 3.5 item 6), makes no second project write, and writes only the comment that is missing. If the
+answer of the project write was lost, read the project first: when it already reads `<status_project_in_review>`
+with `documented_at` set, go on to the comments.
+
+**A lost move comment, found at recovery before any Send back is looked for.** A project that is
+`<status_project_in_review>` (a row of `projects_for_human_review`) and whose newest `move` comment is not the
+`done -> for-human-review` one lost only its comments. The orchestrator writes the missing
+`done -> for-human-review` move comment, and the `documented` comment when that is missing too, and nothing
+else. It reads the comments first and never writes one twice (3.5). **This check runs at recovery (Step 1.3)
+before the Send backs are looked for,** because a lost move comment hides a later Send back: the helper reads
+the newest `move` comment (`is_sent_back`, 1.8), and without the move into review it cannot match a Send back.
+No script changes: this recovery rule is the fix.
 
 **The address rule, written once.** `pull_request_url` is sent only when the owner gave an address that
 passes every part of this rule, and the same rule is the one of `check-in/references/board-kumiai.md`:
@@ -2978,11 +3165,16 @@ passes every part of this rule, and the same rule is the one of `check-in/refere
 An address that fails any part is left out, and the report says "the pull request address was not used" and
 why. The field is never sent empty to clear it, and the guild never builds, guesses or opens an address.
 
-**A project that waits for human review** (the label `<label_project_for_human_review>` on an `In Progress`
-project) **is never moved, and nothing is written under it.** No recipe of this section moves it, adds a
+**A project that waits for human review** (the Project status `<status_project_in_review>`) **is frozen. The
+guild never moves it, and nothing is written under it.** No recipe of this section moves it, adds a
 requirement or a plan to it, claims or finishes a plan of it, or sends the owner's Mark done or Send back.
-The recipes only read it. It counts as not done: what depends on it stays blocked, and its goal does not
-close.
+The recipes only read it. The roll-up never moves it (3.7). It counts as not done: what depends on it stays
+blocked, and its goal does not close. The owner has two ways out, both in Linear:
+
+- **Mark done:** the owner sets the Project to `Completed`. The guild writes nothing for it. The roll-up
+  then reads a done and documented project, and its goal may close (3.7, 4.26).
+- **Send back:** the owner sets the Project to `In Progress` and writes a Project comment that starts with
+  `Send back:` and gives the reason. The guild then takes it in (below).
 
 #### Sent back (the owner's Send back)
 
@@ -2994,44 +3186,80 @@ one `sent-back` event keeps the reason (`kumiai.md` 3.5). Linear has no such cal
 1.6 has no `sent-back` kind, so on Linear it is done in two parts. **The guild never makes the Send back
 itself:** it only reads it and takes it in.
 
-1. **The owner's part, in Linear.** The owner takes the label `<label_project_for_human_review>` off the project
-   and leaves it `In Progress`. Nothing else changes: the record and the comments are as 4.14 left them.
-2. **The helper reads it.** The helper lists the project in `projects_sent_back` (1.8) while all four hold: the
-   status is `In Progress`, the record still holds `reviewed_by` and `reviewed_at`, the label is not on it, and
-   its newest `move` comment is the move into `for-human-review` (the one written above). While it is in that
-   list the roll-up never moves it, and G4 does not count its review stamps as a breach.
+1. **The owner's part, in Linear.** The owner sets the project to `In Progress` and writes a Project comment
+   that starts with `Send back:` and gives the reason. That comment is a plain comment, not a guild comment,
+   and the grammar of 1.6 is not changed. Nothing else changes: the record and the guild comments are as
+   4.14 left them.
+2. **The helper reads it.** The helper lists the project in `projects_sent_back` (1.8) while all three hold:
+   the status is `In Progress` (a project in `<status_project_in_review>` is in `projects_for_human_review`,
+   never here), the record still holds `reviewed_by` and `reviewed_at`, and its newest `move` comment is the
+   move into `for-human-review` (the one written above). The `reason` of the row is the text after `Send
+   back:` of the newest such comment written after that move, and it is empty when there is none. The helper
+   sees this only when its input holds the Project comments (4.22). While the project is in the list, the
+   roll-up never moves it, and G4 does not count its review stamps as a breach.
 3. **The orchestrator takes it in**, in the check-in or the shift that finds it in the list, and only then.
-   This is what the Kumiai board does inside the call. First read the project (`get_project`, 4.2) and check
-   that it is still in that state. **Then make sure a live fix plan exists** for what the owner asked (the
-   owner's request is filed as an issue, 4.11, and a fix plan is made, 4.12): while the project is read as
-   sent back the roll-up never moves it, but once its review stamps are cleared and no plan is live, the
-   roll-up would put it `Completed` again at once, and then close its goal. Then, in this order:
+   This is what the Kumiai board does inside the call, but on Linear it is **one write at once and three
+   writes later.** First read the project (`get_project`, 4.2) and its comments, and check that it is still in
+   that state. The reason is the `reason` of the row, **from a `Send back:` comment of a member of the team
+   or of the signed-in user.** The helper does not read the author, so the skill applies this rule: a
+   `Send back:` comment from any other author is reported as "not from the owner" and is not used. When no
+   accepted comment is left, do not make a reason up and do not stop: the project is still taken in, with
+   the reason "no reason written". The check-in tells the user, and a shift takes it in the same way and
+   lists it for the owner.
 
-   - the move comment, with the reason the owner gave as its optional text (1.6, a reason of 1 to 500
-     characters; no new kind is written):
+   **Write 1 is made at once.** The take-in never makes the fix plan: the strategist makes it later, in the
+   fix round. Writes 2 to 4 are made only when a fix plan exists and `review_rounds` is below 2.
 
-   ```text
-   guild:move orchestrator 2026-12-10T11:00:00Z for-human-review -> in-progress the owner asked for a change to the login page
-   ```
+   1. **File the issue from the reason** (4.11, source `user`, `found_by` `user`). Look for it first, by its
+      exact title (3.5, item 3), so that a repeat never files it twice.
 
-   ```json
-   save_comment {"projectId": "<project>", "body": "guild:move orchestrator <time> for-human-review -> in-progress <reason>"}
-   ```
+   The three writes that wait for the fix plan, in this order:
 
-   Returns: the id of the comment (unconfirmed).
+   2. **Reset the requirement of each fix plan.** A plan made under a requirement that is `<status_done>` is
+      checked as 4.12 says: read the requirement, and when it is `<status_done>`, set it back to
+      `<status_todo>` and write its `done -> open` move comment (4.12, "A fix plan in a project that is
+      already `Completed`", write 2). Without this, the roll-up would list the project `in-progress ->
+      done` again once the stamps are cleared, because its requirement is done.
+   3. **Write the move comment** on the project, with the reason after the move, as `sent back by owner:`
+      and the reason (1.6, a reason of 1 to 500 characters; no new kind is written):
 
-   - the record write of 4.4 step (a), with `reviewed_by`, `reviewed_at` and `documented_at` cleared, and
-     `review_rounds` and the approval kept byte for byte.
+      ```text
+      guild:move orchestrator 2026-12-10T11:00:00Z for-human-review -> in-progress sent back by owner: the login page needs a change
+      ```
 
-   The project is then an ordinary `In Progress` project with no review stamps and a live fix plan: the helper
-   no longer lists it as sent back. The roll-up puts it `Completed` again when the fix plans are done, and then
-   the review (4.13) and the documentation (4.14) are written again, with the Documents refreshed, because the
-   clock of every Document is older than the new `reviewed_at`.
+      ```json
+      save_comment {"projectId": "<project>", "body": "guild:move orchestrator <time> for-human-review -> in-progress sent back by owner: <reason>"}
+      ```
 
-A stop between the comment and the record write leaves an `In Progress` project that still holds its review
-stamps, with its newest `move` out of review: the helper reports the breach `reviewed-before-done` (G4), which
-names the half state, and a repeat reads the project (3.8) and writes only the record. A project that is
-**not** `In Progress`, or still has the label, is never taken in.
+      Returns: the id of the comment (unconfirmed).
+
+   4. **Write the record** (the record write of 4.4 step (a)), with `reviewed_by`, `reviewed_at` and
+      `documented_at` cleared, and `review_rounds` and the approval kept byte for byte.
+
+   **The fix plan and the cap.** The project stays in `projects_sent_back` until write 4, so no roll-up moves
+   it in between. With `review_rounds` 0 or 1 the strategist makes the fix plan, and then writes 2 to 4
+   follow. With `review_rounds` 2 there is no fix round and no third review, so writes 2 to 4 are **not
+   made**: clearing the stamps with no live fix plan would let the roll-up complete the project and its
+   goal. The orchestrator then lists the project, its open issues and the reason for the owner, and never
+   closes an issue to get past the cap.
+
+   **Why this order.** Until write 3, the newest `move` comment is the move into review and the stamps are
+   held, so the project stays in `projects_sent_back` and the roll-up leaves it alone. Writes 1 and 2 are made
+   while it is still listed, so a stop in them is found again by the next session, and a repeat finds the
+   issue and files nothing twice. The requirement is reset before write 3, so that the roll-up never sees a
+   project with every requirement done and no live plan. The move comment comes before the record, because
+   the record is the write that takes the project out of the list: if it were cleared first, the project
+   would leave the list while the move comment was still unwritten, and no later session would find it.
+
+   After write 4 the project is an ordinary `In Progress` project with no review stamps and a live fix plan:
+   the helper no longer lists it as sent back. The roll-up puts it `Completed` again when the fix plans are
+   done, and then the review (4.13) and the documentation (4.14) are written again, with the Documents
+   refreshed, because the clock of every Document is older than the new `reviewed_at`.
+
+A stop between write 3 and write 4 leaves an `In Progress` project that still holds its review stamps, with
+its newest `move` out of review: the helper reports the breach `reviewed-before-done` (G4), which names the
+half state, and a repeat reads the project (3.8) and writes only the record. A project that is **not** `In
+Progress`, in particular one still in `<status_project_in_review>`, is never taken in.
 
 **Failures:** see 3.4.
 
@@ -3202,9 +3430,10 @@ and the helper counts them.
 
 ### 4.18 Supersede a doc
 
-A Document that is replaced by a newer one is **superseded**, never deleted. The old Document stays. The
-orchestrator calls it, or the librarian when its report says it replaced a Document. A Document has no status
-move on Linear, so the supersede is two writes in text, in this order. The mark is the one of 1.7.
+A Document that is replaced by a newer one is **superseded**, never deleted. The old Document stays. **The
+librarian writes both Documents** (the new one and the superseded mark on the old one), and the orchestrator
+writes nothing for a supersede. A Document has no status move on Linear, so the supersede is two writes in
+text, in this order. The mark is the one of 1.7.
 
 1. **The new Document carries `Supersedes:`** with the address of the old one, on a line of its own. The new
    Document is written first (4.16), or, when the librarian already wrote it, only this line is added:
@@ -3367,8 +3596,10 @@ A shift is the orchestrator's unattended run. Kumiai keeps its events. On Linear
 comments on an Initiative, with the kinds of 1.6: `fact:shift-start` and `fact:shift-end`. The Initiative,
 the per-person rule, the newest rule and the cost are those of 4.20. **Nothing is kept in `.guild/`.**
 
-**The shift id** is the time of the start line, for example `2026-12-10T22:00:00Z`. Each of the two lines
-carries it, as the first words of its text: `shift <id>`.
+**The shift id** is `SHIFT-` and the compact UTC time of the start, for example `SHIFT-20261210T220000Z`: the
+time has no colons, so the same id is valid in the shift branch `guild/shift-20261210T220000Z`, and it is the
+form the local and Kumiai backends use. Each of the two lines carries it, as the first words of its text:
+`shift <id>`. The time stamp of the comment itself (`<time>`) keeps its ISO form (1.6).
 
 **Start.** Before it, run the open-shift test below. **A shift is open when a start record has no end record
 of the same shift id.** Read every `fact:shift-start` and `fact:shift-end` comment that matches the person
@@ -3376,14 +3607,22 @@ of the same shift id.** Read every `fact:shift-start` and `fact:shift-end` comme
 second shift while one is open.** Report the open one.
 
 ```json
-save_comment {"initiativeId": "<initiative>", "body": "guild:fact:shift-start orchestrator <time> shift <id> <facts>"}
+save_comment {"initiativeId": "<initiative>", "body": "guild:fact:shift-start orchestrator <time> shift <id> initiative \"<title>\" max_projects <n> max_minutes <n> branch guild/shift-<compact time>"}
 ```
 
 Returns: the id and the created time of the comment (unconfirmed).
 
+The text after the shift id has four fields, in this order: `initiative` and the exact title of the Initiative in
+double quotes, `max_projects` and `max_minutes` (whole numbers, the budget of the shift), and `branch` and the
+shift branch. They are the fields that `board-linear.md` and the shift skill write. The branch is `guild/shift-`
+and the compact time of the id, so the same time is in both.
+
 ```text
-guild:fact:shift-start orchestrator 2026-12-10T22:00:00Z shift 2026-12-10T22:00:00Z budget 4h, projects approved 2
+guild:fact:shift-start orchestrator 2026-12-10T22:00:00Z shift SHIFT-20261210T220000Z initiative "Session store" max_projects 3 max_minutes 120 branch guild/shift-20261210T220000Z
 ```
+
+**A resumed shift reads its budget from these fields** of the start record of the open shift: `max_projects`
+and `max_minutes`. It never asks for the budget again.
 
 **Resume.** The foundation has no kind for a shift that resumes (3.1). **A resumed shift writes no comment of
 its own:** it continues under the id of the open shift and carries that id on its end line. This is a gap for
@@ -3398,12 +3637,32 @@ save_comment {"initiativeId": "<initiative>", "body": "guild:fact:shift-end orch
 Returns: the id and the created time of the comment (unconfirmed).
 
 ```text
-guild:fact:shift-end orchestrator 2026-12-11T01:30:00Z shift 2026-12-10T22:00:00Z stop reason: every approved project is done
+guild:fact:shift-end orchestrator 2026-12-11T01:30:00Z shift SHIFT-20261210T220000Z stop reason: every approved project is done
 ```
+
+**The stall counter** (**unconfirmed**: no real run has used it yet, settled by PROJ-020). A shift that stops
+making progress counts its stalls. The one allowed form is a `log` comment on the Initiative, written by the
+orchestrator:
+
+```json
+save_comment {"initiativeId": "<initiative>", "body": "guild:log orchestrator <time> shift <id> stall <n>"}
+```
+
+Returns: the id and the created time of the comment (unconfirmed).
+
+```text
+guild:log orchestrator 2026-12-10T22:40:00Z shift SHIFT-20261210T220000Z stall 2
+```
+
+`<n>` is the count after this stall. **It is read** as the newest `log` comment of the Initiative whose text
+starts with `shift <id> stall`, for the id of the open shift; no such comment means the count is 0. A stall
+count is written as a new comment each time and never edited. **This is the one addition to the comment use of
+1.6:** that table lists `log` for a plan sub-issue, and 1.6 is not edited. The helper script reads the comment
+without a breach, because it parses the kind and not the row it sits on.
 
 **A lost response, or a repeat:** read the newest matching comment of the Initiative before a second one is
 written (3.5, item 6). A comment write is not idempotent, so a start that is already there is not written
-again.
+again. The same holds for a stall count: read the newest one first.
 
 ### 4.22 Daily reads
 
@@ -3425,7 +3684,7 @@ column are the output sections of the helper (1.8), spelled as the script prints
 | what to build now | `projects_ready`, then `plans_ready` |
 | waiting, running, stuck | `plans_blocked`, `plans_running`, `plans_stuck` |
 | to review, to document | `projects_to_review`, `projects_to_document` |
-| waiting for human review | `projects_for_human_review` (oldest first), `projects_sent_back`, and the fact `projects_for_human_review` of `brief.facts` |
+| waiting for human review | `projects_for_human_review` (oldest first; a Project is read as waiting from its Project status `<status_project_in_review>` alone, with no label and no comment), `projects_sent_back` (needs the Project comments of a candidate Send back, "The daily read and the validate read" below), and the fact `projects_for_human_review` of `brief.facts` |
 | goals that look complete | `goals_complete` (a row with `auto_close` false is left to a person) |
 | standing goals | the rows of `rows.goals` with `auto_close` false |
 | progress | `goal_progress`, `project_progress`, `requirement_progress` (their totals leave cancelled work out; the count of cancelled work is the fact `work_cancelled`) |
@@ -3465,20 +3724,22 @@ rules below. **A row that is not kept is never passed to the helper, never writt
 **The daily read and the validate read.** There are two reads, and the second holds the first.
 
 - **The daily read** is the rows above, with the comments and relations of every plan that is not `Done` and
-  not `Canceled`, and the descriptions that are missing. It answers every question of the table except the
-  last one. **On a daily read the session never reports `breaches` or `ok`,** because the comments they depend
+  not `Canceled`, **the comments of every candidate Send back** (a kept Project that is `In Progress` and whose
+  record has a `reviewed_at`, below), and the descriptions that are missing. It answers every question of the
+  table except the last one. **On a daily read the session never reports `breaches` or `ok`,** because the comments they depend
   on were not read.
 - **The validate read** is the daily read plus the comments that the checks of `docs/expectations.md` need: the
   comments of every `Done` plan (the `claim`, `log` and `finish` lines: the plan checks C3.a, and the reviewer
   rule G7), the comments of every cancelled row (the `cancelled` comment: G9), and the comments of every kept
-  Project (`reviewed`, `documented`, `approved` and the move comments). The breaches of 4.23 are read from the
+  Project (`reviewed`, `documented`, `approved` and the move comments; the daily read already has those of a
+  candidate Send back). The breaches of 4.23 are read from the
   output of the validate read only. The validate read is run before a review is recorded (4.13), after the
   last move of a shift, and when the owner asks for the breaches.
 
 | Input key | The call | The key of each row it fills |
 |---|---|---|
 | `initiatives` | `list_initiatives` (paged), `get_initiative` for a kept Initiative whose list row has no description | `id` is the exact title, `status`, `description`, `url`, times |
-| `projects` | `list_projects` (paged) for each kept Initiative, and `get_project` for a Project whose list row has no description | `id` is the identifier the tools show, `status`, `labels`, `description` (the Guild record), `initiative` |
+| `projects` | `list_projects` (paged) for each kept Initiative, and `get_project` for a Project whose list row has no description; `list_comments` for a candidate Send back (below) | `id` is the identifier the tools show, `status` (the Project status as Linear shows it: `<status_project_in_review>` reads as human review, 1.8), `labels`, `description` (the Guild record), `initiative`, and `comments` for a candidate Send back |
 | `issues` | `orca linear list-issues` (paged) for each kept Project, then the reads of "Plans, cheapest first" | `id` is the identifier, `status`, `labels`, `parent`, `project`, `description`, `relations`, `comments` |
 | `documents` | `list_documents` (paged), and `get_document` for a Document whose list row has no text | `id`, `title`, `content`, `url`, `project`, `status`, times |
 
@@ -3543,7 +3804,8 @@ Returns: the title and the text of the Document (unconfirmed).
 
 **The Guild record is cut in one place.** The description of a Project, from `list_projects` or `get_project`,
 goes to the helper whole, in the field `description`. The helper cuts the record from it with the fence of 1.5
-and reads no other text of the description. The session never parses the record by itself. The goal record
+and reads no other text of the description. The session never parses the record by itself, except to see whether
+its `reviewed_at` line has a value (a candidate Send back, above). The goal record
 of an Initiative is cut the same way (1.2). **The success criteria of a goal** are the one other thing the
 session cuts, by the rule of 1.2, and passes in `success_criteria`.
 
@@ -3571,6 +3833,18 @@ description (unconfirmed). The rest is read per row, and only where the answer n
   ```
 
   Returns: the row and its comments (unconfirmed). The rows fill `comments`.
+- **The daily read too: the comments of every candidate Send back.** A **candidate Send back** is a kept
+  Project whose status is `In Progress` and whose record has a value in its `reviewed_at` line. The owner
+  sends a project back by setting `In Progress` and writing a plain Project comment that starts with `Send
+  back:` (4.14). The helper sees a Send back only through the newest `move` comment of the Project (the move
+  into `for-human-review`) and that `Send back:` comment (1.8). **Without these comments the helper cannot
+  tell a sent-back project from a finished one:** when its requirements are done, it lists the move
+  `in-progress -> done` for it, and the roll-up (3.7) would put it `Completed` and then close its goal before the check-in sees the Send back. So
+  these comments are read on every daily read, with the same call as below, and the rows fill `comments` of
+  the Project. The session looks at one thing in the record to find a candidate: whether the `reviewed_at` line
+  has a value. The helper does all the reading of it. A Project in `<status_project_in_review>` is read from its
+  status alone: its comments are not needed on a daily read, and `waiting_since` then falls back to its updated
+  time.
 - **The validate read only: the comments of every kept Project, and of every cancelled goal.** They carry the
   `reviewed` and `documented` lines, the approval, the stops and the cancel reason of a Project or a goal.
   Orca reads issue comments only, so these are MCP reads:
@@ -3580,7 +3854,18 @@ description (unconfirmed). The rest is read per row, and only where the answer n
   ```
 
   Returns: the comments of the Project, newest by the rule of 1.6 (unconfirmed). The rows fill `comments` of the
-  Project.
+  Project. Pass every comment, the owner's `Send back:` comments too: they are plain comments and not guild
+  comments, so the helper reads them by their own small reader (1.8). Page to the end (3.4).
+
+  Two comments of a Project the owner sent back, as they fill `comments`:
+
+  ```text
+  {"id": "c7", "created_at": "2026-12-10T10:03:00Z", "body": "guild:move orchestrator 2026-12-10T10:03:00Z done -> for-human-review"}
+  {"id": "c8", "created_at": "2026-12-10T11:00:00Z", "body": "Send back: the login page needs a change"}
+  ```
+
+  With both, the helper lists the project in `projects_sent_back` with the `reason` `the login page needs a
+  change` and lists no move for it. With neither (the comments were not read) and every requirement done, it lists `in-progress -> done`.
 
   ```json
   list_comments {"initiativeId": "<initiative>"}
@@ -3599,6 +3884,7 @@ description (unconfirmed). The rest is read per row, and only where the answer n
   Returns: the row with its description (unconfirmed).
 - **The comments of a goal, of a project and of a requirement** are read on a daily read only when the answer
   needs them: the facts of a goal (4.20), the cancel reason of a row, and the move comments of rows that changed.
+  The one exception is the Project comments of a candidate Send back, which are always read (above).
 
 **The call count.** Every call of a read is counted, so the session can say how long the read will take before it
 starts.
@@ -3607,16 +3893,18 @@ starts.
   Initiative, plus one for each page of the issue list of each kept Project, plus one read of a plan with its
   comments and relations for each plan that is not done or cancelled, plus one description read for each guild
   issue and for each row whose list answer has no description, plus one `get_initiative` or `get_project` for
-  each Initiative or Project whose list row has no description, plus one for each page of Documents, plus one
-  `get_document` for each kept Document.
+  each Initiative or Project whose list row has no description, plus one `list_comments` for each candidate
+  Send back, plus one for each page of Documents, plus one `get_document` for each kept Document.
 - **The validate read** adds one read of the comments of a row for each `Done` plan and for each cancelled issue
-  row, one `list_comments` for each kept Project (this one also gives the reason of a cancelled Project),
-  and one `list_comments` for each cancelled goal.
+  row, one `list_comments` for each kept Project that is not a candidate Send back (this one also gives the
+  reason of a cancelled Project), and one `list_comments` for each cancelled goal.
 - **A worked count.** A board has 1 kept Initiative, 3 kept Projects, 40 live plans, 12 `Done` plans, 5 guild
   issues, 6 kept Documents, 1 page of Initiatives, 1 page of Projects, 4 pages of issues in all, 1 page of
-  Documents, and every list row holds its description. The daily read is 1 + 1 + 4 + 40 + 5 + 1 + 6 = 58
-  calls. The board also has 2 cancelled issue rows and 1 cancelled goal, so the validate read adds 12 + 2 + 3
-  (the kept Projects) + 1 = 18 calls, which is 76 calls before the helper runs.
+  Documents, and every list row holds its description. One of the 3 Projects is `In Progress` with a
+  `reviewed_at` (a candidate Send back). The daily read is 1 + 1 + 4 + 40 + 5 + 1 (the candidate) + 1 + 6 = 59
+  calls. The board also has 2 cancelled issue rows and 1 cancelled goal, so the validate read adds 12 + 2 + 2
+  (the other kept Projects) + 1 = 17 calls, which is 76 calls before the helper runs.
+- **The size limit is 40 calls.** See "A large board" below.
 
 **What moved since the last check-in.** The helper builds `recent_changes` from the move and cancel comments and
 from the updated time (4.19), cut at the mark of the last check-in (4.20), which the session passes as
@@ -3698,7 +3986,7 @@ the helper answers with `ok` true and the plan in `plans_running`.
         {
           "id": "c1",
           "created_at": "2026-12-10T08:00:00Z",
-          "body": "guild:claim developer 2026-12-10T08:00:00Z started"
+          "body": "guild:claim developer 2026-12-10T08:00:00Z"
         }
       ],
       "description": "files: src/store.rs\n\nWrite the store."
@@ -3869,9 +4157,17 @@ read the comments of each row that `rows` lists as cancelled, and take the newes
 - **Archived rows.** `orca linear list-issues` has `--include-archived`. Do not use it for a daily read: an
   archived row is outside the board, and putting it in the input would make a live row wait on it. Use it only to
   settle a lookup that found nothing (3.5), and report that you did.
-- **Hundreds of issues.** The read is already one chain for each kept Project, so a large board adds pages, not
-  a new method. No Project is dropped, a `Completed` one included, because the roll-up and the review lists
-  need its rows.
+- **A large board.** The read is already one chain for each kept Project, so a large board adds pages, not a
+  new method. No Project is dropped, a `Completed` one included, because the roll-up and the review lists need
+  its rows. **The limit is 40 calls for one read** (the count above). Above it, a full read after every
+  recorded result is too much. Then the roll-up after a recorded result (3.7) reads only the Project of that
+  result: its issue list (`--project`), the plans of it that are not `Done` and not `Canceled` with their
+  comments and relations, its description and, when it is a candidate Send back, its comments, and with them
+  the goal of that Project and the other Projects of the goal (only their list rows, with no plan read). The
+  session says so in one line: `Read only <project>: the full read is over 40 calls.` The helper is given only
+  those rows, so the session reads only `moves` and `projects_sent_back` from it, and reports no `breaches` or
+  `ok`. **The full
+  read is still made at the start of a session and for the validate read** (4.23).
 - **A rate limit** is waited out and the read continues from the last cursor (3.4).
 
 **Failures:** see 3.4. A read that fails halfway is repeated from its last cursor, and the helper is run only
@@ -3885,7 +4181,10 @@ The script is the same one that answers the daily reads, but **its breaches are 
 the validate read of 4.22**: the daily read plus the comments of every `Done` plan, of every cancelled row and
 of every kept Project. Without them the helper reports faults that are not there (a `Done` plan with no log, a
 cancelled row with no reason) and misses one that is (a reviewer who built a plan). So the session reports
-`breaches` and `ok` from the validate read only, and from no other.
+`breaches` and `ok` from the validate read only, and from no other. A project that waits for human review is
+read from its Project status `<status_project_in_review>` and from nothing else: no label is read or sent, and
+the Project comments of the validate read give the helper the move into review and the owner's `Send back:`
+comments (1.8).
 
 **Gap closed:** no database checks on Linear: the helper script lists the breaches of the fetched rows, and
 the orchestrator reports each one with its row and never works around it.
@@ -3954,10 +4253,11 @@ the first in its text:
 guild:cancelled orchestrator 2026-12-10T10:05:20Z by ABC-12: the owner dropped the export feature
 ```
 
-For a project, with MCP. **Read the project first,** as 4.3 does, because a project that is proposed or that
-waits for human review is the usual one to cancel, and the labels it carries must go with the cancel: the helper
-reads `Canceled` with a project label as a status that no table knows (`unknown:Canceled+proposed`, the breach
-`project.status`, G2), and then the project is not read as cancelled.
+For a project, with MCP. **Read the project first,** as 4.3 does, because a project that is proposed is the
+usual one to cancel, and the label it carries must go with the cancel: the helper reads `Canceled` with a
+project label as a status that no table knows (`unknown:Canceled+proposed`, the breach `project.status`, G2),
+and then the project is not read as cancelled. A project that waits for human review has no label to remove:
+it is the Project status `<status_project_in_review>` (1.3), and `Canceled` replaces it.
 
 ```json
 get_project {"id": "<project>"}
@@ -3970,15 +4270,14 @@ save_comment {"projectId": "<project>", "body": "guild:cancelled orchestrator <t
 ```
 
 Returns: the id of the comment (unconfirmed). Then the status and the labels in **one** write: the labels read,
-without `<label_project_proposed>` and without `<label_project_for_human_review>` (0.1, 1.3), and every other
-label kept:
+without `<label_project_proposed>` (0.1, 1.3), and every other label kept:
 
 ```json
-save_project {"id": "<project>", "state": "Canceled", "labels": ["<labels read, without proposed and for-human-review>"]}
+save_project {"id": "<project>", "state": "Canceled", "labels": ["<labels read, without proposed>"]}
 ```
 
-Returns: the Project as saved (unconfirmed). Read it back (3.6) and check the status and that neither project
-label is on it. The Project status `Canceled` is
+Returns: the Project as saved (unconfirmed). Read it back (3.6) and check the status and that the project
+label `proposed` is not on it. The Project status `Canceled` is
 **unconfirmed** (only `Backlog`, `Planned` and `In Progress` were seen, 0.5, settled by PROJ-020): a refusal of
 the word is a stop that names it (3.4.3).
 
@@ -4010,9 +4309,11 @@ and an issue linked to a cancelled plan only as its fix plan.
 
 **Refusals.** A row that is `Done` or already `Canceled` is not cancelled: stop and report. A goal that is
 `Completed` cannot be cancelled. **A plan that is `<status_in_progress>` may be cancelled, and it keeps its
-claim comment.** A builder that reads `Canceled` on its plan at the next read stops and reports it (4.9). A
-project the owner sent back, or one that waits for human review (4.14), is cancelled only when the user,
-present in the check-in, says to drop it. The guild never cancels or reopens it on its own.
+claim comment.** A builder that reads `Canceled` on its plan at the next read stops and reports it (4.9).
+**A project that waits for human review** (its status is `<status_project_in_review>`, 4.14) is cancelled
+only in a check-in, when the user is present and says to drop it. **In a shift it is never cancelled:** the
+check of this recipe stops, the shift reports the project as waiting for the user, and nothing is written. The
+same holds for a project the owner sent back. The guild never cancels or reopens either on its own.
 
 **A cancel that stops halfway** is finished by 3.8: read the rows again, finish from the top down, and read
 the newest `cancelled` comment of a row before writing it again, so the first comment is never written
@@ -4031,7 +4332,7 @@ orca linear issue <PLAN> --relations --json
 
 Returns: the relations of the plan, each with its type and the other issue (unconfirmed).
 
-**After the cancel,** run the roll-up (3.7): a cancelled child counts as finished for its parent, so the last
+**After the cancel,** run the roll-up (3.7; a cancel is a recorded result): a cancelled child counts as finished for its parent, so the last
 live child cancelled can finish the row above it, and the goal can then close (4.26).
 
 **Gap closed:** no cascade and no cancel reason on Linear: the reason is a `cancelled` comment on each row
@@ -4044,20 +4345,27 @@ does it. A reopen writes the status first (a plan first gets the orchestrator's 
 old claim cannot count the moment the plan is open again, 4.9), and then the `reopened` comment (its text is
 the guild word it goes back to) and the move comment (4.19). The status is the write that matters, and a stop
 before the two comments is finished by writing only the comments (3.8); a comment written before the status
-would say "reopened" about a row that is still cancelled. A reopen reopens nothing below the row.
+would say "reopened" about a row that is still cancelled. **The project row is the one exception:** it writes
+the record first, then the status. A project that is `Backlog` and still holds its old approval and review
+stamps would read as an approved project that was never proposed, so the stamps are cleared before the
+status moves. A stop between the two is finished by writing the status (3.8). A reopen reopens nothing below
+the row.
 
 | Level | The write | What it clears or keeps |
 |---|---|---|
 | goal | the record write: take the marker `<label_goal_cancelled>` off the `markers` line, and put `<label_goal_standing>` back when the cancel comment says it was a standing goal (4.24) | the Initiative keeps the status it had, so it reads `open` or `in-progress` again; `auto_close` is kept |
-| project | read the project first (below), then the record write that clears `approved_by`, `approved_at`, `reviewed_by`, `reviewed_at` and `documented_at`, then `save_project` with `"state": "Backlog"` and the labels read, without `<label_project_proposed>` and `<label_project_for_human_review>` | it is a `draft`: it is proposed (4.3) and approved (4.4) again |
+| project | read the project first (below), then the record write that clears `approved_by`, `approved_at`, `reviewed_by`, `reviewed_at` and `documented_at`, then `save_project` with `"state": "Backlog"` and the labels read, without `<label_project_proposed>` | it is a `draft`: it is proposed (4.3) and approved (4.4) again |
 | goal that was closed (the Initiative is `Completed`) | `save_initiative` with the status `Active` when a project of it is `In Progress` or `Completed`, else `Planned` (0.5) | the record is untouched, so the markers and `auto_close` are kept; the roll-up closes it again when it is complete (3.7, 4.26) |
 | requirement | `orca linear status set` to `<status_todo>` | its plans stay `Canceled` until each is reopened |
 | plan | a `release` comment by the orchestrator, then `orca linear status set` to `<status_todo>` | the old claim no longer counts (4.9) |
 
 **The order is from the top.** A plan waits for its requirement, a requirement for its project, and a project
 for its goal. **A live row is never put under a cancelled parent.** Before each write read the parent and
-check its status. If the parent is `Canceled` (or `Completed` for a goal), stop and name the parent to
-reopen first.
+check its status. **The reopen is refused** while the parent is `Canceled`, and while the parent is done: a
+requirement under a `Completed` project, or a plan under a requirement that is `<status_done>`, because a live
+row under a finished parent breaks the rule that a done parent has no live child (G5, as Kumiai refuses it).
+A goal parent is refused when it is `Completed` too. Stop and name the parent. A parent that is `Canceled` is
+reopened first. For a `Completed` project the way back is a fix round (4.12), not a reopen of its children.
 
 ```bash
 orca linear issue <REQ> --json
@@ -4067,19 +4375,19 @@ Returns: the state of the parent requirement (unconfirmed). A project parent is 
 (4.2), and a goal parent with `get_initiative` (3.7).
 
 **The reopen of a project reads it first,** as the cancel does (4.24), because a project cancelled before that
-fix may still carry a project label, and `Backlog` with `<label_project_proposed>` would read as a proposed
-project, not as a draft:
+fix may still carry the project label `proposed`, and `Backlog` with `<label_project_proposed>` would read as a
+proposed project, not as a draft:
 
 ```json
 get_project {"id": "<project>"}
 ```
 
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
-status is `Canceled`. Then the record write, and then the status with the labels read, without the two project
-labels:
+status is `Canceled`. Then the record write, and then the status with the labels read, without the project
+label `proposed`:
 
 ```json
-save_project {"id": "<project>", "state": "Backlog", "labels": ["<labels read, without proposed and for-human-review>"]}
+save_project {"id": "<project>", "state": "Backlog", "labels": ["<labels read, without proposed>"]}
 ```
 
 Returns: the Project as saved (unconfirmed). Read it back and check the status and the labels (3.6).
@@ -4133,8 +4441,8 @@ a project and an Initiative.
 **The issues that the cancel closed stay `Canceled`** until each is reopened through 4.12, which is refused
 while its work is still cancelled. Reopening the work alone never reopens an issue.
 
-**A project the owner sent back, and a project that waits for human review,** is never reopened or cancelled
-by the guild on its own (4.14, 4.24).
+**A project the owner sent back, and a project that waits for human review (the status
+`<status_project_in_review>`),** is never reopened or cancelled by the guild on its own (4.14, 4.24).
 
 **Failures:** see 3.4. A reopen that stops halfway is finished by 3.8.
 
@@ -4166,14 +4474,23 @@ Not applicable on Linear: importing a local or Kumiai board into Linear is not s
 
 - Do not edit `kumiai.md`, `queries.md` or any local or Kumiai text for the sake of Linear: this page is
   the only place that speaks of the Linear backend.
-- Initiatives are proven only by a create. The setup check (0.6) can read the Initiatives list and see
-  that they are not available, but it cannot see that they work, so it prints "not proven" and never
-  creates one to find out.
+- Initiatives are proven only by a create. The setup check (0.6) does not read the Initiatives list at all
+  (step e): only the first create proves them, so it prints "not proven" and never creates one to find out.
+- Human review needs the Project status `<status_project_in_review>` (default `In Review`) in the workspace.
+  No tool reads the Project statuses, so setup cannot check it, and the first write that sets it (4.14) is
+  the first proof. When that write is refused or the status is unknown, the recipe stops with the message
+  of 0.6. The status and the write are **unconfirmed until the sandbox run (PROJ-020)**. There is no label
+  for human review and no fallback to one.
+- The owner's Mark done and Send back are done in Linear and are not guild writes (4.14). A Send back is
+  seen only when the daily read holds the Project comments (4.22). A project in `<status_project_in_review>`
+  is frozen: no recipe moves it, writes under it or lets the roll-up move it.
 - Recent activity is not a full history (4.19): nothing checks who made a move, and a status that a person
   moved by hand in Linear has no move comment, so it shows only by its updated time.
 - No write is atomic and Linear refuses no write (0.4). A recipe that writes more than one thing is finished
   by reading and writing again (3.8), and the helper script reports what an interrupted write left behind.
 - A shift that resumes writes no comment, because the comment grammar has no kind for it (4.21).
+- The stall counter of a shift is a `log` comment on the Initiative (4.21). That form is **unconfirmed**: no
+  real run has written or read it yet (PROJ-020).
 - Two builders with the same agent name cannot be told apart by their claims (4.9): a claim has no text, so
   both read the earliest live claim as their own. The parallel shape must give each builder a distinct agent
   name. Whether the claim should carry a run id is an owner decision, not made here.

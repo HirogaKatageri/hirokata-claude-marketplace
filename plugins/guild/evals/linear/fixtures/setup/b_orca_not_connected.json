@@ -10,10 +10,29 @@
         "ok": false,
         "error": "Linear is not signed in on this computer."
       }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop b Orca has no Linear connected: `orca linear team list` failed. Connect Linear in Orca, then run the check again."
+    "stdout": "stop b Orca is installed but Linear is not connected: \"orca linear team list\" returned no team. Connect Linear in Orca.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

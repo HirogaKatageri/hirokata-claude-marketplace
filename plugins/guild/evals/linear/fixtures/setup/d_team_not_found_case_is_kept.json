@@ -54,15 +54,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "proposed"
     ]
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop d team ima not found, these teams exist: IMA, ABC. Set linear.team in .guild/config.yaml to one of them, then run the check again."
+    "stdout": "stop d Team \"ima\" from .guild/config.yaml was not found in Linear. Teams found: IMA, ABC.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

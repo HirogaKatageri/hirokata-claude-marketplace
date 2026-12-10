@@ -1,10 +1,8 @@
 {
-  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6; an initiatives answer of any kind is ignored (linear.md 0.6, step e)",
   "answers": {
     "config": {
-      "team": "IMA",
-      "label_project_proposed": "pending",
-      "label_project_for_human_review": "waiting"
+      "team": "IMA"
     },
     "orca": {
       "found": true,
@@ -42,28 +40,12 @@
       }
     },
     "initiatives": {
-      "ok": true
-    },
-    "team_states": [
-      "Backlog",
-      "Todo",
-      "In Progress",
-      "Done",
-      "Canceled"
-    ],
-    "project_statuses": [
-      "Backlog",
-      "Planned",
-      "In Progress",
-      "Completed",
-      "Canceled"
-    ],
-    "project_labels": [
-      "pending"
-    ]
+      "ok": false,
+      "error": "Rate limit exceeded: upgrade your plan or retry in 30 seconds"
+    }
   },
   "expect": {
-    "exit": 0,
-    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them); project labels to create: waiting"
+    "exit": 3,
+    "stdout": "ask f"
   }
 }

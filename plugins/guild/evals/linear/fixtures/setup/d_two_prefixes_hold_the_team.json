@@ -61,15 +61,15 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ],
     "project_labels": [
-      "proposed",
-      "for-human-review"
+      "proposed"
     ]
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop d team IMA is in the team list of more than one Linear MCP prefix: mcp__linear, plugin_guild_linear. Use one prefix: remove the server that does not belong, then run the check again."
+    "stdout": "stop d Team \"IMA\" is in the team list of more than one Linear MCP prefix: mcp__linear, plugin_guild_linear. Use one prefix: remove the server that does not belong.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

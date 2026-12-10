@@ -54,7 +54,8 @@
       "Planned",
       "In Progress",
       "Completed",
-      "Canceled"
+      "Canceled",
+      "In Review"
     ]
   },
   "expect": {

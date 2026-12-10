@@ -569,7 +569,9 @@ class GrammarOwnershipTest(guard.GuardedTestCase):
 
     def test_every_reader_of_a_comment_goes_through_the_parser(self):
         """The functions that read a comment text (claim, move, cancel reason, facts, recent changes) call
-        `parse_comment`, `newest` or `of_kind`: no function reads `body` of a comment except the parser."""
+        `parse_comment`, `newest` or `of_kind`: no function reads `body` of a comment except the parser,
+        and `send_back_comments`, which reads the owner's plain `Send back:` Project comments (they are not
+        guild comments and have no grammar)."""
         tree = ast.parse(cases.script_source())
         readers = set()
         for function in (node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)):
@@ -580,7 +582,7 @@ class GrammarOwnershipTest(guard.GuardedTestCase):
                     readers.add(function.name)
 
         self.assertIn("parse_comment", readers)
-        self.assertLessEqual(readers, {"parse_comment", "supersedes", "doc_links"})
+        self.assertLessEqual(readers, {"parse_comment", "send_back_comments", "supersedes", "doc_links"})
 
 
 if __name__ == "__main__":
