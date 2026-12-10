@@ -1,0 +1,40 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys); the error text is hand-made (the real MCP text is unconfirmed)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "IMA",
+            "name": "Team IMA"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "mcp__linear": {
+          "team_list": {
+            "ok": false,
+            "error": "Authentication required"
+          }
+        },
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": false,
+            "error": "Authentication required"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop c The Linear MCP server is not signed in: no Linear MCP tool answered under any prefix of section 0.2. Sign in with /mcp, or add the server at project scope, then run the check again. Prefixes tried: mcp__linear, plugin_guild_linear."
+  }
+}

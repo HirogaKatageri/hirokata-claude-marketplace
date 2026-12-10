@@ -1,0 +1,20 @@
+{
+  "source": "hand-made on 2026-12-10; the error text is the message linear.md 0.4 records as seen from a real Orca with no Linear connected (code linear_not_connected); the version is the one linear.md 0.3 names (Orca 1.4.267)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "version": "1.4.267",
+      "team_list": {
+        "ok": false,
+        "error": "Linear is not signed in on this computer."
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop b Orca has no Linear connected: `orca linear team list` failed. Connect Linear in Orca, then run the check again. Orca version: 1.4.267. An Orca that is too old has no `orca linear`: update Orca."
+  }
+}

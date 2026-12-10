@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Linear backend foundation (PROJ-014, for `backend: linear`).** The new page
+  `skills/warehouse/references/linear.md` holds the config reader, the three tool prefixes, the split
+  between `orca linear` and the Linear MCP tools, the error table, the status and priority tables,
+  the Guild record, and the comment and Document title grammars. `linear-setup-check.py` decides what
+  a session is missing (Orca, Orca without Linear, MCP not signed in, team, Initiatives, statuses)
+  and makes no call. The plugin `.mcp.json` declares the hosted `linear` server. Facts that were not
+  read from a real tool are marked unconfirmed until the sandbox run. Unit tests with mocked calls
+  are in `evals/linear/`. Local and Kumiai text is unchanged.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,

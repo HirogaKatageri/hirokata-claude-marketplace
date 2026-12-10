@@ -1,0 +1,19 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": false,
+        "error": "x"
+      }
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop b Orca has no Linear connected: `orca linear team list` failed. Connect Linear in Orca, then run the check again."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "source": "hand-made",
+  "stdin": "{\"config\": {\"team\": \"IMA\"}, \"orca\": {\"found\": true, \"team_list\": {\"teams\": []}}}",
+  "expect": {
+    "exit": 2,
+    "stdout": ""
+  }
+}

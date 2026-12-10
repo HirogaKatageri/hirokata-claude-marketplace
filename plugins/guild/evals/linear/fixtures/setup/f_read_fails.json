@@ -1,0 +1,65 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "IMA",
+            "name": "Team IMA"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": {
+      "ok": false,
+      "error": "boom"
+    },
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled"
+    ],
+    "project_labels": [
+      "proposed",
+      "for-human-review"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop f could not read the statuses of team IMA: boom. Run the check again when `orca linear team states --team IMA` works."
+  }
+}

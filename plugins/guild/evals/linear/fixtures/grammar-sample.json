@@ -1,0 +1,618 @@
+{
+  "source": "Hand-made on 2026-12-10, modelled on the answer fields of the Linear MCP list_comments tool (id, body, createdAt) and list_documents tool (id, title, content, url) and on the comments of `orca linear issue <id> --comments --json`. It was NOT read from a live answer: Orca had no Linear connected and the Linear MCP tool schemas were not readable where it was written. The shape is unconfirmed, settled by the sandbox project (PROJ-020). The `row`, `rowType`, `expect` and `outcome` fields are not part of a Linear answer: they are added for the tests. `row` is an issue identifier, or `project:<name>` or `initiative:<name>`.",
+  "grammar": "plugins/guild/skills/warehouse/references/linear.md sections 1.6 and 1.7",
+  "comments": [
+    {
+      "id": "7c1e0001-0000-4000-8000-000000000001",
+      "createdAt": "2026-12-10T09:00:00.000Z",
+      "row": "IMA-124",
+      "rowType": "issue",
+      "body": "guild:claim developer-svelte 2026-12-10T09:00:00Z",
+      "expect": {
+        "kind": "claim",
+        "agent": "developer-svelte",
+        "time": "2026-12-10T09:00:00Z",
+        "text": ""
+      }
+    },
+    {
+      "id": "7c1e0002-0000-4000-8000-000000000002",
+      "createdAt": "2026-12-10T09:30:00.000Z",
+      "row": "IMA-124",
+      "rowType": "issue",
+      "body": "guild:release orchestrator 2026-12-10T09:30:00Z the builder stopped, the plan is open again",
+      "expect": {
+        "kind": "release",
+        "agent": "orchestrator",
+        "time": "2026-12-10T09:30:00Z",
+        "text": "the builder stopped, the plan is open again"
+      }
+    },
+    {
+      "id": "7c1e0003-0000-4000-8000-000000000003",
+      "createdAt": "2026-12-10T09:12:44.000Z",
+      "row": "IMA-124",
+      "rowType": "issue",
+      "body": "guild:log developer-svelte 2026-12-10T09:12:44Z Wrote src/lib/session.ts with createSession\nThe lines below the first one are free text. Readers do not parse them: | ` ; are fine here.",
+      "expect": {
+        "kind": "log",
+        "agent": "developer-svelte",
+        "time": "2026-12-10T09:12:44Z",
+        "text": "Wrote src/lib/session.ts with createSession"
+      }
+    },
+    {
+      "id": "7c1e0004-0000-4000-8000-000000000004",
+      "createdAt": "2026-12-10T09:40:10.000Z",
+      "row": "IMA-124",
+      "rowType": "issue",
+      "body": "guild:finish developer-svelte 2026-12-10T09:40:10Z Done: IMA-117 criteria 1 to 3 met",
+      "expect": {
+        "kind": "finish",
+        "agent": "developer-svelte",
+        "time": "2026-12-10T09:40:10Z",
+        "text": "Done: IMA-117 criteria 1 to 3 met"
+      }
+    },
+    {
+      "id": "7c1e0005-0000-4000-8000-000000000005",
+      "createdAt": "2026-12-10T09:41:00.000Z",
+      "row": "IMA-117",
+      "rowType": "issue",
+      "body": "guild:move orchestrator 2026-12-10T09:41:00Z in-progress -> done",
+      "expect": {
+        "kind": "move",
+        "agent": "orchestrator",
+        "time": "2026-12-10T09:41:00Z",
+        "text": "in-progress -> done"
+      }
+    },
+    {
+      "id": "7c1e0006-0000-4000-8000-000000000006",
+      "createdAt": "2026-12-10T03:26:43.000Z",
+      "row": "project:guild-linear-sandbox",
+      "rowType": "project",
+      "body": "guild:approved orchestrator 2026-12-10T03:26:43Z user",
+      "expect": {
+        "kind": "approved",
+        "agent": "orchestrator",
+        "time": "2026-12-10T03:26:43Z",
+        "text": "user"
+      }
+    },
+    {
+      "id": "7c1e0007-0000-4000-8000-000000000007",
+      "createdAt": "2026-12-10T10:05:00.000Z",
+      "row": "IMA-118",
+      "rowType": "issue",
+      "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z the owner dropped the export feature",
+      "expect": {
+        "kind": "cancelled",
+        "agent": "orchestrator",
+        "time": "2026-12-10T10:05:00Z",
+        "text": "the owner dropped the export feature"
+      }
+    },
+    {
+      "id": "7c1e0008-0000-4000-8000-000000000008",
+      "createdAt": "2026-12-10T10:20:00.000Z",
+      "row": "IMA-118",
+      "rowType": "issue",
+      "body": "guild:reopened user 2026-12-10T10:20:00Z open",
+      "expect": {
+        "kind": "reopened",
+        "agent": "user",
+        "time": "2026-12-10T10:20:00Z",
+        "text": "open"
+      }
+    },
+    {
+      "id": "7c1e0009-0000-4000-8000-000000000009",
+      "createdAt": "2026-12-10T09:50:00.000Z",
+      "row": "project:guild-linear-sandbox",
+      "rowType": "project",
+      "body": "guild:stopped orchestrator 2026-12-10T09:50:00Z IMA-117 contradicts IMA-120 on session length",
+      "expect": {
+        "kind": "stopped",
+        "agent": "orchestrator",
+        "time": "2026-12-10T09:50:00Z",
+        "text": "IMA-117 contradicts IMA-120 on session length"
+      }
+    },
+    {
+      "id": "7c1e0010-0000-4000-8000-000000000010",
+      "createdAt": "2026-12-10T09:55:00.000Z",
+      "row": "IMA-124",
+      "rowType": "issue",
+      "body": "guild:failed orchestrator 2026-12-10T09:55:00Z the tests fail on the second run",
+      "expect": {
+        "kind": "failed",
+        "agent": "orchestrator",
+        "time": "2026-12-10T09:55:00Z",
+        "text": "the tests fail on the second run"
+      }
+    },
+    {
+      "id": "7c1e0011-0000-4000-8000-000000000011",
+      "createdAt": "2026-12-10T09:15:00.000Z",
+      "row": "project:guild-linear-sandbox",
+      "rowType": "project",
+      "body": "guild:reviewed orchestrator 2026-12-10T09:15:00Z reviewer round 1",
+      "expect": {
+        "kind": "reviewed",
+        "agent": "orchestrator",
+        "time": "2026-12-10T09:15:00Z",
+        "text": "reviewer round 1"
+      }
+    },
+    {
+      "id": "7c1e0012-0000-4000-8000-000000000012",
+      "createdAt": "2026-12-10T10:02:30.000Z",
+      "row": "project:guild-linear-sandbox",
+      "rowType": "project",
+      "body": "guild:documented orchestrator 2026-12-10T10:02:30Z [technical][auth, sessions] Session store",
+      "expect": {
+        "kind": "documented",
+        "agent": "orchestrator",
+        "time": "2026-12-10T10:02:30Z",
+        "text": "[technical][auth, sessions] Session store"
+      }
+    },
+    {
+      "id": "7c1e0013-0000-4000-8000-000000000013",
+      "createdAt": "2026-12-10T10:30:00.000Z",
+      "row": "IMA-131",
+      "rowType": "issue",
+      "body": "guild:closed orchestrator 2026-12-10T10:30:00Z duplicate of IMA-131",
+      "expect": {
+        "kind": "closed",
+        "agent": "orchestrator",
+        "time": "2026-12-10T10:30:00Z",
+        "text": "duplicate of IMA-131"
+      }
+    },
+    {
+      "id": "7c1e0014-0000-4000-8000-000000000014",
+      "createdAt": "2026-12-10T08:00:00.000Z",
+      "row": "initiative:guild-linear-sandbox",
+      "rowType": "initiative",
+      "body": "guild:fact:last-checkin orchestrator 2026-12-10T08:00:00Z plans done 4, issues open 2",
+      "expect": {
+        "kind": "fact:last-checkin",
+        "agent": "orchestrator",
+        "time": "2026-12-10T08:00:00Z",
+        "text": "plans done 4, issues open 2"
+      }
+    },
+    {
+      "id": "7c1e0015-0000-4000-8000-000000000015",
+      "createdAt": "2026-12-10T22:00:00.000Z",
+      "row": "initiative:guild-linear-sandbox",
+      "rowType": "initiative",
+      "body": "guild:fact:shift-start orchestrator 2026-12-10T22:00:00Z projects approved 2",
+      "expect": {
+        "kind": "fact:shift-start",
+        "agent": "orchestrator",
+        "time": "2026-12-10T22:00:00Z",
+        "text": "projects approved 2"
+      }
+    },
+    {
+      "id": "7c1e0016-0000-4000-8000-000000000016",
+      "createdAt": "2026-12-11T01:30:00.000Z",
+      "row": "initiative:guild-linear-sandbox",
+      "rowType": "initiative",
+      "body": "guild:fact:shift-end orchestrator 2026-12-11T01:30:00Z stop reason: every approved project is done",
+      "expect": {
+        "kind": "fact:shift-end",
+        "agent": "orchestrator",
+        "time": "2026-12-11T01:30:00Z",
+        "text": "stop reason: every approved project is done"
+      }
+    }
+  ],
+  "invalid": {
+    "comments": [
+      {
+        "name": "wrong time (no Z)",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0001",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim developer 2026-12-10T09:00:00"
+        }
+      },
+      {
+        "name": "wrong time (date only)",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0002",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim developer 2026-12-10"
+        }
+      },
+      {
+        "name": "missing agent",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0003",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim 2026-12-10T09:00:00Z"
+        }
+      },
+      {
+        "name": "agent with a space",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0004",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim dev eloper 2026-12-10T09:00:00Z"
+        }
+      },
+      {
+        "name": "agent with a slash",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0005",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim dev/eloper 2026-12-10T09:00:00Z"
+        }
+      },
+      {
+        "name": "agent with a capital",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0006",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:claim Developer 2026-12-10T09:00:00Z"
+        }
+      },
+      {
+        "name": "unknown kind",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0007",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:nap developer 2026-12-10T09:00:00Z sleeping"
+        }
+      },
+      {
+        "name": "unknown fact kind",
+        "outcome": "refused",
+        "comment": {
+          "id": "bad-0008",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "initiative:guild-linear-sandbox",
+          "body": "guild:fact:other orchestrator 2026-12-10T09:00:00Z x"
+        }
+      },
+      {
+        "name": "not a guild comment",
+        "outcome": "ignored",
+        "comment": {
+          "id": "bad-0009",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "Looks good to me, please merge."
+        }
+      },
+      {
+        "name": "guild word that is not the first token",
+        "outcome": "ignored",
+        "comment": {
+          "id": "bad-0010",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-124",
+          "body": "see guild:claim developer 2026-12-10T09:00:00Z"
+        }
+      },
+      {
+        "name": "cancelled with an empty reason",
+        "outcome": "refused",
+        "reasonRule": true,
+        "comment": {
+          "id": "bad-0011",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-118",
+          "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z"
+        }
+      },
+      {
+        "name": "cancelled with a blank reason",
+        "outcome": "refused",
+        "reasonRule": true,
+        "comment": {
+          "id": "bad-0012",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-118",
+          "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z    "
+        }
+      },
+      {
+        "name": "cancelled with a reason of 501 characters",
+        "outcome": "refused",
+        "reasonRule": true,
+        "comment": {
+          "id": "bad-0013",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-118",
+          "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "name": "closed with an empty reason",
+        "outcome": "refused",
+        "reasonRule": true,
+        "comment": {
+          "id": "bad-0014",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-131",
+          "body": "guild:closed orchestrator 2026-12-10T10:30:00Z"
+        }
+      },
+      {
+        "name": "closed with a reason of 501 characters",
+        "outcome": "refused",
+        "reasonRule": true,
+        "comment": {
+          "id": "bad-0015",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-131",
+          "body": "guild:closed orchestrator 2026-12-10T10:30:00Z aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    ],
+    "comment_boundaries": [
+      {
+        "name": "cancelled with a reason of 1 character",
+        "outcome": "accepted",
+        "comment": {
+          "id": "ok-0001",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-118",
+          "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z x"
+        }
+      },
+      {
+        "name": "cancelled with a reason of 500 characters",
+        "outcome": "accepted",
+        "comment": {
+          "id": "ok-0002",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-118",
+          "body": "guild:cancelled orchestrator 2026-12-10T10:05:00Z aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "name": "closed with a reason of 1 character",
+        "outcome": "accepted",
+        "comment": {
+          "id": "ok-0003",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-131",
+          "body": "guild:closed orchestrator 2026-12-10T10:30:00Z x"
+        }
+      },
+      {
+        "name": "closed with a reason of 500 characters",
+        "outcome": "accepted",
+        "comment": {
+          "id": "ok-0004",
+          "createdAt": "2026-12-10T09:00:00.000Z",
+          "row": "IMA-131",
+          "body": "guild:closed orchestrator 2026-12-10T10:30:00Z aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    ],
+    "titles": [
+      {
+        "name": "unknown kind",
+        "title": "[memo][auth] Session store"
+      },
+      {
+        "name": "no keyword",
+        "title": "[decision][] Session store"
+      },
+      {
+        "name": "no keyword block",
+        "title": "[decision] Session store"
+      },
+      {
+        "name": "uppercase keyword",
+        "title": "[decision][Auth] Session store"
+      },
+      {
+        "name": "keyword separated by a comma only",
+        "title": "[decision][auth,sessions] Session store"
+      },
+      {
+        "name": "missing closing bracket",
+        "title": "[decision][auth, sessions Session store"
+      },
+      {
+        "name": "missing opening bracket",
+        "title": "decision][auth] Session store"
+      },
+      {
+        "name": "no title after the keywords",
+        "title": "[decision][auth] "
+      }
+    ]
+  },
+  "documents": [
+    {
+      "id": "d0c00001-0000-4000-8000-000000000001",
+      "title": "[business][onboarding, goals] What the owner wants from onboarding",
+      "content": "Plain business text.",
+      "kind": "business",
+      "expect": {
+        "kind": "business",
+        "keywords": [
+          "onboarding",
+          "goals"
+        ],
+        "title": "What the owner wants from onboarding"
+      }
+    },
+    {
+      "id": "d0c00002-0000-4000-8000-000000000002",
+      "title": "[technical][auth, sessions] How sessions are stored",
+      "content": "Plain technical text.",
+      "kind": "technical",
+      "expect": {
+        "kind": "technical",
+        "keywords": [
+          "auth",
+          "sessions"
+        ],
+        "title": "How sessions are stored"
+      }
+    },
+    {
+      "id": "d0c00003-0000-4000-8000-000000000003",
+      "title": "[decision][auth, sessions] Session store: use the database",
+      "content": "Decision text.\n\nSuperseded by: https://linear.app/example/document/session-store-v2-0002",
+      "kind": "decision",
+      "expect": {
+        "kind": "decision",
+        "keywords": [
+          "auth",
+          "sessions"
+        ],
+        "title": "Session store: use the database"
+      },
+      "url": "https://linear.app/example/document/session-store-0001"
+    },
+    {
+      "id": "d0c00004-0000-4000-8000-000000000004",
+      "title": "[decision][auth, sessions, redis] Session store: use Redis",
+      "content": "Decision text.\n\nSupersedes: https://linear.app/example/document/session-store-0001",
+      "kind": "decision",
+      "expect": {
+        "kind": "decision",
+        "keywords": [
+          "auth",
+          "sessions",
+          "redis"
+        ],
+        "title": "Session store: use Redis"
+      },
+      "url": "https://linear.app/example/document/session-store-v2-0002"
+    },
+    {
+      "id": "d0c00005-0000-4000-8000-000000000005",
+      "title": "[research][linear] What Linear can hold",
+      "content": "Research text.",
+      "kind": "research",
+      "expect": {
+        "kind": "research",
+        "keywords": [
+          "linear"
+        ],
+        "title": "What Linear can hold"
+      }
+    },
+    {
+      "id": "d0c00006-0000-4000-8000-000000000006",
+      "title": "[runbook][release] How to release the plugin",
+      "content": "Runbook text.",
+      "kind": "runbook",
+      "expect": {
+        "kind": "runbook",
+        "keywords": [
+          "release"
+        ],
+        "title": "How to release the plugin"
+      }
+    },
+    {
+      "id": "d0c00007-0000-4000-8000-000000000007",
+      "title": "[reference][orca, linear] Orca commands for Linear",
+      "content": "Reference text.",
+      "kind": "reference",
+      "expect": {
+        "kind": "reference",
+        "keywords": [
+          "orca",
+          "linear"
+        ],
+        "title": "Orca commands for Linear"
+      }
+    }
+  ],
+  "ordering": [
+    {
+      "name": "equal createdAt: the larger id is newer",
+      "kind": "log",
+      "row": "IMA-124",
+      "newest_id": "00000000-0000-4000-8000-000000000002",
+      "comments": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "createdAt": "2026-12-10T09:12:44.000Z",
+          "row": "IMA-124",
+          "body": "guild:log developer-svelte 2026-12-10T09:12:44Z first line of work"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "createdAt": "2026-12-10T09:12:44.000Z",
+          "row": "IMA-124",
+          "body": "guild:log developer-svelte 2026-12-10T09:12:44Z second line of work"
+        }
+      ]
+    },
+    {
+      "name": "the written time is not used: clock skew",
+      "kind": "log",
+      "row": "IMA-124",
+      "newest_id": "00000000-0000-4000-8000-0000000000b2",
+      "comments": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000b1",
+          "createdAt": "2026-12-10T09:10:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:log developer-svelte 2026-12-10T23:59:59Z written by a clock that runs fast"
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000b2",
+          "createdAt": "2026-12-10T09:20:00.000Z",
+          "row": "IMA-124",
+          "body": "guild:log developer-svelte 2026-12-10T08:00:00Z written by a clock that runs slow"
+        }
+      ]
+    },
+    {
+      "name": "newest of its kind among other kinds",
+      "kind": "fact:last-checkin",
+      "row": "initiative:guild-linear-sandbox",
+      "newest_id": "00000000-0000-4000-8000-0000000000c3",
+      "comments": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000c1",
+          "createdAt": "2026-12-09T08:00:00.000Z",
+          "row": "initiative:guild-linear-sandbox",
+          "body": "guild:fact:last-checkin orchestrator 2026-12-09T08:00:00Z plans done 2"
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000c2",
+          "createdAt": "2026-12-11T08:00:00.000Z",
+          "row": "initiative:guild-linear-sandbox",
+          "body": "guild:fact:shift-end orchestrator 2026-12-11T08:00:00Z stop reason: done"
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000000c3",
+          "createdAt": "2026-12-10T08:00:00.000Z",
+          "row": "initiative:guild-linear-sandbox",
+          "body": "guild:fact:last-checkin orchestrator 2026-12-10T08:00:00Z plans done 4, issues open 2"
+        }
+      ]
+    }
+  ]
+}

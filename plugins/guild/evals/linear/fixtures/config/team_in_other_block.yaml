@@ -1,0 +1,6 @@
+# case: a team line inside another block is not the linear team
+backend: linear
+kumiai:
+  team: WRONG
+linear:
+  status_todo: Todo

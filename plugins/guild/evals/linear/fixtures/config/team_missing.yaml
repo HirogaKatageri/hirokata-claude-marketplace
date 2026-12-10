@@ -1,0 +1,4 @@
+# case: backend linear, a linear block with no team line
+backend: linear
+linear:
+  status_todo: Todo

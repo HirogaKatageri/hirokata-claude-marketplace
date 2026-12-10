@@ -1,0 +1,6 @@
+# case: a kumiai block next to backend linear is ignored
+backend: linear
+kumiai:
+  workspace: abc
+linear:
+  team: IMA

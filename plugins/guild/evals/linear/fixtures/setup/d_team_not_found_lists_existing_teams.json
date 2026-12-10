@@ -1,0 +1,68 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          },
+          {
+            "key": "DEF",
+            "name": "Team DEF"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              },
+              {
+                "key": "DEF",
+                "name": "Team DEF"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done",
+      "Canceled"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled"
+    ],
+    "project_labels": [
+      "proposed",
+      "for-human-review"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop d team IMA not found, these teams exist: ABC, DEF. Set linear.team in .guild/config.yaml to one of them, then run the check again."
+  }
+}

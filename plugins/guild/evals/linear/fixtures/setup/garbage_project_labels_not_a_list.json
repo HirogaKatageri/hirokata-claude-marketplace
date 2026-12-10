@@ -1,0 +1,8 @@
+{
+  "source": "hand-made",
+  "stdin": "{\"config\": {\"team\": \"IMA\"}, \"orca\": {\"found\": true, \"team_list\": {\"ok\": true, \"teams\": [{\"key\": \"IMA\", \"name\": \"Team IMA\"}, {\"key\": \"ABC\", \"name\": \"Team ABC\"}]}}, \"mcp\": {\"prefixes\": {\"plugin_guild_linear\": {\"team_list\": {\"ok\": true, \"teams\": [{\"key\": \"IMA\", \"name\": \"Team IMA\"}, {\"key\": \"ABC\", \"name\": \"Team ABC\"}]}}}}, \"initiatives\": {\"ok\": true}, \"team_states\": [\"Backlog\", \"Todo\", \"In Progress\", \"Done\", \"Canceled\"], \"project_statuses\": [\"Backlog\", \"Planned\", \"In Progress\", \"Completed\", \"Canceled\"], \"project_labels\": \"proposed\"}",
+  "expect": {
+    "exit": 2,
+    "stdout": ""
+  }
+}

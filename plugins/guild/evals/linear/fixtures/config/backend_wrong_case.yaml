@@ -1,0 +1,4 @@
+# case: Linear with a capital is not linear
+backend: Linear
+linear:
+  team: IMA

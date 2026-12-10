@@ -1,0 +1,4 @@
+# case: an empty backend value
+backend:
+linear:
+  team: IMA

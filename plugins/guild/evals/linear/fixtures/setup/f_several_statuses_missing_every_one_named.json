@@ -1,0 +1,65 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "IMA",
+            "name": "Team IMA"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": [
+      "Backlog",
+      "Todo"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled"
+    ],
+    "project_labels": [
+      "proposed",
+      "for-human-review"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop f team IMA lacks these statuses: In Progress, Done, Canceled. Rename the status in Linear, or set its name in .guild/config.yaml under linear, then run the check again."
+  }
+}

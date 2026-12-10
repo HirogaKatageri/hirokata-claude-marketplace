@@ -1,0 +1,8 @@
+{
+  "source": "hand-made",
+  "stdin": "[1, 2, 3]",
+  "expect": {
+    "exit": 2,
+    "stdout": ""
+  }
+}

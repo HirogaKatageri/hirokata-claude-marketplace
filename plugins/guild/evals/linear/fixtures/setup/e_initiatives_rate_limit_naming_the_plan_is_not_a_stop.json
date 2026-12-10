@@ -1,0 +1,51 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6; a server error or a rate limit is not read as unavailable (ISSUE-125)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "IMA",
+            "name": "Team IMA"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "IMA",
+                "name": "Team IMA"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": false,
+      "error": "Rate limit exceeded: upgrade your plan or retry in 30 seconds"
+    }
+  },
+  "expect": {
+    "exit": 3,
+    "stdout": "ask f"
+  }
+}

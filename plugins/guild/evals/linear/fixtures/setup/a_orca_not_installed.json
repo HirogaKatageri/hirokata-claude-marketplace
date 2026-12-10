@@ -1,0 +1,15 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "IMA"
+    },
+    "orca": {
+      "found": false
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop a Orca is not installed: `orca` was not found on the path. Install Orca and connect Linear in it, then run the check again."
+  }
+}
