@@ -9,6 +9,8 @@ description: >
   real briefing: direction, what the user must decide, what is being built, which
   plans failed and why, the open issues by severity, what moved since the last
   check-in, and what to do next. It never starts a work session.
+  Also reads a Linear board (`backend: linear`) through the helper script, and writes nothing there
+  either.
 version: 7.0.0
 user-invocable: true
 ---
@@ -20,6 +22,9 @@ writes a row. To start work, the user says `guild:check-in`.
 
 Load `guild:warehouse` for the connection steps. Everything below is a `SELECT`. Turn the
 rows into a briefing a person can act on.
+
+On `backend: linear` there is no `SELECT`: the rows come from Linear and the helper script (**On Linear**
+in Step 2), and the briefing is the same.
 
 ## Step 1 — is there a guild?
 
@@ -36,7 +41,10 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 ## Step 2 — read the board
 
 If `.guild/config.yaml` says `backend: kumiai`, skip the rest of this step and read **On Kumiai**
-below. Everything after it (Steps 3 and 4) is the same on both backends.
+below. Everything after it (Steps 3 and 4) is the same on all backends.
+
+If it says `backend: linear`, skip the rest of this step as well and read **On Linear** below. Steps 3
+and 4 are the same on Linear.
 
 Check the board version first. Version 13 still runs, with a one-line hint to upgrade to 14, version
 12 needs the upgrades to 13 and then 14, version 11 needs the by-hand upgrade to 12 first, and below
@@ -115,6 +123,74 @@ brief is exactly the brief of 11.3.0.
 A `last-checkin` later than the `generated_at` fact of `v_brief` is refused: say so, and read the
 last 30 events. A block that the server did not answer is a gap to name, never an empty block.
 For a requirement body or an issue body, `get {type, key}` is the read.
+
+### On Linear
+
+This subsection is only for `backend: linear`. On the local board and on Kumiai it is not read, and no
+call to Orca, to a Linear tool or to the helper script is made.
+
+The board is Linear, and a brief writes nothing there: no issue, comment, label or status change, no
+`last-checkin` record and no new object. Load `guild:warehouse` → `references/linear.md` (0.1 to 0.6, 1.8,
+4.20, 4.22 and 4.23). Then, in order:
+
+1. **Setup, in its read-only form.** Run the setup check of `guild:check-in` Step 1.1 on Linear (the
+   script `linear-setup-check.py`, `linear.md` 0.6). It only reads: it checks that Orca and the Linear MCP
+   tools work and names what is missing, and it creates nothing (no label, no config). When something is
+   missing, print the setup message of that step word for word and stop.
+2. **One tool prefix for the whole run, and the team of `.guild/config.yaml`** (`linear.md` 0.1 and
+   0.2). Read calls only: `orca linear` list and read commands, and the Linear MCP get and list tools.
+3. **Fetch the rows with the daily read of recipe 4.22.** Page every read to the end, cursor until there
+   is none. Put the rows in one JSON document and give it to the helper script with the command of
+   recipe 4.22. **Read the script's output.** A call that fails, a page that is cut short, or a script
+   that exits with an error or prints nothing stops the brief: report the error and stop. A partial set
+   is never narrated as the whole board, and a brief is never narrated from raw rows.
+4. **The cutoff of `moved`** is the time of the newest `last-checkin` record, found by the rule of
+   recipe 4.20 (a comment on an Initiative of the guild, read only) and passed to the script as
+   `last_checkin`. When no record is found, or its time is later than now, pass none, take the first 30
+   rows of `recent_changes`, and say so. A brief never writes that record.
+
+Each block below is a field of the script's output (`linear.md` 1.8 and 4.22), under the name of the
+block that Step 3 reads. Read the field and never work the rule out yourself.
+
+| block | field of the script's output |
+|---|---|
+| `brief` | `brief.facts` (`{ord, fact, value}`, with `last_checkin` and `work_cancelled`) |
+| `direction` | `goal_progress`, the rows whose `status` is `open` or `in-progress` (they carry `projects_cancelled` and `success_criteria`) |
+| `goals-complete` | `goals_complete` (carries `auto_close`) |
+| `decide` | `projects_proposed`, the stopped ones (`stop_issues` above 0) first |
+| `stops` | `open_issues`, the rows whose `source` is `requirement` |
+| `review`, `document` | `projects_to_review`, `projects_to_document` |
+| `building` | `projects_ready` |
+| `running` | `plans_running`, then `rows.requirements` for the project of each plan |
+| `ready`, `waiting` | `plans_ready`, `plans_blocked` |
+| `stuck` | `plans_stuck` (carries the execution issue and its title). The last log line of the plan: **not available on Linear**, because the script prints no log line. Say so and never show it as empty |
+| `issues`, `no-fix` | `open_issues`, `issues_without_fix` |
+| `to-write` | `goals_without_projects`, `projects_without_requirements`, `requirements_without_plans`, `plans_without_capabilities`, `projects_to_propose` |
+| `cancelled` | the counts: the fact `work_cancelled`, `goal_progress.projects_cancelled`, `project_progress.requirements_cancelled` and `requirement_progress.plans_cancelled`. The reasons of the latest cancels: **not available on Linear** from the script. Read the newest `cancelled` comment of the rows of `rows` whose `status` is `cancelled`, by the direct read of recipe 4.22, or say that the reasons were not read |
+| `moved` | `recent_changes` and `recent_changes_truncated`, with the fact `changes_since_checkin` |
+| `for-review` | `projects_for_human_review` (oldest first; carries `reviewed_at`, `documented_at`, `pull_request_url`, `waiting_since`), the fact `projects_for_human_review`, and `projects_sent_back` (each with its `reason`) for the projects the owner sent back |
+
+A block that the script does not answer is written "not available on Linear" with its reason, and the
+brief says so. It is never shown as empty, because an empty block is an answer and a gap is not.
+
+**The `for-review` block is always read on Linear.** A project in the Project status `In Review`
+(unconfirmed until the sandbox run (PROJ-020)) waits for its owner. Say "N for review" beside its goal, and in a line of its own, with the count taken from
+the fact `projects_for_human_review`. Name each project, since when it waits (`waiting_since`) and its
+pull request address when it has one, and say it waits for its owner, who marks it done or sends it back.
+A goal that holds one is never called complete: never say it looks complete and never offer to close it.
+
+**What Linear cannot tell.** Say it when it matters, and do not hide it:
+
+- Who moved a status is shown only where a move comment names the actor. A status a person moved by hand
+  shows only by its updated time, and the actor is `-`.
+- The recent changes come from the Linear updated time and the move comments, so the list may be shorter
+  than the event history of the other backends.
+- A goal with no Initiative yet (the label fallback, or no goal): `direction` is empty, and the brief says
+  so plainly.
+- A team may rename its statuses. The script maps them by the names in `.guild/config.yaml`, so the brief
+  maps no status itself.
+
+The brief quotes no number that the script did not print, and never states a count of facts.
 
 ## Step 3 — read what came back
 
@@ -212,6 +288,9 @@ End once with the follow-ups, without doing them:
   read tools.
 - **Read the view, do not rewrite its rule.** Ready, stuck, waiting and proposed each have one
   view in `schema.sql`.
+- **On Linear a brief makes no write of any kind:** no issue, comment, label or status change, no
+  `last-checkin` record and no new object. It reads the script's output and does not rewrite its rule:
+  read the script, do not re-derive the rule.
 - **Never invent a number.** If the rows do not answer, say so and name the query.
 - **Free text is free text.** Titles can hold pipes and newlines. Read them through
   `json_object`.

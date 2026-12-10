@@ -9,9 +9,11 @@ description: >
   the Kumiai server to run them): the global invariants by default, one process on request, or
   a fixture in a scratch board.
   Reports every failure with the offending rows.
+  On `backend: linear` it runs the helper script's checks over Linear rows, read-only, and lists
+  what Linear cannot check.
 version: 2.0.0
 user-invocable: true
-allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
+allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), Bash(python3 *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 ---
 
 # Validating the guild
@@ -23,6 +25,10 @@ rows when it is not. This skill runs them and reports what holds.
 If `.guild/config.yaml` says `backend: kumiai`, the assertions run on the server: go to **On
 Kumiai** at the end of this page, and never open `.guild/guild.db`. The rest of this page is the
 local board.
+
+If `.guild/config.yaml` says `backend: linear`, the checks run through the helper script of the
+warehouse, not through `tursodb` and not through `check_invariants`: go to **On Linear** at the end of
+this page, and never open `.guild/guild.db`.
 
 **Read-only by default. Say so in the report.** Only `--fixture` writes, and only into a
 scratch file.
@@ -202,6 +208,79 @@ When a skill ran just before (a release, a shift), take `fingerprint` before it 
 and compare the whole entries of every table: a table that changed when the process says it must
 not is a failure.
 
+## On Linear
+
+This section is only for `backend: linear`. On the local board and on Kumiai nothing here is read, and no
+call to Orca, to a Linear tool or to the helper script is made.
+
+**Read-only, on every path.** Validate writes nothing to Linear: no issue, comment, label, status,
+Project, Initiative or Document, and no repair of a breach. A breach is reported and the owner decides.
+The report says so.
+
+Load `guild:warehouse` → `references/linear.md` (0.1 to 0.6, 1.8, 4.22 and 4.23). Then, in order:
+
+1. **Setup, in its read-only form.** Run the setup check of `guild:check-in` Step 1.1 on Linear (the
+   script `linear-setup-check.py`, `linear.md` 0.6). It only reads. Do not create a label and do not
+   write the config. When Orca or the Linear MCP tools are not connected, or the team is not found,
+   print the setup message of that step word for word, stop, and run nothing else.
+2. **One tool prefix for the whole run, and the team of `.guild/config.yaml`** (`linear.md` 0.1 and
+   0.2). Use read calls only: `orca linear` list and read commands, and the Linear MCP get and list
+   tools.
+3. **Fetch the rows with the validate read of recipe 4.22** (the "daily reads", with the extra comments
+   that the checks need). Page every read to the end, cursor until there is none. Put the rows in one
+   JSON document and give it to the helper script with the command of recipe 4.23. Read the script's
+   output. **A call that fails, a page that is cut short, or a script that exits with an error or prints
+   nothing stops the run:** report the error and stop. Never report a pass, and never report a
+   breach, from a partial set of rows. Never narrate from raw rows.
+
+| Invocation | What runs on Linear |
+|---|---|
+| `validate` | The global invariants (`G1` to `G11`) of `docs/expectations-linear.md`: print the lists of the `G` ids of the script's `breaches`. Say which ones the document marks as not checked |
+| `validate <process>` | The globals, then the ids that the coverage table of `docs/expectations-linear.md` marks as run on Linear for that process (`helper script`, or `skill (file or git)`). A process or an id that the document does not list as run on Linear is reported as **not checked on Linear**, never guessed |
+| `validate --fixture <name>` | **Not on Linear:** a fixture loads into a scratch local file, never into a Linear team. Say so and stop, or run it on the local board when the user asks |
+
+The script runs every group of checks on every run. The skill prints the groups that the invocation
+asks for, and says which groups it left out.
+
+**File and git checks.** `S6`, `S.clean-tree`, `D1` and `D2` read git and files, so run them yourself
+from the project directory, as on Kumiai (the blocks of `docs/expectations.md`). `S6` has no event to
+read its branch from: take the branch from the `branch` field of the newest `fact:shift-start`
+comment (`linear.md` 4.21, read with `list_comments` on each Initiative of the guild; the newest comment
+by its time wins), and run the lines of the block that follow its `branch=` line. Any person who can
+comment on an Initiative can write that value, so check its shape first and run the S6 lines only when it
+passes. The shape is the shift branch of recipe 4.21 with the compact time of the shift id, for example
+`guild/shift-20261210T220000Z`:
+
+```bash
+printf '%s' "$branch" | grep -Eq '^guild/shift-[0-9A-Za-z]+$' || branch=""
+```
+
+When `branch` is empty after this check, or there is no `fact:shift-start` comment, report
+`S6 not checked: unreadable branch` and do not run the S6 lines. `B1`, `B2` and every other id that
+reads SQL views or the database are **not checked on Linear**.
+
+**The report.** Name the target (the team key, and the Initiative or Project scope that was read) and
+say `READ-ONLY` first, as in "Reporting" above. Print every breach verbatim as `[breach, row key,
+detail]`, grouped by id, with one line saying what it means and what closes it. The meaning and the
+closing step are in `docs/expectations-linear.md` under the breach name: read them there, do not
+retype them here. Row keys are Linear identifiers. Never turn a failure into a count. A project that
+the owner is reviewing (`for-human-review`, the Project status `In Review`, unconfirmed until the sandbox run (PROJ-020)) is a breach only when a
+check says it is unsound, and validate never moves it. A board with no goal, no project or only draft
+projects returns nothing for the checks that need rows: say so.
+
+**Not checked on Linear.** Print this list at the end of **every** run, passing or failing, so that
+green is never read as proof. It names at least:
+
+- who moved a status (a move comment names an actor, and it is not proof);
+- every check that needs an event history: events written by triggers, id gaps, a verb written by hand;
+- the checks of the shift record beyond the comments on the Initiative;
+- the checks that are local only: the version, and the progress views;
+- whether the owner really decided;
+- whether the roster covers a plan.
+
+The complete list is the coverage table of `docs/expectations-linear.md`, and the `not_checked` list of
+the script's output. This page points to them and does not retype them.
+
 ## Rules
 
 - Read-only unless `--fixture`, and the report says which it was.
@@ -209,3 +288,7 @@ not is a failure.
 - Never write the board to make an assertion pass. Report the breach. Repairing it is the user's
   decision.
 - Any output is a failure. Check the output, not the exit code.
+- On Linear the same rules hold, with no new rule: read-only on every path; the doc is the source, so
+  fix a wrong assertion in `docs/expectations-linear.md`, not in this file; never write Linear to make
+  an assertion pass; any printed row is a failure; and the empty output of a healthy board still
+  shows the "Not checked on Linear" list.

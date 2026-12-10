@@ -191,3 +191,46 @@ PROJ-016 (the Linear recipes) may change only these paths under `plugins/guild`:
 Run `git status --porcelain -- plugins/guild` and `git diff --stat -- plugins/guild` from the repository root.
 Every path of the work of PROJ-016 must be in the list above. A path of a local or Kumiai file means the project
 went outside its scope.
+
+## The tests of the dashboard converter (PROJ-019)
+
+These tests check `skills/dashboard/scripts/dashboard-linear.py`, the converter that turns the saved output of
+the board script into the data island of the dashboard. The input is mocked: the board script runs in this
+process on the sample fixture (through `linear_board_cases.py`), its output is saved as `helper.json` in a
+temporary folder, and each test changes one thing of it. **No test calls Linear, Orca or an MCP tool, and
+none is a browser or end-to-end test.**
+
+Run only these tests, from the repository root:
+
+```bash
+python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_dashboard_linear.py' -t plugins/guild/evals/linear
+```
+
+| File | Covers |
+|---|---|
+| `test_dashboard_linear.py` | The keys of the island against the keys of `dashboard.sql` (in order) and the field names of every section against the same file; `for_review` as the last key and the last field of every goal, only when a project waits for human review; no `<`, `>` or `&` in the output and no section that is not a list; a hostile title on a goal, project, requirement, plan, issue and Document that comes out escaped and decodes back; a pull request address that is not https that comes out empty; an input file that is not JSON, or an object where a list of rows belongs, that stops the build with a non-zero exit and an empty standard output; no Initiative at all, a Guild record that cannot be read, the cap of 200 activity rows, a project in the Project status `In Review` that is never shown as done or running, and a cancelled item that carries its reason. |
+
+To check that a test notices a change, copy `dashboard-linear.py` (or `dashboard.sql`) to a scratch folder,
+break one thing in the copy, and run the tests with `DASHBOARD_LINEAR_TEST_SCRIPT=<copy of the converter>`
+(or `DASHBOARD_LINEAR_TEST_SQL=<copy of the SQL>`). The right test must fail. Without these variables the
+tests read the files of the plugin.
+
+## The consistency test of `docs/expectations-linear.md` (PROJ-019)
+
+`test_expectations_linear.py` fails the day `docs/expectations-linear.md` and the board script
+`linear_board.py` disagree. The page is read by the rules of its section 4 ("How this page is read by the
+tests"). The script side is its constant `BREACHES` (imported by path, never read as text), cross-checked
+with `--list-breaches`. The one-fault boards are the table `CASES` of `test_linear_board_breaches.py`, and
+the input keys are the top-level keys of the sample fixture. The test makes no call, runs no `orca` and
+writes no file; the real page and `docs/expectations.md` are only read.
+
+```bash
+python3 -I -m unittest discover -s plugins/guild/evals/linear -p 'test_expectations_linear.py' -t plugins/guild/evals/linear
+```
+
+| File | Covers |
+|---|---|
+| `test_expectations_linear.py` | The breach names of the page against the script (`only in document: ...` and `only in script: ...`, each name once, under the same id as the script); the headings against the checks of the script; that each documented breach fires on its one-fault board and that the clean board has none; that every `Rows:` key is a key of the script input; the coverage table against the ids of sections 3 to 7 of `docs/expectations.md` (each id once, no extra id, the second column one of `helper script`, `skill (file or git)` or `not checked`); that the page names every check the script cannot make; and the negative cases (a removed bullet, a made-up breach, a dropped or extra coverage row, a wrong id, a bad heading or bullet) on copies held in memory. |
+
+To see a real failure, copy `docs/expectations-linear.md` to a scratch folder, edit the copy, and run the
+test with `EXPECTATIONS_LINEAR_TEST_PAGE=<copy>`. The negative cases always read the real page.

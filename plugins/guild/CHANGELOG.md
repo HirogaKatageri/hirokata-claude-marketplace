@@ -70,6 +70,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fails when a tool list or a paragraph drifts from `linear.md`. Tool names and prefixes stay
   unconfirmed until the sandbox run. The only line removed from each agent file is `tools:`.
 
+- **Warehouse, new-goal, brief, dashboard and validate on Linear (PROJ-019, for `backend: linear`).**
+  Step 0 of the warehouse accepts `backend: linear` and sends the reader to `references/linear.md`; a
+  `linear:` block with no `backend:` line is still a stop. `new-goal` writes a goal (an Initiative), a
+  project or a requirement with the Linear recipes. `brief` and `dashboard` read the rows, run the
+  helper script and show the same page; the dashboard has a new converter,
+  `skills/dashboard/scripts/dashboard-linear.py`. `validate` runs the helper script's breach checks
+  read-only and prints what Linear cannot check. The new page `docs/expectations-linear.md` holds one
+  assertion for every breach, and a test fails when it and the script disagree. 106 more unit tests
+  with mocked rows. The local and Kumiai text of the skills is unchanged except the lines that name
+  the backends.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,

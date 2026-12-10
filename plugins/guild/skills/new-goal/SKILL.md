@@ -9,6 +9,7 @@ description: >
   under a project still being defined — writes it with the user, and hands over to
   guild:check-in, which fills in the rest and puts each finished project in front of the
   user for one approval.
+  Also works on a Linear board (`backend: linear`), where a goal is an Initiative.
 version: 2.0.0
 user-invocable: true
 arguments:
@@ -26,6 +27,7 @@ under it (projects, requirements, plans) is check-in's job, so it is never writt
 **Load `guild:warehouse` first** for the connection steps and the hex rule. Every piece of
 free text crosses as `CAST(x'<hex>' AS TEXT)`. On `backend: kumiai` there is no SQL and no hex:
 see **On Kumiai** at the end of Step 5.
+On `backend: linear` there is no database file, no SQL and no hex: see **On Linear** after Step 6.
 
 ## The three places new work can go
 
@@ -55,6 +57,10 @@ export PATH="$HOME/.turso:$PATH"
   first, which offers to archive it and start fresh."
 - **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the
   Kumiai setup of `guild:check-in` Step 1.1 (`whoami` contract 4.x, then the workspace).
+- **`backend: linear`** → there is no database file and no schema version to check, so do not run the
+  command above. Follow **On Linear** below, and for a first run the Linear setup of `guild:check-in`
+  Step 1.1 (the same checks, not copied here). When Orca or the Linear MCP tools are not connected,
+  stop with the setup message of that step and write nothing.
 
 ## Step 2 — Understand the request
 
@@ -220,6 +226,85 @@ Then one `AskUserQuestion`:
   requirements, then plans) and brings each finished project to you for one approval.
 - **Later** → stop. The next check-in or shift picks it up.
 
+## On Linear
+
+This section is only for `backend: linear`. On the local board and on Kumiai it is not read, and no call
+to Orca or to a Linear tool is made. It keeps the same steps, in the same order. Load `guild:warehouse` →
+`references/linear.md` (0.1 to 0.6, 1.2, 3.5, 4.1, 4.2, 4.7, 4.22 and 4.25) and run the setup check of
+`guild:check-in` Step 1.1 on Linear. Use one tool prefix for the run and the team of `.guild/config.yaml`.
+The tool split is the owner's (`linear.md` 0.3): `orca linear` for issues and everything it can do, and the
+Linear MCP tools only for Projects, Initiatives, Documents, label creation and comments on a Project or an
+Initiative. The recipes say which call does what: this section quotes their names and does not restate them.
+There is no database file, so nothing here opens `.guild/guild.db`, and nothing here uses the SQL of the
+steps above.
+
+### Step 2 on Linear
+
+Make the two reads with the daily read of recipe 4.22, and read the answers from the helper script's output:
+
+- **Open goals:** the Initiatives whose status is not done or cancelled, with their success criteria
+  (`goal_progress`, the rows whose status is `open` or `in-progress`).
+- **Open projects:** the Linear Projects that are not Completed or Canceled (the projects of the script's
+  `rows` whose status is not `done` or `cancelled`).
+
+The options keep the rules of Step 2: at most four, the best guess first and marked "(Recommended)", and no
+project under a goal that is done or cancelled.
+
+A project can take a new requirement **only** when it is a draft (the Project status Backlog) or proposed
+(Backlog with the label `proposed`). Any other project is not offered, and you say why:
+
+| The project is | Offered for a requirement? | Why |
+|---|---|---|
+| draft (Backlog), or proposed (Backlog and the label `proposed`) | yes | it is still being written |
+| approved (Planned), in progress or done (Completed) | no | the user approved it as written, or it is closed |
+| cancelled (Canceled) | no | it is closed |
+| in the Project status `In Review` (`for-human-review`) | no | it is frozen while it waits for its owner: not done, not ready and not lost |
+
+The Linear status names in this table (Backlog, Planned, Completed, Canceled and the Project status
+`In Review`) are unconfirmed until the sandbox run (PROJ-020).
+
+For an approved, running or done project, offer a **new project** under the same goal instead (Step 4).
+
+### Step 3 on Linear
+
+A new goal is an **Initiative**, made with the goal recipe (4.1) through the Linear MCP tools, because Orca
+cannot create an Initiative. It carries the title, the request in the user's words and the success criteria
+the user agreed to. Ask the same questions as Step 3: the success criteria (never vague, and no goal
+without them), the priority when other goals are open, and whether it is a standing goal. A standing goal is
+recorded the way `linear.md` says (4.1 and `guild:check-in` `board-linear.md` § *Standing goal*). Nothing is
+asked that the recipe already decides.
+
+The key of the goal is its exact Initiative title, as recipe 4.1 says (`linear.md` 1.1). Use the title you
+looked up or created, never an id or an address that the create call gives back. Look for the Initiative
+by its exact title before you create one, as the recipe says. When the call fails or gives no answer,
+report it and read back by title before you try again (`linear.md` 3.5): never create two Initiatives. When the workspace cannot have Initiatives at all, follow
+the fallback rule of the goal recipe (a label), and never create a second kind of goal object on your own.
+The first request of a board with no Initiative is a new goal, and the Initiative is created on demand.
+
+### Step 4 on Linear
+
+Spawn `guild:project-manager` with the *projects* prompt and the *Shared header on Linear* of
+`guild:check-in` → `references/dispatch-prompts.md`, in **check-in** mode, with the same added text as
+Step 4. Relay its `NEEDS INPUT:` questions the same way. Then read back the Linear Projects under that
+Initiative, newest first (recipe 4.22).
+
+**A done or cancelled goal.** A goal that is done is never added to: write a new goal. A goal that was
+cancelled and that the user wants back is reopened through the Linear recipe (`linear.md` 4.25 *Reopen*,
+`board-linear.md` § *Bring cancelled work back*), and is never copied.
+
+### Step 5 on Linear
+
+Spawn `guild:project-manager` with the *requirements* prompt and the *Shared header on Linear*, in
+**check-in** mode, with the same added text as Step 5. Then read back the requirement Issues of the
+project (recipe 4.22).
+
+A `proposed` project that gains a requirement goes back to `draft`, so the strategist plans it and the
+user approves the whole project again: the label `proposed` is removed through the recipe of
+`board-linear.md` § *Propose, approve, send back* (the part for changes), with the move comment that
+recipe requires.
+
+The rules of Step 6 and **Rules** hold on Linear without change.
+
 ## Rules
 
 1. Write one thing: a goal, a project or a requirement. Never plans. Never statuses.
@@ -228,3 +313,6 @@ Then one `AskUserQuestion`:
 4. Never add work under a project that is approved, running or done. Offer a new project or
    goal instead.
 5. Hand over to check-in. Do not copy its steps here.
+
+On Linear these rules hold unchanged: one thing written, never plans, never statuses, never the approval,
+the user places the request, and the hand over to check-in.
