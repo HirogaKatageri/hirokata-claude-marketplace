@@ -60,6 +60,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stops with a clear message if it is missing. `In Review` is unconfirmed until the sandbox run. The
   local and Kumiai text of both skills is unchanged except the lines that name the backends.
 
+- **Guild agents on Linear (PROJ-018, for `backend: linear`).** All nine agent files carry an
+  "On Linear" paragraph next to the "On Kumiai" one, and their `tools` lines add the Linear MCP tools
+  for the three prefixes: reads only for the builders and the reviewer, and the few writes each of the
+  strategist, project-manager, researcher and librarian needs. Builders claim, log and finish plan
+  sub-issues; the strategist writes plans as sub-issues with capability labels and blocked-by
+  relations; the librarian and researcher write Linear Documents. The `FAILED — no Linear tool
+  connected` ending never opens `.guild/guild.db`. A free check (`evals/linear/agent_files_check.py`)
+  fails when a tool list or a paragraph drifts from `linear.md`. Tool names and prefixes stay
+  unconfirmed until the sandbox run. The only line removed from each agent file is `tools:`.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,

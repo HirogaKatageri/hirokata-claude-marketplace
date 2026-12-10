@@ -32,11 +32,39 @@ from. `python3 -m unittest` from the plugin directory finds the same tests only 
 | `test_linear_grammar.py` | The comment grammar (1.6) and the Document title grammar (1.7), against `fixtures/grammar-sample.json`. |
 | `test_linear_recipe_check.py` | What the recipe check (`skills/warehouse/scripts/linear-recipe-check.py`) finds in a page: each test plants one fault in the clean page `fixtures/recipe-check/linear-good.md` (an unknown command or flag, a wrong MCP tool, a missing `Returns:` line, a bad comment line or title, a wrong status or label name, a bad quote) and reads the lines the check prints. |
 | `test_linear_recipe_check_cli.py` | The command line of the recipe check: its options, exit codes, the lookup of Orca, usage errors, that it makes no network call and writes no file, and the shape of its output. |
+| `test_agent_files_check.py` | The agent-file check (`agent_files_check.py`): the nine real agent files and the real page pass, and each planted fault fails with a message that names the agent and the tool or rule (a missing tool, a write tool on the reviewer, a whole-server wildcard (a Linear prefix with `*`, and the bare `mcp__*`), a Project or Initiative write, a removed Kumiai entry, a missing or misplaced "On Linear" paragraph, a missing word or shared sentence (including the researcher's own needs sentence), a stale recipe name, a `tools` line that is not a flat array, an agent not in the table). It also tests that the check starts no process, makes no network call and writes no file. |
 | `linear_recipe_check_cases.py` | The helper of the two recipe-check test files, with no test in it: it loads the check and the board script, gives the clean page and the mocked answers, plants one fault in a page, and runs the check in this process. |
 | `fixtures/recipe-check/` | The data of the recipe-check tests: the clean page `linear-good.md`, a mocked `orca agent-context --json` answer (`agent-context.json`) and a mocked list of Linear MCP tools (`mcp-tools.json`). Both mocks are hand-made, and their `source` note says so. |
 
 The tests read the page, not a copy of it, so the page and the tests cannot drift apart without a test
 failing.
+
+## The agent-file check
+
+`agent_files_check.py` reads the nine agent files of `plugins/guild/agents/` and `linear.md`. It fails
+when an agent file lacks a Linear tool it needs, grants a Linear tool it should not have (a
+whole-server wildcard counts as granting everything, and so does any pattern that matches a whole
+Linear prefix, such as `mcp__*`), has lost one of its 11.5.0 `tools` entries, or
+lacks its "On Linear" paragraph or a part of it (the shared sentences, the step list, a recipe name
+that is not a heading of `linear.md`). Its table `LINEAR_TOOLS` is the one place that says what each
+agent may call. The three tool prefixes and every Linear MCP tool name in the check are unconfirmed
+until PROJ-020 tests them for real (`linear.md` sections 0.2 and 0.3), and they must be edited in the
+check and in the nine agent files together. It is free: it makes no call, runs no `orca` and no MCP tool, and writes no file. It
+runs in a fraction of a second.
+
+From the repository root:
+
+```bash
+python3 -I plugins/guild/evals/linear/agent_files_check.py
+python3 -I plugins/guild/evals/linear/agent_files_check.py --agent reviewer --agent librarian
+python3 -I plugins/guild/evals/linear/agent_files_check.py --show-tools librarian
+```
+
+The first line checks every agent. `--agent` checks only the agents named, and may be repeated.
+`--show-tools` prints the Linear `tools` entries of one agent and checks nothing. The output is one
+`PASS <agent>` or `FAIL <agent>: <message>` line for each result, and the exit code is 0 only when
+everything passes. The unit tests of the check run with the Linear tests above, with
+`-p 'test_agent_files_check.py'` to run them alone.
 
 ## The guard
 
