@@ -1,5 +1,5 @@
 {
-  "_shape_source": "Hand-made on 2026-12-10. UNCONFIRMED: no Linear MCP tool was connected when this was written, so the shape is a guess from linear.md (the Returns lines say `unconfirmed`). The sandbox run of 2026-12-10 was signed in, so no not-signed-in answer was seen. Team key IMA is a fake; no real ids. The text of the refusal is invented; only that it is a tool error is the page's claim (0.4).",
+  "_shape_source": "Hand-made on 2026-12-10. UNCONFIRMED: no Linear MCP tool was connected when this was written, so the shape is a guess from linear.md (the Returns lines say `unconfirmed`). The sandbox run of 2026-12-10 was signed in, so no not-signed-in answer was seen. Team key ENG is a fake; no real ids. The text of the refusal is invented; only that it is a tool error is the page's claim (0.4).",
   "answer": {
     "isError": true,
     "text": "Not authenticated. Sign in to Linear."

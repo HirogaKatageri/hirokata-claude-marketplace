@@ -61,7 +61,7 @@ def parsed_fields(parsed):
 def board_with_plan_comments(*bodies):
     """A board with one running plan and these extra comment bodies on it: (id, created_at, body)."""
     board = cases.scenario(plans=("in-progress",))
-    plan = cases.find(board, "IMA-2")
+    plan = cases.find(board, "ENG-2")
     plan["comments"] = []
     for number, (created_at, body) in enumerate(bodies, 1):
         plan["comments"].append({"id": "k%d" % number, "created_at": created_at, "body": body})
@@ -215,7 +215,7 @@ class MalformedCommentTest(guard.GuardedTestCase):
         self.assertEqual(len(lines), 1)
         check_id, line = lines[0]
         self.assertEqual(check_id, "G2")
-        self.assertEqual(line["row"], "IMA-2")
+        self.assertEqual(line["row"], "ENG-2")
         self.assertEqual(line["detail"], body.split("\n")[0][:40])
         self.assertEqual(len(line["detail"]), 40)
 
@@ -228,32 +228,32 @@ class MalformedCommentTest(guard.GuardedTestCase):
 
     def test_two_faults_on_two_rows_give_two_lines_one_for_each_row(self):
         board = cases.clean_board()
-        cases.add_raw_comment(board, "IMA-14", body="guild:claim Bad 2026-12-10T09:00:00Z")
-        cases.add_raw_comment(board, "P-IMA-4", body="guild:move orchestrator 2026-12-10")
+        cases.add_raw_comment(board, "ENG-14", body="guild:claim Bad 2026-12-10T09:00:00Z")
+        cases.add_raw_comment(board, "P-ENG-4", body="guild:move orchestrator 2026-12-10")
 
         lines = cases.breach_lines(cases.output(board), "comment-grammar")
 
-        self.assertEqual(sorted(line["row"] for _id, line in lines), ["IMA-14", "P-IMA-4"])
+        self.assertEqual(sorted(line["row"] for _id, line in lines), ["ENG-14", "P-ENG-4"])
 
     def test_an_ignored_comment_changes_no_list_and_no_breach(self):
         plain = cases.clean_board()
         noisy = cases.clean_board()
-        cases.add_raw_comment(noisy, "IMA-14", body="Please look at this when you can.")
-        cases.add_raw_comment(noisy, "P-IMA-4", body="guild:nap orchestrator 2026-12-10T09:00:00Z")
+        cases.add_raw_comment(noisy, "ENG-14", body="Please look at this when you can.")
+        cases.add_raw_comment(noisy, "P-ENG-4", body="guild:nap orchestrator 2026-12-10T09:00:00Z")
 
         self.assertEqual(cases.output(noisy)["breaches"], cases.output(plain)["breaches"])
         self.assertEqual(cases.output(noisy)["plans_running"], cases.output(plain)["plans_running"])
 
     def test_a_comment_that_is_a_fault_counts_for_nothing_else(self):
         board = cases.clean_board()
-        plan = cases.find(board, "IMA-17")
+        plan = cases.find(board, "ENG-17")
         plan["comments"] = [{"id": "x", "created_at": "2026-12-10T09:00:00.000Z",
                              "body": "guild:claim Developer 2026-12-10T09:00:00Z"}]
 
         result = cases.output(board)
 
-        self.assertIn(("C3.a", "plan-moved-no-builder", "IMA-17"), cases.breach_pairs(result))
-        self.assertIn(("G2", "comment-grammar", "IMA-17"), cases.breach_pairs(result))
+        self.assertIn(("C3.a", "plan-moved-no-builder", "ENG-17"), cases.breach_pairs(result))
+        self.assertIn(("G2", "comment-grammar", "ENG-17"), cases.breach_pairs(result))
 
 
 class OrderOfCommentsTest(guard.GuardedTestCase):
@@ -319,7 +319,7 @@ class OrderOfCommentsTest(guard.GuardedTestCase):
         board = board_with_plan_comments(
             ("2026-12-10T09:10:00.000Z", "guild:claim agent-b 2026-12-10T09:10:00Z"),
             ("2026-12-10T09:10:00.000Z", "guild:claim agent-a 2026-12-10T09:10:00Z"))
-        plan = cases.find(board, "IMA-2")
+        plan = cases.find(board, "ENG-2")
         plan["comments"][0]["id"], plan["comments"][1]["id"] = "b-later-id", "a-earlier-id"
 
         self.assertEqual(cases.output(board)["rows"]["plans"][0]["claimed_by"], "agent-a")
@@ -342,7 +342,7 @@ class MissingCreatedAtTest(guard.GuardedTestCase):
 
     def board_with(self, body, key=None):
         board = board_with_plan_comments(("2026-12-10T09:00:00.000Z", body))
-        comment = cases.find(board, "IMA-2")["comments"][0]
+        comment = cases.find(board, "ENG-2")["comments"][0]
         del comment["created_at"]
         if key:
             comment[key] = "2026-12-10T09:00:00.000Z"
@@ -355,13 +355,13 @@ class MissingCreatedAtTest(guard.GuardedTestCase):
     def test_a_guild_comment_with_no_created_at_is_one_line_and_the_board_is_not_ok(self):
         result = cases.output(self.board_with("guild:claim developer 2026-12-10T09:00:00Z"))
 
-        self.assertEqual(self.stamps(result), [("G4", "IMA-2", "comment created_at missing")])
+        self.assertEqual(self.stamps(result), [("G4", "ENG-2", "comment created_at missing")])
         self.assertFalse(result["ok"])
 
     def test_the_tool_key_created_at_in_camel_case_is_ignored_and_the_same_line_is_reported(self):
         result = cases.output(self.board_with("guild:claim developer 2026-12-10T09:00:00Z", key="createdAt"))
 
-        self.assertEqual(self.stamps(result), [("G4", "IMA-2", "comment created_at missing")])
+        self.assertEqual(self.stamps(result), [("G4", "ENG-2", "comment created_at missing")])
         self.assertFalse(result["ok"])
 
     def test_a_comment_that_is_not_a_guild_comment_with_no_created_at_is_no_breach(self):
@@ -379,8 +379,8 @@ class MissingCreatedAtTest(guard.GuardedTestCase):
     def test_a_known_kind_with_a_bad_shape_and_no_created_at_gives_both_breaches(self):
         result = cases.output(self.board_with("guild:claim Developer 2026-12-10T09:00:00Z"))
 
-        self.assertEqual(self.stamps(result), [("G4", "IMA-2", "comment created_at missing")])
-        self.assertIn(("G2", "comment-grammar", "IMA-2"), cases.breach_pairs(result))
+        self.assertEqual(self.stamps(result), [("G4", "ENG-2", "comment created_at missing")])
+        self.assertIn(("G2", "comment-grammar", "ENG-2"), cases.breach_pairs(result))
 
     def test_a_comment_with_a_created_at_gives_no_line(self):
         board = board_with_plan_comments(("2026-12-10T09:00:00.000Z", "guild:claim developer 2026-12-10T09:00:00Z"))

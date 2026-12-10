@@ -14,7 +14,7 @@
   "projects_proposed": [],
   "projects_ready": [
    {
-    "id": "P-IMA-1",
+    "id": "P-ENG-1",
     "goal": "Walk the export",
     "priority": 3,
     "status": "in-progress",
@@ -44,7 +44,7 @@
   ],
   "project_progress": [
    {
-    "id": "P-IMA-1",
+    "id": "P-ENG-1",
     "goal": "Walk the export",
     "status": "in-progress",
     "priority": 3,
@@ -59,8 +59,8 @@
   ],
   "requirement_progress": [
    {
-    "id": "IMA-2",
-    "project": "P-IMA-1",
+    "id": "ENG-2",
+    "project": "P-ENG-1",
     "status": "open",
     "priority": 3,
     "plans_total": 1,
@@ -69,8 +69,8 @@
     "plans_cancelled": 0
    },
    {
-    "id": "IMA-1",
-    "project": "P-IMA-1",
+    "id": "ENG-1",
+    "project": "P-ENG-1",
     "status": "done",
     "priority": 3,
     "plans_total": 2,
@@ -228,7 +228,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "requirement",
-    "subject": "IMA-1",
+    "subject": "ENG-1",
     "subject_title": "A user can export their data",
     "phrase": "in-progress -> done"
    },
@@ -246,7 +246,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "approved -> in-progress"
    },
@@ -255,7 +255,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "requirement",
-    "subject": "IMA-1",
+    "subject": "ENG-1",
     "subject_title": "A user can export their data",
     "phrase": "open -> in-progress"
    },
@@ -264,7 +264,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "proposed -> approved"
    },
@@ -273,7 +273,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "draft -> proposed"
    },
@@ -282,7 +282,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-5",
+    "subject": "ENG-5",
     "subject_title": "Read the export file back",
     "phrase": ""
    },
@@ -291,7 +291,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-4",
+    "subject": "ENG-4",
     "subject_title": "Test the export function",
     "phrase": ""
    },
@@ -300,7 +300,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-3",
+    "subject": "ENG-3",
     "subject_title": "Write the export function",
     "phrase": ""
    },
@@ -309,7 +309,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "requirement",
-    "subject": "IMA-2",
+    "subject": "ENG-2",
     "subject_title": "The export file can be read again",
     "phrase": ""
    }
@@ -317,13 +317,13 @@
   "recent_changes_truncated": false,
   "moves": [
    {
-    "row": "IMA-2",
+    "row": "ENG-2",
     "level": "requirement",
     "from": "open",
     "to": "done"
    },
    {
-    "row": "P-IMA-1",
+    "row": "P-ENG-1",
     "level": "project",
     "from": "in-progress",
     "to": "done"
@@ -337,7 +337,7 @@
    "G5": [
     {
      "breach": "requirement-not-closed",
-     "row": "IMA-2",
+     "row": "ENG-2",
      "detail": "open"
     }
    ],
@@ -462,7 +462,7 @@
    ],
    "projects": [
     {
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "in-progress",
      "priority": 3,
@@ -480,21 +480,21 @@
      "record_ok": true,
      "created_at": "2026-12-10T07:05:00.000Z",
      "updated_at": "2026-12-10T07:05:00.000Z",
-     "link": "https://linear.app/example/project/p-ima-1"
+     "link": "https://linear.app/example/project/p-eng-1"
     }
    ],
    "requirements": [
     {
-     "id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-1",
+     "project_id": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "title": "A user can export their data",
      "link": "https://linear.app/example/issue/1"
     },
     {
-     "id": "IMA-2",
-     "project_id": "P-IMA-1",
+     "id": "ENG-2",
+     "project_id": "P-ENG-1",
      "status": "open",
      "priority": 3,
      "title": "The export file can be read again",
@@ -503,9 +503,9 @@
    ],
    "plans": [
     {
-     "id": "IMA-3",
-     "requirement_id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-3",
+     "requirement_id": "ENG-1",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -521,9 +521,9 @@
      "link": "https://linear.app/example/issue/3"
     },
     {
-     "id": "IMA-4",
-     "requirement_id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-4",
+     "requirement_id": "ENG-1",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -533,7 +533,7 @@
       "src/export.test.ts"
      ],
      "depends_on": [
-      "IMA-3"
+      "ENG-3"
      ],
      "claimed_by": "developer",
      "started_at": "2026-12-10T08:45:00Z",
@@ -541,9 +541,9 @@
      "link": "https://linear.app/example/issue/4"
     },
     {
-     "id": "IMA-5",
-     "requirement_id": "IMA-2",
-     "project_id": "P-IMA-1",
+     "id": "ENG-5",
+     "requirement_id": "ENG-2",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -575,7 +575,7 @@
    ],
    "project_progress": [
     {
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "goal": "Walk the export",
      "status": "in-progress",
      "priority": 3,
@@ -590,8 +590,8 @@
    ],
    "requirement_progress": [
     {
-     "id": "IMA-2",
-     "project": "P-IMA-1",
+     "id": "ENG-2",
+     "project": "P-ENG-1",
      "status": "open",
      "priority": 3,
      "plans_total": 1,
@@ -600,8 +600,8 @@
      "plans_cancelled": 0
     },
     {
-     "id": "IMA-1",
-     "project": "P-IMA-1",
+     "id": "ENG-1",
+     "project": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "plans_total": 2,
@@ -616,7 +616,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "requirement",
-     "subject": "IMA-1",
+     "subject": "ENG-1",
      "subject_title": "A user can export their data",
      "phrase": "in-progress -> done"
     },
@@ -634,7 +634,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "approved -> in-progress"
     },
@@ -643,7 +643,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "requirement",
-     "subject": "IMA-1",
+     "subject": "ENG-1",
      "subject_title": "A user can export their data",
      "phrase": "open -> in-progress"
     },
@@ -652,7 +652,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "proposed -> approved"
     },
@@ -661,7 +661,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "draft -> proposed"
     },
@@ -670,7 +670,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-5",
+     "subject": "ENG-5",
      "subject_title": "Read the export file back",
      "phrase": ""
     },
@@ -679,7 +679,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-4",
+     "subject": "ENG-4",
      "subject_title": "Test the export function",
      "phrase": ""
     },
@@ -688,7 +688,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-3",
+     "subject": "ENG-3",
      "subject_title": "Write the export function",
      "phrase": ""
     },
@@ -697,7 +697,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "requirement",
-     "subject": "IMA-2",
+     "subject": "ENG-2",
      "subject_title": "The export file can be read again",
      "phrase": ""
     }
@@ -856,7 +856,7 @@
   "projects_ready": [],
   "projects_to_review": [
    {
-    "id": "P-IMA-1",
+    "id": "P-ENG-1",
     "goal": "Walk the export",
     "priority": 3,
     "review_rounds": 0,
@@ -882,7 +882,7 @@
   ],
   "project_progress": [
    {
-    "id": "P-IMA-1",
+    "id": "P-ENG-1",
     "goal": "Walk the export",
     "status": "done",
     "priority": 3,
@@ -897,8 +897,8 @@
   ],
   "requirement_progress": [
    {
-    "id": "IMA-1",
-    "project": "P-IMA-1",
+    "id": "ENG-1",
+    "project": "P-ENG-1",
     "status": "done",
     "priority": 3,
     "plans_total": 2,
@@ -907,8 +907,8 @@
     "plans_cancelled": 0
    },
    {
-    "id": "IMA-2",
-    "project": "P-IMA-1",
+    "id": "ENG-2",
+    "project": "P-ENG-1",
     "status": "done",
     "priority": 3,
     "plans_total": 1,
@@ -1066,7 +1066,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "in-progress -> done"
    },
@@ -1075,7 +1075,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "requirement",
-    "subject": "IMA-2",
+    "subject": "ENG-2",
     "subject_title": "The export file can be read again",
     "phrase": "open -> done"
    },
@@ -1084,7 +1084,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "requirement",
-    "subject": "IMA-1",
+    "subject": "ENG-1",
     "subject_title": "A user can export their data",
     "phrase": "in-progress -> done"
    },
@@ -1102,7 +1102,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "approved -> in-progress"
    },
@@ -1111,7 +1111,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "requirement",
-    "subject": "IMA-1",
+    "subject": "ENG-1",
     "subject_title": "A user can export their data",
     "phrase": "open -> in-progress"
    },
@@ -1120,7 +1120,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "proposed -> approved"
    },
@@ -1129,7 +1129,7 @@
     "actor": "orchestrator",
     "verb": "moved",
     "subject_type": "project",
-    "subject": "P-IMA-1",
+    "subject": "P-ENG-1",
     "subject_title": "Export to a file",
     "phrase": "draft -> proposed"
    },
@@ -1138,7 +1138,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-5",
+    "subject": "ENG-5",
     "subject_title": "Read the export file back",
     "phrase": ""
    },
@@ -1147,7 +1147,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-4",
+    "subject": "ENG-4",
     "subject_title": "Test the export function",
     "phrase": ""
    },
@@ -1156,7 +1156,7 @@
     "actor": "-",
     "verb": "updated",
     "subject_type": "plan",
-    "subject": "IMA-3",
+    "subject": "ENG-3",
     "subject_title": "Write the export function",
     "phrase": ""
    }
@@ -1290,7 +1290,7 @@
    ],
    "projects": [
     {
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "priority": 3,
@@ -1308,21 +1308,21 @@
      "record_ok": true,
      "created_at": "2026-12-10T07:05:00.000Z",
      "updated_at": "2026-12-10T07:05:00.000Z",
-     "link": "https://linear.app/example/project/p-ima-1"
+     "link": "https://linear.app/example/project/p-eng-1"
     }
    ],
    "requirements": [
     {
-     "id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-1",
+     "project_id": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "title": "A user can export their data",
      "link": "https://linear.app/example/issue/1"
     },
     {
-     "id": "IMA-2",
-     "project_id": "P-IMA-1",
+     "id": "ENG-2",
+     "project_id": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "title": "The export file can be read again",
@@ -1331,9 +1331,9 @@
    ],
    "plans": [
     {
-     "id": "IMA-3",
-     "requirement_id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-3",
+     "requirement_id": "ENG-1",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -1349,9 +1349,9 @@
      "link": "https://linear.app/example/issue/3"
     },
     {
-     "id": "IMA-4",
-     "requirement_id": "IMA-1",
-     "project_id": "P-IMA-1",
+     "id": "ENG-4",
+     "requirement_id": "ENG-1",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -1361,7 +1361,7 @@
       "src/export.test.ts"
      ],
      "depends_on": [
-      "IMA-3"
+      "ENG-3"
      ],
      "claimed_by": "developer",
      "started_at": "2026-12-10T08:45:00Z",
@@ -1369,9 +1369,9 @@
      "link": "https://linear.app/example/issue/4"
     },
     {
-     "id": "IMA-5",
-     "requirement_id": "IMA-2",
-     "project_id": "P-IMA-1",
+     "id": "ENG-5",
+     "requirement_id": "ENG-2",
+     "project_id": "P-ENG-1",
      "goal_id": "Walk the export",
      "status": "done",
      "kind": "build",
@@ -1403,7 +1403,7 @@
    ],
    "project_progress": [
     {
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "goal": "Walk the export",
      "status": "done",
      "priority": 3,
@@ -1418,8 +1418,8 @@
    ],
    "requirement_progress": [
     {
-     "id": "IMA-1",
-     "project": "P-IMA-1",
+     "id": "ENG-1",
+     "project": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "plans_total": 2,
@@ -1428,8 +1428,8 @@
      "plans_cancelled": 0
     },
     {
-     "id": "IMA-2",
-     "project": "P-IMA-1",
+     "id": "ENG-2",
+     "project": "P-ENG-1",
      "status": "done",
      "priority": 3,
      "plans_total": 1,
@@ -1444,7 +1444,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "in-progress -> done"
     },
@@ -1453,7 +1453,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "requirement",
-     "subject": "IMA-2",
+     "subject": "ENG-2",
      "subject_title": "The export file can be read again",
      "phrase": "open -> done"
     },
@@ -1462,7 +1462,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "requirement",
-     "subject": "IMA-1",
+     "subject": "ENG-1",
      "subject_title": "A user can export their data",
      "phrase": "in-progress -> done"
     },
@@ -1480,7 +1480,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "approved -> in-progress"
     },
@@ -1489,7 +1489,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "requirement",
-     "subject": "IMA-1",
+     "subject": "ENG-1",
      "subject_title": "A user can export their data",
      "phrase": "open -> in-progress"
     },
@@ -1498,7 +1498,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "proposed -> approved"
     },
@@ -1507,7 +1507,7 @@
      "actor": "orchestrator",
      "verb": "moved",
      "subject_type": "project",
-     "subject": "P-IMA-1",
+     "subject": "P-ENG-1",
      "subject_title": "Export to a file",
      "phrase": "draft -> proposed"
     },
@@ -1516,7 +1516,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-5",
+     "subject": "ENG-5",
      "subject_title": "Read the export file back",
      "phrase": ""
     },
@@ -1525,7 +1525,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-4",
+     "subject": "ENG-4",
      "subject_title": "Test the export function",
      "phrase": ""
     },
@@ -1534,7 +1534,7 @@
      "actor": "-",
      "verb": "updated",
      "subject_type": "plan",
-     "subject": "IMA-3",
+     "subject": "ENG-3",
      "subject_title": "Write the export function",
      "phrase": ""
     }

@@ -189,7 +189,7 @@ class GuildRecordTest(guard.GuardedTestCase):
         self.assertEqual(empty, {"approved_by", "approved_at", "shape", "reviewed_by", "reviewed_at",
                                  "documented_at", "pull_request_url"})
         self.assertEqual(record["review_rounds"], "0")
-        self.assertEqual(record["depends_on"].split(", "), ["P-IMA-1", "P-IMA-2"])
+        self.assertEqual(record["depends_on"].split(", "), ["P-ENG-1", "P-ENG-2"])
         self.assertEqual(record["priority"], "2")
 
     def test_the_approved_example_has_every_field_set(self):
@@ -289,7 +289,7 @@ class GuildRecordTest(guard.GuardedTestCase):
             ("a negative review_rounds", "review_rounds", "-1"),
             ("a pull request address that is not https", "pull_request_url", "http://example.com/pull/1"),
             ("a reviewer name with a capital", "reviewed_by", "Reviewer"),
-            ("depends_on with no space after the comma", "depends_on", "P-IMA-1,P-IMA-2"),
+            ("depends_on with no space after the comma", "depends_on", "P-ENG-1,P-ENG-2"),
             ("a priority of 0", "priority", "0"),
             ("a priority of 6", "priority", "6"),
             ("an empty priority", "priority", ""),
@@ -302,17 +302,17 @@ class GuildRecordTest(guard.GuardedTestCase):
 
     def test_depends_on_may_hold_a_project_key_and_a_project_url_split_on_comma_and_space(self):
         draft = record_examples()[0]
-        value = "P-IMA-1, https://linear.app/x/project/abc"
+        value = "P-ENG-1, https://linear.app/x/project/abc"
 
         record = parse_record(as_description(replace_line(draft, "depends_on", value)))
 
-        self.assertEqual(record["depends_on"].split(", "), ["P-IMA-1", "https://linear.app/x/project/abc"])
+        self.assertEqual(record["depends_on"].split(", "), ["P-ENG-1", "https://linear.app/x/project/abc"])
 
     def test_a_depends_on_url_that_holds_a_space_is_refused(self):
         draft = record_examples()[0]
 
         with self.assertRaises(RecordFault):
-            parse_record(as_description(replace_line(draft, "depends_on", "P-IMA-1, https://linear.app/x/a b")))
+            parse_record(as_description(replace_line(draft, "depends_on", "P-ENG-1, https://linear.app/x/a b")))
 
     def test_reviewed_by_without_reviewed_at_is_refused(self):
         body = replace_line(record_examples()[1], "reviewed_at", "")

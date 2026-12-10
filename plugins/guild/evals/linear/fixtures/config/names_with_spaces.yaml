@@ -1,7 +1,7 @@
 # case: names with spaces stay whole, quoted or not
 backend: linear
 linear:
-  team: IMA
+  team: ENG
   status_todo: "To Do"
   status_in_progress: In Progress
   status_done: 'Shipped'

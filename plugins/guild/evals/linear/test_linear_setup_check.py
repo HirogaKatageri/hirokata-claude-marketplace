@@ -167,19 +167,19 @@ class SetupCheckTest(guard.GuardedTestCase):
 
         self.assertEqual(code, 1)
         self.assertEqual(out.splitlines(), [
-            'stop d Team "IMA" from .guild/config.yaml was not found in Linear. Teams found: ABC, DEF.', self.SKIP_F])
+            'stop d Team "ENG" from .guild/config.yaml was not found in Linear. Teams found: ABC, DEF.', self.SKIP_F])
 
     def test_the_team_key_is_compared_as_written(self):
         code, out = self.stdout_of("d_team_not_found_case_is_kept")
 
         self.assertEqual(code, 1)
-        self.assertTrue(out.startswith('stop d Team "ima" from .guild/config.yaml was not found in Linear.'))
+        self.assertTrue(out.startswith('stop d Team "eng" from .guild/config.yaml was not found in Linear.'))
 
     def test_two_accounts_stop_at_step_d_and_name_both_team_lists(self):
         code, out = self.stdout_of("d_two_accounts_orca_has_team_mcp_does_not")
 
         self.assertEqual(code, 1)
-        self.assertIn("Orca teams: IMA, ABC.", out)
+        self.assertIn("Orca teams: ENG, ABC.", out)
         self.assertIn("Linear MCP teams by prefix: plugin_guild_linear: XYZ.", out)
         self.assertIn("Sign in to the same account in both.", out)
 
@@ -283,27 +283,27 @@ class SetupCheckTest(guard.GuardedTestCase):
     def test_one_missing_status_is_named_in_one_line(self):
         code, out = self.stdout_of("f_one_status_missing")
 
-        self.assertEqual((code, out), (1, 'stop f Team "IMA" has no status "Canceled" that the guild needs.\n'))
+        self.assertEqual((code, out), (1, 'stop f Team "ENG" has no status "Canceled" that the guild needs.\n'))
 
     def test_two_missing_statuses_print_one_stop_line_each(self):
         code, out = self.stdout_of("f_two_statuses_missing_one_line_each")
 
         self.assertEqual(code, 1)
-        self.assertEqual(out.splitlines(), ['stop f Team "IMA" has no status "Done" that the guild needs.',
-                                            'stop f Team "IMA" has no status "Canceled" that the guild needs.'])
+        self.assertEqual(out.splitlines(), ['stop f Team "ENG" has no status "Done" that the guild needs.',
+                                            'stop f Team "ENG" has no status "Canceled" that the guild needs.'])
 
     def test_several_missing_statuses_are_all_named_one_line_each(self):
         code, out = self.stdout_of("f_several_statuses_missing_every_one_named")
 
         self.assertEqual(code, 1)
         self.assertEqual(out.splitlines(), [
-            'stop f Team "IMA" has no status "%s" that the guild needs.' % name
+            'stop f Team "ENG" has no status "%s" that the guild needs.' % name
             for name in ("In Progress", "Done", "Canceled")])
 
     def test_a_status_is_compared_as_written(self):
         code, out = self.stdout_of("f_status_compared_as_written")
 
-        self.assertEqual((code, out), (1, 'stop f Team "IMA" has no status "Todo" that the guild needs.\n'))
+        self.assertEqual((code, out), (1, 'stop f Team "ENG" has no status "Todo" that the guild needs.\n'))
 
     def test_a_status_renamed_in_the_config_is_the_one_looked_for(self):
         self.assertEqual(self.stdout_of("f_renamed_status_set_in_the_config_passes")[0], 0)
@@ -314,14 +314,14 @@ class SetupCheckTest(guard.GuardedTestCase):
     def test_a_failed_status_read_is_one_line_that_names_the_error(self):
         code, out = self.stdout_of("f_read_fails")
 
-        self.assertEqual((code, out), (1, 'stop f Could not read the statuses of team "IMA": boom.'
-                                          " Run the check again when `orca linear team states --team IMA` works.\n"))
+        self.assertEqual((code, out), (1, 'stop f Could not read the statuses of team "ENG": boom.'
+                                          " Run the check again when `orca linear team states --team ENG` works.\n"))
 
     # ---- a value from a tool is one line, whatever it holds (ISSUE-193) ---------------------------
 
     def test_an_error_text_with_a_newline_cannot_print_a_second_line_or_a_fake_pass_line(self):
         answers = json.loads(json.dumps(load_fixtures()["f_read_fails"]["answers"]))
-        answers["team_states"]["error"] = "boom\npass team IMA; prefix p; ok\r\n\tmore   text"
+        answers["team_states"]["error"] = "boom\npass team ENG; prefix p; ok\r\n\tmore   text"
 
         completed = self.run_check(answers)
 
@@ -329,7 +329,7 @@ class SetupCheckTest(guard.GuardedTestCase):
         self.assertEqual(len(completed.stdout.splitlines()), 1)
         self.assertTrue(completed.stdout.startswith("stop f "))
         self.assertFalse(any(line.startswith("pass") for line in completed.stdout.splitlines()))
-        self.assertIn("boom pass team IMA; prefix p; ok more text.", completed.stdout)
+        self.assertIn("boom pass team ENG; prefix p; ok more text.", completed.stdout)
 
     def test_team_keys_with_a_newline_or_a_tab_are_printed_on_one_line(self):
         answers = json.loads(json.dumps(load_fixtures()["d_team_not_found_lists_existing_teams"]["answers"]))
@@ -339,7 +339,7 @@ class SetupCheckTest(guard.GuardedTestCase):
 
         self.assertEqual(completed.returncode, 1)
         self.assertEqual(completed.stdout.splitlines(), [
-            'stop d Team "IMA" from .guild/config.yaml was not found in Linear. Teams found: AB C, D E.', self.SKIP_F])
+            'stop d Team "ENG" from .guild/config.yaml was not found in Linear. Teams found: AB C, D E.', self.SKIP_F])
 
     # ---- step g: Project statuses, In Review and project labels -----------------------------------
 
@@ -395,7 +395,7 @@ class SetupCheckTest(guard.GuardedTestCase):
         self.assertEqual(completed.returncode, 0)
         self.assertEqual(completed.stdout.count("\n"), 1, "the check prints exactly one line")
         self.assertEqual(completed.stdout,
-                         "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)\n")
+                         "pass team ENG; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)\n")
 
     def test_a_point_that_was_not_read_is_printed_as_not_checked_never_passed(self):
         completed = self.run_check(load_fixtures()["pass_nothing_read_for_step_g_prints_not_checked"]["answers"])
@@ -407,14 +407,14 @@ class SetupCheckTest(guard.GuardedTestCase):
         code, out = self.stdout_of("pass_statuses_null_lists_project_statuses_as_not_checked_and_in_review_unproven")
 
         self.assertEqual(code, 0)
-        self.assertEqual(out, "pass team IMA; prefix plugin_guild_linear;"
+        self.assertEqual(out, "pass team ENG; prefix plugin_guild_linear;"
                               " not proven: initiatives (only a create proves them);"
                               " not proven: Project status 'In Review' (only the first move into review proves it,"
                               " recipe 4.14); not checked: project statuses\n")
 
     def test_the_not_proven_line_for_in_review_uses_the_configured_name(self):
         answers = dict(load_fixtures()["pass_nothing_read_for_step_g_prints_not_checked"]["answers"])
-        answers["config"] = {"team": "IMA", "status_project_in_review": "Waiting for review"}
+        answers["config"] = {"team": "ENG", "status_project_in_review": "Waiting for review"}
 
         completed = self.run_check(answers)
 
@@ -426,7 +426,7 @@ class SetupCheckTest(guard.GuardedTestCase):
     def test_project_labels_null_is_not_checked_while_the_statuses_were_read(self):
         code, out = self.stdout_of("pass_project_labels_null_with_statuses_read")
 
-        self.assertEqual((code, out), (0, "pass team IMA; prefix plugin_guild_linear;"
+        self.assertEqual((code, out), (0, "pass team ENG; prefix plugin_guild_linear;"
                                           " not proven: initiatives (only a create proves them);"
                                           " not checked: project labels\n"))
 
@@ -444,7 +444,7 @@ class SetupCheckTest(guard.GuardedTestCase):
 
     def test_the_label_of_the_old_human_review_design_is_no_name_and_never_to_create(self):
         answers = dict(load_fixtures()["pass_good_board"]["answers"], project_labels=[])
-        answers["config"] = {"team": "IMA", "label_project_for_human_review": "waiting"}
+        answers["config"] = {"team": "ENG", "label_project_for_human_review": "waiting"}
 
         completed = self.run_check(answers)
 
@@ -569,8 +569,8 @@ class NoWriteTest(guard.GuardedTestCase):
         self.assertEqual(found, [])
 
     def test_the_allowlist_accepts_the_reads_and_refuses_the_writes(self):
-        reads = ["command -v orca", "orca linear team list --json", "orca linear team states --team IMA --json",
-                 "orca linear team labels --team IMA", "orca linear team members", "orca linear project list",
+        reads = ["command -v orca", "orca linear team list --json", "orca linear team states --team ENG --json",
+                 "orca linear team labels --team ENG", "orca linear team members", "orca linear project list",
                  "list_teams", "get_project"]
         writes = ["orca linear create --title x", "orca linear comment add", "orca linear status set --to Done",
                   "orca linear label add", "orca linear save-issue ENG-1", "save_project", "create_issue_label",

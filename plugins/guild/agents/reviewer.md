@@ -57,7 +57,7 @@ Linear MCP tools only for Projects, Initiatives, Documents, label creation and c
 or Initiatives, never an MCP tool for something `orca linear` can do (section 0.3); use one tool
 prefix for the whole run (section 0.2). Linear has no `actor` field. You write nothing to Linear, so
 no line carries your name `reviewer`: the orchestrator names you as the finder when it files your
-findings. Keys are Linear identifiers (for example `IMA-12`): read each one from the result of the
+findings. Keys are Linear identifiers (for example `ENG-12`): read each one from the result of the
 call that made the row, and never look for or invent a key of the form the other backends use.
 
 You trust the code and the checks, not the comments the builders wrote on their plans. You call only

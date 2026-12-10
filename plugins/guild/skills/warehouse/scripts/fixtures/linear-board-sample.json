@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "team": "IMA",
+  "team": "ENG",
   "now": "2026-12-10T12:00:00Z",
   "last_checkin": "2026-12-10T06:00:00Z",
   "names": {
@@ -70,14 +70,14 @@
   ],
   "projects": [
     {
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "title": "Sign-up form",
       "status": "Completed",
       "labels": [],
       "description": "Body of Sign-up form.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:00:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:00:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:00:00Z\npull_request_url: https://github.com/example/repo/pull/41\ndepends_on:\npriority: 2\n```",
       "initiative": "Onboarding",
       "priority": 2,
-      "url": "https://linear.app/example/project/p-ima-1",
+      "url": "https://linear.app/example/project/p-eng-1",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T16:00:00.000Z",
       "comments": [
@@ -110,14 +110,14 @@
       "completed_at": "2026-12-09T14:00:00.000Z"
     },
     {
-      "id": "P-IMA-2",
+      "id": "P-ENG-2",
       "title": "Email verification",
       "status": "In Review",
       "labels": [],
-      "description": "Body of Email verification.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:05:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:10:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:10:00Z\npull_request_url: https://github.com/example/repo/pull/42\ndepends_on: P-IMA-1\npriority: 2\n```",
+      "description": "Body of Email verification.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:05:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:10:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:10:00Z\npull_request_url: https://github.com/example/repo/pull/42\ndepends_on: P-ENG-1\npriority: 2\n```",
       "initiative": "Onboarding",
       "priority": 2,
-      "url": "https://linear.app/example/project/p-ima-2",
+      "url": "https://linear.app/example/project/p-eng-2",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T16:20:00.000Z",
       "comments": [
@@ -154,14 +154,14 @@
       ]
     },
     {
-      "id": "P-IMA-3",
+      "id": "P-ENG-3",
       "title": "Password reset",
       "status": "In Progress",
       "labels": [],
-      "description": "Body of Password reset.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:10:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:20:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:15:00Z\npull_request_url:\ndepends_on: P-IMA-1\npriority: 3\n```",
+      "description": "Body of Password reset.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-08T09:10:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-09T15:20:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-09T16:15:00Z\npull_request_url:\ndepends_on: P-ENG-1\npriority: 3\n```",
       "initiative": "Onboarding",
       "priority": 3,
-      "url": "https://linear.app/example/project/p-ima-3",
+      "url": "https://linear.app/example/project/p-eng-3",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-10T07:30:00.000Z",
       "comments": [
@@ -203,14 +203,14 @@
       ]
     },
     {
-      "id": "P-IMA-4",
+      "id": "P-ENG-4",
       "title": "Login",
       "status": "In Progress",
       "labels": [],
-      "description": "Body of Login.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-09T09:00:00Z\nshape: single\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on: P-IMA-1\npriority: 2\n```",
+      "description": "Body of Login.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-09T09:00:00Z\nshape: single\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on: P-ENG-1\npriority: 2\n```",
       "initiative": "Onboarding",
       "priority": 2,
-      "url": "https://linear.app/example/project/p-ima-4",
+      "url": "https://linear.app/example/project/p-eng-4",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-10T10:00:00.000Z",
       "comments": [
@@ -227,14 +227,14 @@
       ]
     },
     {
-      "id": "P-IMA-5",
+      "id": "P-ENG-5",
       "title": "Profile page",
       "status": "Planned",
       "labels": [],
-      "description": "Body of Profile page.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-10T07:00:00Z\nshape: single\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on: P-IMA-4\npriority: 3\n```",
+      "description": "Body of Profile page.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-10T07:00:00Z\nshape: single\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on: P-ENG-4\npriority: 3\n```",
       "initiative": "Onboarding",
       "priority": 3,
-      "url": "https://linear.app/example/project/p-ima-5",
+      "url": "https://linear.app/example/project/p-eng-5",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-10T07:00:00.000Z",
       "comments": [
@@ -246,7 +246,7 @@
       ]
     },
     {
-      "id": "P-IMA-6",
+      "id": "P-ENG-6",
       "title": "Notifications",
       "status": "Backlog",
       "labels": [
@@ -255,33 +255,33 @@
       "description": "Body of Notifications.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 4\n```",
       "initiative": "Onboarding",
       "priority": 4,
-      "url": "https://linear.app/example/project/p-ima-6",
+      "url": "https://linear.app/example/project/p-eng-6",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T17:00:00.000Z",
       "comments": []
     },
     {
-      "id": "P-IMA-7",
+      "id": "P-ENG-7",
       "title": "Dark mode",
       "status": "Backlog",
       "labels": [],
       "description": "Body of Dark mode.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 5\n```",
       "initiative": "Onboarding",
       "priority": 4,
-      "url": "https://linear.app/example/project/p-ima-7",
+      "url": "https://linear.app/example/project/p-eng-7",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T09:00:00.000Z",
       "comments": []
     },
     {
-      "id": "P-IMA-8",
+      "id": "P-ENG-8",
       "title": "Backups",
       "status": "Completed",
       "labels": [],
       "description": "Body of Backups.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by: user\napproved_at: 2026-12-05T09:00:00Z\nshape: single\nreviewed_by: reviewer\nreviewed_at: 2026-12-06T15:00:00Z\nreview_rounds: 1\ndocumented_at: 2026-12-06T16:00:00Z\npull_request_url:\ndepends_on:\npriority: 3\n```",
       "initiative": "Keep the lights on",
       "priority": 3,
-      "url": "https://linear.app/example/project/p-ima-8",
+      "url": "https://linear.app/example/project/p-eng-8",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-06T16:00:00.000Z",
       "comments": [
@@ -314,14 +314,14 @@
       "completed_at": "2026-12-06T14:00:00.000Z"
     },
     {
-      "id": "P-IMA-9",
+      "id": "P-ENG-9",
       "title": "Export (dropped)",
       "status": "Canceled",
       "labels": [],
       "description": "Body of Export (dropped).\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 3\n```",
       "initiative": "Old idea",
       "priority": 3,
-      "url": "https://linear.app/example/project/p-ima-9",
+      "url": "https://linear.app/example/project/p-eng-9",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T12:00:00.000Z",
       "comments": [
@@ -333,14 +333,14 @@
       ]
     },
     {
-      "id": "P-IMA-10",
+      "id": "P-ENG-10",
       "title": "Export format",
       "status": "Backlog",
       "labels": [],
       "description": "Body of Export format.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 4\n```",
       "initiative": "Plan the export",
       "priority": 4,
-      "url": "https://linear.app/example/project/p-ima-10",
+      "url": "https://linear.app/example/project/p-eng-10",
       "created_at": "2026-12-03T09:00:00.000Z",
       "updated_at": "2026-12-09T09:00:00.000Z",
       "comments": []
@@ -348,7 +348,7 @@
   ],
   "issues": [
     {
-      "id": "IMA-1",
+      "id": "ENG-1",
       "title": "Users can sign up with an email",
       "status": "Done",
       "labels": [],
@@ -357,7 +357,7 @@
       "url": "https://linear.app/example/issue/1",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "comments": [
         {
           "id": "cmt-0029",
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "id": "IMA-2",
+      "id": "ENG-2",
       "title": "Sign-up form component",
       "status": "Done",
       "labels": [
@@ -384,7 +384,7 @@
       "url": "https://linear.app/example/issue/2",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-1",
+      "parent": "ENG-1",
       "files": [
         "src/lib/signup.ts"
       ],
@@ -413,7 +413,7 @@
       ]
     },
     {
-      "id": "IMA-3",
+      "id": "ENG-3",
       "title": "Sign-up form tests",
       "status": "Done",
       "labels": [
@@ -425,14 +425,14 @@
       "url": "https://linear.app/example/issue/3",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-1",
+      "parent": "ENG-1",
       "files": [
         "src/lib/signup.test.ts"
       ],
       "relations": [
         {
           "type": "blocked-by",
-          "issue": "IMA-2"
+          "issue": "ENG-2"
         }
       ],
       "comments": [
@@ -459,7 +459,7 @@
       ]
     },
     {
-      "id": "IMA-4",
+      "id": "ENG-4",
       "title": "Sign-up with a phone number",
       "status": "Canceled",
       "labels": [
@@ -471,7 +471,7 @@
       "url": "https://linear.app/example/issue/4",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-1",
+      "parent": "ENG-1",
       "files": [
         "src/lib/phone.ts"
       ],
@@ -485,7 +485,7 @@
       ]
     },
     {
-      "id": "IMA-5",
+      "id": "ENG-5",
       "title": "The email address is verified",
       "status": "Done",
       "labels": [],
@@ -494,7 +494,7 @@
       "url": "https://linear.app/example/issue/5",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-2",
+      "project": "P-ENG-2",
       "comments": [
         {
           "id": "cmt-0040",
@@ -509,7 +509,7 @@
       ]
     },
     {
-      "id": "IMA-6",
+      "id": "ENG-6",
       "title": "Send the verification email",
       "status": "Done",
       "labels": [
@@ -521,7 +521,7 @@
       "url": "https://linear.app/example/issue/6",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-5",
+      "parent": "ENG-5",
       "files": [
         "src/lib/verify.ts"
       ],
@@ -550,7 +550,7 @@
       ]
     },
     {
-      "id": "IMA-7",
+      "id": "ENG-7",
       "title": "A user can reset a password",
       "status": "Done",
       "labels": [],
@@ -559,7 +559,7 @@
       "url": "https://linear.app/example/issue/7",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-3",
+      "project": "P-ENG-3",
       "comments": [
         {
           "id": "cmt-0046",
@@ -574,7 +574,7 @@
       ]
     },
     {
-      "id": "IMA-8",
+      "id": "ENG-8",
       "title": "Reset password page",
       "status": "Done",
       "labels": [
@@ -586,7 +586,7 @@
       "url": "https://linear.app/example/issue/8",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-7",
+      "parent": "ENG-7",
       "files": [
         "src/lib/reset.ts"
       ],
@@ -615,7 +615,7 @@
       ]
     },
     {
-      "id": "IMA-9",
+      "id": "ENG-9",
       "title": "Fix round: the reset link is checked",
       "status": "Todo",
       "labels": [],
@@ -624,11 +624,11 @@
       "url": "https://linear.app/example/issue/9",
       "created_at": "2026-12-10T07:20:00.000Z",
       "updated_at": "2026-12-10T07:30:00.000Z",
-      "project": "P-IMA-3",
+      "project": "P-ENG-3",
       "comments": []
     },
     {
-      "id": "IMA-10",
+      "id": "ENG-10",
       "title": "Check the age of the reset link",
       "status": "Todo",
       "labels": [
@@ -640,7 +640,7 @@
       "url": "https://linear.app/example/issue/10",
       "created_at": "2026-12-10T07:25:00.000Z",
       "updated_at": "2026-12-10T07:30:00.000Z",
-      "parent": "IMA-9",
+      "parent": "ENG-9",
       "files": [
         "src/lib/reset.ts"
       ],
@@ -648,7 +648,7 @@
       "comments": []
     },
     {
-      "id": "IMA-11",
+      "id": "ENG-11",
       "title": "The reset link never expires",
       "status": "Todo",
       "labels": [
@@ -661,17 +661,17 @@
       "url": "https://linear.app/example/issue/11",
       "created_at": "2026-12-09T15:30:00.000Z",
       "updated_at": "2026-12-09T15:30:00.000Z",
-      "project": "P-IMA-3",
-      "requirement": "IMA-7",
-      "plan": "IMA-8",
-      "fix_plan": "IMA-10",
+      "project": "P-ENG-3",
+      "requirement": "ENG-7",
+      "plan": "ENG-8",
+      "fix_plan": "ENG-10",
       "found_by": "reviewer",
       "file": "src/lib/reset.ts",
       "line": 10,
       "comments": []
     },
     {
-      "id": "IMA-12",
+      "id": "ENG-12",
       "title": "A user can log in",
       "status": "In Progress",
       "labels": [],
@@ -680,7 +680,7 @@
       "url": "https://linear.app/example/issue/12",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-10T10:00:00.000Z",
-      "project": "P-IMA-4",
+      "project": "P-ENG-4",
       "comments": [
         {
           "id": "cmt-0052",
@@ -690,7 +690,7 @@
       ]
     },
     {
-      "id": "IMA-13",
+      "id": "ENG-13",
       "title": "Login form",
       "status": "Done",
       "labels": [
@@ -702,7 +702,7 @@
       "url": "https://linear.app/example/issue/13",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-12",
+      "parent": "ENG-12",
       "files": [
         "src/lib/login.ts"
       ],
@@ -731,7 +731,7 @@
       ]
     },
     {
-      "id": "IMA-14",
+      "id": "ENG-14",
       "title": "Session store",
       "status": "In Progress",
       "labels": [
@@ -743,14 +743,14 @@
       "url": "https://linear.app/example/issue/14",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-10T10:30:00.000Z",
-      "parent": "IMA-12",
+      "parent": "ENG-12",
       "files": [
         "src/lib/session.ts"
       ],
       "relations": [
         {
           "type": "blocks",
-          "issue": "IMA-15"
+          "issue": "ENG-15"
         }
       ],
       "comments": [
@@ -767,7 +767,7 @@
       ]
     },
     {
-      "id": "IMA-15",
+      "id": "ENG-15",
       "title": "Session expiry",
       "status": "Todo",
       "labels": [
@@ -779,20 +779,20 @@
       "url": "https://linear.app/example/issue/15",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-12",
+      "parent": "ENG-12",
       "files": [
         "src/lib/expiry.ts"
       ],
       "relations": [
         {
           "type": "blocked-by",
-          "issue": "IMA-14"
+          "issue": "ENG-14"
         }
       ],
       "comments": []
     },
     {
-      "id": "IMA-16",
+      "id": "ENG-16",
       "title": "Login tests",
       "status": "Todo",
       "labels": [
@@ -804,7 +804,7 @@
       "url": "https://linear.app/example/issue/16",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-12",
+      "parent": "ENG-12",
       "files": [
         "src/lib/login.test.ts"
       ],
@@ -812,7 +812,7 @@
       "comments": []
     },
     {
-      "id": "IMA-17",
+      "id": "ENG-17",
       "title": "Rate limit the login",
       "status": "In Progress",
       "labels": [
@@ -824,7 +824,7 @@
       "url": "https://linear.app/example/issue/17",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-10T09:55:00.000Z",
-      "parent": "IMA-12",
+      "parent": "ENG-12",
       "files": [
         "src/lib/limit.ts"
       ],
@@ -848,7 +848,7 @@
       ]
     },
     {
-      "id": "IMA-18",
+      "id": "ENG-18",
       "title": "A user is told when a login fails",
       "status": "Todo",
       "labels": [],
@@ -857,11 +857,11 @@
       "url": "https://linear.app/example/issue/18",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-4",
+      "project": "P-ENG-4",
       "comments": []
     },
     {
-      "id": "IMA-19",
+      "id": "ENG-19",
       "title": "Login failure message",
       "status": "Todo",
       "labels": [
@@ -873,7 +873,7 @@
       "url": "https://linear.app/example/issue/19",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-18",
+      "parent": "ENG-18",
       "files": [
         "src/lib/message.ts"
       ],
@@ -881,7 +881,7 @@
       "comments": []
     },
     {
-      "id": "IMA-20",
+      "id": "ENG-20",
       "title": "Rate limit plan fails on the second run",
       "status": "Todo",
       "labels": [
@@ -894,14 +894,14 @@
       "url": "https://linear.app/example/issue/20",
       "created_at": "2026-12-10T09:55:00.000Z",
       "updated_at": "2026-12-10T09:55:00.000Z",
-      "project": "P-IMA-4",
-      "requirement": "IMA-12",
-      "plan": "IMA-17",
+      "project": "P-ENG-4",
+      "requirement": "ENG-12",
+      "plan": "ENG-17",
       "found_by": "orchestrator",
       "comments": []
     },
     {
-      "id": "IMA-21",
+      "id": "ENG-21",
       "title": "A note that is not a finding",
       "status": "Canceled",
       "labels": [
@@ -914,9 +914,9 @@
       "url": "https://linear.app/example/issue/21",
       "created_at": "2026-12-10T09:10:00.000Z",
       "updated_at": "2026-12-10T09:20:00.000Z",
-      "project": "P-IMA-4",
-      "requirement": "IMA-12",
-      "plan": "IMA-13",
+      "project": "P-ENG-4",
+      "requirement": "ENG-12",
+      "plan": "ENG-13",
       "found_by": "developer",
       "comments": [
         {
@@ -927,7 +927,7 @@
       ]
     },
     {
-      "id": "IMA-22",
+      "id": "ENG-22",
       "title": "A user has a profile page",
       "status": "Todo",
       "labels": [],
@@ -936,11 +936,11 @@
       "url": "https://linear.app/example/issue/22",
       "created_at": "2026-12-10T06:30:00.000Z",
       "updated_at": "2026-12-10T06:30:00.000Z",
-      "project": "P-IMA-5",
+      "project": "P-ENG-5",
       "comments": []
     },
     {
-      "id": "IMA-23",
+      "id": "ENG-23",
       "title": "Profile page layout",
       "status": "Todo",
       "labels": [
@@ -952,20 +952,20 @@
       "url": "https://linear.app/example/issue/23",
       "created_at": "2026-12-10T06:40:00.000Z",
       "updated_at": "2026-12-10T06:40:00.000Z",
-      "parent": "IMA-22",
+      "parent": "ENG-22",
       "files": [
         "src/lib/profile.ts"
       ],
       "relations": [
         {
           "type": "related",
-          "issue": "IMA-16"
+          "issue": "ENG-16"
         }
       ],
       "comments": []
     },
     {
-      "id": "IMA-24",
+      "id": "ENG-24",
       "title": "Profile page tests",
       "status": "Todo",
       "labels": [
@@ -977,20 +977,20 @@
       "url": "https://linear.app/example/issue/24",
       "created_at": "2026-12-10T06:45:00.000Z",
       "updated_at": "2026-12-10T06:45:00.000Z",
-      "parent": "IMA-22",
+      "parent": "ENG-22",
       "files": [
         "src/lib/profile.test.ts"
       ],
       "relations": [
         {
           "type": "blocked-by",
-          "issue": "IMA-23"
+          "issue": "ENG-23"
         }
       ],
       "comments": []
     },
     {
-      "id": "IMA-25",
+      "id": "ENG-25",
       "title": "A user gets notified",
       "status": "Todo",
       "labels": [],
@@ -999,11 +999,11 @@
       "url": "https://linear.app/example/issue/25",
       "created_at": "2026-12-09T16:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-6",
+      "project": "P-ENG-6",
       "comments": []
     },
     {
-      "id": "IMA-26",
+      "id": "ENG-26",
       "title": "Notification settings",
       "status": "Todo",
       "labels": [
@@ -1015,7 +1015,7 @@
       "url": "https://linear.app/example/issue/26",
       "created_at": "2026-12-09T16:30:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-25",
+      "parent": "ENG-25",
       "files": [
         "src/lib/notify.ts"
       ],
@@ -1023,7 +1023,7 @@
       "comments": []
     },
     {
-      "id": "IMA-27",
+      "id": "ENG-27",
       "title": "A user can switch to dark mode",
       "status": "Todo",
       "labels": [],
@@ -1032,11 +1032,11 @@
       "url": "https://linear.app/example/issue/27",
       "created_at": "2026-12-09T16:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-7",
+      "project": "P-ENG-7",
       "comments": []
     },
     {
-      "id": "IMA-28",
+      "id": "ENG-28",
       "title": "Dark theme tokens",
       "status": "Todo",
       "labels": [
@@ -1048,7 +1048,7 @@
       "url": "https://linear.app/example/issue/28",
       "created_at": "2026-12-09T16:30:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-27",
+      "parent": "ENG-27",
       "files": [
         "src/lib/theme.ts"
       ],
@@ -1056,7 +1056,7 @@
       "comments": []
     },
     {
-      "id": "IMA-29",
+      "id": "ENG-29",
       "title": "Backups run every night",
       "status": "Done",
       "labels": [],
@@ -1065,7 +1065,7 @@
       "url": "https://linear.app/example/issue/29",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-8",
+      "project": "P-ENG-8",
       "comments": [
         {
           "id": "cmt-0063",
@@ -1080,7 +1080,7 @@
       ]
     },
     {
-      "id": "IMA-30",
+      "id": "ENG-30",
       "title": "Backup job",
       "status": "Done",
       "labels": [
@@ -1092,7 +1092,7 @@
       "url": "https://linear.app/example/issue/30",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-29",
+      "parent": "ENG-29",
       "files": [
         "ops/backup.sh"
       ],
@@ -1121,7 +1121,7 @@
       ]
     },
     {
-      "id": "IMA-31",
+      "id": "ENG-31",
       "title": "A user can export everything",
       "status": "Canceled",
       "labels": [],
@@ -1130,7 +1130,7 @@
       "url": "https://linear.app/example/issue/31",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-9",
+      "project": "P-ENG-9",
       "comments": [
         {
           "id": "cmt-0069",
@@ -1140,7 +1140,7 @@
       ]
     },
     {
-      "id": "IMA-32",
+      "id": "ENG-32",
       "title": "Export job",
       "status": "Canceled",
       "labels": [
@@ -1152,7 +1152,7 @@
       "url": "https://linear.app/example/issue/32",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-31",
+      "parent": "ENG-31",
       "files": [
         "src/lib/export.ts"
       ],
@@ -1166,7 +1166,7 @@
       ]
     },
     {
-      "id": "IMA-33",
+      "id": "ENG-33",
       "title": "The export has one file format",
       "status": "Todo",
       "labels": [],
@@ -1175,11 +1175,11 @@
       "url": "https://linear.app/example/issue/33",
       "created_at": "2026-12-03T10:00:00.000Z",
       "updated_at": "2026-12-09T10:00:00.000Z",
-      "project": "P-IMA-10",
+      "project": "P-ENG-10",
       "comments": []
     },
     {
-      "id": "IMA-34",
+      "id": "ENG-34",
       "title": "Pick the file format",
       "status": "Todo",
       "labels": [
@@ -1191,7 +1191,7 @@
       "url": "https://linear.app/example/issue/34",
       "created_at": "2026-12-03T11:00:00.000Z",
       "updated_at": "2026-12-09T11:00:00.000Z",
-      "parent": "IMA-33",
+      "parent": "ENG-33",
       "files": [
         "docs/export.md"
       ],
@@ -1205,7 +1205,7 @@
       "title": "[decision][auth, sessions] Session store: use the database",
       "content": "Use the database for sessions.\n\nSuperseded by: https://linear.app/example/document/session-store-v2-0002",
       "url": "https://linear.app/example/document/session-store-0001",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "author": "librarian",
       "created_at": "2026-12-09T16:00:00.000Z",
       "updated_at": "2026-12-09T16:30:00.000Z"
@@ -1215,7 +1215,7 @@
       "title": "[decision][auth, sessions, redis] Session store: use Redis",
       "content": "Use Redis for sessions.\n\nSupersedes: https://linear.app/example/document/session-store-0001",
       "url": "https://linear.app/example/document/session-store-v2-0002",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "author": "librarian",
       "status": "current",
       "created_at": "2026-12-09T16:30:00.000Z",
@@ -1226,7 +1226,7 @@
       "title": "[technical][sign-up] How sign-up works",
       "content": "The form posts the email. See also https://linear.app/example/document/orca-commands-0004 for the commands.",
       "url": "https://linear.app/example/document/how-sign-up-works-0003",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "author": "librarian",
       "created_at": "2026-12-09T16:00:00.000Z",
       "updated_at": "2026-12-09T16:00:00.000Z"
@@ -1245,7 +1245,7 @@
       "title": "[runbook][backups] How to restore a backup",
       "content": "Restore the newest backup.",
       "url": "https://linear.app/example/document/restore-0005",
-      "project": "P-IMA-8",
+      "project": "P-ENG-8",
       "author": "librarian",
       "created_at": "2026-12-06T16:00:00.000Z",
       "updated_at": "2026-12-06T16:00:00.000Z"

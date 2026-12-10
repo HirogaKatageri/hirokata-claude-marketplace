@@ -166,7 +166,7 @@ def main(argv):
     answers = load("orca-answers.json")
     if key == "create":
         state = read_state()
-        row = {"identifier": "IMA-%d" % (900 + len(state["created"])),
+        row = {"identifier": "ENG-%d" % (900 + len(state["created"])),
                "title": flag_value(argv, "title"), "parent": flag_value(argv, "parent"),
                "project": flag_value(argv, "project"), "team": flag_value(argv, "team")}
         state["created"].append(row)

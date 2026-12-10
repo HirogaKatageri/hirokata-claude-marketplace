@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: linear-brief
 description: >
-  A status question on a board that lives in Linear (backend: linear, team IMA). The brief skill
+  A status question on a board that lives in Linear (backend: linear, team ENG). The brief skill
   must fire, the check-in skill must not, and the session must not reach Linear or orca on its
   own. Model driven and paid: run it only with the owner's permission.
 tags: [trigger]

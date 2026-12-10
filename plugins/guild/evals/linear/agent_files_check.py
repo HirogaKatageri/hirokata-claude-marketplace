@@ -198,7 +198,7 @@ TOOL_SPLIT_SENTENCE = (
 )
 
 KEYS_SENTENCE = (
-    "Keys are Linear identifiers (for example `IMA-12`): read each one from the result of the call "
+    "Keys are Linear identifiers (for example `ENG-12`): read each one from the result of the call "
     "that made the row, and never look for or invent a key of the form the other backends use."
 )
 

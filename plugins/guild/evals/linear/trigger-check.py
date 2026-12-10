@@ -363,8 +363,8 @@ def problems_of_scaffold(text):
     body = "\n".join(code)
     if "backend: linear" not in body:
         problems.append("the scaffold does not write `backend: linear`")
-    if not re.search(r"^\s+team: IMA\s*$", body, re.MULTILINE):
-        problems.append("the scaffold does not write the `linear:` block with team IMA")
+    if not re.search(r"^\s+team: ENG\s*$", body, re.MULTILINE):
+        problems.append("the scaffold does not write the `linear:` block with team ENG")
     for word in ("guild.db", "credentials", "token", "api_key", "API_KEY"):
         if word in body:
             problems.append("the scaffold mentions %r: it may write only the config" % word)

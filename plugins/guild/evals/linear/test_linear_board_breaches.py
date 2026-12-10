@@ -153,89 +153,89 @@ G6_UNAPPROVED = ("G6", "plan-moved-in-unapproved-project")
 # Each case: (invariant id, breach, row, change, other breaches the change implies).
 CASES = [
     # G1 referential health
-    ("G1", "project.goal_id", "P-IMA-7", edit("P-IMA-7", initiative="No such goal"), ()),
-    ("G1", "requirement.project_id", "IMA-27", edit("IMA-27", project="P-IMA-404"), ()),
-    ("G1", "plan.requirement_id", "IMA-28", edit("IMA-28", parent="IMA-404"), ()),
-    ("G1", "project_dependency.depends_on", "P-IMA-5", record("P-IMA-5", depends_on="P-IMA-404"), ()),
-    ("G1", "plan_dependency.depends_on", "IMA-26", relation("IMA-26", "blocked-by", "IMA-404"), ()),
-    ("G1", "issue.project_id", "IMA-20", edit("IMA-20", project="P-IMA-404"), (("G8", "issue-outside-project"),)),
-    ("G1", "issue.requirement_id", "IMA-20", edit("IMA-20", requirement="IMA-404"), ()),
-    ("G1", "issue.plan_id", "IMA-20", edit("IMA-20", plan="IMA-404"), ()),
-    ("G1", "issue.fix_plan_id", "IMA-20", edit("IMA-20", fix_plan="IMA-404"), ()),
-    ("G1", "doc.project_id", "doc-0004", doc("doc-0004", project="P-IMA-404"), ()),
+    ("G1", "project.goal_id", "P-ENG-7", edit("P-ENG-7", initiative="No such goal"), ()),
+    ("G1", "requirement.project_id", "ENG-27", edit("ENG-27", project="P-ENG-404"), ()),
+    ("G1", "plan.requirement_id", "ENG-28", edit("ENG-28", parent="ENG-404"), ()),
+    ("G1", "project_dependency.depends_on", "P-ENG-5", record("P-ENG-5", depends_on="P-ENG-404"), ()),
+    ("G1", "plan_dependency.depends_on", "ENG-26", relation("ENG-26", "blocked-by", "ENG-404"), ()),
+    ("G1", "issue.project_id", "ENG-20", edit("ENG-20", project="P-ENG-404"), (("G8", "issue-outside-project"),)),
+    ("G1", "issue.requirement_id", "ENG-20", edit("ENG-20", requirement="ENG-404"), ()),
+    ("G1", "issue.plan_id", "ENG-20", edit("ENG-20", plan="ENG-404"), ()),
+    ("G1", "issue.fix_plan_id", "ENG-20", edit("ENG-20", fix_plan="ENG-404"), ()),
+    ("G1", "doc.project_id", "doc-0004", doc("doc-0004", project="P-ENG-404"), ()),
     ("G1", "duplicate-id", "Plan the export", copy_row("Plan the export"), ()),
     # G2 vocabulary
     ("G2", "goal.status", "Plan the export", edit("Plan the export", status="Weird"), ()),
-    ("G2", "project.status", "P-IMA-7", edit("P-IMA-7", status="Weird"), ()),
-    ("G2", "project.shape", "P-IMA-7", record("P-IMA-7", shape="wide"), ()),
-    ("G2", "requirement.status", "IMA-27", edit("IMA-27", status="Weird"), ()),
-    ("G2", "plan.status", "IMA-28", edit("IMA-28", status="Weird"), ()),
-    ("G2", "plan.kind", "IMA-28", unlabel("IMA-28", "kind-build"), ()),
-    ("G2", "issue.status", "IMA-20", edit("IMA-20", status="Weird"), ()),
-    ("G2", "issue.source", "IMA-20", unlabel("IMA-20", "source-execution"), ()),
-    ("G2", "issue.severity", "IMA-20", label("IMA-20", "severity-minor"), ()),
+    ("G2", "project.status", "P-ENG-7", edit("P-ENG-7", status="Weird"), ()),
+    ("G2", "project.shape", "P-ENG-7", record("P-ENG-7", shape="wide"), ()),
+    ("G2", "requirement.status", "ENG-27", edit("ENG-27", status="Weird"), ()),
+    ("G2", "plan.status", "ENG-28", edit("ENG-28", status="Weird"), ()),
+    ("G2", "plan.kind", "ENG-28", unlabel("ENG-28", "kind-build"), ()),
+    ("G2", "issue.status", "ENG-20", edit("ENG-20", status="Weird"), ()),
+    ("G2", "issue.source", "ENG-20", unlabel("ENG-20", "source-execution"), ()),
+    ("G2", "issue.severity", "ENG-20", label("ENG-20", "severity-minor"), ()),
     ("G2", "doc.kind", "doc-0004", doc("doc-0004", title="[nonsense][orca] A title"),
      (("G10", "doc-prefix-unreadable"), ("G10", "doc-without-tag"))),
     ("G2", "doc.status", "doc-0004", doc("doc-0004", status="weird"), ()),
-    ("G2", "priority", "P-IMA-7", record("P-IMA-7", priority="9"), ()),
-    ("G2", "review_rounds", "P-IMA-7", record("P-IMA-7", review_rounds="two"), ()),
-    ("G2", "record-unreadable", "P-IMA-7", edit("P-IMA-7", description="Text.\n\n```guild-record\nmood: happy\n```"), ()),
-    ("G2", "comment-grammar", "IMA-28",
-     lambda board: cases.add_raw_comment(board, "IMA-28", "guild:claim Bad 2026-12-10T09:00:00Z"), ()),
+    ("G2", "priority", "P-ENG-7", record("P-ENG-7", priority="9"), ()),
+    ("G2", "review_rounds", "P-ENG-7", record("P-ENG-7", review_rounds="two"), ()),
+    ("G2", "record-unreadable", "P-ENG-7", edit("P-ENG-7", description="Text.\n\n```guild-record\nmood: happy\n```"), ()),
+    ("G2", "comment-grammar", "ENG-28",
+     lambda board: cases.add_raw_comment(board, "ENG-28", "guild:claim Bad 2026-12-10T09:00:00Z"), ()),
     # G3 identifier format
-    ("G3", "identifier", "XYZ-9", lambda board: cases.add_requirement(board, "XYZ-9", "P-IMA-7"), ()),
+    ("G3", "identifier", "XYZ-9", lambda board: cases.add_requirement(board, "XYZ-9", "P-ENG-7"), ()),
     # G4 approval and review stamps
-    ("G4", "approved-without-who-or-when", "P-IMA-4", record("P-IMA-4", approved_by=None, approved_at=None),
+    ("G4", "approved-without-who-or-when", "P-ENG-4", record("P-ENG-4", approved_by=None, approved_at=None),
      (G6_UNAPPROVED,)),
-    ("G4", "approval-half-written", "P-IMA-7", record("P-IMA-7", approved_by="user"), ()),
-    ("G4", "approver-unknown", "P-IMA-4", record("P-IMA-4", approved_by="someone"), ()),
-    ("G4", "review-half-written", "P-IMA-7", record("P-IMA-7", reviewed_at="2026-12-09T15:00:00Z", review_rounds="1"),
+    ("G4", "approval-half-written", "P-ENG-7", record("P-ENG-7", approved_by="user"), ()),
+    ("G4", "approver-unknown", "P-ENG-4", record("P-ENG-4", approved_by="someone"), ()),
+    ("G4", "review-half-written", "P-ENG-7", record("P-ENG-7", reviewed_at="2026-12-09T15:00:00Z", review_rounds="1"),
      (("G4", "reviewed-before-done"),)),
-    ("G4", "reviewed-before-done", "P-IMA-4",
-     record("P-IMA-4", reviewed_by="reviewer", reviewed_at="2026-12-09T15:00:00Z", review_rounds="1"), ()),
-    ("G4", "reviewed-without-a-round", "P-IMA-1", record("P-IMA-1", review_rounds="0"), ()),
-    ("G4", "more-than-two-rounds", "P-IMA-1", record("P-IMA-1", review_rounds="3"), ()),
-    ("G4", "documented-before-reviewed", "P-IMA-4", record("P-IMA-4", documented_at="2026-12-09T16:00:00Z"), ()),
-    ("G4", "bad-timestamp", "P-IMA-1", record("P-IMA-1", approved_at="yesterday"), ()),
+    ("G4", "reviewed-before-done", "P-ENG-4",
+     record("P-ENG-4", reviewed_by="reviewer", reviewed_at="2026-12-09T15:00:00Z", review_rounds="1"), ()),
+    ("G4", "reviewed-without-a-round", "P-ENG-1", record("P-ENG-1", review_rounds="0"), ()),
+    ("G4", "more-than-two-rounds", "P-ENG-1", record("P-ENG-1", review_rounds="3"), ()),
+    ("G4", "documented-before-reviewed", "P-ENG-4", record("P-ENG-4", documented_at="2026-12-09T16:00:00Z"), ()),
+    ("G4", "bad-timestamp", "P-ENG-1", record("P-ENG-1", approved_at="yesterday"), ()),
     # G5 the roll-up agrees, and cancelled work
-    ("G5", "requirement-done-plan-not-done", "IMA-1", status("IMA-3", "in-progress"), ()),
-    ("G5", "requirement-done-no-plans", "IMA-29", cancel_with_reason("IMA-30"),
+    ("G5", "requirement-done-plan-not-done", "ENG-1", status("ENG-3", "in-progress"), ()),
+    ("G5", "requirement-done-no-plans", "ENG-29", cancel_with_reason("ENG-30"),
      (("C1.a", "requirement-without-plan"),)),
-    ("G5", "requirement-open-plan-running", "IMA-18", running_plan("IMA-19"), ()),
-    ("G5", "requirement-not-closed", "IMA-18", finish_plan("IMA-19"), ()),
-    ("G5", "project-done-requirement-not-done", "P-IMA-1", status("IMA-1", "open"),
+    ("G5", "requirement-open-plan-running", "ENG-18", running_plan("ENG-19"), ()),
+    ("G5", "requirement-not-closed", "ENG-18", finish_plan("ENG-19"), ()),
+    ("G5", "project-done-requirement-not-done", "P-ENG-1", status("ENG-1", "open"),
      (("G5", "requirement-not-closed"), ("G5", "project-done-no-requirements"))),
-    ("G5", "project-done-no-requirements", "P-IMA-8", cancel_with_reason("IMA-29"),
+    ("G5", "project-done-no-requirements", "P-ENG-8", cancel_with_reason("ENG-29"),
      (("C1.a", "project-without-requirement"),)),
-    ("G5", "project-not-closed", "P-IMA-1", status("P-IMA-1", "in-progress"), (("G4", "reviewed-before-done"),)),
+    ("G5", "project-not-closed", "P-ENG-1", status("P-ENG-1", "in-progress"), (("G4", "reviewed-before-done"),)),
     ("G5", "goal-open-project-started", "Plan the export",
-     also(status("P-IMA-10", "in-progress"), record("P-IMA-10", approved_by="user", approved_at="2026-12-08T09:00:00Z")),
+     also(status("P-ENG-10", "in-progress"), record("P-ENG-10", approved_by="user", approved_at="2026-12-08T09:00:00Z")),
      ()),
     ("G5", "goal-done-project-not-done", "Onboarding", linear("Onboarding", "Completed"),
      (("G5", "for-human-review-unsound"),)),
-    ("G5", "cancelled-parent-live-child", "P-IMA-9", status("IMA-31", "open"), ()),
-    ("G5", "issue-open-on-cancelled-work", "IMA-20", cancel_with_reason("IMA-17"), ()),
-    ("G5", "for-human-review-unsound", "P-IMA-2", record("P-IMA-2", documented_at=None), ()),
+    ("G5", "cancelled-parent-live-child", "P-ENG-9", status("ENG-31", "open"), ()),
+    ("G5", "issue-open-on-cancelled-work", "ENG-20", cancel_with_reason("ENG-17"), ()),
+    ("G5", "for-human-review-unsound", "P-ENG-2", record("P-ENG-2", documented_at=None), ()),
     # G6 no plan out of turn
-    ("G6", "plan-out-of-turn", "IMA-26", running_plan("IMA-26"),
+    ("G6", "plan-out-of-turn", "ENG-26", running_plan("ENG-26"),
      (G6_UNAPPROVED, ("G5", "requirement-open-plan-running"))),
-    ("G6", "plan-moved-in-unapproved-project", "IMA-26", finish_plan("IMA-26"), (("G5", "requirement-not-closed"),)),
+    ("G6", "plan-moved-in-unapproved-project", "ENG-26", finish_plan("ENG-26"), (("G5", "requirement-not-closed"),)),
     # G7 reviewer independence
-    ("G7", "reviewer-built-a-plan", "P-IMA-1", record("P-IMA-1", reviewed_by="developer"),
+    ("G7", "reviewer-built-a-plan", "P-ENG-1", record("P-ENG-1", reviewed_by="developer"),
      (("G7", "reviewer-is-not-a-reviewer"),)),
-    ("G7", "reviewer-is-not-a-reviewer", "P-IMA-1", record("P-IMA-1", reviewed_by="alice"), ()),
-    ("G7", "builder-named-reviewer", "IMA-2", add_comment("IMA-2", "claim", "code-reviewer", "2026-12-01T09:00:00Z"), ()),
+    ("G7", "reviewer-is-not-a-reviewer", "P-ENG-1", record("P-ENG-1", reviewed_by="alice"), ()),
+    ("G7", "builder-named-reviewer", "ENG-2", add_comment("ENG-2", "claim", "code-reviewer", "2026-12-01T09:00:00Z"), ()),
     # G8 issue consistency
-    ("G8", "issue-outside-project", "IMA-20", edit("IMA-20", project="P-IMA-3"), ()),
-    ("G8", "fix-plan-outside-project", "IMA-20", edit("IMA-20", fix_plan="IMA-10"), ()),
-    ("G8", "fix-plan-not-a-fix", "IMA-20", edit("IMA-20", fix_plan="IMA-16"), ()),
-    ("G8", "fix-plan-without-issue", "IMA-10", edit("IMA-11", fix_plan=None), ()),
-    ("G8", "issue-open-fix-done", "IMA-11", finish_plan("IMA-10"), (("G5", "requirement-not-closed"),)),
-    ("G8", "issue-done-fix-not-done", "IMA-11", status("IMA-11", "done"), ()),
+    ("G8", "issue-outside-project", "ENG-20", edit("ENG-20", project="P-ENG-3"), ()),
+    ("G8", "fix-plan-outside-project", "ENG-20", edit("ENG-20", fix_plan="ENG-10"), ()),
+    ("G8", "fix-plan-not-a-fix", "ENG-20", edit("ENG-20", fix_plan="ENG-16"), ()),
+    ("G8", "fix-plan-without-issue", "ENG-10", edit("ENG-11", fix_plan=None), ()),
+    ("G8", "issue-open-fix-done", "ENG-11", finish_plan("ENG-10"), (("G5", "requirement-not-closed"),)),
+    ("G8", "issue-done-fix-not-done", "ENG-11", status("ENG-11", "done"), ()),
     # G9 cancel reason
-    ("G9", "cancelled-no-reason", "IMA-4", comments_of("IMA-4"), ()),
+    ("G9", "cancelled-no-reason", "ENG-4", comments_of("ENG-4"), ()),
     # G10 library integrity
-    ("G10", "doc-before-review", "doc-0004", doc("doc-0004", project="P-IMA-4"), ()),
+    ("G10", "doc-before-review", "doc-0004", doc("doc-0004", project="P-ENG-4"), ()),
     ("G10", "doc-without-tag", "doc-0004", doc("doc-0004", title="No prefix at all"), (("G10", "doc-prefix-unreadable"),)),
     ("G10", "doc-empty-body", "doc-0004", doc("doc-0004", content="   "), ()),
     ("G10", "superseded-doc-still-live", "doc-0004",
@@ -245,19 +245,19 @@ CASES = [
     ("G10", "doc-prefix-unreadable", "doc-0004", doc("doc-0004", title="[decision] no keywords"),
      (("G10", "doc-without-tag"),)),
     # C1.a fully written
-    ("C1.a", "project-without-requirement", "P-IMA-6", drop("IMA-25", "IMA-26"), ()),
-    ("C1.a", "requirement-without-plan", "IMA-25", drop("IMA-26"), ()),
-    ("C1.a", "plan-without-capability", "IMA-26", unlabel("IMA-26", "capability-implement"), ()),
-    ("C1.a", "requirement-without-body", "IMA-25", edit("IMA-25", description=""), ()),
-    ("C1.a", "plan-without-body", "IMA-26", edit("IMA-26", description=""), ()),
+    ("C1.a", "project-without-requirement", "P-ENG-6", drop("ENG-25", "ENG-26"), ()),
+    ("C1.a", "requirement-without-plan", "ENG-25", drop("ENG-26"), ()),
+    ("C1.a", "plan-without-capability", "ENG-26", unlabel("ENG-26", "capability-implement"), ()),
+    ("C1.a", "requirement-without-body", "ENG-25", edit("ENG-25", description=""), ()),
+    ("C1.a", "plan-without-body", "ENG-26", edit("ENG-26", description=""), ()),
     # C1.b dependencies stay inside their level
-    ("C1.b", "plan-dependency-crosses-project", "IMA-26", relation("IMA-26", "blocked-by", "IMA-34"), ()),
-    ("C1.b", "plan-dependency-cycle", "IMA-23", relation("IMA-23", "blocked-by", "IMA-24"), ()),
-    ("C1.b", "project-dependency-cycle", "P-IMA-4", record("P-IMA-4", depends_on="P-IMA-5"), ()),
+    ("C1.b", "plan-dependency-crosses-project", "ENG-26", relation("ENG-26", "blocked-by", "ENG-34"), ()),
+    ("C1.b", "plan-dependency-cycle", "ENG-23", relation("ENG-23", "blocked-by", "ENG-24"), ()),
+    ("C1.b", "project-dependency-cycle", "P-ENG-4", record("P-ENG-4", depends_on="P-ENG-5"), ()),
     # C3.a a plan carries its builder
-    ("C3.a", "plan-moved-no-builder", "IMA-14", comments_of("IMA-14"), ()),
-    ("C3.a", "plan-open-with-claim", "IMA-16", add_comment("IMA-16", "claim", "developer", "2026-12-10T08:00:00Z"), ()),
-    ("C3.a", "plan-done-no-log", "IMA-13", comments_of("IMA-13", lambda body: body.startswith("guild:claim")), ()),
+    ("C3.a", "plan-moved-no-builder", "ENG-14", comments_of("ENG-14"), ()),
+    ("C3.a", "plan-open-with-claim", "ENG-16", add_comment("ENG-16", "claim", "developer", "2026-12-10T08:00:00Z"), ()),
+    ("C3.a", "plan-done-no-log", "ENG-13", comments_of("ENG-13", lambda body: body.startswith("guild:claim")), ()),
 ]
 
 
@@ -363,16 +363,16 @@ class ReportShapeTest(guard.GuardedTestCase):
 
     def board(self):
         board = cases.clean_board()
-        edit("IMA-28", status="Weird")(board)
-        unlabel("IMA-28", "kind-build")(board)
-        edit("P-IMA-7", status="Weird")(board)
-        record("P-IMA-1", review_rounds="3")(board)
+        edit("ENG-28", status="Weird")(board)
+        unlabel("ENG-28", "kind-build")(board)
+        edit("P-ENG-7", status="Weird")(board)
+        record("P-ENG-1", review_rounds="3")(board)
         return board
 
     def test_a_row_with_two_faults_gives_two_lines(self):
         result = cases.output(self.board())
 
-        mine = [line for line in result["breaches"]["G2"] if line["row"] == "IMA-28"]
+        mine = [line for line in result["breaches"]["G2"] if line["row"] == "ENG-28"]
 
         self.assertEqual(sorted(line["breach"] for line in mine), ["plan.kind", "plan.status"])
 
@@ -431,54 +431,54 @@ class G1Test(guard.GuardedTestCase):
         self.assertFalse(result["ok"])
         for section in ("plans_ready", "plans_blocked", "projects_ready", "open_issues", "moves", "rows"):
             self.assertIn(section, result)
-        self.assertEqual([row["id"] for row in result["plans_ready"]], ["IMA-10", "IMA-16", "IMA-19"])
+        self.assertEqual([row["id"] for row in result["plans_ready"]], ["ENG-10", "ENG-16", "ENG-19"])
 
     def test_a_cancelled_row_whose_parent_is_missing_is_still_a_breach(self):
         board = cases.clean_board()
-        edit("IMA-32", parent="IMA-404")(board)
-        edit("P-IMA-9", initiative="No such goal")(board)
+        edit("ENG-32", parent="ENG-404")(board)
+        edit("P-ENG-9", initiative="No such goal")(board)
 
         pairs = pairs_of(cases.output(board))
 
-        self.assertIn(("G1", "plan.requirement_id", "IMA-32"), pairs)
-        self.assertIn(("G1", "project.goal_id", "P-IMA-9"), pairs)
+        self.assertIn(("G1", "plan.requirement_id", "ENG-32"), pairs)
+        self.assertIn(("G1", "project.goal_id", "P-ENG-9"), pairs)
 
     def test_a_row_that_names_a_row_of_the_wrong_kind_is_a_breach(self):
         board = cases.clean_board()
-        edit("IMA-28", parent="P-IMA-7")(board)
-        edit("IMA-20", fix_plan="IMA-27")(board)
-        edit("doc-0004", project="IMA-1")(board)
+        edit("ENG-28", parent="P-ENG-7")(board)
+        edit("ENG-20", fix_plan="ENG-27")(board)
+        edit("doc-0004", project="ENG-1")(board)
 
         pairs = pairs_of(cases.output(board))
 
-        self.assertIn(("G1", "plan.requirement_id", "IMA-28"), pairs)
-        self.assertIn(("G1", "issue.fix_plan_id", "IMA-20"), pairs)
+        self.assertIn(("G1", "plan.requirement_id", "ENG-28"), pairs)
+        self.assertIn(("G1", "issue.fix_plan_id", "ENG-20"), pairs)
         self.assertIn(("G1", "doc.project_id", "doc-0004"), pairs)
 
     def test_a_row_that_names_nothing_is_a_breach_only_where_a_parent_is_required(self):
         board = cases.clean_board()
-        edit("P-IMA-7", initiative=None)(board)
-        edit("IMA-20", plan=None, fix_plan=None)(board)
+        edit("P-ENG-7", initiative=None)(board)
+        edit("ENG-20", plan=None, fix_plan=None)(board)
         edit("doc-0004", project=None)(board)
 
         pairs = pairs_of(cases.output(board))
 
-        self.assertIn(("G1", "project.goal_id", "P-IMA-7"), pairs)
+        self.assertIn(("G1", "project.goal_id", "P-ENG-7"), pairs)
         self.assertEqual({row for check_id, name, row in pairs if check_id == "G1" and name != "project.goal_id"}, set())
 
     def test_the_detail_is_the_identifier_that_cannot_be_found(self):
-        result = run_case(edit("IMA-20", plan="IMA-404"))
+        result = run_case(edit("ENG-20", plan="ENG-404"))
 
-        self.assertEqual([line["detail"] for line in lines_of(result, "issue.plan_id")], ["IMA-404"])
+        self.assertEqual([line["detail"] for line in lines_of(result, "issue.plan_id")], ["ENG-404"])
 
     def test_a_blocker_that_is_missing_is_one_line_for_each_missing_identifier(self):
         board = cases.clean_board()
-        relation("IMA-26", "blocked-by", "IMA-404")(board)
-        relation("IMA-26", "blocked-by", "IMA-405")(board)
+        relation("ENG-26", "blocked-by", "ENG-404")(board)
+        relation("ENG-26", "blocked-by", "ENG-405")(board)
 
         lines = lines_of(cases.output(board), "plan_dependency.depends_on")
 
-        self.assertEqual(sorted(line["detail"] for line in lines), ["IMA-404", "IMA-405"])
+        self.assertEqual(sorted(line["detail"] for line in lines), ["ENG-404", "ENG-405"])
 
 
 class G1DuplicateIdTest(guard.GuardedTestCase):
@@ -500,9 +500,9 @@ class G1DuplicateIdTest(guard.GuardedTestCase):
 
     def test_a_copied_project_row_is_one_line(self):
         board = cases.clean_board()
-        copy_row("P-IMA-7")(board)
+        copy_row("P-ENG-7")(board)
 
-        self.assert_one_duplicate(board, "P-IMA-7", "projects 2 rows")
+        self.assert_one_duplicate(board, "P-ENG-7", "projects 2 rows")
 
     def test_a_copied_document_row_is_one_line(self):
         board = cases.clean_board()
@@ -512,15 +512,15 @@ class G1DuplicateIdTest(guard.GuardedTestCase):
 
     def test_a_plan_with_the_identifier_of_a_requirement_is_caught_in_the_issues_list(self):
         board = cases.clean_board()
-        cases.find(board, "IMA-28")["id"] = "IMA-27"
+        cases.find(board, "ENG-28")["id"] = "ENG-27"
 
-        self.assert_one_duplicate(board, "IMA-27", "issues 2 rows")
+        self.assert_one_duplicate(board, "ENG-27", "issues 2 rows")
 
     def test_three_copies_of_one_row_are_one_line_with_three_rows(self):
         board = cases.clean_board()
-        copy_row("P-IMA-7", copies=2)(board)
+        copy_row("P-ENG-7", copies=2)(board)
 
-        self.assert_one_duplicate(board, "P-IMA-7", "projects 3 rows")
+        self.assert_one_duplicate(board, "P-ENG-7", "projects 3 rows")
 
     def test_the_clean_sample_board_has_no_duplicate_id_line(self):
         self.assertEqual(lines_of(cases.output(cases.clean_board()), "duplicate-id"), [])
@@ -534,33 +534,33 @@ class G1DuplicateIdTest(guard.GuardedTestCase):
 
     def test_every_row_is_still_kept(self):
         board = cases.clean_board()
-        copy_row("P-IMA-7")(board)
+        copy_row("P-ENG-7")(board)
 
         rows = cases.output(board)["rows"]["projects"]
 
-        self.assertEqual([row["id"] for row in rows].count("P-IMA-7"), 2)
+        self.assertEqual([row["id"] for row in rows].count("P-ENG-7"), 2)
 
 
 class G3Test(guard.GuardedTestCase):
     """REQ-154 G3: identifier format `<team key>-<digits>`, compared as written."""
 
     def test_the_detail_names_the_team_key(self):
-        result = run_case(lambda board: cases.add_requirement(board, "XYZ-9", "P-IMA-7"))
+        result = run_case(lambda board: cases.add_requirement(board, "XYZ-9", "P-ENG-7"))
 
-        self.assertEqual([line["detail"] for line in lines_of(result, "identifier")], ["team key IMA"])
+        self.assertEqual([line["detail"] for line in lines_of(result, "identifier")], ["team key ENG"])
 
     def test_a_requirement_plan_or_issue_with_a_bad_identifier_is_a_breach_and_a_good_one_is_not(self):
         board = cases.clean_board()
-        cases.add_requirement(board, "IMA-", "P-IMA-7")
-        cases.add_requirement(board, "IMA-12a", "P-IMA-7")
-        cases.add_requirement(board, "ima-90", "P-IMA-7")
-        cases.add_requirement(board, "IMA-91", "P-IMA-7")
-        cases.add_issue(board, "BUG-1", "P-IMA-7")
-        cases.add_plan(board, "7", "IMA-27")
+        cases.add_requirement(board, "ENG-", "P-ENG-7")
+        cases.add_requirement(board, "ENG-12a", "P-ENG-7")
+        cases.add_requirement(board, "eng-90", "P-ENG-7")
+        cases.add_requirement(board, "ENG-91", "P-ENG-7")
+        cases.add_issue(board, "BUG-1", "P-ENG-7")
+        cases.add_plan(board, "7", "ENG-27")
 
         flagged = {row for check_id, name, row in pairs_of(cases.output(board)) if name == "identifier"}
 
-        self.assertEqual(flagged, {"IMA-", "IMA-12a", "ima-90", "BUG-1", "7"})
+        self.assertEqual(flagged, {"ENG-", "ENG-12a", "eng-90", "BUG-1", "7"})
 
     def test_a_project_a_goal_and_a_document_have_no_team_identifier_to_check(self):
         board = cases.clean_board()
@@ -576,7 +576,7 @@ class G3Test(guard.GuardedTestCase):
 
         flagged = {row for check_id, name, row in pairs_of(cases.output(board)) if name == "identifier"}
 
-        self.assertIn("IMA-1", flagged)
+        self.assertIn("ENG-1", flagged)
 
 
 class G4Test(guard.GuardedTestCase):
@@ -585,60 +585,60 @@ class G4Test(guard.GuardedTestCase):
     def test_a_sent_back_project_with_review_stamps_does_not_fire_reviewed_before_done(self):
         result = cases.output(cases.clean_board())
 
-        self.assertEqual(cases.output(cases.clean_board())["projects_sent_back"][0]["id"], "P-IMA-3")
-        self.assertNotIn(("G4", "reviewed-before-done", "P-IMA-3"), pairs_of(result))
+        self.assertEqual(cases.output(cases.clean_board())["projects_sent_back"][0]["id"], "P-ENG-3")
+        self.assertNotIn(("G4", "reviewed-before-done", "P-ENG-3"), pairs_of(result))
 
     def test_the_same_stamps_with_another_newest_move_comment_fire_it(self):
         board = cases.clean_board()
-        add_comment("P-IMA-3", "move", "orchestrator", "2026-12-10T11:00:00Z", "done -> in-progress")(board)
+        add_comment("P-ENG-3", "move", "orchestrator", "2026-12-10T11:00:00Z", "done -> in-progress")(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G4", "reviewed-before-done", "P-IMA-3"), pairs_of(result))
+        self.assertIn(("G4", "reviewed-before-done", "P-ENG-3"), pairs_of(result))
         self.assertEqual(result["projects_sent_back"], [])
 
     def test_a_project_for_human_review_with_review_stamps_is_fine(self):
         result = cases.output(cases.clean_board())
 
-        self.assertEqual([row["id"] for row in result["projects_for_human_review"]], ["P-IMA-2"])
-        self.assertEqual(cases.find(cases.clean_board(), "P-IMA-2")["status"], "In Review")
-        self.assertEqual([line for line in result["breaches"]["G4"] if line["row"] == "P-IMA-2"], [])
+        self.assertEqual([row["id"] for row in result["projects_for_human_review"]], ["P-ENG-2"])
+        self.assertEqual(cases.find(cases.clean_board(), "P-ENG-2")["status"], "In Review")
+        self.assertEqual([line for line in result["breaches"]["G4"] if line["row"] == "P-ENG-2"], [])
 
     def test_a_project_in_review_with_stamps_and_no_move_comment_does_not_fire_reviewed_before_done(self):
         board = cases.clean_board()
-        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+        comments_of("P-ENG-2", lambda body: "move" not in body)(board)
 
-        self.assertNotIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(cases.output(board)))
+        self.assertNotIn(("G4", "reviewed-before-done", "P-ENG-2"), pairs_of(cases.output(board)))
 
     def test_a_running_project_with_stamps_and_no_move_into_review_fires_reviewed_before_done(self):
         board = cases.clean_board()
-        linear("P-IMA-2", "In Progress")(board)
-        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+        linear("P-ENG-2", "In Progress")(board)
+        comments_of("P-ENG-2", lambda body: "move" not in body)(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(result))
-        self.assertEqual(result["projects_sent_back"][0]["id"], "P-IMA-3")
+        self.assertIn(("G4", "reviewed-before-done", "P-ENG-2"), pairs_of(result))
+        self.assertEqual(result["projects_sent_back"][0]["id"], "P-ENG-3")
 
     def test_the_old_label_for_human_review_does_not_excuse_stamps_on_a_running_project_unknown_label(self):
         board = cases.clean_board()
-        linear("P-IMA-2", "In Progress", ["for-human-review"])(board)
-        comments_of("P-IMA-2", lambda body: "move" not in body)(board)
+        linear("P-ENG-2", "In Progress", ["for-human-review"])(board)
+        comments_of("P-ENG-2", lambda body: "move" not in body)(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G4", "reviewed-before-done", "P-IMA-2"), pairs_of(result))
-        self.assertNotIn(("G5", "for-human-review-unsound", "P-IMA-2"), pairs_of(result))
+        self.assertIn(("G4", "reviewed-before-done", "P-ENG-2"), pairs_of(result))
+        self.assertNotIn(("G5", "for-human-review-unsound", "P-ENG-2"), pairs_of(result))
         self.assertEqual([row["id"] for row in result["projects_for_human_review"]], [])
 
     def test_a_sent_back_project_with_a_send_back_comment_does_not_fire_reviewed_before_done(self):
         board = cases.clean_board()
 
-        self.assertIn("Send back:", cases.find(board, "P-IMA-3")["comments"][-1]["body"])
-        self.assertNotIn(("G4", "reviewed-before-done", "P-IMA-3"), pairs_of(cases.output(board)))
+        self.assertIn("Send back:", cases.find(board, "P-ENG-3")["comments"][-1]["body"])
+        self.assertNotIn(("G4", "reviewed-before-done", "P-ENG-3"), pairs_of(cases.output(board)))
 
     def test_a_draft_project_with_half_an_approval_is_a_breach_and_has_no_missing_approval(self):
-        names = names_of(run_case(record("P-IMA-7", approved_by="user")))
+        names = names_of(run_case(record("P-ENG-7", approved_by="user")))
 
         self.assertIn(("G4", "approval-half-written"), names)
         self.assertNotIn(("G4", "approved-without-who-or-when"), names)
@@ -653,32 +653,32 @@ class G4Test(guard.GuardedTestCase):
     def test_a_project_past_draft_with_no_approval_is_a_breach_for_each_status(self):
         for word in ("approved", "in-progress", "done"):
             board = cases.clean_board()
-            record("P-IMA-7", approved_by=None, approved_at=None)(board)
-            status("P-IMA-7", word)(board)
+            record("P-ENG-7", approved_by=None, approved_at=None)(board)
+            status("P-ENG-7", word)(board)
             with self.subTest(status=word):
-                self.assertIn(("G4", "approved-without-who-or-when", "P-IMA-7"), pairs_of(cases.output(board)))
+                self.assertIn(("G4", "approved-without-who-or-when", "P-ENG-7"), pairs_of(cases.output(board)))
 
     def test_the_approver_may_be_user_or_orchestrator(self):
         for who in ("user", "orchestrator"):
             with self.subTest(approver=who):
-                self.assertNotIn(("G4", "approver-unknown"), names_of(run_case(record("P-IMA-4", approved_by=who))))
+                self.assertNotIn(("G4", "approver-unknown"), names_of(run_case(record("P-ENG-4", approved_by=who))))
 
     def test_two_review_rounds_are_fine_and_three_are_a_breach(self):
-        self.assertNotIn(("G4", "more-than-two-rounds"), names_of(run_case(record("P-IMA-1", review_rounds="2"))))
-        self.assertIn(("G4", "more-than-two-rounds"), names_of(run_case(record("P-IMA-1", review_rounds="3"))))
+        self.assertNotIn(("G4", "more-than-two-rounds"), names_of(run_case(record("P-ENG-1", review_rounds="2"))))
+        self.assertIn(("G4", "more-than-two-rounds"), names_of(run_case(record("P-ENG-1", review_rounds="3"))))
 
     def test_a_stamp_that_is_not_a_utc_time_is_a_breach_for_each_of_the_three_stamps(self):
         for field in ("approved_at", "reviewed_at", "documented_at"):
             with self.subTest(field=field):
-                lines = lines_of(run_case(record("P-IMA-1", **{field: "2026-13-45"})), "bad-timestamp")
+                lines = lines_of(run_case(record("P-ENG-1", **{field: "2026-13-45"})), "bad-timestamp")
 
                 self.assertEqual([line["detail"] for line in lines], ["%s '2026-13-45'" % field])
 
     def test_a_comment_with_a_created_time_that_cannot_be_read_is_a_bad_timestamp(self):
         board = cases.clean_board()
-        cases.add_comment(board, "IMA-28", "log", "developer", "2026-12-10T09:00:00Z", created_at="soon")
+        cases.add_comment(board, "ENG-28", "log", "developer", "2026-12-10T09:00:00Z", created_at="soon")
 
-        self.assertIn(("G4", "bad-timestamp", "IMA-28"), pairs_of(cases.output(board)))
+        self.assertIn(("G4", "bad-timestamp", "ENG-28"), pairs_of(cases.output(board)))
 
 
 class G5Test(guard.GuardedTestCase):
@@ -686,21 +686,21 @@ class G5Test(guard.GuardedTestCase):
 
     def test_a_requirement_done_whose_plans_are_all_cancelled_has_no_done_plan(self):
         board = cases.scenario("in-progress", "in-progress", "done", ("cancelled", "cancelled"))
-        for plan_id in ("IMA-2", "IMA-3"):
+        for plan_id in ("ENG-2", "ENG-3"):
             cases.add_comment(board, plan_id, "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
 
-        self.assertIn(("G5", "requirement-done-no-plans", "IMA-1"), pairs_of(cases.output(board)))
+        self.assertIn(("G5", "requirement-done-no-plans", "ENG-1"), pairs_of(cases.output(board)))
 
     def test_a_project_done_whose_requirements_are_all_cancelled_has_no_done_requirement(self):
         board = cases.scenario("in-progress", "done", "cancelled", ("cancelled",))
-        cases.add_comment(board, "IMA-1", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
-        cases.add_comment(board, "IMA-2", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
+        cases.add_comment(board, "ENG-1", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
+        cases.add_comment(board, "ENG-2", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
 
-        self.assertIn(("G5", "project-done-no-requirements", "P-IMA-1"), pairs_of(cases.output(board)))
+        self.assertIn(("G5", "project-done-no-requirements", "P-ENG-1"), pairs_of(cases.output(board)))
 
     def test_a_requirement_with_one_done_plan_and_the_rest_cancelled_is_not_a_breach_when_done(self):
         board = cases.scenario("in-progress", "in-progress", "done", ("done", "cancelled"))
-        cases.add_comment(board, "IMA-3", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
+        cases.add_comment(board, "ENG-3", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
 
         names = names_of(cases.output(board))
 
@@ -709,17 +709,17 @@ class G5Test(guard.GuardedTestCase):
 
     def test_criterion_7_the_last_plan_done_reports_the_breach_the_move_and_the_move_clears_it(self):
         board = cases.clean_board()
-        finish_plan("IMA-19")(board)
+        finish_plan("ENG-19")(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G5", "requirement-not-closed", "IMA-18"), pairs_of(result))
-        self.assertIn({"row": "IMA-18", "level": "requirement", "from": "open", "to": "done"}, result["moves"])
+        self.assertIn(("G5", "requirement-not-closed", "ENG-18"), pairs_of(result))
+        self.assertIn({"row": "ENG-18", "level": "requirement", "from": "open", "to": "done"}, result["moves"])
 
         cases.apply_moves(board, result["moves"])
         after = cases.output(board)
 
-        self.assertNotIn(("G5", "requirement-not-closed", "IMA-18"), pairs_of(after))
+        self.assertNotIn(("G5", "requirement-not-closed", "ENG-18"), pairs_of(after))
         self.assertNotIn(("G5", "requirement-not-closed"), names_of(after))
 
     def test_a_project_not_closed_is_cleared_by_its_move_too(self):
@@ -727,14 +727,14 @@ class G5Test(guard.GuardedTestCase):
 
         result = cases.output(board)
 
-        self.assertIn(("G5", "project-not-closed", "P-IMA-1"), pairs_of(result))
-        self.assertIn({"row": "P-IMA-1", "level": "project", "from": "in-progress", "to": "done"}, result["moves"])
+        self.assertIn(("G5", "project-not-closed", "P-ENG-1"), pairs_of(result))
+        self.assertIn({"row": "P-ENG-1", "level": "project", "from": "in-progress", "to": "done"}, result["moves"])
         cases.apply_moves(board, result["moves"])
         self.assertEqual({row for row in names_of(cases.output(board)) if row[0] == "G5"}, set())
 
     def test_a_sent_back_project_with_all_requirements_done_is_not_project_not_closed(self):
         board = cases.scenario("in-progress", "in-progress", "done", ("done",), documented=True)
-        cases.add_comment(board, "P-IMA-1", "move", "orchestrator", "2026-12-09T16:20:00Z", "done -> for-human-review")
+        cases.add_comment(board, "P-ENG-1", "move", "orchestrator", "2026-12-09T16:20:00Z", "done -> for-human-review")
 
         self.assertNotIn(("G5", "project-not-closed"), names_of(cases.output(board)))
 
@@ -760,37 +760,37 @@ class G5Test(guard.GuardedTestCase):
 
     def test_an_issue_open_on_cancelled_work_is_one_line_for_each_cancelled_level(self):
         board = cases.clean_board()
-        for row_id in ("IMA-17", "IMA-12", "P-IMA-4"):
+        for row_id in ("ENG-17", "ENG-12", "P-ENG-4"):
             cancel_with_reason(row_id)(board)
 
         result = cases.output(board)
         lines = [line for line in result["breaches"]["G5"]
-                 if line["breach"] == "issue-open-on-cancelled-work" and line["row"] == "IMA-20"]
+                 if line["breach"] == "issue-open-on-cancelled-work" and line["row"] == "ENG-20"]
 
         self.assertEqual(sorted(line["detail"] for line in lines),
-                         ["plan IMA-17", "project P-IMA-4", "requirement IMA-12"])
+                         ["plan ENG-17", "project P-ENG-4", "requirement ENG-12"])
 
     def test_the_breach_and_the_list_name_the_same_issues(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-17")(board)
-        cases.add_issue(board, "IMA-40", "P-IMA-3", "IMA-7", "IMA-8", status="In Progress")
-        cancel_with_reason("IMA-7")(board)
+        cancel_with_reason("ENG-17")(board)
+        cases.add_issue(board, "ENG-40", "P-ENG-3", "ENG-7", "ENG-8", status="In Progress")
+        cancel_with_reason("ENG-7")(board)
 
         result = cases.output(board)
 
         flagged = {row for check_id, name, row in pairs_of(result) if name == "issue-open-on-cancelled-work"}
         self.assertEqual(flagged, {row["id"] for row in result["issues_open_on_cancelled_work"]})
-        self.assertEqual(flagged, {"IMA-11", "IMA-20", "IMA-40"})
+        self.assertEqual(flagged, {"ENG-11", "ENG-20", "ENG-40"})
 
     def test_a_done_or_wontfix_issue_on_cancelled_work_is_no_breach(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-13")(board)
+        cancel_with_reason("ENG-13")(board)
 
         self.assertNotIn(("G5", "issue-open-on-cancelled-work"), names_of(cases.output(board)))
 
     def test_a_done_child_under_a_cancelled_parent_is_no_breach(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-1")(board)
+        cancel_with_reason("ENG-1")(board)
 
         self.assertNotIn(("G5", "cancelled-parent-live-child"), names_of(cases.output(board)))
 
@@ -799,51 +799,51 @@ class G5Test(guard.GuardedTestCase):
         requirement = cases.scenario("in-progress", "in-progress", "cancelled", ("in-progress",))
 
         self.assertIn(("G5", "cancelled-parent-live-child", "Goal"), pairs_of(cases.output(goal)))
-        self.assertIn(("G5", "cancelled-parent-live-child", "IMA-1"), pairs_of(cases.output(requirement)))
+        self.assertIn(("G5", "cancelled-parent-live-child", "ENG-1"), pairs_of(cases.output(requirement)))
 
     def test_a_cancelled_row_fires_only_the_cancelled_breaches(self):
         board = cases.scenario("in-progress", "cancelled", "cancelled", ("cancelled",))
-        for row_id in ("P-IMA-1", "IMA-1", "IMA-2"):
+        for row_id in ("P-ENG-1", "ENG-1", "ENG-2"):
             cases.add_comment(board, row_id, "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
 
         self.assertEqual(cases.output(board)["breaches"]["G5"], [])
 
     def test_the_for_human_review_breach_names_what_is_unsound(self):
         board = cases.clean_board()
-        record("P-IMA-2", reviewed_by=None, reviewed_at=None, documented_at=None)(board)
-        add_comment("P-IMA-2", "move", "orchestrator", "2026-12-10T09:00:00Z", "done -> in-progress")(board)
-        status("IMA-5", "open")(board)
+        record("P-ENG-2", reviewed_by=None, reviewed_at=None, documented_at=None)(board)
+        add_comment("P-ENG-2", "move", "orchestrator", "2026-12-10T09:00:00Z", "done -> in-progress")(board)
+        status("ENG-5", "open")(board)
         linear("Onboarding", "Completed")(board)
 
         details = sorted(line["detail"] for line in cases.output(board)["breaches"]["G5"]
-                         if line["breach"] == "for-human-review-unsound" and line["row"] == "P-IMA-2")
+                         if line["breach"] == "for-human-review-unsound" and line["row"] == "P-ENG-2")
 
         self.assertIn("reviewed_by is missing", details)
         self.assertIn("reviewed_at is missing", details)
         self.assertIn("documented_at is missing", details)
         self.assertIn("goal Onboarding is done", details)
-        self.assertIn("live requirement IMA-5", details)
+        self.assertIn("live requirement ENG-5", details)
 
     def test_a_project_in_review_with_one_stamp_missing_is_unsound_for_that_stamp_only(self):
         for field in ("reviewed_by", "reviewed_at", "documented_at"):
             board = cases.clean_board()
-            record("P-IMA-2", **{field: None})(board)
+            record("P-ENG-2", **{field: None})(board)
             with self.subTest(missing=field):
                 lines = [line for line in cases.output(board)["breaches"]["G5"]
                          if line["breach"] == "for-human-review-unsound"]
 
                 self.assertEqual([(line["row"], line["detail"]) for line in lines],
-                                 [("P-IMA-2", "%s is missing" % field)])
+                                 [("P-ENG-2", "%s is missing" % field)])
 
     def test_a_project_in_review_with_a_live_plan_or_a_live_requirement_is_unsound(self):
         board = cases.clean_board()
-        status("IMA-5", "in-progress")(board)
-        cases.add_plan(board, "IMA-90", "IMA-5", "In Progress")
+        status("ENG-5", "in-progress")(board)
+        cases.add_plan(board, "ENG-90", "ENG-5", "In Progress")
 
         details = sorted(line["detail"] for line in cases.output(board)["breaches"]["G5"]
-                         if line["breach"] == "for-human-review-unsound" and line["row"] == "P-IMA-2")
+                         if line["breach"] == "for-human-review-unsound" and line["row"] == "P-ENG-2")
 
-        self.assertEqual(details, ["live plan IMA-90", "live requirement IMA-5"])
+        self.assertEqual(details, ["live plan ENG-90", "live requirement ENG-5"])
 
     def test_a_project_in_review_under_a_cancelled_goal_is_unsound(self):
         board = cases.clean_board()
@@ -853,7 +853,7 @@ class G5Test(guard.GuardedTestCase):
         cases.add_comment(board, "Onboarding", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "no longer wanted")
 
         details = [line["detail"] for line in cases.output(board)["breaches"]["G5"]
-                   if line["breach"] == "for-human-review-unsound" and line["row"] == "P-IMA-2"]
+                   if line["breach"] == "for-human-review-unsound" and line["row"] == "P-ENG-2"]
 
         self.assertIn("goal Onboarding is cancelled", details)
 
@@ -865,27 +865,27 @@ class G5Test(guard.GuardedTestCase):
 
     def test_a_running_project_with_the_old_label_is_never_unsound_unknown_label(self):
         board = cases.clean_board()
-        linear("P-IMA-2", "In Progress", ["for-human-review"])(board)
-        record("P-IMA-2", documented_at=None)(board)
+        linear("P-ENG-2", "In Progress", ["for-human-review"])(board)
+        record("P-ENG-2", documented_at=None)(board)
 
         self.assertNotIn(("G5", "for-human-review-unsound"), names_of(cases.output(board)))
 
     def test_a_renamed_in_review_status_is_unsound_when_a_stamp_is_missing(self):
         board = cases.clean_board()
-        linear("P-IMA-2", "Waiting for review")(board)
+        linear("P-ENG-2", "Waiting for review")(board)
         board["names"] = dict(board["names"], status_project_in_review="Waiting for review")
-        record("P-IMA-2", documented_at=None)(board)
+        record("P-ENG-2", documented_at=None)(board)
 
-        self.assertIn(("G5", "for-human-review-unsound", "P-IMA-2"), pairs_of(cases.output(board)))
+        self.assertIn(("G5", "for-human-review-unsound", "P-ENG-2"), pairs_of(cases.output(board)))
 
     def test_in_review_with_the_label_proposed_is_a_vocabulary_breach_and_not_a_waiting_project(self):
         board = cases.clean_board()
-        label("P-IMA-2", "proposed")(board)
+        label("P-ENG-2", "proposed")(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G2", "project.status", "P-IMA-2"), pairs_of(result))
-        self.assertNotIn("P-IMA-2", [row["id"] for row in result["projects_for_human_review"]])
+        self.assertIn(("G2", "project.status", "P-ENG-2"), pairs_of(result))
+        self.assertNotIn("P-ENG-2", [row["id"] for row in result["projects_for_human_review"]])
 
 
 class G6G7Test(guard.GuardedTestCase):
@@ -893,15 +893,15 @@ class G6G7Test(guard.GuardedTestCase):
 
     def board(self):
         board = cases.clean_board()
-        finish_plan("IMA-26")(board)
+        finish_plan("ENG-26")(board)
         return board
 
     def test_a_done_plan_in_a_proposed_project_with_no_approval_comment_is_a_breach(self):
-        self.assertIn(("G6", "plan-moved-in-unapproved-project", "IMA-26"), pairs_of(cases.output(self.board())))
+        self.assertIn(("G6", "plan-moved-in-unapproved-project", "ENG-26"), pairs_of(cases.output(self.board())))
 
     def test_the_same_plan_with_an_earlier_approval_comment_is_not(self):
         board = self.board()
-        add_comment("P-IMA-6", "approved", "user", "2026-12-05T09:00:00Z")(board)
+        add_comment("P-ENG-6", "approved", "user", "2026-12-05T09:00:00Z")(board)
 
         names = names_of(cases.output(board))
 
@@ -910,37 +910,37 @@ class G6G7Test(guard.GuardedTestCase):
 
     def test_a_plan_in_progress_in_a_proposed_project_is_out_of_turn_even_with_an_approval_comment(self):
         board = cases.clean_board()
-        running_plan("IMA-26")(board)
-        add_comment("P-IMA-6", "approved", "user", "2026-12-05T09:00:00Z")(board)
+        running_plan("ENG-26")(board)
+        add_comment("P-ENG-6", "approved", "user", "2026-12-05T09:00:00Z")(board)
 
-        self.assertIn(("G6", "plan-out-of-turn", "IMA-26"), pairs_of(cases.output(board)))
+        self.assertIn(("G6", "plan-out-of-turn", "ENG-26"), pairs_of(cases.output(board)))
 
     def test_a_plan_of_a_draft_project_that_has_moved_is_out_of_turn(self):
         board = cases.clean_board()
-        running_plan("IMA-28")(board)
+        running_plan("ENG-28")(board)
 
-        self.assertIn(("G6", "plan-out-of-turn", "IMA-28"), pairs_of(cases.output(board)))
+        self.assertIn(("G6", "plan-out-of-turn", "ENG-28"), pairs_of(cases.output(board)))
 
     def test_a_cancelled_or_open_plan_in_an_unapproved_project_is_never_a_breach(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-28")(board)
+        cancel_with_reason("ENG-28")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["G6"], [])
 
     def test_the_reviewer_who_holds_the_earliest_live_claim_of_a_plan_of_the_project_is_the_breach(self):
-        board = cases.clean_board()  # the builder `developer` claimed IMA-2 on 2026-12-08
-        add_comment("IMA-2", "claim", "reviewer", "2026-12-01T09:00:00Z")(board)
+        board = cases.clean_board()  # the builder `developer` claimed ENG-2 on 2026-12-08
+        add_comment("ENG-2", "claim", "reviewer", "2026-12-01T09:00:00Z")(board)
 
         result = cases.output(board)
 
-        self.assertIn(("G7", "reviewer-built-a-plan", "P-IMA-1"), pairs_of(result))
-        self.assertIn(("G7", "builder-named-reviewer", "IMA-2"), pairs_of(result))
-        self.assertEqual([line["detail"] for line in lines_of(result, "reviewer-built-a-plan")], ["reviewer IMA-2"])
+        self.assertIn(("G7", "reviewer-built-a-plan", "P-ENG-1"), pairs_of(result))
+        self.assertIn(("G7", "builder-named-reviewer", "ENG-2"), pairs_of(result))
+        self.assertEqual([line["detail"] for line in lines_of(result, "reviewer-built-a-plan")], ["reviewer ENG-2"])
 
     def test_a_reviewer_who_lost_the_tie_and_released_is_not_the_builder(self):
         board = cases.clean_board()
-        add_comment("IMA-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
-        add_comment("IMA-2", "release", "reviewer", "2026-12-09T09:00:02Z", "lost the claim to developer")(board)
+        add_comment("ENG-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
+        add_comment("ENG-2", "release", "reviewer", "2026-12-09T09:00:02Z", "lost the claim to developer")(board)
 
         names = names_of(cases.output(board))
 
@@ -949,7 +949,7 @@ class G6G7Test(guard.GuardedTestCase):
 
     def test_a_later_claim_of_the_reviewer_does_not_name_the_builder_while_an_earlier_one_is_live(self):
         board = cases.clean_board()
-        add_comment("IMA-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
+        add_comment("ENG-2", "claim", "reviewer", "2026-12-09T09:00:00Z")(board)
 
         names = names_of(cases.output(board))
 
@@ -959,7 +959,7 @@ class G6G7Test(guard.GuardedTestCase):
     def test_a_reviewer_name_may_have_any_case_and_any_prefix(self):
         for name in ("Reviewer", "code-reviewer", "REVIEWER-2"):
             with self.subTest(name=name):
-                self.assertNotIn(("G7", "reviewer-is-not-a-reviewer"), names_of(run_case(record("P-IMA-1", reviewed_by=name))))
+                self.assertNotIn(("G7", "reviewer-is-not-a-reviewer"), names_of(run_case(record("P-ENG-1", reviewed_by=name))))
 
     def test_a_project_with_no_reviewer_has_no_g7_breach(self):
         self.assertEqual(cases.output(cases.clean_board())["breaches"]["G7"], [])
@@ -970,52 +970,52 @@ class G8Test(guard.GuardedTestCase):
 
     def test_a_fix_plan_linked_by_two_issues_is_fine(self):
         board = cases.clean_board()
-        cases.add_issue(board, "IMA-40", "P-IMA-3", "IMA-7", fix_plan="IMA-10")
+        cases.add_issue(board, "ENG-40", "P-ENG-3", "ENG-7", fix_plan="ENG-10")
 
         self.assertEqual(cases.output(board)["breaches"]["G8"], [])
 
     def test_an_issue_with_no_fix_plan_is_fine_and_a_fix_plan_that_no_issue_names_is_a_breach(self):
         board = cases.clean_board()
-        edit("IMA-11", fix_plan=None)(board)
+        edit("ENG-11", fix_plan=None)(board)
 
         lines = cases.output(board)["breaches"]["G8"]
 
-        self.assertEqual([(line["breach"], line["row"]) for line in lines], [("fix-plan-without-issue", "IMA-10")])
+        self.assertEqual([(line["breach"], line["row"]) for line in lines], [("fix-plan-without-issue", "ENG-10")])
 
     def test_a_done_issue_with_a_done_fix_plan_is_fine(self):
         board = cases.clean_board()
-        finish_plan("IMA-10")(board)
-        status("IMA-11", "done")(board)
+        finish_plan("ENG-10")(board)
+        status("ENG-11", "done")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["G8"], [])
 
     def test_an_issue_in_progress_with_a_done_fix_plan_is_a_breach_like_an_open_one(self):
         board = cases.clean_board()
-        finish_plan("IMA-10")(board)
-        status("IMA-11", "in-progress")(board)
+        finish_plan("ENG-10")(board)
+        status("ENG-11", "in-progress")(board)
 
-        self.assertIn(("G8", "issue-open-fix-done", "IMA-11"), pairs_of(cases.output(board)))
+        self.assertIn(("G8", "issue-open-fix-done", "ENG-11"), pairs_of(cases.output(board)))
 
     def test_a_wontfix_issue_with_a_fix_plan_that_is_not_done_is_fine(self):
         board = cases.clean_board()
-        status("IMA-11", "wontfix")(board)
+        status("ENG-11", "wontfix")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["G8"], [])
 
     def test_a_cancelled_issue_row_is_held_to_it_too(self):
         board = cases.clean_board()
-        status("IMA-21", "wontfix")(board)
-        edit("IMA-21", plan="IMA-10")(board)
+        status("ENG-21", "wontfix")(board)
+        edit("ENG-21", plan="ENG-10")(board)
 
-        self.assertIn(("G8", "issue-outside-project", "IMA-21"), pairs_of(cases.output(board)))
+        self.assertIn(("G8", "issue-outside-project", "ENG-21"), pairs_of(cases.output(board)))
 
 
 class G9Test(guard.GuardedTestCase):
     """REQ-155 G9: a cancelled row has a cancel reason that is not blank, at each level."""
 
     def test_each_level_fires_when_its_reason_is_removed(self):
-        for row_id, level in (("Old idea", "goal"), ("P-IMA-9", "project"), ("IMA-31", "requirement"),
-                              ("IMA-32", "plan")):
+        for row_id, level in (("Old idea", "goal"), ("P-ENG-9", "project"), ("ENG-31", "requirement"),
+                              ("ENG-32", "plan")):
             with self.subTest(level=level):
                 result = run_case(comments_of(row_id))
 
@@ -1027,25 +1027,25 @@ class G9Test(guard.GuardedTestCase):
         comments_of("Old idea")(board)
 
         self.assertIn(("G9", "cancelled-no-reason", "Old idea"), pairs_of(cases.output(board)))
-        self.assertNotIn(("G9", "cancelled-no-reason", "P-IMA-9"), pairs_of(cases.output(board)))
+        self.assertNotIn(("G9", "cancelled-no-reason", "P-ENG-9"), pairs_of(cases.output(board)))
 
     def test_a_reason_that_is_only_blank_is_no_reason(self):
         board = cases.clean_board()
-        comments_of("IMA-4")(board)
-        cases.add_comment(board, "IMA-4", "cancelled", "orchestrator", "2026-12-08T11:00:00Z", "")
+        comments_of("ENG-4")(board)
+        cases.add_comment(board, "ENG-4", "cancelled", "orchestrator", "2026-12-08T11:00:00Z", "")
 
-        self.assertIn(("G9", "cancelled-no-reason", "IMA-4"), pairs_of(cases.output(board)))
+        self.assertIn(("G9", "cancelled-no-reason", "ENG-4"), pairs_of(cases.output(board)))
 
     def test_the_newest_cancel_comment_counts(self):
         board = cases.clean_board()
-        cases.add_comment(board, "IMA-4", "cancelled", "orchestrator", "2026-12-09T08:00:00Z", "")
+        cases.add_comment(board, "ENG-4", "cancelled", "orchestrator", "2026-12-09T08:00:00Z", "")
 
-        self.assertIn(("G9", "cancelled-no-reason", "IMA-4"), pairs_of(cases.output(board)))
+        self.assertIn(("G9", "cancelled-no-reason", "ENG-4"), pairs_of(cases.output(board)))
 
     def test_a_row_that_is_not_cancelled_needs_no_reason(self):
         board = cases.clean_board()
-        comments_of("IMA-4")(board)
-        status("IMA-4", "open")(board)
+        comments_of("ENG-4")(board)
+        status("ENG-4", "open")(board)
 
         self.assertNotIn(("G9", "cancelled-no-reason"), names_of(cases.output(board)))
 
@@ -1058,7 +1058,7 @@ class G10Test(guard.GuardedTestCase):
 
     def test_a_cancelled_project_is_exempt_from_doc_before_review(self):
         board = cases.clean_board()
-        doc("doc-0004", project="P-IMA-9")(board)
+        doc("doc-0004", project="P-ENG-9")(board)
 
         self.assertNotIn(("G10", "doc-before-review"), names_of(cases.output(board)))
 
@@ -1110,69 +1110,69 @@ class C1aTest(guard.GuardedTestCase):
 
     def test_a_draft_project_with_no_requirement_is_exempt(self):
         board = cases.clean_board()
-        drop("IMA-33", "IMA-34")(board)
+        drop("ENG-33", "ENG-34")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["C1.a"], [])
 
     def test_a_cancelled_project_with_no_requirement_is_exempt(self):
         board = cases.clean_board()
-        drop("IMA-31", "IMA-32")(board)
+        drop("ENG-31", "ENG-32")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["C1.a"], [])
 
     def test_a_draft_project_with_a_bare_requirement_and_plan_is_exempt(self):
         board = cases.clean_board()
-        edit("IMA-27", description="")(board)
-        edit("IMA-28", description="")(board)
-        unlabel("IMA-28", "capability-implement")(board)
+        edit("ENG-27", description="")(board)
+        edit("ENG-28", description="")(board)
+        unlabel("ENG-28", "capability-implement")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["C1.a"], [])
 
     def test_every_status_past_draft_is_held_to_it(self):
         for word in ("proposed", "approved", "in-progress", "done"):
             board = cases.clean_board()
-            drop("IMA-25", "IMA-26")(board)
-            status("P-IMA-6", word)(board)
+            drop("ENG-25", "ENG-26")(board)
+            status("P-ENG-6", word)(board)
             with self.subTest(project=word):
-                self.assertIn(("C1.a", "project-without-requirement", "P-IMA-6"), pairs_of(cases.output(board)))
+                self.assertIn(("C1.a", "project-without-requirement", "P-ENG-6"), pairs_of(cases.output(board)))
 
     def test_a_cancelled_requirement_or_plan_is_never_held_to_it(self):
         board = cases.clean_board()
-        cases.add_requirement(board, "IMA-50", "P-IMA-6", "Canceled", body="")
-        cases.add_plan(board, "IMA-51", "IMA-25", "Canceled", capabilities=(), body="")
-        cases.add_comment(board, "IMA-50", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
-        cases.add_comment(board, "IMA-51", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
+        cases.add_requirement(board, "ENG-50", "P-ENG-6", "Canceled", body="")
+        cases.add_plan(board, "ENG-51", "ENG-25", "Canceled", capabilities=(), body="")
+        cases.add_comment(board, "ENG-50", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
+        cases.add_comment(board, "ENG-51", "cancelled", "orchestrator", "2026-12-09T12:00:00Z", "dropped")
 
         self.assertEqual(cases.output(board)["breaches"]["C1.a"], [])
 
     def test_a_requirement_whose_only_plan_is_cancelled_has_no_live_plan(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-26")(board)
+        cancel_with_reason("ENG-26")(board)
 
-        self.assertIn(("C1.a", "requirement-without-plan", "IMA-25"), pairs_of(cases.output(board)))
+        self.assertIn(("C1.a", "requirement-without-plan", "ENG-25"), pairs_of(cases.output(board)))
 
     def test_a_requirement_whose_only_plan_is_cancelled_with_a_reason_has_no_live_plan(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-26")(board)
+        cancel_with_reason("ENG-26")(board)
 
         result = cases.output(board)
 
-        self.assertEqual([line["row"] for line in lines_of(result, "requirement-without-plan")], ["IMA-25"])
+        self.assertEqual([line["row"] for line in lines_of(result, "requirement-without-plan")], ["ENG-25"])
 
     def test_a_project_past_draft_whose_requirements_are_all_cancelled_has_no_live_requirement(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-25")(board)
-        cancel_with_reason("IMA-26")(board)
+        cancel_with_reason("ENG-25")(board)
+        cancel_with_reason("ENG-26")(board)
 
         result = cases.output(board)
 
-        self.assertEqual([line["row"] for line in lines_of(result, "project-without-requirement")], ["P-IMA-6"])
+        self.assertEqual([line["row"] for line in lines_of(result, "project-without-requirement")], ["P-ENG-6"])
 
     def test_the_same_project_in_draft_gives_neither(self):
         board = cases.clean_board()
-        cancel_with_reason("IMA-25")(board)
-        cancel_with_reason("IMA-26")(board)
-        status("P-IMA-6", "draft")(board)
+        cancel_with_reason("ENG-25")(board)
+        cancel_with_reason("ENG-26")(board)
+        status("P-ENG-6", "draft")(board)
 
         names = names_of(cases.output(board))
 
@@ -1188,7 +1188,7 @@ class C1aTest(guard.GuardedTestCase):
                 self.assertIn("stricter", meaning)
 
     def test_the_detail_is_the_status_of_the_project(self):
-        result = run_case(edit("IMA-25", description="  "))
+        result = run_case(edit("ENG-25", description="  "))
 
         self.assertEqual([line["detail"] for line in lines_of(result, "requirement-without-body")], ["proposed"])
 
@@ -1197,123 +1197,123 @@ class C1bTest(guard.GuardedTestCase):
     """REQ-156 C1.b: dependencies stay inside their level and have no cycle."""
 
     def test_a_two_plan_cycle_is_one_line_with_both_plans_in_the_detail(self):
-        result = run_case(relation("IMA-23", "blocked-by", "IMA-24"))
+        result = run_case(relation("ENG-23", "blocked-by", "ENG-24"))
 
         lines = lines_of(result, "plan-dependency-cycle")
 
-        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("IMA-23", "IMA-23, IMA-24")])
+        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("ENG-23", "ENG-23, ENG-24")])
 
     def test_a_three_plan_cycle_is_one_line_with_the_three_plans_in_natural_order(self):
         board = cases.clean_board()
-        cases.add_plan(board, "IMA-50", "IMA-22")
-        relation("IMA-50", "blocked-by", "IMA-24")(board)
-        relation("IMA-23", "blocked-by", "IMA-50")(board)
+        cases.add_plan(board, "ENG-50", "ENG-22")
+        relation("ENG-50", "blocked-by", "ENG-24")(board)
+        relation("ENG-23", "blocked-by", "ENG-50")(board)
 
         lines = lines_of(cases.output(board), "plan-dependency-cycle")
 
-        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("IMA-23", "IMA-23, IMA-24, IMA-50")])
+        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("ENG-23", "ENG-23, ENG-24, ENG-50")])
 
     def test_a_plan_that_blocks_itself_is_a_cycle(self):
-        result = run_case(relation("IMA-26", "blocked-by", "IMA-26"))
+        result = run_case(relation("ENG-26", "blocked-by", "ENG-26"))
 
-        self.assertEqual([line["row"] for line in lines_of(result, "plan-dependency-cycle")], ["IMA-26"])
+        self.assertEqual([line["row"] for line in lines_of(result, "plan-dependency-cycle")], ["ENG-26"])
 
     def test_two_separate_cycles_are_two_lines(self):
         board = cases.clean_board()
-        relation("IMA-23", "blocked-by", "IMA-24")(board)
-        relation("IMA-14", "blocked-by", "IMA-15")(board)
+        relation("ENG-23", "blocked-by", "ENG-24")(board)
+        relation("ENG-14", "blocked-by", "ENG-15")(board)
 
         rows = sorted(line["row"] for line in lines_of(cases.output(board), "plan-dependency-cycle"))
 
-        self.assertEqual(rows, ["IMA-14", "IMA-23"])
+        self.assertEqual(rows, ["ENG-14", "ENG-23"])
 
     def test_a_three_project_cycle_is_one_line_with_the_three_projects(self):
         board = cases.clean_board()
-        record("P-IMA-6", depends_on="P-IMA-5")(board)
-        record("P-IMA-4", depends_on="P-IMA-1, P-IMA-6")(board)
+        record("P-ENG-6", depends_on="P-ENG-5")(board)
+        record("P-ENG-4", depends_on="P-ENG-1, P-ENG-6")(board)
 
         lines = lines_of(cases.output(board), "project-dependency-cycle")
 
-        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("P-IMA-4", "P-IMA-4, P-IMA-5, P-IMA-6")])
+        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("P-ENG-4", "P-ENG-4, P-ENG-5, P-ENG-6")])
 
     def test_a_dependency_that_crosses_projects_names_both_projects(self):
-        result = run_case(relation("IMA-26", "blocked-by", "IMA-34"))
+        result = run_case(relation("ENG-26", "blocked-by", "ENG-34"))
 
         lines = lines_of(result, "plan-dependency-crosses-project")
 
-        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("IMA-26", "P-IMA-6 P-IMA-10")])
+        self.assertEqual([(line["row"], line["detail"]) for line in lines], [("ENG-26", "P-ENG-6 P-ENG-10")])
 
     def test_a_dependency_inside_one_project_is_fine_even_across_requirements(self):
         board = cases.clean_board()
-        relation("IMA-19", "blocked-by", "IMA-14")(board)
+        relation("ENG-19", "blocked-by", "ENG-14")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["C1.b"], [])
 
     def test_a_cycle_through_a_cancelled_plan_or_project_is_not_held_against_the_board(self):
         board = cases.clean_board()
-        relation("IMA-4", "blocked-by", "IMA-3")(board)
-        relation("IMA-3", "blocked-by", "IMA-4")(board)
-        record("P-IMA-9", depends_on="P-IMA-4")(board)
-        record("P-IMA-4", depends_on="P-IMA-1, P-IMA-9")(board)
+        relation("ENG-4", "blocked-by", "ENG-3")(board)
+        relation("ENG-3", "blocked-by", "ENG-4")(board)
+        record("P-ENG-9", depends_on="P-ENG-4")(board)
+        record("P-ENG-4", depends_on="P-ENG-1, P-ENG-9")(board)
 
         self.assertEqual(cases.output(board)["breaches"]["C1.b"], [])
 
     def test_a_dependency_that_is_a_blocks_relation_is_read_the_same_as_blocked_by(self):
         board = cases.clean_board()
-        relation("IMA-24", "blocks", "IMA-23")(board)
+        relation("ENG-24", "blocks", "ENG-23")(board)
 
-        self.assertEqual([line["row"] for line in lines_of(cases.output(board), "plan-dependency-cycle")], ["IMA-23"])
+        self.assertEqual([line["row"] for line in lines_of(cases.output(board), "plan-dependency-cycle")], ["ENG-23"])
 
 
 class C3aTest(guard.GuardedTestCase):
     """REQ-156 C3.a: a plan carries its builder."""
 
     def retried(self):
-        """IMA-14 moved back to open after its claim."""
+        """ENG-14 moved back to open after its claim."""
         board = cases.clean_board()
-        cases.set_guild_status(board, "IMA-14", "open")
+        cases.set_guild_status(board, "ENG-14", "open")
         return board
 
     def test_a_retried_plan_whose_newest_comment_is_a_move_back_to_open_leaves_no_claim(self):
         board = self.retried()
-        add_comment("IMA-14", "move", "orchestrator", "2026-12-10T11:00:00Z", "in-progress -> open")(board)
+        add_comment("ENG-14", "move", "orchestrator", "2026-12-10T11:00:00Z", "in-progress -> open")(board)
 
         self.assertNotIn(("C3.a", "plan-open-with-claim"), names_of(cases.output(board)))
 
     def test_a_retried_plan_whose_newest_comment_is_a_release_leaves_no_claim(self):
         board = self.retried()
-        add_comment("IMA-14", "release", "orchestrator", "2026-12-10T11:00:00Z")(board)
+        add_comment("ENG-14", "release", "orchestrator", "2026-12-10T11:00:00Z")(board)
 
         self.assertNotIn(("C3.a", "plan-open-with-claim"), names_of(cases.output(board)))
 
     def test_a_new_claim_after_the_release_is_a_claim_on_an_open_plan(self):
         board = self.retried()
-        add_comment("IMA-14", "release", "orchestrator", "2026-12-10T11:00:00Z")(board)
-        add_comment("IMA-14", "claim", "developer", "2026-12-10T11:30:00Z")(board)
+        add_comment("ENG-14", "release", "orchestrator", "2026-12-10T11:00:00Z")(board)
+        add_comment("ENG-14", "claim", "developer", "2026-12-10T11:30:00Z")(board)
 
-        self.assertIn(("C3.a", "plan-open-with-claim", "IMA-14"), pairs_of(cases.output(board)))
+        self.assertIn(("C3.a", "plan-open-with-claim", "ENG-14"), pairs_of(cases.output(board)))
 
     def test_an_open_plan_that_was_claimed_and_never_released_is_a_breach_naming_the_agent(self):
         result = cases.output(self.retried())
 
         self.assertEqual([(line["row"], line["detail"]) for line in lines_of(result, "plan-open-with-claim")],
-                         [("IMA-14", "developer")])
+                         [("ENG-14", "developer")])
 
     def test_a_cancelled_plan_needs_no_builder(self):
         self.assertEqual(cases.output(cases.clean_board())["breaches"]["C3.a"], [])
 
     def test_a_done_plan_with_a_log_is_fine_and_one_without_is_a_breach(self):
-        result = run_case(comments_of("IMA-13", lambda body: body.startswith("guild:claim")))
+        result = run_case(comments_of("ENG-13", lambda body: body.startswith("guild:claim")))
 
         self.assertEqual([(line["row"], line["detail"]) for line in lines_of(result, "plan-done-no-log")],
-                         [("IMA-13", "developer")])
+                         [("ENG-13", "developer")])
 
     def test_a_running_plan_with_no_claim_comment_is_a_breach_and_an_open_plan_with_none_is_not(self):
-        result = run_case(comments_of("IMA-14"))
+        result = run_case(comments_of("ENG-14"))
 
         self.assertEqual([(line["row"], line["detail"]) for line in lines_of(result, "plan-moved-no-builder")],
-                         [("IMA-14", "in-progress")])
-        self.assertNotIn("IMA-16", [line["row"] for line in lines_of(result, "plan-moved-no-builder")])
+                         [("ENG-14", "in-progress")])
+        self.assertNotIn("ENG-16", [line["row"] for line in lines_of(result, "plan-moved-no-builder")])
 
 
 class IgnoredVersusBreachTest(guard.GuardedTestCase):
@@ -1321,9 +1321,9 @@ class IgnoredVersusBreachTest(guard.GuardedTestCase):
 
     def test_unknown_kinds_and_plain_text_are_no_breach(self):
         board = cases.clean_board()
-        cases.add_raw_comment(board, "IMA-14", "Please look at this when you can.")
-        cases.add_raw_comment(board, "IMA-14", "guild:nap developer 2026-12-10T09:00:00Z")
-        cases.add_raw_comment(board, "P-IMA-4", "guild:fact:last-checkin orchestrator 2026-12-10T09:00:00Z")
+        cases.add_raw_comment(board, "ENG-14", "Please look at this when you can.")
+        cases.add_raw_comment(board, "ENG-14", "guild:nap developer 2026-12-10T09:00:00Z")
+        cases.add_raw_comment(board, "P-ENG-4", "guild:fact:last-checkin orchestrator 2026-12-10T09:00:00Z")
 
         self.assertEqual(cases.output(board)["breaches"], cases.output(cases.clean_board())["breaches"])
 

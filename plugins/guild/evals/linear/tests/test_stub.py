@@ -10,6 +10,7 @@ Gap a test cannot cover: the answers of the stub are hand-made (each says so in 
 Orca prints the same shape is settled by the real run (PROJ-020).
 """
 import json
+import re
 import os
 import shutil
 import unittest
@@ -31,7 +32,7 @@ class TestStubRefusesWhatOrcaWouldRefuse(StubCase):
 
     def test_unknown_command_exits_two_with_a_clear_message(self):
         env = self.make_env()
-        result = env.orca("linear", "frobnicate", "IMA-1", "--json")
+        result = env.orca("linear", "frobnicate", "ENG-1", "--json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown command", result.stderr)
         self.assertIn("frobnicate", result.stderr)
@@ -39,14 +40,14 @@ class TestStubRefusesWhatOrcaWouldRefuse(StubCase):
 
     def test_unknown_flag_exits_two_and_names_the_flag(self):
         env = self.make_env()
-        result = env.orca("linear", "status", "set", "IMA-1", "--to", "Done", "--wibble", "--json")
+        result = env.orca("linear", "status", "set", "ENG-1", "--to", "Done", "--wibble", "--json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown flag --wibble", result.stderr)
 
     def test_a_flag_of_another_command_is_unknown_here(self):
         env = self.make_env()
         # --parent belongs to `create`, not to `save-issue` (which has --parent-id).
-        result = env.orca("linear", "save-issue", "IMA-1", "--parent", "IMA-2", "--json")
+        result = env.orca("linear", "save-issue", "ENG-1", "--parent", "ENG-2", "--json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown flag --parent", result.stderr)
 
@@ -58,7 +59,7 @@ class TestStubRefusesWhatOrcaWouldRefuse(StubCase):
 
     def test_a_missing_required_flag_exits_two(self):
         env = self.make_env()
-        result = env.orca("linear", "status", "set", "IMA-1", "--json")
+        result = env.orca("linear", "status", "set", "ENG-1", "--json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("missing required flag --to", result.stderr)
 
@@ -70,24 +71,24 @@ class TestStubRefusesWhatOrcaWouldRefuse(StubCase):
 
     def test_a_flag_that_is_not_repeatable_twice_exits_two_and_label_may_repeat(self):
         env = self.make_env()
-        twice = env.orca("linear", "list-issues", "--team", "IMA", "--team", "IMA", "--json")
+        twice = env.orca("linear", "list-issues", "--team", "ENG", "--team", "ENG", "--json")
         self.assertEqual(twice.returncode, 2)
         self.assertIn("twice", twice.stderr)
-        labels = env.orca("linear", "label", "set", "IMA-1", "--label", "a", "--label", "b", "--json")
+        labels = env.orca("linear", "label", "set", "ENG-1", "--label", "a", "--label", "b", "--json")
         self.assertEqual(labels.returncode, 0, labels.stderr)
 
     def test_a_positional_after_a_flag_and_too_many_positionals_exit_two(self):
         env = self.make_env()
-        late = env.orca("linear", "issue", "--json", "IMA-1")
+        late = env.orca("linear", "issue", "--json", "ENG-1")
         self.assertEqual(late.returncode, 2)
         self.assertIn("after a flag", late.stderr)
-        many = env.orca("linear", "issue", "IMA-1", "IMA-2", "--json")
+        many = env.orca("linear", "issue", "ENG-1", "ENG-2", "--json")
         self.assertEqual(many.returncode, 2)
         self.assertIn("too many positional", many.stderr)
 
     def test_one_of_a_group_is_required(self):
         env = self.make_env()
-        result = env.orca("linear", "comment", "add", "IMA-1", "--json")
+        result = env.orca("linear", "comment", "add", "ENG-1", "--json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("one of --body, --body-file is required", result.stderr)
 
@@ -120,8 +121,8 @@ class TestStubRecordsCalls(StubCase):
     def test_every_call_is_logged_in_order_with_its_argv(self):
         env = self.make_env()
         first = ["linear", "team", "list", "--json"]
-        second = ["linear", "issue", "IMA-1", "--comments", "--json"]
-        third = ["linear", "status", "set", "IMA-1", "--to", "In Progress", "--json"]
+        second = ["linear", "issue", "ENG-1", "--comments", "--json"]
+        third = ["linear", "status", "set", "ENG-1", "--to", "In Progress", "--json"]
         for argv in (first, second, third):
             self.assertEqual(env.orca(*argv).returncode, 0)
         self.assertEqual(mock.calls(env), [first, second, third])
@@ -136,7 +137,7 @@ class TestStubRecordsCalls(StubCase):
 
     def test_a_body_sent_on_standard_input_is_logged(self):
         env = self.make_env()
-        result = env.orca("linear", "comment", "add", "IMA-1", "--body-file", "-", "--write-id", "u-1", "--json",
+        result = env.orca("linear", "comment", "add", "ENG-1", "--body-file", "-", "--write-id", "u-1", "--json",
                           input_text="guild:claim developer-svelte 2026-12-10T09:00:00Z\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         line = mock.log_lines(env)[0]
@@ -145,13 +146,13 @@ class TestStubRecordsCalls(StubCase):
     def test_the_answer_is_the_canned_json_of_the_scenario(self):
         env = self.make_env()
         result = env.orca("linear", "team", "list", "--json")
-        self.assertEqual(json.loads(result.stdout), {"ok": True, "result": {"teams": [{"key": "IMA", "name": "Humans"}]}})
+        self.assertEqual(json.loads(result.stdout), {"ok": True, "result": {"teams": [{"key": "ENG", "name": "Engineering"}]}})
 
     def test_the_no_linear_scenario_answers_an_empty_team_list_and_refuses_the_rest(self):
         env = self.make_env(scenario="no-linear")
         teams = json.loads(env.orca("linear", "team", "list", "--json").stdout)
         self.assertEqual(teams["result"]["teams"], [])
-        states = env.orca("linear", "team", "states", "--team", "IMA", "--json")
+        states = env.orca("linear", "team", "states", "--team", "ENG", "--json")
         self.assertEqual(states.returncode, 1)
         self.assertEqual(json.loads(states.stdout)["error"]["code"], "linear_not_connected")
 
@@ -163,7 +164,7 @@ class TestStubRecordsCalls(StubCase):
 
 
 class TestFailFirstCreate(StubCase):
-    CREATE = ["linear", "create", "--team", "IMA", "--project", "p", "--parent", "IMA-10", "--title", "Plan A",
+    CREATE = ["linear", "create", "--team", "ENG", "--project", "p", "--parent", "ENG-10", "--title", "Plan A",
               "--write-id", "u-1", "--json"]
 
     def test_the_first_create_is_recorded_as_done_but_answers_with_a_timeout(self):
@@ -180,10 +181,10 @@ class TestFailFirstCreate(StubCase):
     def test_the_lookup_by_parent_finds_the_row_that_the_failed_create_made(self):
         env = self.make_env(fail_first_create=True)
         env.orca(*self.CREATE)
-        found = json.loads(env.orca("linear", "list-issues", "--parent-id", "IMA-10", "--limit", "100", "--json").stdout)
+        found = json.loads(env.orca("linear", "list-issues", "--parent-id", "ENG-10", "--limit", "100", "--json").stdout)
         titles = [row["title"] for row in found["result"]["issues"]]
         self.assertEqual(titles, ["Plan A"])
-        other = json.loads(env.orca("linear", "list-issues", "--parent-id", "IMA-99", "--json").stdout)
+        other = json.loads(env.orca("linear", "list-issues", "--parent-id", "ENG-99", "--json").stdout)
         self.assertEqual(other["result"]["issues"], [])
 
     def test_only_the_first_create_fails_and_a_second_one_makes_a_second_row(self):
@@ -232,7 +233,7 @@ class TestGuardAndHelpers(StubCase):
     def test_a_canned_mcp_answer_loads_and_the_counter_counts_it(self):
         before = len(mock.MCP_OPENED)
         answer = mock.mcp("list_teams", "ok")
-        self.assertEqual(answer["teams"][0]["key"], "IMA")
+        self.assertEqual(answer["teams"][0]["key"], "ENG")
         self.assertEqual(mock.MCP_OPENED[before:], ["list_teams.ok.json"])
         self.assertTrue(mock.mcp("not-signed-in")["isError"])
 
@@ -245,7 +246,9 @@ class TestGuardAndHelpers(StubCase):
                 data = json.load(handle)
             self.assertIn("answer", data, name)
             self.assertIn("UNCONFIRMED", data["_shape_source"], name)
-            self.assertNotRegex(json.dumps(data), r"\bTEN\b", name)    # never the Other team
+            # no real id: a uuid in a canned answer must be a made-up one
+            for found in re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", json.dumps(data)):
+                self.assertIn("-0000-4000-8000-", found, name)
 
     def test_fenced_blocks_of_a_section_keep_to_that_section(self):
         blocks = mock.fenced_blocks(mock.PAGE, "4.9")
@@ -266,7 +269,7 @@ class TestGuardAndHelpers(StubCase):
         self.assertTrue(claim.body.startswith("guild:claim"))
 
     def test_fill_replaces_known_placeholders_and_refuses_unknown_ones(self):
-        self.assertEqual(mock.fill("<PLAN>"), "IMA-11")
+        self.assertEqual(mock.fill("<PLAN>"), "ENG-11")
         with self.assertRaises(mock.UnknownPlaceholder):
             mock.fill("<made-up-name>")
 

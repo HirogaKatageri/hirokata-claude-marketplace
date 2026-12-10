@@ -261,7 +261,7 @@ A project can take a new requirement **only** when it is a draft (the Project st
 | in the Project status `In Review` (`for-human-review`) | no | it is frozen while it waits for its owner: not done, not ready and not lost |
 
 The Project status `In Review` and Backlog were seen on 2026-12-10. The Linear status names Planned,
-Completed and Canceled are unconfirmed: the run did not move a Project to them.
+Completed and Canceled were seen on a second run (2026-12-10): the run moved a Project to each of them.
 
 For an approved, running or done project, offer a **new project** under the same goal instead (Step 4).
 

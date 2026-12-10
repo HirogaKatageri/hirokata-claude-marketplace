@@ -1,7 +1,7 @@
 {
-  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key IMA is the sandbox team's. `get_project` takes `query`, not `id`; `labels` are names; the Project key is `id` (`P-IMA-n`); `description` is the FULL text here. UNCONFIRMED: the time format, `priority` values.",
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key ENG is the sandbox team's. `get_project` takes `query`, not `id`; `labels` are names; the Project key is `id` (`P-ENG-n`); `description` is the FULL text here. UNCONFIRMED: the time format, `priority` values.",
   "answer": {
-    "id": "P-IMA-1",
+    "id": "P-ENG-1",
     "uuid": "project-1-uuid",
     "icon": null,
     "color": null,
@@ -28,9 +28,9 @@
       }
     ],
     "leadTeam": {
-      "id": "team-ima-uuid",
-      "name": "Humans",
-      "key": "IMA"
+      "id": "team-eng-uuid",
+      "name": "Engineering",
+      "key": "ENG"
     },
     "status": {
       "id": "status-backlog",
@@ -39,9 +39,9 @@
     },
     "teams": [
       {
-        "id": "team-ima-uuid",
-        "name": "Humans",
-        "key": "IMA"
+        "id": "team-eng-uuid",
+        "name": "Engineering",
+        "key": "ENG"
       }
     ]
   }

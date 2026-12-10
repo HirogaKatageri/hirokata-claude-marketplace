@@ -108,7 +108,8 @@ Documents, creating a label, and comments on Projects and Initiatives. Never use
 something Orca can do.
 The MCP argument names and the Project and Initiative status words, the Project status In Review
 included, follow references/linear.md 0.3 and 0.5. The run of 2026-12-10 settled the argument names and
-the Project status In Review; the Project statuses Planned, Completed and Canceled stay unconfirmed.
+the Project status In Review; a second run settled the Project statuses Planned, Completed and Canceled
+and the five Initiative statuses.
 The callable prefix of the Linear MCP tools is {prefix}. Use it for every MCP call of the run and no
 other.
 Every comment you write begins with your agent name, as references/linear.md says:

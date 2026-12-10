@@ -2,7 +2,7 @@
   "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
   "answers": {
     "config": {
-      "team": "IMA"
+      "team": "ENG"
     },
     "orca": {
       "found": true,
@@ -10,8 +10,8 @@
         "ok": true,
         "teams": [
           {
-            "key": "IMA",
-            "name": "Team IMA"
+            "key": "ENG",
+            "name": "Team ENG"
           },
           {
             "key": "ABC",
@@ -27,8 +27,8 @@
             "ok": true,
             "teams": [
               {
-                "key": "IMA",
-                "name": "Team IMA"
+                "key": "ENG",
+                "name": "Team ENG"
               },
               {
                 "key": "ABC",

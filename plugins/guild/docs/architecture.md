@@ -287,9 +287,11 @@ enforce the same rules in Postgres, and the model-driven evals have not run agai
   closed list of objects that the owner can remove, and on nothing else. It settled the names, arguments and answer shapes of the Linear MCP
   tools it called (Projects, Initiatives, comments, status updates, labels), that Initiatives exist
   there, and that the Project status `In Review` exists there (type started): one Project was moved to
-  it and back to In Progress, and each state was read back. The report is
+  it and back to In Progress, and each state was read back. A second run moved the same Project through
+  Planned, Completed and Canceled and the Initiative through all five of its statuses, and read each one back.
+  The report is
   `evals/linear/sandbox-report.md` and the facts are in `evals/linear/open-facts.md`.
-- **Not established.** The Project statuses Planned, Completed and Canceled were not tried. The Linear
+- **Not established.** The Linear
   Documents (the librarian's recipes), `get_user`, the size limit of a Project description and the label
   fallback for a workspace with no Initiatives were not tried. Every `orca linear` step is untested
   against a real Linear, because Orca for Linear was not connected in the run: those steps ran only

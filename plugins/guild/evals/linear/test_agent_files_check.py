@@ -675,12 +675,12 @@ class SharedSentences(CheckCase):
     def test_a_key_of_the_other_backends_fails(self):
         for key in ("PROJ-123", "PLAN-4", "REQ-12", "GOAL-1", "ISSUE-9"):
             with self.subTest(key=key):
-                text = replace_in_linear(agent_text("developer"), "(for example `IMA-12`)",
+                text = replace_in_linear(agent_text("developer"), "(for example `ENG-12`)",
                                          "(for example `%s`)" % key)
                 self.assertFailure(self.check_one("developer", text), "developer", "other backends", key)
 
     def test_a_linear_key_passes(self):
-        self.assertIn("`IMA-12`", agent_text("developer"))
+        self.assertIn("`ENG-12`", agent_text("developer"))
         self.assertEqual(self.check_one("developer", agent_text("developer")), [])
 
 

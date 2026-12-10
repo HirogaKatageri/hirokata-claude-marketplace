@@ -4,7 +4,7 @@
   {
    "name": "01-draft",
    "now": "2026-12-10T08:00:00Z",
-   "note": "The draft as written: one goal, one project, two requirements, three plans (IMA-4 waits for IMA-3). Fully written, so it can be proposed.",
+   "note": "The draft as written: one goal, one project, two requirements, three plans (ENG-4 waits for ENG-3). Fully written, so it can be proposed.",
    "edits": []
   },
   {
@@ -14,7 +14,7 @@
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "labels_add": [
       "proposed"
      ],
@@ -34,7 +34,7 @@
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "set": {
       "status": "Planned"
      },
@@ -62,11 +62,11 @@
   {
    "name": "04-plan-claimed",
    "now": "2026-12-10T08:30:00Z",
-   "note": "A builder claims IMA-3: In Progress plus the claim comment. The roll-up starts the requirement, the project and the goal.",
+   "note": "A builder claims ENG-3: In Progress plus the claim comment. The roll-up starts the requirement, the project and the goal.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "In Progress"
      },
@@ -82,11 +82,11 @@
   {
    "name": "05-plan-done",
    "now": "2026-12-10T08:40:00Z",
-   "note": "IMA-3 is finished (log, finish, Done). Its requirement still has IMA-4 open, so nothing closes. IMA-4 is ready now.",
+   "note": "ENG-3 is finished (log, finish, Done). Its requirement still has ENG-4 open, so nothing closes. ENG-4 is ready now.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Done"
      },
@@ -106,11 +106,11 @@
   {
    "name": "06-requirement-closes",
    "now": "2026-12-10T09:00:00Z",
-   "note": "IMA-4 is built and finished. Both plans of IMA-1 are done, so the roll-up closes IMA-1.",
+   "note": "ENG-4 is built and finished. Both plans of ENG-1 are done, so the roll-up closes ENG-1.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Done"
      },
@@ -134,11 +134,11 @@
   {
    "name": "07-last-requirement-closes",
    "now": "2026-12-10T09:30:00Z",
-   "note": "IMA-5 is built and finished. IMA-2 closes, and with it the last requirement: the project is done (Completed).",
+   "note": "ENG-5 is built and finished. ENG-2 closes, and with it the last requirement: the project is done (Completed).",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-5",
+     "id": "ENG-5",
      "set": {
       "status": "Done"
      },
@@ -166,7 +166,7 @@
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "record": {
       "reviewed_by": "reviewer",
       "reviewed_at": "2026-12-10T10:00:00Z",
@@ -191,7 +191,7 @@
     "edits": [
      {
       "list": "projects",
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "record": {
        "documented_at": "2026-12-10T10:10:00Z"
       },
@@ -209,7 +209,7 @@
          "title": "[technical][export] How the export works",
          "content": "The export writes one file.",
          "url": "https://linear.app/example/document/doc-1",
-         "project": "P-IMA-1",
+         "project": "P-ENG-1",
          "author": "librarian",
          "status": "current",
          "created_at": "2026-12-10T10:10:00.000Z",
@@ -229,7 +229,7 @@
     "edits": [
      {
       "list": "projects",
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "set": {
        "status": "In Review"
       },
@@ -254,7 +254,7 @@
          "title": "[technical][export] How the export works",
          "content": "The export writes one file.",
          "url": "https://linear.app/example/document/doc-1",
-         "project": "P-IMA-1",
+         "project": "P-ENG-1",
          "author": "librarian",
          "status": "current",
          "created_at": "2026-12-10T10:10:00.000Z",
@@ -272,7 +272,7 @@
     "edits": [
      {
       "list": "projects",
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "set": {
        "status": "Completed"
       }
@@ -288,7 +288,7 @@
     "edits": [
      {
       "list": "projects",
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "set": {
        "status": "In Progress"
       },

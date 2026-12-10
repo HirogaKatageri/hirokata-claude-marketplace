@@ -354,26 +354,26 @@ class RefusalTest(guard.GuardedTestCase):
 
     def test_a_row_that_is_readable_but_wrong_in_meaning_is_kept_and_is_a_breach_not_a_refusal(self):
         board = cases.clean_board()
-        cases.find(board, "IMA-19")["parent"] = "IMA-999"
-        cases.set_status(board, "IMA-16", "In Review")
+        cases.find(board, "ENG-19")["parent"] = "ENG-999"
+        cases.set_status(board, "ENG-16", "In Review")
 
         code, out, err = cases.run(board)
 
         self.assertEqual((code, err), (0, ""))
         printed = json.loads(out)
-        self.assertIn(("G1", "plan.requirement_id", "IMA-19"), cases.breach_pairs(printed))
-        self.assertIn(("G2", "plan.status", "IMA-16"), cases.breach_pairs(printed))
+        self.assertIn(("G1", "plan.requirement_id", "ENG-19"), cases.breach_pairs(printed))
+        self.assertIn(("G2", "plan.status", "ENG-16"), cases.breach_pairs(printed))
         self.assertFalse(printed["ok"])
 
     def test_a_row_time_that_cannot_be_read_is_a_breach_and_the_row_sorts_last(self):
         board = cases.clean_board()
-        cases.find(board, "IMA-16")["created_at"] = "the other day"
+        cases.find(board, "ENG-16")["created_at"] = "the other day"
 
         printed = cases.run_json(board)
 
-        self.assertIn(("G4", "bad-timestamp", "IMA-16"), cases.breach_pairs(printed))
+        self.assertIn(("G4", "bad-timestamp", "ENG-16"), cases.breach_pairs(printed))
         priority_three = [row["id"] for row in printed["plans_ready"] if row["priority"] == 3]
-        self.assertEqual(priority_three, ["IMA-19", "IMA-16"])
+        self.assertEqual(priority_three, ["ENG-19", "ENG-16"])
 
     def test_a_refusal_is_not_a_usage_error_and_not_an_internal_error(self):
         code, _out, _err = cases.run(None, raw="[]")
@@ -441,10 +441,9 @@ class HeaderAndPageStatementsTest(guard.GuardedTestCase):
     """ISSUE-137 and ISSUE-142: the header marks a Linear fact that was not read from a live answer, and the
     status table of the script has a row on the page for each of its review-finding statuses."""
 
-    def test_the_header_marks_the_linear_facts_it_states_as_unconfirmed_at_least_four_times(self):
-        self.assertGreaterEqual(SCRIPT.__doc__.count("unconfirmed"), 4)
-        for statement in ("the form Linear gives", "Proposed, Planned, Active, Completed or Canceled",
-                          "Planned, Completed and\n                             Canceled are unconfirmed", "A Linear Document has no status"):
+    def test_the_header_marks_the_linear_facts_it_states_as_unconfirmed_at_least_twice(self):
+        self.assertGreaterEqual(SCRIPT.__doc__.count("unconfirmed"), 2)  # the Initiative and Project status words are proven now (ISSUE-227)
+        for statement in ("the form Linear gives", "A Linear Document has no status"):
             with self.subTest(statement=statement):
                 at = SCRIPT.__doc__.index(statement)
                 self.assertIn("unconfirmed", SCRIPT.__doc__[at:at + 200])
@@ -509,7 +508,7 @@ class InternalErrorTest(guard.GuardedTestCase):
 
     def test_a_breach_name_that_is_not_in_the_list_is_a_bug_and_exits_3(self):
         def bad_check(board, report):
-            report.add("G1", "a-name-that-is-not-in-the-list", "IMA-1")
+            report.add("G1", "a-name-that-is-not-in-the-list", "ENG-1")
 
         with mock.patch.object(SCRIPT, "CHECKS", (("G1", bad_check),)):
             code, out, err = call_main([], board_bytes(cases.clean_board()))
@@ -578,9 +577,9 @@ class InputToleranceTest(guard.GuardedTestCase):
     def test_each_optional_field_may_be_left_out_of_every_row(self):
         board = cases.blank_board()
         board["initiatives"].append({"id": "G"})
-        board["projects"].append({"id": "P-IMA-1"})
-        board["issues"] += [{"id": "IMA-1"}, {"id": "IMA-2", "parent": "IMA-1"},
-                            {"id": "IMA-3", "labels": ["review-finding"]}]
+        board["projects"].append({"id": "P-ENG-1"})
+        board["issues"] += [{"id": "ENG-1"}, {"id": "ENG-2", "parent": "ENG-1"},
+                            {"id": "ENG-3", "labels": ["review-finding"]}]
         board["documents"].append({"id": "doc-1"})
 
         code, out, err = cases.run(board)
@@ -590,7 +589,7 @@ class InputToleranceTest(guard.GuardedTestCase):
 
     def test_labels_may_be_given_as_objects_with_a_name(self):
         board = cases.clean_board()
-        cases.find(board, "IMA-16")["labels"] = [{"name": "capability-test-authoring"}, {"name": "kind-build"}]
+        cases.find(board, "ENG-16")["labels"] = [{"name": "capability-test-authoring"}, {"name": "kind-build"}]
 
         self.assertEqual(cases.output(board), cases.output(cases.clean_board()))
 
@@ -635,7 +634,7 @@ class EmptyBoardTest(guard.GuardedTestCase):
         self.assertEqual(self.printed["rows"]["brief_facts"], self.printed["brief"]["facts"])
 
     def test_a_board_with_only_the_team_key_and_empty_lists_is_not_a_refusal(self):
-        board = {"schema": 1, "team": "IMA", "initiatives": [], "projects": [], "issues": [], "documents": []}
+        board = {"schema": 1, "team": "ENG", "initiatives": [], "projects": [], "issues": [], "documents": []}
 
         code, out, _err = cases.run(board)
 
@@ -766,12 +765,12 @@ class LargeBoardTest(guard.GuardedTestCase):
     def test_a_loop_of_many_plans_is_found_without_deep_recursion(self):
         board = cases.blank_board()
         cases.add_goal(board, "Goal")
-        cases.add_project(board, "P-IMA-1", "Goal", "Planned")
-        cases.add_requirement(board, "IMA-1", "P-IMA-1")
+        cases.add_project(board, "P-ENG-1", "Goal", "Planned")
+        cases.add_requirement(board, "ENG-1", "P-ENG-1")
         size = 1500
         for number in range(size):
-            cases.add_plan(board, "IMA-%d" % (number + 2), "IMA-1",
-                           blocked_by=("IMA-%d" % ((number + 1) % size + 2),))
+            cases.add_plan(board, "ENG-%d" % (number + 2), "ENG-1",
+                           blocked_by=("ENG-%d" % ((number + 1) % size + 2),))
 
         code, out, err = cases.run(board)
 

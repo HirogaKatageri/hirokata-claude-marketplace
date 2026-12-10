@@ -3,6 +3,6 @@ backend: linear
 status_todo: OutsideTheBlock
 fruit: apple
 linear:
-  team: IMA
+  team: ENG
   colour: blue
   status_done: Shipped

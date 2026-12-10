@@ -307,8 +307,8 @@ def mcp_calls(block):
 
 # One fixed table of fake keys: an unknown placeholder is a failure (see `fill`).
 FAKE = {
-    "PLAN": "IMA-11", "REQ": "IMA-10", "BLOCKER": "IMA-12", "ISSUE": "IMA-13", "FIXPLAN": "IMA-14",
-    "KEY": "IMA-15", "team": "IMA", "project": "guild-linear-sandbox", "title": "A fake title",
+    "PLAN": "ENG-11", "REQ": "ENG-10", "BLOCKER": "ENG-12", "ISSUE": "ENG-13", "FIXPLAN": "ENG-14",
+    "KEY": "ENG-15", "team": "ENG", "project": "guild-linear-sandbox", "title": "A fake title",
     "uuid": "00000000-0000-4000-8000-000000000001", "priority": "medium", "cursor": "cursor-1",
     "mark": "2026-12-10T00:00:00Z", "words": "export feature", "agent": "developer-svelte",
     "time": "2026-12-10T09:00:00Z", "capability-label": "capability-rust",

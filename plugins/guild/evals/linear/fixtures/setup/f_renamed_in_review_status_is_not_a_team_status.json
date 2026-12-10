@@ -2,7 +2,7 @@
   "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys); the In Review name is a Project status: step f does not look for it among the team statuses",
   "answers": {
     "config": {
-      "team": "IMA",
+      "team": "ENG",
       "status_project_in_review": "Waiting"
     },
     "orca": {
@@ -11,8 +11,8 @@
         "ok": true,
         "teams": [
           {
-            "key": "IMA",
-            "name": "Team IMA"
+            "key": "ENG",
+            "name": "Team ENG"
           },
           {
             "key": "ABC",
@@ -28,8 +28,8 @@
             "ok": true,
             "teams": [
               {
-                "key": "IMA",
-                "name": "Team IMA"
+                "key": "ENG",
+                "name": "Team ENG"
               },
               {
                 "key": "ABC",
@@ -61,6 +61,6 @@
   },
   "expect": {
     "exit": 0,
-    "stdout": "pass team IMA; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)"
+    "stdout": "pass team ENG; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)"
   }
 }

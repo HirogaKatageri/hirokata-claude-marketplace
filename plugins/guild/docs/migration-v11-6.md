@@ -154,8 +154,9 @@ Before this release, the free tests and one real run were made. What each one se
 - **One real run**, on 2026-12-10, in one team of a real workspace, on a closed list of objects that the
   owner can remove. It created that closed list of test objects and wrote only on them. It settled the names and arguments of the Linear MCP tools it called,
   and that Initiatives and the Project status `In Review` exist there. The run moved a Project to
-  `In Review` and back to In Progress once and read each state back.
-- **Not tried for real:** the Project statuses Planned, Completed and Canceled; the Linear Documents
+  `In Review` and back to In Progress once and read each state back. A second run moved the Project through
+  Planned, Completed and Canceled and the Initiative through all five statuses, each read back.
+- **Not tried for real:** the Linear Documents
   (the librarian's recipes); `get_user`; the size limit of a Project description; the label fallback for
   a workspace with no Initiatives; and **every `orca linear` step**, because Orca for Linear was not
   connected in the run. So every step that goes through Orca ran only against a stub.

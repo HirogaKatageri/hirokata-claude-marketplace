@@ -165,7 +165,7 @@ class TestKeys(DashboardLinearCase):
 
     def test_field_names_of_every_section_equal_dashboard_sql_in_order(self):
         helper = helper_output()
-        helper["projects_to_document"] = [{"id": "P-IMA-1", "goal": "Onboarding", "reviewed_at": "2026-12-09T15:00:00Z",
+        helper["projects_to_document"] = [{"id": "P-ENG-1", "goal": "Onboarding", "reviewed_at": "2026-12-09T15:00:00Z",
                                            "open_issues": 2, "title": "Sign-up form"}]
         island = self.island(helper)
         sql = read_sql()
@@ -199,7 +199,7 @@ class TestForReview(DashboardLinearCase):
         self.assertEqual(["id", "goal", "priority", "waiting_since", "pull_request_url", "reviewed_at",
                           "documented_at", "sent_back_reason", "sent_back_at", "title"],
                          list(island["for_review"][0].keys()))
-        self.assertEqual(["P-IMA-2"], [row["id"] for row in island["for_review"]])
+        self.assertEqual(["P-ENG-2"], [row["id"] for row in island["for_review"]])
         for row in island["goals"]:
             self.assertEqual("for_review", list(row.keys())[-1])
         by_goal = {row["id"]: row["for_review"] for row in island["goals"]}
@@ -230,11 +230,11 @@ class TestForReview(DashboardLinearCase):
 
     def test_a_project_in_review_is_never_shown_as_done_or_running(self):
         island = self.island()
-        project = {row["id"]: row for row in island["projects"]}["P-IMA-2"]
+        project = {row["id"]: row for row in island["projects"]}["P-ENG-2"]
         self.assertEqual("for-human-review", project["status"])
         self.assertNotIn(project["status"], ("done", "in-progress", "approved"))
         # The other projects keep their own words: the converter does not move anything.
-        self.assertEqual("done", {row["id"]: row for row in island["projects"]}["P-IMA-1"]["status"])
+        self.assertEqual("done", {row["id"]: row for row in island["projects"]}["P-ENG-1"]["status"])
         # The project is not among the ready ones and is not counted as done by its goal.
         self.assertEqual(0, project["ready"])
         goal = {row["id"]: row for row in island["goals"]}["Onboarding"]
@@ -267,10 +267,10 @@ class TestForReview(DashboardLinearCase):
     def test_the_order_of_the_script_is_kept_oldest_first(self):
         helper = helper_output()
         first = helper["projects_for_human_review"][0]
-        second = dict(first, id="P-IMA-99", waiting_since="2026-12-09T17:00:00Z", title="Second")
+        second = dict(first, id="P-ENG-99", waiting_since="2026-12-09T17:00:00Z", title="Second")
         helper["projects_for_human_review"] = [first, second]
         island = self.island(helper)
-        self.assertEqual(["P-IMA-2", "P-IMA-99"], [row["id"] for row in island["for_review"]])
+        self.assertEqual(["P-ENG-2", "P-ENG-99"], [row["id"] for row in island["for_review"]])
         self.assertEqual(2, {row["id"]: row for row in island["goals"]}["Onboarding"]["for_review"])
 
 
@@ -330,12 +330,12 @@ class TestSafeOutput(DashboardLinearCase):
             self.assertIn(escaped, out)
         island = json.loads(out)
         self.assertEqual(HOSTILE + "Onboarding", {r["id"]: r for r in island["goals"]}["Onboarding"]["title"])
-        self.assertEqual(HOSTILE + "P-IMA-4", {r["id"]: r for r in island["projects"]}["P-IMA-4"]["title"])
-        self.assertEqual(HOSTILE + "IMA-12", {r["id"]: r for r in island["requirements"]}["IMA-12"]["title"])
-        self.assertEqual(HOSTILE + "IMA-13", {r["id"]: r for r in island["plans"]}["IMA-13"]["title"])
-        self.assertEqual(HOSTILE + "IMA-11", {r["id"]: r for r in island["issues"]}["IMA-11"]["title"])
+        self.assertEqual(HOSTILE + "P-ENG-4", {r["id"]: r for r in island["projects"]}["P-ENG-4"]["title"])
+        self.assertEqual(HOSTILE + "ENG-12", {r["id"]: r for r in island["requirements"]}["ENG-12"]["title"])
+        self.assertEqual(HOSTILE + "ENG-13", {r["id"]: r for r in island["plans"]}["ENG-13"]["title"])
+        self.assertEqual(HOSTILE + "ENG-11", {r["id"]: r for r in island["issues"]}["ENG-11"]["title"])
         self.assertEqual(HOSTILE + "doc-0004", {r["slug"]: r for r in island["docs"]}["doc-0004"]["title"])
-        self.assertEqual(HOSTILE + "P-IMA-2", island["for_review"][0]["title"])
+        self.assertEqual(HOSTILE + "P-ENG-2", island["for_review"][0]["title"])
         self.assertEqual(HOSTILE, island["activity"][0]["title"])
 
     def test_a_hostile_value_in_other_fields_is_escaped_too(self):
@@ -433,7 +433,7 @@ class TestRefusals(DashboardLinearCase):
 
     def test_a_row_list_with_a_row_that_is_not_an_object_stops_the_build(self):
         helper = helper_output()
-        helper["rows"]["plans"].append("IMA-99")
+        helper["rows"]["plans"].append("ENG-99")
         write_input(self.dir, helper)
         self.assertRefused(fragment="rows.plans")
 
@@ -500,11 +500,11 @@ class TestEdgeCases(DashboardLinearCase):
 
     def test_an_unreadable_guild_record_shows_the_raw_status_and_the_note(self):
         helper = helper_output()
-        raw = {row["id"]: row for row in helper["rows"]["projects"]}["P-IMA-4"]
+        raw = {row["id"]: row for row in helper["rows"]["projects"]}["P-ENG-4"]
         raw["record_ok"] = False
         raw["approved_by"], raw["approved_at"], raw["review_rounds"] = "user", "2026-12-08T09:00:00Z", 3
         island = self.island(helper)
-        project = {row["id"]: row for row in island["projects"]}["P-IMA-4"]
+        project = {row["id"]: row for row in island["projects"]}["P-ENG-4"]
         self.assertEqual(raw["status"], project["status"], "the raw status is kept")
         self.assertEqual("record unreadable", project["after_done"])
         for stamp in ("approved_by", "approved_at", "reviewed_by", "reviewed_at", "documented"):
@@ -512,15 +512,15 @@ class TestEdgeCases(DashboardLinearCase):
         self.assertEqual(0, project["rounds"])
         # A project with a readable record has no note.
         self.assertNotEqual("record unreadable",
-                            {row["id"]: row for row in island["projects"]}["P-IMA-1"]["after_done"])
+                            {row["id"]: row for row in island["projects"]}["P-ENG-1"]["after_done"])
 
     def test_an_unreadable_record_built_through_the_board_script(self):
         board = cases.clean_board()
-        cases.set_description(board, "P-IMA-4", "A project.\n\n```guild-record\nthis line is not a field\n```")
+        cases.set_description(board, "P-ENG-4", "A project.\n\n```guild-record\nthis line is not a field\n```")
         helper = cases.output(board)
-        row = {r["id"]: r for r in helper["rows"]["projects"]}["P-IMA-4"]
+        row = {r["id"]: r for r in helper["rows"]["projects"]}["P-ENG-4"]
         self.assertFalse(row["record_ok"], "the script reads a broken record as unreadable")
-        project = {r["id"]: r for r in self.island(helper)["projects"]}["P-IMA-4"]
+        project = {r["id"]: r for r in self.island(helper)["projects"]}["P-ENG-4"]
         self.assertEqual("record unreadable", project["after_done"])
         self.assertEqual(row["status"], project["status"])
 
@@ -528,13 +528,13 @@ class TestEdgeCases(DashboardLinearCase):
         helper = helper_output()
         template = helper["rows"]["recent_changes"][0]
         helper["rows"]["recent_changes"] = [
-            dict(template, ts="2026-12-10T%02d:%02d:00Z" % (n // 60 % 24, n % 60), subject="IMA-%d" % n)
+            dict(template, ts="2026-12-10T%02d:%02d:00Z" % (n // 60 % 24, n % 60), subject="ENG-%d" % n)
             for n in range(250)]
         activity = self.island(helper)["activity"]
         self.assertEqual(200, len(activity))
         self.assertEqual(["note", "note"], [activity[-1]["verb"], activity[-1]["type"]])
-        self.assertEqual("IMA-0", activity[0]["subject"])
-        self.assertEqual("IMA-198", activity[-2]["subject"], "199 changes and the note")
+        self.assertEqual("ENG-0", activity[0]["subject"])
+        self.assertEqual("ENG-198", activity[-2]["subject"], "199 changes and the note")
         self.assertTrue(all(row["verb"] != "note" for row in activity[:-1]))
 
     def test_activity_under_the_cap_keeps_every_row_and_the_note(self):
@@ -565,30 +565,30 @@ class TestEdgeCases(DashboardLinearCase):
 
     def test_a_cancelled_item_carries_its_reason(self):
         reasons = [
-            {"id": "P-IMA-9", "reason": "No longer needed", "ts": "2026-12-09T10:00:00Z", "actor": "user"},
+            {"id": "P-ENG-9", "reason": "No longer needed", "ts": "2026-12-09T10:00:00Z", "actor": "user"},
             {"id": "Old idea", "reason": "Replaced", "ts": "2026-12-08T10:00:00Z", "actor": "strategist"},
-            {"id": "IMA-4", "reason": "Out of scope", "ts": "2026-12-09T12:00:00Z", "actor": "orchestrator"}]
+            {"id": "ENG-4", "reason": "Out of scope", "ts": "2026-12-09T12:00:00Z", "actor": "orchestrator"}]
         cancelled = self.island(reasons=reasons)["cancelled"]
         by_id = {row["id"]: row for row in cancelled}
-        self.assertEqual({"Old idea", "P-IMA-9", "IMA-31", "IMA-32", "IMA-4"}, set(by_id))
-        self.assertEqual(["goal", "project", "plan"], [by_id[k]["type"] for k in ("Old idea", "P-IMA-9", "IMA-4")])
+        self.assertEqual({"Old idea", "P-ENG-9", "ENG-31", "ENG-32", "ENG-4"}, set(by_id))
+        self.assertEqual(["goal", "project", "plan"], [by_id[k]["type"] for k in ("Old idea", "P-ENG-9", "ENG-4")])
         self.assertEqual(("No longer needed", "user", "2026-12-09T10:00:00Z"),
-                         (by_id["P-IMA-9"]["reason"], by_id["P-IMA-9"]["actor"], by_id["P-IMA-9"]["ts"]))
+                         (by_id["P-ENG-9"]["reason"], by_id["P-ENG-9"]["actor"], by_id["P-ENG-9"]["ts"]))
         self.assertEqual("Replaced", by_id["Old idea"]["reason"])
-        self.assertEqual("Out of scope", by_id["IMA-4"]["reason"])
-        self.assertEqual("no reason comment found", by_id["IMA-31"]["reason"], "no row for this item")
+        self.assertEqual("Out of scope", by_id["ENG-4"]["reason"])
+        self.assertEqual("no reason comment found", by_id["ENG-31"]["reason"], "no row for this item")
         for row in cancelled:
             self.assertEqual(({}, ""), (row["with"], row["by"]))
             self.assertEqual(["ts", "actor", "type", "id", "title", "reason", "with", "by"], list(row.keys()))
 
     def test_cancelled_rows_are_newest_first(self):
         reasons = [
-            {"id": "P-IMA-9", "reason": "a", "ts": "2026-12-09T10:00:00Z", "actor": "user"},
+            {"id": "P-ENG-9", "reason": "a", "ts": "2026-12-09T10:00:00Z", "actor": "user"},
             {"id": "Old idea", "reason": "b", "ts": "2026-12-08T10:00:00Z", "actor": "user"},
-            {"id": "IMA-4", "reason": "c", "ts": "2026-12-09T12:00:00Z", "actor": "user"}]
+            {"id": "ENG-4", "reason": "c", "ts": "2026-12-09T12:00:00Z", "actor": "user"}]
         ids = [row["id"] for row in self.island(reasons=reasons)["cancelled"]]
-        self.assertEqual(["IMA-4", "P-IMA-9", "Old idea"], ids[:3])
-        self.assertEqual(sorted(ids[3:]), sorted(["IMA-31", "IMA-32"]))
+        self.assertEqual(["ENG-4", "P-ENG-9", "Old idea"], ids[:3])
+        self.assertEqual(sorted(ids[3:]), sorted(["ENG-31", "ENG-32"]))
 
     def test_without_cancelled_json_every_cancelled_row_says_the_reason_was_not_read(self):
         cancelled = self.island()["cancelled"]
@@ -596,39 +596,39 @@ class TestEdgeCases(DashboardLinearCase):
         self.assertEqual({"reason not read"}, {row["reason"] for row in cancelled})
 
     def test_a_cancelled_item_with_an_empty_reason_says_none_was_found(self):
-        reasons = [{"id": "P-IMA-9", "reason": "", "ts": "", "actor": ""}]
+        reasons = [{"id": "P-ENG-9", "reason": "", "ts": "", "actor": ""}]
         by_id = {row["id"]: row for row in self.island(reasons=reasons)["cancelled"]}
-        self.assertEqual("no reason comment found", by_id["P-IMA-9"]["reason"])
+        self.assertEqual("no reason comment found", by_id["P-ENG-9"]["reason"])
 
     def test_the_script_cancelled_rows_are_only_cancelled_ones(self):
         island = self.island(reasons=[])
         for row in island["cancelled"]:
             self.assertIn(row["type"], ("goal", "project", "requirement", "plan"))
-        self.assertNotIn("P-IMA-1", {row["id"] for row in island["cancelled"]})
+        self.assertNotIn("P-ENG-1", {row["id"] for row in island["cancelled"]})
 
     def test_the_cancelled_list_is_capped_at_200(self):
         helper = helper_output()
         template = helper["rows"]["plans"][0]
-        helper["rows"]["plans"] = [dict(template, id="IMA-%d" % (1000 + n), status="cancelled")
+        helper["rows"]["plans"] = [dict(template, id="ENG-%d" % (1000 + n), status="cancelled")
                                    for n in range(250)]
         self.assertEqual(200, len(self.island(helper)["cancelled"]))
 
     def test_blocked_stuck_and_ready_facts_come_from_the_script_lists(self):
         island = self.island()
         plans = {row["id"]: row for row in island["plans"]}
-        self.assertEqual("plan-deps:IMA-14", plans["IMA-15"]["wait"])
-        self.assertEqual(1, plans["IMA-17"]["stuck"])
-        self.assertEqual(0, plans["IMA-10"]["stuck"])
-        self.assertEqual("", plans["IMA-10"]["wait"])
+        self.assertEqual("plan-deps:ENG-14", plans["ENG-15"]["wait"])
+        self.assertEqual(1, plans["ENG-17"]["stuck"])
+        self.assertEqual(0, plans["ENG-10"]["stuck"])
+        self.assertEqual("", plans["ENG-10"]["wait"])
         projects = {row["id"]: row for row in island["projects"]}
-        self.assertEqual(1, projects["P-IMA-4"]["ready"])
-        self.assertEqual(0, projects["P-IMA-2"]["ready"])
-        self.assertEqual("P-IMA-1", projects["P-IMA-2"]["depends_on"])
-        self.assertEqual("not given on Linear", plans["IMA-13"]["finished"],
+        self.assertEqual(1, projects["P-ENG-4"]["ready"])
+        self.assertEqual(0, projects["P-ENG-2"]["ready"])
+        self.assertEqual("P-ENG-1", projects["P-ENG-2"]["depends_on"])
+        self.assertEqual("not given on Linear", plans["ENG-13"]["finished"],
                          "the script carries no finished time, and the page says so")
         issues = {row["id"]: row for row in island["issues"]}
         self.assertEqual(("not given on Linear", "not given on Linear"),
-                         (issues["IMA-11"]["body"], issues["IMA-11"]["fix_ref"]))
+                         (issues["ENG-11"]["body"], issues["ENG-11"]["fix_ref"]))
 
     def test_every_plan_says_that_linear_gives_no_finished_time(self):
         helper = helper_output()

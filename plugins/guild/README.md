@@ -95,7 +95,8 @@ There are three backends, set by `backend:` in `.guild/config.yaml`:
 - **`kumiai`**: a shared Kumiai workspace served as MCP tools (contract 4.x) and no `tursodb` is
   needed.
 - **`linear`**: the board is Linear itself. The team comes from `linear.team` in
-  `.guild/config.yaml`, there is no database file and no `tursodb`. It needs Orca with Linear
+  `.guild/config.yaml`, a setting of each repository (the plugin ships no team, and the status and label
+  names that differ between teams are keys of the same block), there is no database file and no `tursodb`. It needs Orca with Linear
   connected (checked with `orca linear team list`) and the Linear MCP server signed in with `/mcp`.
   The plugin does not install Orca: if it is missing, the setup check says so and stops. See
   [`docs/migration-v11-6.md`](docs/migration-v11-6.md).

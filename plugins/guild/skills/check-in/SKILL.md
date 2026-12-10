@@ -178,7 +178,8 @@ Any value other than `local`, `kumiai` and `linear` is a stop that names the val
   config is read by the reader of `linear.md` section 0.1, and this skill carries no second copy of it.
   The MCP argument names and the Project and Initiative status words, the Project status `In Review`
   included, follow `linear.md` 0.3 and 0.5. The run of 2026-12-10 settled the argument names and the
-  Project status `In Review`; the Project statuses Planned, Completed and Canceled stay unconfirmed.
+  Project status `In Review`; a second run settled the Project statuses Planned, Completed and Canceled
+  and the five Initiative statuses.
   Never open `.guild/guild.db`, and never fall back to `tursodb`, to Kumiai tools or to a copy of the
   board when a Linear tool is missing: stop and say so.
 

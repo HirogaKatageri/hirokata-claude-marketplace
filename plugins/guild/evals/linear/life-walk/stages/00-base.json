@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "team": "IMA",
+  "team": "ENG",
   "now": "2026-12-10T08:00:00Z",
   "initiatives": [
     {
@@ -18,14 +18,14 @@
   ],
   "projects": [
     {
-      "id": "P-IMA-1",
+      "id": "P-ENG-1",
       "title": "Export to a file",
       "status": "Backlog",
       "labels": [],
       "description": "Export a user's data to one file.\n\n```guild-record\n# Guild record. Written by the guild: do not edit by hand.\napproved_by:\napproved_at:\nshape:\nreviewed_by:\nreviewed_at:\nreview_rounds: 0\ndocumented_at:\npull_request_url:\ndepends_on:\npriority: 3\n```",
       "initiative": "Walk the export",
       "priority": 3,
-      "url": "https://linear.app/example/project/p-ima-1",
+      "url": "https://linear.app/example/project/p-eng-1",
       "created_at": "2026-12-10T07:05:00.000Z",
       "updated_at": "2026-12-10T07:05:00.000Z",
       "comments": []
@@ -33,7 +33,7 @@
   ],
   "issues": [
     {
-      "id": "IMA-1",
+      "id": "ENG-1",
       "title": "A user can export their data",
       "status": "Todo",
       "labels": [],
@@ -42,11 +42,11 @@
       "url": "https://linear.app/example/issue/1",
       "created_at": "2026-12-10T07:10:00.000Z",
       "updated_at": "2026-12-10T07:10:00.000Z",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "comments": []
     },
     {
-      "id": "IMA-2",
+      "id": "ENG-2",
       "title": "The export file can be read again",
       "status": "Todo",
       "labels": [],
@@ -55,11 +55,11 @@
       "url": "https://linear.app/example/issue/2",
       "created_at": "2026-12-10T07:10:30.000Z",
       "updated_at": "2026-12-10T07:10:30.000Z",
-      "project": "P-IMA-1",
+      "project": "P-ENG-1",
       "comments": []
     },
     {
-      "id": "IMA-3",
+      "id": "ENG-3",
       "title": "Write the export function",
       "status": "Todo",
       "labels": [
@@ -71,7 +71,7 @@
       "url": "https://linear.app/example/issue/3",
       "created_at": "2026-12-10T07:11:00.000Z",
       "updated_at": "2026-12-10T07:11:00.000Z",
-      "parent": "IMA-1",
+      "parent": "ENG-1",
       "files": [
         "src/export.ts"
       ],
@@ -79,7 +79,7 @@
       "comments": []
     },
     {
-      "id": "IMA-4",
+      "id": "ENG-4",
       "title": "Test the export function",
       "status": "Todo",
       "labels": [
@@ -91,20 +91,20 @@
       "url": "https://linear.app/example/issue/4",
       "created_at": "2026-12-10T07:11:30.000Z",
       "updated_at": "2026-12-10T07:11:30.000Z",
-      "parent": "IMA-1",
+      "parent": "ENG-1",
       "files": [
         "src/export.test.ts"
       ],
       "relations": [
         {
           "type": "blocked-by",
-          "issue": "IMA-3"
+          "issue": "ENG-3"
         }
       ],
       "comments": []
     },
     {
-      "id": "IMA-5",
+      "id": "ENG-5",
       "title": "Read the export file back",
       "status": "Todo",
       "labels": [
@@ -116,7 +116,7 @@
       "url": "https://linear.app/example/issue/5",
       "created_at": "2026-12-10T07:12:00.000Z",
       "updated_at": "2026-12-10T07:12:00.000Z",
-      "parent": "IMA-2",
+      "parent": "ENG-2",
       "files": [
         "src/import.ts"
       ],

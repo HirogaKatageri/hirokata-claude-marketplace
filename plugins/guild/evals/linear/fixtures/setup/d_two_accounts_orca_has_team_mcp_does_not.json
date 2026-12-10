@@ -2,7 +2,7 @@
   "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
   "answers": {
     "config": {
-      "team": "IMA"
+      "team": "ENG"
     },
     "orca": {
       "found": true,
@@ -10,8 +10,8 @@
         "ok": true,
         "teams": [
           {
-            "key": "IMA",
-            "name": "Team IMA"
+            "key": "ENG",
+            "name": "Team ENG"
           },
           {
             "key": "ABC",
@@ -59,6 +59,6 @@
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop d Team \"IMA\" is in the Orca team list but not in the Linear MCP team list, so Orca and the Linear MCP server may be signed in to different Linear accounts. Orca teams: IMA, ABC. Linear MCP teams by prefix: plugin_guild_linear: XYZ. Sign in to the same account in both.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
+    "stdout": "stop d Team \"ENG\" is in the Orca team list but not in the Linear MCP team list, so Orca and the Linear MCP server may be signed in to different Linear accounts. Orca teams: ENG, ABC. Linear MCP teams by prefix: plugin_guild_linear: XYZ. Sign in to the same account in both.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

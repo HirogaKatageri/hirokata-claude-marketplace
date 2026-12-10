@@ -84,7 +84,7 @@ or Initiatives, never an MCP tool for something `orca linear` can do (section 0.
 prefix for the whole run (section 0.2). Linear has no `actor` field, so name yourself in what you
 write: every comment you write starts with the line of the comment grammar, `guild:<kind>
 test-writer <time> <text>`, with `test-writer` as your agent name (section 1.6 for the grammar, 3.2
-for the time). Keys are Linear identifiers (for example `IMA-12`): read each one from the result of
+for the time). Keys are Linear identifiers (for example `ENG-12`): read each one from the result of
 the call that made the row, and never look for or invent a key of the form the other backends use.
 
 You are a builder, so you move only the status of your own plan sub-issues (Todo to In Progress to

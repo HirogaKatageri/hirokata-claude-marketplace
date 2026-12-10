@@ -26,7 +26,7 @@ write to disk. The expected files are written only when `LIFE_WALK_UPDATE_EXPECT
 the new files by eye before you keep them.
 
 Gaps a mock cannot cover: the real Linear words and shapes: `In Review` and the field `createdAt` were seen on
-2026-12-10; `Completed` and `Canceled` are unconfirmed. Whether Linear really allows the moves of the walk is not tested.
+2026-12-10; `Completed` and `Canceled` were seen on the second run of 2026-12-10. Whether Linear really allows the moves of the walk is not tested.
 The real move into `In Review` and back was made by the real run of 2026-12-10.
 
 Mutation check by hand: copy a stage file or `linear_board.py` to a scratch folder, drop a reason comment (or break one
@@ -296,11 +296,11 @@ class TestTheWalk(LifeWalkCase):
         self.assertEqual(moves["01-draft"], [])
         self.assertEqual(moves["02-proposed"], [])
         self.assertEqual(moves["03-approved"], [])
-        self.assertEqual(moves["04-plan-claimed"], [("IMA-1", "open", "in-progress"), ("P-IMA-1", "approved", "in-progress"),
+        self.assertEqual(moves["04-plan-claimed"], [("ENG-1", "open", "in-progress"), ("P-ENG-1", "approved", "in-progress"),
                                                     ("Walk the export", "open", "in-progress")])
         self.assertEqual(moves["05-plan-done"], [])
-        self.assertEqual(moves["06-requirement-closes"], [("IMA-1", "in-progress", "done")])
-        self.assertEqual(moves["07-last-requirement-closes"], [("IMA-2", "open", "done"), ("P-IMA-1", "in-progress", "done")])
+        self.assertEqual(moves["06-requirement-closes"], [("ENG-1", "in-progress", "done")])
+        self.assertEqual(moves["07-last-requirement-closes"], [("ENG-2", "open", "done"), ("P-ENG-1", "in-progress", "done")])
         self.assertEqual(moves["08-review-recorded"], [])
         self.assertEqual(moves["A1-documented"], [("Walk the export", "in-progress", "done")])
         self.assertEqual(moves["B1-in-review"], [])
@@ -310,16 +310,16 @@ class TestTheWalk(LifeWalkCase):
     def test_the_lists_follow_the_life(self):
         results = self.walk().results
         out = lambda name: results[name][0]
-        self.assertEqual([p["id"] for p in out("01-draft")["projects_to_propose"]], ["P-IMA-1"])
-        self.assertEqual([p["id"] for p in out("02-proposed")["projects_proposed"]], ["P-IMA-1"])
-        self.assertEqual([p["id"] for p in out("03-approved")["projects_ready"]], ["P-IMA-1"])
-        self.assertEqual([p["id"] for p in out("03-approved")["plans_ready"]], ["IMA-3", "IMA-5"])       # two plans ready at once, in this order
-        self.assertEqual([p["id"] for p in out("03-approved")["plans_blocked"]], ["IMA-4"])
-        self.assertEqual([p["id"] for p in out("04-plan-claimed")["plans_running"]], ["IMA-3"])
-        self.assertIn("IMA-4", [p["id"] for p in out("05-plan-done")["plans_ready"]])
+        self.assertEqual([p["id"] for p in out("01-draft")["projects_to_propose"]], ["P-ENG-1"])
+        self.assertEqual([p["id"] for p in out("02-proposed")["projects_proposed"]], ["P-ENG-1"])
+        self.assertEqual([p["id"] for p in out("03-approved")["projects_ready"]], ["P-ENG-1"])
+        self.assertEqual([p["id"] for p in out("03-approved")["plans_ready"]], ["ENG-3", "ENG-5"])       # two plans ready at once, in this order
+        self.assertEqual([p["id"] for p in out("03-approved")["plans_blocked"]], ["ENG-4"])
+        self.assertEqual([p["id"] for p in out("04-plan-claimed")["plans_running"]], ["ENG-3"])
+        self.assertIn("ENG-4", [p["id"] for p in out("05-plan-done")["plans_ready"]])
         self.assertEqual([p["id"] for p in out("07-last-requirement-closes")["projects_to_review"]], [])
-        self.assertEqual([p["id"] for p in results["07-last-requirement-closes"][1]["projects_to_review"]], ["P-IMA-1"])
-        self.assertEqual([p["id"] for p in out("08-review-recorded")["projects_to_document"]], ["P-IMA-1"])
+        self.assertEqual([p["id"] for p in results["07-last-requirement-closes"][1]["projects_to_review"]], ["P-ENG-1"])
+        self.assertEqual([p["id"] for p in out("08-review-recorded")["projects_to_document"]], ["P-ENG-1"])
         self.assertEqual([g["id"] for g in out("A1-documented")["goals_complete"]], ["Walk the export"])
 
     def test_the_finish_as_done_branch_closes_the_goal_and_the_human_review_branch_does_not(self):
@@ -328,9 +328,9 @@ class TestTheWalk(LifeWalkCase):
         self.assertEqual(done_goal["status"], "Completed")
         in_review = self.walk().snapshots["B1-in-review"]
         self.assertEqual(in_review.row("initiatives", "Walk the export")["status"], "Active")
-        self.assertEqual(in_review.row("projects", "P-IMA-1")["status"], "In Review")
-        self.assertEqual(in_review.row("projects", "P-IMA-1")["labels"], [])
-        self.assertEqual([p["id"] for p in results["B1-in-review"][0]["projects_for_human_review"]], ["P-IMA-1"])
+        self.assertEqual(in_review.row("projects", "P-ENG-1")["status"], "In Review")
+        self.assertEqual(in_review.row("projects", "P-ENG-1")["labels"], [])
+        self.assertEqual([p["id"] for p in results["B1-in-review"][0]["projects_for_human_review"]], ["P-ENG-1"])
         self.assertEqual(results["B1-in-review"][0]["moves"], [])
         self.assertEqual(self.walk().snapshots["B2-owner-marks-done"].row("initiatives", "Walk the export")["status"], "Completed")
 
@@ -341,12 +341,12 @@ class TestTheWalk(LifeWalkCase):
                     self.assertNotIn("for-human-review", (move["from"], move["to"]), name)
         # The branch holds the project in review for a whole stage without a move for it.
         review = self.walk().results["B1-in-review"][0]
-        self.assertEqual([m for m in review["moves"] if m["row"] == "P-IMA-1"], [])
+        self.assertEqual([m for m in review["moves"] if m["row"] == "P-ENG-1"], [])
 
     def test_a_project_sent_back_is_listed_with_its_reason_and_nothing_moves(self):
         sent = self.walk().results["S1-owner-sends-back"][0]
         self.assertEqual([(p["id"], p["reason"]) for p in sent["projects_sent_back"]],
-                         [("P-IMA-1", "the export file has no header row")])
+                         [("P-ENG-1", "the export file has no header row")])
         self.assertEqual(sent["projects_for_human_review"], [])
         self.assertEqual(sent["moves"], [])
 
@@ -452,7 +452,7 @@ class TestFixtureConformance(LifeWalkCase):
         board["issues"][0]["createdAt"] = "x"
         board["issues"].append(copy.deepcopy(board["issues"][0]))
         board["projects"][0]["comments"] = [{"id": "c", "body": "guild:log a 2026-12-10T08:00:00Z x"}]
-        board["issues"][2]["relations"] = [{"type": "waits-for", "issue": "IMA-1"}]
+        board["issues"][2]["relations"] = [{"type": "waits-for", "issue": "ENG-1"}]
         found = " | ".join(shape_problems(board, sample))
         for word in ("schema must be", "createdAt is not in the shape", "id repeated", "no readable created_at", "not {type, issue}"):
             self.assertIn(word, found.replace("field createdAt is not in the shape of 1.8", "createdAt is not in the shape"))
@@ -500,16 +500,16 @@ class TestScenarios(LifeWalkCase):
 
     def test_a_cancelled_plan_counts_as_finished_only_beside_a_done_plan(self):
         output, board = self.run_scenario("one-plan-done-one-cancelled")
-        self.assertEqual([(m["row"], m["from"], m["to"]) for m in output["moves"]], [("IMA-1", "in-progress", "done")])
+        self.assertEqual([(m["row"], m["from"], m["to"]) for m in output["moves"]], [("ENG-1", "in-progress", "done")])
 
     def test_a_requirement_with_only_cancelled_plans_does_not_close(self):
         output, board = self.run_scenario("requirement-with-only-cancelled-plans")
-        self.assertEqual([m for m in output["moves"] if m["row"] == "IMA-1"], [])
-        self.assertTrue(any(row == "IMA-1" for breach, row in breach_lines(output, "C1.a")), output["breaches"]["C1.a"])
+        self.assertEqual([m for m in output["moves"] if m["row"] == "ENG-1"], [])
+        self.assertTrue(any(row == "ENG-1" for breach, row in breach_lines(output, "C1.a")), output["breaches"]["C1.a"])
 
     def test_a_cancelled_requirement_beside_a_done_one_lets_the_project_finish(self):
         output, board = self.run_scenario("requirement-cancelled-beside-a-done-one")
-        self.assertEqual([(m["row"], m["from"], m["to"]) for m in output["moves"]], [("P-IMA-1", "in-progress", "done")])
+        self.assertEqual([(m["row"], m["from"], m["to"]) for m in output["moves"]], [("P-ENG-1", "in-progress", "done")])
 
     def test_a_project_whose_requirements_are_all_cancelled_does_not_finish_and_its_goal_does_not_close(self):
         output, board = self.run_scenario("all-requirements-cancelled")
@@ -525,42 +525,42 @@ class TestScenarios(LifeWalkCase):
     def test_a_cancel_with_no_reason_comment_is_a_breach_for_each_cancelled_level(self):
         output, board = self.run_scenario("cancelled-without-reason")
         self.assertEqual(sorted(breach_lines(output, "G9")),
-                         [("cancelled-no-reason", "IMA-1"), ("cancelled-no-reason", "IMA-3"),
-                          ("cancelled-no-reason", "IMA-4"), ("cancelled-no-reason", "P-IMA-1")])
+                         [("cancelled-no-reason", "ENG-1"), ("cancelled-no-reason", "ENG-3"),
+                          ("cancelled-no-reason", "ENG-4"), ("cancelled-no-reason", "P-ENG-1")])
 
     def test_a_cancel_whose_reason_comment_is_blank_is_a_breach_too(self):
         output, board = self.run_scenario("cancelled-with-blank-reason")
-        self.assertEqual(breach_lines(output, "G9"), [("cancelled-no-reason", "IMA-3")])
+        self.assertEqual(breach_lines(output, "G9"), [("cancelled-no-reason", "ENG-3")])
 
     def test_a_cancelled_parent_with_a_live_child_is_a_breach(self):
         output, board = self.run_scenario("cancelled-parent-live-child")
-        self.assertEqual(breach_lines(output, "G5"), [("cancelled-parent-live-child", "IMA-1")] * 2)
-        self.assertEqual(sorted(line["detail"] for line in output["breaches"]["G5"]), ["IMA-3", "IMA-4"])
+        self.assertEqual(breach_lines(output, "G5"), [("cancelled-parent-live-child", "ENG-1")] * 2)
+        self.assertEqual(sorted(line["detail"] for line in output["breaches"]["G5"]), ["ENG-3", "ENG-4"])
 
     # criterion 5
     def test_a_plan_claimed_while_the_project_is_only_proposed_is_a_breach_naming_the_plan(self):
         output, board = self.run_scenario("plan-claimed-before-approval")
-        self.assertEqual(sorted(breach_lines(output, "G6")), [("plan-moved-in-unapproved-project", "IMA-3"), ("plan-out-of-turn", "IMA-3")])
+        self.assertEqual(sorted(breach_lines(output, "G6")), [("plan-moved-in-unapproved-project", "ENG-3"), ("plan-out-of-turn", "ENG-3")])
         self.assertIn("proposed", [line["detail"] for line in output["breaches"]["G6"] if line["breach"] == "plan-out-of-turn"][0])
         self.assertFalse(output["ok"])
 
     def test_a_plan_claimed_in_a_draft_project_is_a_breach_naming_the_plan(self):
         output, board = self.run_scenario("plan-claimed-in-a-draft")
-        self.assertEqual(sorted(breach_lines(output, "G6")), [("plan-moved-in-unapproved-project", "IMA-3"), ("plan-out-of-turn", "IMA-3")])
+        self.assertEqual(sorted(breach_lines(output, "G6")), [("plan-moved-in-unapproved-project", "ENG-3"), ("plan-out-of-turn", "ENG-3")])
         self.assertFalse(output["ok"])
 
     # criterion 6
     def test_a_reviewer_who_built_a_plan_is_a_breach_with_its_rows(self):
         output, board = self.run_scenario("reviewer-built-a-plan")
-        self.assertEqual(sorted(breach_lines(output, "G7")), [("builder-named-reviewer", "IMA-3"), ("reviewer-built-a-plan", "P-IMA-1")])
+        self.assertEqual(sorted(breach_lines(output, "G7")), [("builder-named-reviewer", "ENG-3"), ("reviewer-built-a-plan", "P-ENG-1")])
         built = [line for line in output["breaches"]["G7"] if line["breach"] == "reviewer-built-a-plan"][0]
-        self.assertEqual(built["detail"], "reviewer IMA-3")
+        self.assertEqual(built["detail"], "reviewer ENG-3")
         self.assertFalse(output["ok"])
 
     def test_a_reviewer_who_is_not_named_reviewer_is_a_breach_beside_the_plans_he_built(self):
         output, board = self.run_scenario("reviewer-is-a-builder")
         self.assertEqual(sorted(breach_lines(output, "G7")),
-                         [("reviewer-built-a-plan", "P-IMA-1")] * 3 + [("reviewer-is-not-a-reviewer", "P-IMA-1")])
+                         [("reviewer-built-a-plan", "P-ENG-1")] * 3 + [("reviewer-is-not-a-reviewer", "P-ENG-1")])
 
     def test_every_scenario_is_used_and_starts_from_a_stage_of_the_walk(self):
         walk = self.walk()

@@ -54,7 +54,8 @@ reason comment first, then the status Canceled (§ *Close or reopen an issue*).
 
 The MCP argument names and the Project and Initiative status words, the Project status In Review
 included, follow `linear.md` 0.3 and 0.5. The run of 2026-12-10 settled the argument names and the
-Project status `In Review`; the Project statuses Planned, Completed and Canceled stay unconfirmed.
+Project status `In Review`; a second run settled the Project statuses Planned, Completed and Canceled
+and the five Initiative statuses.
 
 ### The helper script
 
@@ -1222,20 +1223,21 @@ After the fix plans exist and are linked, which needs no approval (recipe 4.12 *
 reopening an issue*, the part on a project that is already Completed), write in this order, **before any
 fix plan is claimed**, because the claim is refused while the project is Completed:
 
-1. **The project goes back to In Progress first.** Only the status is written, with the labels you read
-   unchanged:
+1. **The requirement of each fix plan goes back to Todo first.** It is written before the project, for the
+   reason under *Why this order*:
+
+   ```bash
+   orca linear status set <REQ> --to '<status_todo>' --json
+   ```
+
+2. **The project goes back to In Progress.** Only the status is written, with the labels you read unchanged.
+   Read the project first: when a repeat finds it already In Progress, skip this write.
 
    ```json
    save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>"]}
    ```
 
    Read the project back and check the status.
-
-2. **The requirement of each fix plan goes back to Todo:**
-
-   ```bash
-   orca linear status set <REQ> --to '<status_todo>' --json
-   ```
 
 3. **The record is cleared.** `reviewed_by`, `reviewed_at` and `documented_at` are cleared, and
    `review_rounds` is kept so that the next review knows it is the second. This write changes nothing else:
@@ -1249,12 +1251,14 @@ fix plan is claimed**, because the claim is refused while the project is Complet
 4. **The move comments, last:** `done -> open` on each requirement and `done -> in-progress` on the project
    (§ *Move comments*).
 
-**Why this order.** A stop after write 1 leaves an In Progress project that still holds its review stamps.
-The script reports that half state as the breach `reviewed-before-done`, and nothing is listed for review,
-because the project is not `In Review`. A repeat reads the project, the requirements and the record, and
-writes only what is missing. No roll-up is applied between the writes, and a repeat finishes the reopen
-first. The move comments come last, because a comment is not written twice: a repeat reads the newest
-comment of its kind first (`linear.md` 3.5).
+**Why this order.** The requirement goes first on purpose. A stop after write 1 leaves a Completed project that
+still holds its review stamps, with a Todo requirement and an open fix plan. The roll-up lists no move for it,
+because a project with a requirement that is not done is never finished, and the script reports the half state as
+the breach `project-done-requirement-not-done`. A repeat reads the project, the requirements and the record, and
+writes only what is missing. The other order is unsafe: a stop after the project moves to In Progress leaves an
+In Progress project whose requirements are all Done, and the next roll-up finishes it again. No roll-up is applied
+between the writes, and a repeat finishes the reopen first. The move comments come last, because a comment is not
+written twice: a repeat reads the newest comment of its kind first (`linear.md` 3.5).
 
 Known limit (`linear.md` section 5): for a project the owner sent back, reset the requirement of each
 fix plan before the roll-up runs (write 2 of § *After a Send back*), or the roll-up would move the

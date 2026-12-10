@@ -134,6 +134,19 @@ note, with the steps for a Linear board: [`docs/migration-v11-6.md`](docs/migrat
   not supported.
 
 ### Changed
+- **The team is the owner's setting, per repository, and no shipped file names a real one.** The Linear team
+  key (and the status and label names that differ from team to team) is read from the `linear:` block of
+  `.guild/config.yaml`, as before. The shipped agent files, `linear.md`, the scripts, the fixtures, the tests and
+  the evals now use the made-up example key `ENG`, or read the key from the config. The sandbox run reads its team
+  from `sandbox-config.yaml`, or from a private copy named by `GUILD_SANDBOX_CONFIG`, and `check.sh --guards` fails
+  when a file of the run holds a real id, a Linear address with a workspace name, or a home path.
+- **The reopen for fixes writes the requirement before the project** (`linear.md` 4.12 and `board-linear.md`
+  *Reopen for fixes*). A stop between the two writes used to leave an In Progress project whose requirements were all
+  Done, and the next roll-up finished it again. It now leaves a Completed project that the roll-up does not touch and
+  that the script reports as `project-done-requirement-not-done`. A test covers both half states.
+- **Project and Initiative statuses are confirmed.** A second sandbox run set the Project to Planned, Completed,
+  Canceled, In Progress and Backlog, and the Initiative to Proposed, Active, Completed, Canceled and Planned. No
+  write was refused. `linear.md` 0.5 and the fixtures record the answers (no real id).
 - The shared text now knows the third backend: Step 0 of the warehouse accepts `linear`, the check-in,
   shift, new-goal, brief, dashboard and validate skills, `dispatch-prompts.md` and the nine agent files
   name it next to Kumiai, `plugins/guild/README.md`, the root `README.md` and `docs/architecture.md`

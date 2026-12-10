@@ -211,7 +211,7 @@ class TestConfigReader(SetupCase):
     def test_a_good_linear_config_exits_zero_and_gives_the_team_ima(self):
         reading = self.read("linear-good.yaml")
         self.assertEqual(reading.exit, 0, reading.stdout + reading.stderr)
-        self.assertEqual((reading.backend, reading.team), ("linear", "IMA"))
+        self.assertEqual((reading.backend, reading.team), ("linear", "ENG"))
         self.assertNotIn("STOP", reading.stdout)
 
 
@@ -249,17 +249,17 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
         self.assertEqual(out.split("\n"), ["stop c " + MSG["c"] + " Prefixes tried: %s." % PREFIX, SKIP_D, SKIP_F])
 
     def test_d_the_configured_team_is_not_in_the_team_lists(self):
-        env, session, (code, out) = self.go(scenario="team-missing", mcp_teams="no-ima")
+        env, session, (code, out) = self.go(scenario="team-missing", mcp_teams="no-eng")
         self.assertEqual(code, 1)
-        self.assertEqual(out.split("\n"), ['stop d Team "IMA" from .guild/config.yaml was not found in Linear. '
+        self.assertEqual(out.split("\n"), ['stop d Team "ENG" from .guild/config.yaml was not found in Linear. '
                                            "Teams found: ZZZ.", SKIP_F])
 
     def test_d_orca_and_mcp_that_disagree_name_the_two_accounts_not_a_missing_team(self):
-        env, session, (code, out) = self.go(scenario="ok", mcp_teams="no-ima")
+        env, session, (code, out) = self.go(scenario="ok", mcp_teams="no-eng")
         self.assertEqual(code, 1)
         lines = out.split("\n")
         self.assertEqual(len(lines), 2, out)
-        self.assertTrue(lines[0].startswith('stop d Team "IMA" is in the Orca team list but not in the Linear MCP '
+        self.assertTrue(lines[0].startswith('stop d Team "ENG" is in the Orca team list but not in the Linear MCP '
                                             "team list"), out)
         self.assertEqual(lines[1], SKIP_F)
 
@@ -271,7 +271,7 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
         self.assertIn("not available", refusal["text"])
         env, session, (code, out) = self.go(extra_answers={"f": {"initiatives": {"ok": False, "error": refusal["text"]}}})
         self.assertEqual(code, 0, out)
-        self.assertTrue(out.startswith("pass team IMA; prefix %s; not proven: initiatives" % PREFIX), out)
+        self.assertTrue(out.startswith("pass team ENG; prefix %s; not proven: initiatives" % PREFIX), out)
         self.assertNotIn("stop", out)
         self.assertNotIn(MSG["e"], out, "the script does not say message e: only the first create does")
         self.assertNotIn("list_initiatives", session.mcp_calls)
@@ -282,9 +282,9 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
     def test_f_a_missing_team_status_is_named(self):
         env, session, (code, out) = self.go(scenario="missing-status")
         self.assertEqual(code, 1)
-        self.assertEqual(out, 'stop f Team "IMA" has no status "Canceled" that the guild needs.')
+        self.assertEqual(out, 'stop f Team "ENG" has no status "Canceled" that the guild needs.')
         self.assertEqual(mock.calls(env), [["linear", "team", "list", "--json"],
-                                           ["linear", "team", "states", "--team", "IMA", "--json"]])
+                                           ["linear", "team", "states", "--team", "ENG", "--json"]])
 
     def test_g_a_refused_in_review_write_gives_the_in_review_message_and_writes_nothing_more(self):
         # The first write that sets the Project status In Review is refused by the (canned) MCP server. The
@@ -297,7 +297,7 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
         refusal = mock.mcp("save_project", "refused-in-review")
         session.mcp_calls.append("save_project (refused)")
         self.assertTrue(refusal["isError"])
-        answers = {"config": {"team": "IMA"},
+        answers = {"config": {"team": "ENG"},
                    "orca": {"found": True, "team_list": session.team_list_of_orca()},
                    "mcp": {"prefixes": {PREFIX: {"team_list": session.team_list_of_mcp()}}},
                    "team_states": ["Backlog", "Todo", "In Progress", "Done", "Canceled"],
@@ -316,7 +316,7 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
         env = self.make_env()
         session = self.session(env)
         session.read_config()
-        answers = {"config": {"team": "IMA", "status_project_in_review": "Waiting"},
+        answers = {"config": {"team": "ENG", "status_project_in_review": "Waiting"},
                    "orca": {"found": True, "team_list": session.team_list_of_orca()},
                    "mcp": {"prefixes": {PREFIX: {"team_list": session.team_list_of_mcp()}}},
                    "team_states": ["Backlog", "Todo", "In Progress", "Done", "Canceled"],
@@ -331,12 +331,12 @@ class TestSetupCheckNamesTheMissingPart(SetupCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(session.asked, ["a", "b", "c", "f", "g"])
         self.assertNotRegex(out, r"(?m)^(stop|skip) ")
-        self.assertTrue(out.startswith("pass team IMA; prefix %s;" % PREFIX), out)
+        self.assertTrue(out.startswith("pass team ENG; prefix %s;" % PREFIX), out)
         self.assertIn("not proven: initiatives (only a create proves them)", out)
         self.assertIn("not proven: Project status 'In Review'", out)
         self.assertNotIn("project labels to create", out)
         self.assertEqual(mock.calls(env), [["linear", "team", "list", "--json"],
-                                           ["linear", "team", "states", "--team", "IMA", "--json"]])
+                                           ["linear", "team", "states", "--team", "ENG", "--json"]])
 
     def test_h_a_missing_project_label_is_not_a_stop_it_is_to_create(self):
         env = self.make_env()

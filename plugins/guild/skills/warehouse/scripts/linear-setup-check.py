@@ -15,12 +15,12 @@ shell quoting when a Linear value holds a single quote.
 
 The input is one JSON object. Keys, in the order of the steps:
 
-    config            required. {"team": "IMA", "status_todo": "Todo", "status_in_progress": "In Progress",
+    config            required. {"team": "ENG", "status_todo": "Todo", "status_in_progress": "In Progress",
                       "status_done": "Done", "status_canceled": "Canceled",
                       "status_project_in_review": "In Review", "label_project_proposed": "proposed"}
                       Only `team` is required. A name that is left out takes its default.
     orca              step a and b. {"found": true|false, "version": "1.4.267" (optional),
-                      "team_list": {"ok": true, "teams": [{"key": "IMA", "name": "Humans"}]}
+                      "team_list": {"ok": true, "teams": [{"key": "ENG", "name": "Engineering"}]}
                                  | {"ok": false, "error": "..."}}
     mcp               step c and d. {"prefixes": {"<prefix>": {"team_list": {"ok": true, "teams": [...]}
                                  | {"ok": false, "error": "..."}}}}  (no prefix with a Linear tool: {})

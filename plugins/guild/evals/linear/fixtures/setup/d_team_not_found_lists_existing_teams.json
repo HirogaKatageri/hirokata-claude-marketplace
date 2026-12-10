@@ -2,7 +2,7 @@
   "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
   "answers": {
     "config": {
-      "team": "IMA"
+      "team": "ENG"
     },
     "orca": {
       "found": true,
@@ -63,6 +63,6 @@
   },
   "expect": {
     "exit": 1,
-    "stdout": "stop d Team \"IMA\" from .guild/config.yaml was not found in Linear. Teams found: ABC, DEF.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
+    "stdout": "stop d Team \"ENG\" from .guild/config.yaml was not found in Linear. Teams found: ABC, DEF.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
   }
 }

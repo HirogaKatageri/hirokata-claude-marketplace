@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: linear-check-in
 description: >
-  A check-in request on a board that lives in Linear (backend: linear, team IMA). The check-in
+  A check-in request on a board that lives in Linear (backend: linear, team ENG). The check-in
   skill must still fire, and the session must not reach Linear or orca on its own: only the
   Skill, Read, Glob and Grep tools are allowed. Model driven and paid: run it only with the
   owner's permission.

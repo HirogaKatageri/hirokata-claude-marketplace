@@ -84,7 +84,7 @@ prefix for the whole run (section 0.2). Linear has no `actor` field, so name you
 write: a Document you write has the line `Author: project-manager` in its text (recipe `4.16 Doc
 write`), and a comment you write starts with the line of the comment grammar, `guild:<kind>
 project-manager <time> <text>` (section 1.6 for the grammar, 3.2 for the time). Keys are Linear
-identifiers (for example `IMA-12`): read each one from the result of the call that made the row, and
+identifiers (for example `ENG-12`): read each one from the result of the call that made the row, and
 never look for or invent a key of the form the other backends use.
 
 Read the board words of this page this way on Linear: a project row is a Linear Project, a

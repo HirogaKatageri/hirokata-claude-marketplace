@@ -146,7 +146,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
 
     def test_a_linear_block_without_a_backend_line_is_a_stop_that_names_the_missing_line(self):
         result = self.run_reader("linear_block_no_backend.yaml")
@@ -167,14 +167,14 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual((local_first.exit, local_first.variables["backend"]), (0, "local"))
         self.assertEqual((linear_first.exit, linear_first.variables["backend"]), (0, "linear"))
-        self.assertEqual(linear_first.variables["team"], "IMA")
+        self.assertEqual(linear_first.variables["team"], "ENG")
 
     def test_a_kumiai_block_next_to_backend_linear_is_ignored(self):
         result = self.run_reader("kumiai_block_with_linear.yaml")
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
 
     # ---- the team --------------------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
         result = self.run_reader("team_trailing_spaces.yaml")
 
         self.assertEqual(result.exit, 0, result.stdout)
-        self.assertEqual(result.variables["team"], "ima")
+        self.assertEqual(result.variables["team"], "eng")
 
     # ---- the other keys --------------------------------------------------------------------------
 
@@ -233,7 +233,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
         self.assertEqual(result.variables["status_todo"], "To Do")
 
     def test_a_comment_line_inside_the_block_is_skipped(self):
@@ -251,7 +251,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
         self.assertEqual(result.variables["status_todo"], "To Do")
 
     def test_indentation_of_any_kind_is_accepted(self):
@@ -259,7 +259,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
         self.assertEqual(result.variables["status_done"], "Shipped")
 
     def test_no_space_after_the_colon_is_accepted(self):
@@ -267,7 +267,7 @@ class ConfigReaderTest(guard.GuardedTestCase):
 
         self.assertEqual(result.exit, 0, result.stdout)
         self.assertEqual(result.variables["backend"], "linear")
-        self.assertEqual(result.variables["team"], "IMA")
+        self.assertEqual(result.variables["team"], "ENG")
         self.assertEqual(result.variables["status_todo"], "To Do")
 
     # ---- an unreadable file ----------------------------------------------------------------------

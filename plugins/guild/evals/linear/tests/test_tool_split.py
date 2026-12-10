@@ -179,7 +179,7 @@ class TestTheCheckerNoticesEachFault(guard.GuardedTestCase):
         self.assertIn("save_issue is never used", found[0])
 
     def test_a_save_comment_without_project_or_initiative_fails(self):
-        found = self.violations_of("```json\nsave_comment {\"issueId\": \"IMA-1\", \"body\": \"b\"}\n```\n")
+        found = self.violations_of("```json\nsave_comment {\"issueId\": \"ENG-1\", \"body\": \"b\"}\n```\n")
         self.assertEqual(len(found), 1)
         self.assertIn("without projectId or initiativeId", found[0])
 
@@ -190,7 +190,7 @@ class TestTheCheckerNoticesEachFault(guard.GuardedTestCase):
         self.assertEqual(len(self.violations_of(bad)), 1)
 
     def test_an_mcp_tool_that_orca_can_do_fails_in_a_fenced_call_and_in_a_prefixed_name(self):
-        fenced = self.violations_of("```json\nlist_issue_statuses {\"team\": \"IMA\"}\n```\n")
+        fenced = self.violations_of("```json\nlist_issue_statuses {\"team\": \"ENG\"}\n```\n")
         self.assertEqual(len(fenced), 1)
         self.assertIn("does what orca linear does", fenced[0])
         prefixed = self.violations_of("tools: [\"mcp__linear__list_issues\"]\n", name="agent.md")

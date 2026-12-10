@@ -72,7 +72,7 @@ prefix for the whole run (section 0.2). Linear has no `actor` field, so name you
 write: a Document you write has the line `Author: librarian` in its text (recipe `4.16 Doc write`),
 and a comment you write starts with the line of the comment grammar, `guild:<kind> librarian <time>
 <text>` (section 1.6 for the grammar, 3.2 for the time). Keys are Linear identifiers (for example
-`IMA-12`): read each one from the result of the call that made the row, and never look for or invent
+`ENG-12`): read each one from the result of the call that made the row, and never look for or invent
 a key of the form the other backends use.
 
 Read the words of this page this way on Linear: a doc is a Linear Document attached to the Linear
@@ -106,7 +106,7 @@ What each SQL step of this page becomes:
 - one topic, one Document: search the existing Documents first, and when one covers the topic, read it, merge, and update it by its Linear id instead of writing a second one. Never drop existing content (recipe `4.16 Doc write`)
 - link it: links are lines in the text of the Document that makes the statement, in the `## Links` section, one line for each link, with the relation `relates-to`, `refines`, `depends-on` or `contradicts`. Find neighbours by the keywords of the titles with `list_documents`, and link at least one related Document when one exists. A contradiction is recorded in the new Document only, and the other Document is not changed (recipe `4.17 Links between docs`)
 - a Document that replaces another: write the new Document with its `Supersedes:` line, then make the one marking change to the old Document, its `Status:` line and its `Superseded by:` line, and leave the rest of its text unchanged (recipe `4.18 Supersede a doc`). Still report the line `<new> supersedes <old>: <reason>`, naming both Documents by exact title and address. An old Document that a third Document already marked as superseded is reported and not edited a second time
-- Sources and Known limits: cite Linear identifiers (for example `IMA-12`) in the Sources section of a `decision` Document, and list the open review-finding Issues by identifier in the Known limits (recipe `4.11 Issues by source`)
+- Sources and Known limits: cite Linear identifiers (for example `ENG-12`) in the Sources section of a `decision` Document, and list the open review-finding Issues by identifier in the Known limits (recipe `4.11 Issues by source`)
 - a problem found in the code: file an Issue with source `discovered`, with yourself as the finder, and do not fix it (recipe `4.11 Issues by source`)
 - report: the report format of Step 7 as it is written, with each Document named by its exact title and address, and the `Tags` line holding the keywords of the titles (recipe `4.16 Doc write`)
 

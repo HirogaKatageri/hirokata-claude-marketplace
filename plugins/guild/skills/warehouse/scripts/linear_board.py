@@ -34,7 +34,7 @@ unit test compares the two.
 Top-level keys:
 
     `schema`        required  The integer 1 (a float such as 1.0 too is refused). Any other value is refused.
-    `team`          required  The team key of the board (`linear.team`), for example `IMA`.
+    `team`          required  The team key of the board (`linear.team`), for example `ENG`.
     `now`           optional  The time of the run. Without it the script reads the clock. It is printed as
                               `generated_at`.
     `last_checkin`  optional  The time of the last check-in (the newest `fact:last-checkin` comment of
@@ -58,7 +58,7 @@ Rows of `initiatives` (a goal; the key of a goal is its exact title, `linear.md`
     `id`               required  The key: the exact title of the Initiative.
     `title`            optional  The title; the key when left out.
     `status`           optional  The Initiative status: Proposed, Planned, Active, Completed or Canceled
-                                 (write list seen on 2026-12-10; only Planned tried, rest unconfirmed).
+                                 (all five words were written for real on 2026-12-10, each read back).
     `description`      optional  The description, with the goal record at its end (`linear.md` 1.2, 1.5).
     `priority`         optional  The Linear priority, 0 to 4. The exact guild value is in the record.
     `success_criteria` optional  The success criteria text. The session cuts it from the Initiative
@@ -69,14 +69,13 @@ Rows of `initiatives` (a goal; the key of a goal is its exact title, `linear.md`
     `updated_at`       optional  Time.
     `comments`         optional  A list of comments (below): the facts and the cancel reason of the goal.
 
-Rows of `projects` (a project; the key is the identifier the tools show, for example `P-IMA-12`):
+Rows of `projects` (a project; the key is the identifier the tools show, for example `P-ENG-12`):
 
     `id`           required  The key of the Linear Project.
     `title`        optional  The name of the Project.
     `status`       optional  The Linear Project status: Backlog, Planned, In Progress, In Review (the name
                              of `status_project_in_review`: a project that waits for human review),
-                             Completed or Canceled (In Review was seen on 2026-12-10; Planned, Completed and
-                             Canceled are unconfirmed).
+                             Completed or Canceled (every one of them was seen on 2026-12-10).
     `labels`       optional  The workspace project labels, a list of names (`proposed`). No label marks
                              human review: the Project status `In Review` does.
     `description`  optional  The description, with the Guild record at its end (`linear.md` 1.5).
@@ -94,7 +93,7 @@ Rows of `issues`. A row is a **guild issue** (a review finding, an execution fai
 requirement-source or user issue) when its labels hold `label_review_finding`. Else it is a **plan** when
 `parent` is set, and else a **requirement**. A plan is a sub-issue of its requirement:
 
-    `id`           required  The Linear identifier, for example `IMA-123`: the guild key.
+    `id`           required  The Linear identifier, for example `ENG-123`: the guild key.
     `title`        optional  The title.
     `status`       optional  The team status name. A row with no status reads as unknown.
     `labels`       optional  The team labels, a list of names: capability, kind, source and severity.
@@ -2376,7 +2375,7 @@ def check_c1a(board, report):
 
 
 def natural(text):
-    """A sort key that puts IMA-2 before IMA-10."""
+    """A sort key that puts ENG-2 before ENG-10."""
     return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", text)]
 
 

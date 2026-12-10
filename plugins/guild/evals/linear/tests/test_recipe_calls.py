@@ -216,15 +216,15 @@ class TestCallShapes(RecipeCase):
 
     # The checker itself must notice each fault, or a green run means nothing.
     def test_the_shape_check_notices_an_unknown_flag_command_and_a_wrong_order(self):
-        good = ["linear", "status", "set", "IMA-1", "--to", "Done", "--json"]
+        good = ["linear", "status", "set", "ENG-1", "--to", "Done", "--json"]
         self.assertIsNone(mock.check_orca_shape(good))
-        self.assertIn("unknown flag --stat", mock.check_orca_shape(["linear", "status", "set", "IMA-1", "--stat", "Done"]))
-        self.assertIn("unknown command", mock.check_orca_shape(["linear", "status", "put", "IMA-1", "--to", "Done"]))
-        self.assertIn("after a flag", mock.check_orca_shape(["linear", "status", "set", "--to", "Done", "IMA-1"]))
-        self.assertIn("missing required flag --to", mock.check_orca_shape(["linear", "status", "set", "IMA-1"]))
-        self.assertIn("has no value", mock.check_orca_shape(["linear", "status", "set", "IMA-1", "--to"]))
-        self.assertIn("twice", mock.check_orca_shape(["linear", "status", "set", "IMA-1", "--to", "A", "--to", "B"]))
-        self.assertIsNone(mock.check_orca_shape(["linear", "label", "set", "IMA-1", "--label", "a", "--label", "b"]))
+        self.assertIn("unknown flag --stat", mock.check_orca_shape(["linear", "status", "set", "ENG-1", "--stat", "Done"]))
+        self.assertIn("unknown command", mock.check_orca_shape(["linear", "status", "put", "ENG-1", "--to", "Done"]))
+        self.assertIn("after a flag", mock.check_orca_shape(["linear", "status", "set", "--to", "Done", "ENG-1"]))
+        self.assertIn("missing required flag --to", mock.check_orca_shape(["linear", "status", "set", "ENG-1"]))
+        self.assertIn("has no value", mock.check_orca_shape(["linear", "status", "set", "ENG-1", "--to"]))
+        self.assertIn("twice", mock.check_orca_shape(["linear", "status", "set", "ENG-1", "--to", "A", "--to", "B"]))
+        self.assertIsNone(mock.check_orca_shape(["linear", "label", "set", "ENG-1", "--label", "a", "--label", "b"]))
 
     def test_the_mcp_check_notices_an_unknown_tool_and_an_unknown_parameter(self):
         self.assertIsNone(check_mcp_call("save_comment", {"projectId": "p", "body": "b"}))

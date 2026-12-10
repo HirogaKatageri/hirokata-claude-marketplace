@@ -1,7 +1,8 @@
 # Sandbox setup: the one real Linear run
 
 This page is the one place where the guild writes to Linear for real. Follow it step by step. It
-creates a short, closed list of objects in the Linear team `IMA` and nothing else. It is safe to run
+creates a short, closed list of objects in one Linear team and nothing else. The team is the `team` key of the
+sandbox config, written `<team>` below. It is safe to run
 twice: the second run creates nothing.
 
 The page writes text only. Reading it makes no call. The builder who follows it makes the calls and
@@ -19,8 +20,8 @@ This list is stated once. Nothing outside it is created.
 
 | What | How many | Named by | Created with |
 |---|---|---|---|
-| Team issue labels of team `IMA` | one for each name of the list that step 2 prints as `issue-label` | the config keys `label_review_finding`, `label_kind_build`, `label_kind_fix`, `label_source_review`, `label_source_execution`, `label_source_requirement`, `label_source_discovered`, `label_source_user`, `label_severity_critical`, `label_severity_major`, `label_severity_minor`, `label_severity_nit`, and the capability labels: the value of `label_capability_prefix` followed by each word of `sandbox_capabilities` | `create_issue_label` |
-| Workspace project labels, put on Linear Projects of team `IMA` | one for each name that step 2 prints as `project-label` | the config key `label_project_proposed` | `save_project_label` |
+| Team issue labels of team `<team>` | one for each name of the list that step 2 prints as `issue-label` | the config keys `label_review_finding`, `label_kind_build`, `label_kind_fix`, `label_source_review`, `label_source_execution`, `label_source_requirement`, `label_source_discovered`, `label_source_user`, `label_severity_critical`, `label_severity_major`, `label_severity_minor`, `label_severity_nit`, and the capability labels: the value of `label_capability_prefix` followed by each word of `sandbox_capabilities` | `create_issue_label` |
+| Workspace project labels, put on Linear Projects of team `<team>` | one for each name that step 2 prints as `project-label` | the config key `label_project_proposed` | `save_project_label` |
 | Initiative | exactly one | the config key `sandbox_initiative`, which is `guild-linear-sandbox` | `save_initiative` |
 | Linear Project | exactly one | the config key `sandbox_project`, which is `guild-linear-sandbox` | `save_project` |
 
@@ -33,15 +34,17 @@ What the run may do on the two sandbox objects after they exist (comments, statu
 description, labels, and the move to `In Review` and back to `In Progress`) belongs to the open facts
 plan and is limited by its own text. This page creates the objects only.
 
-The Other team is never read for writing and never touched. Team `IMA` is the only team this page
-writes to.
+Team `<team>` is the only team this page writes to. No other team of the account is read for writing or
+touched.
 
 ## Rules for every step
 
 - **One prefix for the whole run.** Use the same Linear MCP prefix for every call (`linear.md` 0.2). Write
   its name in the report.
-- **Team.** Every write names team `IMA`. A workspace project label has no team: it is created only to be
-  put on the Project of team `IMA`, and the step says so.
+- **Team.** `<team>` is the `team` value of the sandbox config. The shipped `sandbox-config.yaml` holds the made-up
+  example key `ENG`. To run for real, copy that file to a place outside the repository, put your own team key in the
+  copy, and run step 2 with `GUILD_SANDBOX_CONFIG` set to the copy. Never commit the copy. Every write names team `<team>`. A workspace project label has no team: it is created only to be
+  put on the Project of team `<team>`, and the step says so.
 - **Look first, create second.** Every create step first looks the object up by its exact name. It creates
   only when there is no match.
   - No match: create it. Mark the row `created`.
@@ -70,7 +73,7 @@ The line for the report is the same for every object:
 kind | name | identifier or id | URL (a label: the id and the scope) | created, existing or pre-existing | tool | time
 ```
 
-`kind` is `issue label`, `project label`, `Initiative` or `Project`. The scope of a label is `team IMA`,
+`kind` is `issue label`, `project label`, `Initiative` or `Project`. The scope of a label is `team <team>`,
 `workspace` or `unknown` (a label found by `list_issue_labels`, which gives no scope).
 
 ## Step 1: pre-check (no write)
@@ -78,18 +81,18 @@ kind | name | identifier or id | URL (a label: the id and the scope) | created, 
 This step reads only. If it fails, stop. Make no write.
 
 1. **Find the prefix.** List the Linear MCP prefixes that have tools in this session (`linear.md` 0.2).
-   On each of them make the read call below. Use the prefix whose answer holds the team key `IMA`.
+   On each of them make the read call below. Use the prefix whose answer holds the team key `<team>`.
    Stop when none holds it, and when more than one holds it, and name the prefixes.
 
    ```json
    list_teams {}
    ```
 
-   Success: the answer lists the teams of the account, and one of them has the key `IMA` (the team
-   named Humans). Write down the prefix, and the key, name and identifier of the team.
+   Success: the answer lists the teams of the account, and one of them has the key `<team>` (the team
+   named Engineering). Write down the prefix, and the key, name and identifier of the team.
 
 2. **If the call fails or no prefix has a Linear tool:** stop with the message of step c in the table of
-   `linear.md` 0.6, word for word. **If the answer does not hold `IMA`:** stop with the message of step d
+   `linear.md` 0.6, word for word. **If the answer does not hold `<team>`:** stop with the message of step d
    in the same table, word for word. Make no write.
 
 3. **Read Orca (read only, not a stop).** Record the exact answer of each command in the report.
@@ -99,15 +102,15 @@ This step reads only. If it fails, stop. Make no write.
    orca linear team list --json
    ```
 
-   Success: `orca linear team list` answers `"ok": true` with a team that has the key `IMA`. When Orca is
+   Success: `orca linear team list` answers `"ok": true` with a team that has the key `<team>`. When Orca is
    not installed, or answers an error or an empty list, write the exact answer and mark every orca step of
    the report `pending (tested with mocked calls only)`, with the command still to run once the owner
    connects Linear in Orca. This is not a failure of the run. Where Orca is connected, also record the
    answers of these reads:
 
    ```bash
-   orca linear team states --team 'IMA' --json
-   orca linear team labels --team 'IMA' --json
+   orca linear team states --team '<team>' --json
+   orca linear team labels --team '<team>' --json
    ```
 
    Write down the report line `pre-check`: the prefix, the Orca answer, and the time.
@@ -115,7 +118,7 @@ This step reads only. If it fails, stop. Make no write.
 ## Step 2: read the names from the sandbox config (no write)
 
 The names of all labels, and the names of the Initiative and the Project, come from
-`plugins/guild/evals/linear/sandbox-config.yaml`. This step runs the config reader of `linear.md` 0.1 on
+`plugins/guild/evals/linear/sandbox-config.yaml`, or on the file named by `GUILD_SANDBOX_CONFIG` when it is set. This step runs the config reader of `linear.md` 0.1 on
 that file and prints the names. It makes no call to Linear and does not touch `.guild/config.yaml`.
 Run it from the repository root:
 
@@ -123,7 +126,7 @@ Run it from the repository root:
 scratch=$(mktemp -d)
 awk '/^### 0\.1 /{h=1} h && /^```bash$/ {b=1; next} b && /^```$/ {exit} b' \
   plugins/guild/skills/warehouse/references/linear.md > "$scratch/reader.sh"
-sed -i 's#^cfg=.*#cfg=plugins/guild/evals/linear/sandbox-config.yaml#' "$scratch/reader.sh"
+sed -i "s#^cfg=.*#cfg=${GUILD_SANDBOX_CONFIG:-plugins/guild/evals/linear/sandbox-config.yaml}#" "$scratch/reader.sh"
 cat > "$scratch/print.sh" <<'PRINT'
 echo "team=$team"
 echo "initiative=$sandbox_initiative project=$sandbox_project"
@@ -142,18 +145,18 @@ echo "exit=$?"
 rm -r "$scratch"
 ```
 
-Success: exit 0, the first line is `team=IMA`, the second line names the Initiative and the Project (both
+Success: exit 0, the first line is `team=` and the team key of the config, the second line names the Initiative and the Project (both
 `guild-linear-sandbox`), and each next line is one label to look for and create. Keep this list for the
-next steps. If the exit is not 0, or the team is not `IMA`, stop. Make no write.
+next steps. If the exit is not 0, or the team key is not the one you meant, stop. Make no write.
 
-## Step 3: team issue labels of team IMA
+## Step 3: team issue labels of team <team>
 
 Do this once for each `issue-label` line of step 2.
 
-1. **Look up.** Read the labels of team `IMA`. Orca first (`linear.md` 0.3):
+1. **Look up.** Read the labels of team `<team>`. Orca first (`linear.md` 0.3):
 
    ```bash
-   orca linear team labels --team 'IMA' --json
+   orca linear team labels --team '<team>' --json
    ```
 
    When Orca has no Linear connected, the lookup cannot use Orca. Use the MCP read below instead, and
@@ -161,15 +164,15 @@ Do this once for each `issue-label` line of step 2.
    with MCP something that orca can read. It is a read only, and the owner decides if it stays.
 
    ```json
-   list_issue_labels {"team": "IMA"}
+   list_issue_labels {"team": "<team>"}
    ```
 
    Compare each name as written, with the exact case. Read every page of the answer: follow the cursor
    until no page is left.
 
 2. **Decide.**
-   - No label of that name, in team `IMA` or in the workspace: go to the create call.
-   - One label of that name in team `IMA`: reuse it. Write the row as `existing`, or `pre-existing` when it
+   - No label of that name, in team `<team>` or in the workspace: go to the create call.
+   - One label of that name in team `<team>`: reuse it. Write the row as `existing`, or `pre-existing` when it
      was there before this run. Do not create.
    - The answer of `list_issue_labels` has no scope per label (read on 2026-12-10: no `teamId` on a row), so the
      scope of a label found is **unknown** unless another read shows it. A label of that name found in the
@@ -180,23 +183,23 @@ Do this once for each `issue-label` line of step 2.
 3. **Create (only when step 2 said so).**
 
    ```json
-   create_issue_label {"name": "<the name of the line>", "teamId": "<the id of team IMA, from list_teams>"}
+   create_issue_label {"name": "<the name of the line>", "teamId": "<the id of team <team>, from list_teams>"}
    ```
 
    (Read on 2026-12-10: the tool takes `teamId`, the UUID of the team, not `team`.)
 
    Success: the answer holds the identifier of the new label. Look the label up again (step 1 of this
-   section) and check that exactly one label of that name exists in team `IMA`. If the call gave no answer,
+   section) and check that exactly one label of that name exists in team `<team>`. If the call gave no answer,
    do not call it again: see "A lost answer" above.
 
-4. **Write down** the report line: `issue label`, the name, the identifier, the scope `team IMA`,
+4. **Write down** the report line: `issue label`, the name, the identifier, the scope `team <team>`,
    `created` or `existing` or `pre-existing`, the tool (`create_issue_label`, or the read tool when the
    label was found), and the time.
 
 ## Step 4: workspace project labels
 
 Do this once for each `project-label` line of step 2. A project label belongs to the workspace and has no
-team. It is created so it can be put on the Project of team `IMA`.
+team. It is created so it can be put on the Project of team `<team>`.
 
 1. **Look up.**
 
@@ -258,14 +261,14 @@ team. It is created so it can be put on the Project of team `IMA`.
 
 ## Step 6: the Linear Project
 
-1. **Look up.** The key is the exact name and team `IMA`.
+1. **Look up.** The key is the exact name and team `<team>`.
 
    ```json
    list_projects {"query": "guild-linear-sandbox"}
    ```
 
    Read every page. Take the rows whose name equals `guild-linear-sandbox` exactly and that belong to team
-   `IMA`. Include archived rows (`includeArchived`, read on 2026-12-10).
+   `<team>`. Include archived rows (`includeArchived`, read on 2026-12-10).
 
 2. **Decide.**
    - No row: create it.
@@ -279,11 +282,11 @@ team. It is created so it can be put on the Project of team `IMA`.
    here.
 
    ```json
-   save_project {"name": "guild-linear-sandbox", "addTeams": ["IMA"], "addInitiatives": ["guild-linear-sandbox"], "state": "Backlog", "description": "Sandbox of the guild Linear backend. Made by the one real test run. Nothing here is real work. The owner may remove it."}
+   save_project {"name": "guild-linear-sandbox", "addTeams": ["<team>"], "addInitiatives": ["guild-linear-sandbox"], "state": "Backlog", "description": "Sandbox of the guild Linear backend. Made by the one real test run. Nothing here is real work. The owner may remove it."}
    ```
 
    Success: the answer holds the key (`id`) and the URL of the Project; its description is cut, so read it back with `get_project` (or look it up
-   again) and check that exactly one Project of that name exists in team `IMA`, that its status is
+   again) and check that exactly one Project of that name exists in team `<team>`, that its status is
    `Backlog`, and that it belongs to the Initiative of step 5 (when step 5 made one). If the answer was
    lost, see "A lost answer" above.
 
@@ -294,7 +297,7 @@ team. It is created so it can be put on the Project of team `IMA`.
 
 This step reads only.
 
-1. Read the labels of team `IMA` (step 3, item 1), the workspace project labels (step 4, item 1), the
+1. Read the labels of team `<team>` (step 3, item 1), the workspace project labels (step 4, item 1), the
    Initiatives by name (step 5, item 1) and the Projects by name (step 6, item 1).
 2. Compare them with the report lines. Every created label must be there. There must be exactly one
    Initiative and exactly one Project named `guild-linear-sandbox`. Write both lists in the reconcile

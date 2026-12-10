@@ -2,7 +2,7 @@
   "source": "hand-made on 2026-12-10; the empty team list is the shape linear.md 0.4 says a real Orca gave with no Linear connected (ok true, exit 0, empty teams list, seen 2026-12-10)",
   "answers": {
     "config": {
-      "team": "IMA"
+      "team": "ENG"
     },
     "orca": {
       "found": true,
@@ -18,8 +18,8 @@
             "ok": true,
             "teams": [
               {
-                "key": "IMA",
-                "name": "Team IMA"
+                "key": "ENG",
+                "name": "Team ENG"
               },
               {
                 "key": "ABC",

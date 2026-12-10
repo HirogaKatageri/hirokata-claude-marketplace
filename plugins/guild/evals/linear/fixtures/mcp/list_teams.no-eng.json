@@ -1,5 +1,5 @@
 {
-  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key IMA is the sandbox team's. A team list that lacks the configured key IMA. The shape is the one of list_teams.ok; the content is hand-made and UNCONFIRMED as a case.",
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key ENG is the sandbox team's. A team list that lacks the configured key ENG. The shape is the one of list_teams.ok; the content is hand-made and UNCONFIRMED as a case.",
   "answer": {
     "teams": [
       {

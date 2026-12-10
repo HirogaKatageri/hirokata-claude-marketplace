@@ -4,11 +4,11 @@
   "plan-cancelled-with-reason": {
    "from": "03-approved",
    "now": "2026-12-10T11:00:00Z",
-   "note": "IMA-4 is cancelled with a reason comment; IMA-3 stays live. Nothing rolls up and the board is clean.",
+   "note": "ENG-4 is cancelled with a reason comment; ENG-3 stays live. Nothing rolls up and the board is clean.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      },
@@ -24,11 +24,11 @@
   "one-plan-done-one-cancelled": {
    "from": "05-plan-done",
    "now": "2026-12-10T11:00:00Z",
-   "note": "IMA-3 is done and IMA-4 is cancelled with a reason: a cancelled child counts as finished beside a done one, so the requirement closes.",
+   "note": "ENG-3 is done and ENG-4 is cancelled with a reason: a cancelled child counts as finished beside a done one, so the requirement closes.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      },
@@ -44,11 +44,11 @@
   "requirement-with-only-cancelled-plans": {
    "from": "03-approved",
    "now": "2026-12-10T11:00:00Z",
-   "note": "Both plans of IMA-1 are cancelled: the requirement has no live plan. It does not close (cancelled work never finishes a parent) and the board reports it as not fully written (C1.a).",
+   "note": "Both plans of ENG-1 are cancelled: the requirement has no live plan. It does not close (cancelled work never finishes a parent) and the board reports it as not fully written (C1.a).",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Canceled"
      },
@@ -61,7 +61,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      },
@@ -77,11 +77,11 @@
   "requirement-cancelled-beside-a-done-one": {
    "from": "06-requirement-closes",
    "now": "2026-12-10T11:00:00Z",
-   "note": "IMA-1 is done. IMA-2 and its plan IMA-5 are cancelled with reasons. The last live requirement is done, so the project is done.",
+   "note": "ENG-1 is done. ENG-2 and its plan ENG-5 are cancelled with reasons. The last live requirement is done, so the project is done.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-5",
+     "id": "ENG-5",
      "set": {
       "status": "Canceled"
      },
@@ -94,7 +94,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-2",
+     "id": "ENG-2",
      "set": {
       "status": "Canceled"
      },
@@ -114,7 +114,7 @@
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Canceled"
      },
@@ -127,7 +127,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      },
@@ -140,7 +140,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-5",
+     "id": "ENG-5",
      "set": {
       "status": "Canceled"
      },
@@ -153,7 +153,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-1",
+     "id": "ENG-1",
      "set": {
       "status": "Canceled"
      },
@@ -166,7 +166,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-2",
+     "id": "ENG-2",
      "set": {
       "status": "Canceled"
      },
@@ -186,7 +186,7 @@
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "set": {
       "status": "Canceled"
      },
@@ -199,7 +199,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Canceled"
      },
@@ -212,7 +212,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      },
@@ -225,7 +225,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-5",
+     "id": "ENG-5",
      "set": {
       "status": "Canceled"
      },
@@ -238,7 +238,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-1",
+     "id": "ENG-1",
      "set": {
       "status": "Canceled"
      },
@@ -251,7 +251,7 @@
     },
     {
      "list": "issues",
-     "id": "IMA-2",
+     "id": "ENG-2",
      "set": {
       "status": "Canceled"
      },
@@ -271,28 +271,28 @@
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "set": {
       "status": "Canceled"
      }
     },
     {
      "list": "issues",
-     "id": "IMA-1",
+     "id": "ENG-1",
      "set": {
       "status": "Canceled"
      }
     },
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Canceled"
      }
     },
     {
      "list": "issues",
-     "id": "IMA-4",
+     "id": "ENG-4",
      "set": {
       "status": "Canceled"
      }
@@ -302,11 +302,11 @@
   "cancelled-with-blank-reason": {
    "from": "03-approved",
    "now": "2026-12-10T11:00:00Z",
-   "note": "IMA-3 is cancelled and its cancelled comment has no text: a blank reason counts as none.",
+   "note": "ENG-3 is cancelled and its cancelled comment has no text: a blank reason counts as none.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "Canceled"
      },
@@ -322,11 +322,11 @@
   "cancelled-parent-live-child": {
    "from": "03-approved",
    "now": "2026-12-10T11:00:00Z",
-   "note": "The requirement IMA-1 is cancelled with a reason, but its plans are still live.",
+   "note": "The requirement ENG-1 is cancelled with a reason, but its plans are still live.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-1",
+     "id": "ENG-1",
      "set": {
       "status": "Canceled"
      },
@@ -346,7 +346,7 @@
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "In Progress"
      },
@@ -366,7 +366,7 @@
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "set": {
       "status": "In Progress"
      },
@@ -382,11 +382,11 @@
   "reviewer-is-a-builder": {
    "from": "07-last-requirement-closes",
    "now": "2026-12-10T11:00:00Z",
-   "note": "The review is recorded with the reviewer `developer`, the name of the builder of IMA-3, IMA-4 and IMA-5: the reviewer built plans of the project, and `developer` is not the reviewer.",
+   "note": "The review is recorded with the reviewer `developer`, the name of the builder of ENG-3, ENG-4 and ENG-5: the reviewer built plans of the project, and `developer` is not the reviewer.",
    "edits": [
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "record": {
       "reviewed_by": "developer",
       "reviewed_at": "2026-12-10T10:00:00Z",
@@ -404,11 +404,11 @@
   "reviewer-built-a-plan": {
    "from": "07-last-requirement-closes",
    "now": "2026-12-10T11:00:00Z",
-   "note": "The reviewer is named `reviewer` and also built IMA-3 (its claim says `reviewer`): the reviewer built a plan of the project they review.",
+   "note": "The reviewer is named `reviewer` and also built ENG-3 (its claim says `reviewer`): the reviewer built a plan of the project they review.",
    "edits": [
     {
      "list": "issues",
-     "id": "IMA-3",
+     "id": "ENG-3",
      "rewrite_comments": [
       {
        "find": "guild:claim developer",
@@ -418,7 +418,7 @@
     },
     {
      "list": "projects",
-     "id": "P-IMA-1",
+     "id": "P-ENG-1",
      "record": {
       "reviewed_by": "reviewer",
       "reviewed_at": "2026-12-10T10:00:00Z",

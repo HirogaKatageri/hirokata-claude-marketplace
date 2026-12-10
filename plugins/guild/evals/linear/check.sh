@@ -132,9 +132,10 @@ guard_no_network() {
   else fail "guard no network: a network import or program was found" "${hits%$'\n'}"; fi
 }
 
-# The sandbox guard reads the two files of the one real run (and, for the Other team, its report and open
-# facts). IMA is the only team, the Initiative and the Project are only `guild-linear-sandbox`, the Other team is never a target, and the closed list is stated
-# once. All values are found by pattern, so a second team key or a second name fails, whichever it is.
+# The sandbox guard reads the files of the one real run. The team comes from the sandbox config only: the config
+# holds one team key, and the setup page names the team only as `<team>`. The Initiative and the Project are only
+# `guild-linear-sandbox`, the closed list is stated once, and no file of the run holds a real id, a real workspace
+# name or a home path. All values are found by pattern, so a second team key or a second name fails, whichever it is.
 guard_sandbox() {
   local setup="$LINEAR_DIR/sandbox-setup.md" config="$LINEAR_DIR/sandbox-config.yaml"
   local bad="" values v n
@@ -142,20 +143,24 @@ guard_sandbox() {
     fail "guard no write outside the sandbox: files" "missing: $([ -f "$setup" ] || echo "$setup") $([ -f "$config" ] || echo "$config")"
     return
   fi
-  # 1. team values: `team:` lines, `--team '...'`, `"team": "..."`, and a key after the word team
+  # 1. the team comes from the config: the config holds exactly one key, and every team value of the setup page
+  #    is the placeholder <team>
+  local cfg_teams setup_teams
+  cfg_teams="$(sed -n -E 's/^[[:space:]]*team:[[:space:]]*([^#]*[^#[:space:]])[[:space:]]*(#.*)?$/\1/p' "$config" | sort -u)"
   values="$(
     {
-      sed -n -E 's/^[[:space:]]*team:[[:space:]]*([^#]*[^#[:space:]])[[:space:]]*(#.*)?$/\1/p' "$config" "$setup"
+      sed -n -E 's/^[[:space:]]*team:[[:space:]]*([^#]*[^#[:space:]])[[:space:]]*(#.*)?$/\1/p' "$setup"
       grep -o -E "\-\-team +'[^']*'" "$setup" | sed -E "s/.*'([^']*)'/\1/"
       grep -o -E '"team": *"[^"]*"' "$setup" | sed -E 's/.*: *"([^"]*)"/\1/'
       grep -o -E '[Tt]eam[[:space:]]+`?[A-Z][A-Z0-9]{1,5}`?' "$setup" | sed -E 's/.*[[:space:]`]([A-Z][A-Z0-9]*)`?$/\1/'
     } | sed -E "s/^[\"'\`]//; s/[\"'\`]\$//"
   )"
   n="$(printf '%s\n' "$values" | grep -c . || true)"
-  bad="$(printf '%s\n' "$values" | grep -v -x 'IMA' | grep . | sort -u | tr '\n' ' ' || true)"
-  if [ "$n" -eq 0 ]; then bad="${bad}(no team value found at all) "; fi
-  if [ -z "$bad" ]; then pass "guard sandbox: IMA is the only team value ($n found)"
-  else fail "guard sandbox: a team other than IMA, or none" "team values not IMA: $bad"; fi
+  bad="$(printf '%s\n' "$values" | grep -v -x '<team>' | grep . | sort -u | tr '\n' ' ' || true)"
+  if [ "$(printf '%s\n' "$cfg_teams" | grep -c . || true)" -ne 1 ]; then bad="${bad}(the config must hold exactly one team key) "; fi
+  if [ "$n" -eq 0 ]; then bad="${bad}(no team value found in the setup page) "; fi
+  if [ -z "$bad" ]; then pass "guard sandbox: the team comes from the config, and the setup page names it only as <team> ($n found)"
+  else fail "guard sandbox: the team is not read from the config" "team values that are not <team>: $bad"; fi
   # 2. object names: the Initiative and the Project are named guild-linear-sandbox and nothing else
   values="$(
     {
@@ -170,29 +175,21 @@ guard_sandbox() {
   if [ "$n" -eq 0 ]; then bad="${bad}(no object name found at all) "; fi
   if [ -z "$bad" ]; then pass "guard sandbox: every Initiative and Project name is guild-linear-sandbox ($n found)"
   else fail "guard sandbox: an Initiative or Project name other than guild-linear-sandbox" "names: $bad"; fi
-  # 3. the Other team is not a target. In each of the four files the key OTH is absent, the word is named at most
-  #    once, and only in a sentence that says it was never or not touched. The report and the open facts are read
-  #    too, because they quote the run.
-  local report="$LINEAR_DIR/sandbox-report.md" facts="$LINEAR_DIR/open-facts.md"
-  local other_bad="" other_total=0 tf other key
+  # 3. no private data in the files of the run: no real id (a uuid that is not a fixture id), no workspace name in a
+  #    Linear address, no home path
+  local report="$LINEAR_DIR/sandbox-report.md" facts="$LINEAR_DIR/open-facts.md" tf private_bad=""
   for tf in "$setup" "$config" "$report" "$facts"; do
-    if [ ! -f "$tf" ]; then other_bad+="missing: $tf"$'\n'; continue; fi
-    key="$(grep -n -H -E '\bTEN\b' "$tf" || true)"
-    other="$(grep -n -i -H 'other' "$tf" || true)"
-    n="$(printf '%s\n' "$other" | grep -c . || true)"
-    other_total=$((other_total + n))
-    if [ -n "$key" ]; then
-      other_bad+="the Other team key is named: $key"$'\n'
-    elif [ "$n" -gt 1 ]; then
-      other_bad+="the Other team is named more than once: $other"$'\n'
-    elif [ "$n" -eq 1 ] && ! printf '%s\n' "$other" | grep -q -i -E 'never|not touched'; then
-      other_bad+="the Other team is named outside the never-touched sentence: $other"$'\n'
-    fi
+    if [ ! -f "$tf" ]; then private_bad+="missing: $tf"$'\n'; continue; fi
+    hits="$(grep -n -H -i -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$tf" | grep -v -E '\-0000-4000-8000-' || true)"
+    hits+=$'\n'"$(grep -n -H -o -E 'linear\.app/[A-Za-z0-9._-]+' "$tf" | grep -v -E 'linear\.app/(example|<workspace>)$' || true)"
+    hits+=$'\n'"$(grep -n -H -E '/home/[a-z]|/Users/[A-Za-z]' "$tf" || true)"
+    hits="$(printf '%s\n' "$hits" | grep . || true)"
+    if [ -n "$hits" ]; then private_bad+="$hits"$'\n'; fi
   done
-  if [ -z "$other_bad" ]; then
-    pass "guard sandbox: the Other team is not a target in sandbox-setup.md, sandbox-config.yaml, sandbox-report.md and open-facts.md (named $other_total times, each in a never-touched sentence)"
+  if [ -z "$private_bad" ]; then
+    pass "guard sandbox: no real id, workspace name or home path in sandbox-setup.md, sandbox-config.yaml, sandbox-report.md and open-facts.md"
   else
-    fail "guard sandbox: the Other team in sandbox-setup.md, sandbox-config.yaml, sandbox-report.md or open-facts.md" "${other_bad%$'\n'}"
+    fail "guard sandbox: private data in a file of the run" "${private_bad%$'\n'}"
   fi
   # 4. the closed list is stated once
   n="$(grep -c -x '## The only objects this run may create' "$setup" || true)"

@@ -3,9 +3,11 @@
 # Every key is a key of the linear: block of references/linear.md section 0.1, with its default,
 # except sandbox_capabilities. That key is read only by sandbox-setup.md: the config reader
 # ignores it, because it ignores every key it does not know.
+# `team: ENG` is a made-up example key. For a real run, copy this file to a place outside the repository, put your
+# own team key in the copy, and set GUILD_SANDBOX_CONFIG to the copy (sandbox-setup.md, step 2). Never commit the copy.
 backend: linear
 linear:
-  team: IMA
+  team: ENG
   status_todo: Todo
   status_in_progress: In Progress
   status_done: Done

@@ -116,7 +116,7 @@ status or a label name uses the variable of the key, never the default word:
 
 | Key | Meaning | Default |
 |---|---|---|
-| `team` | the Linear team key (for example `IMA`), required | none, required |
+| `team` | the Linear team key (for example `ENG`), required | none, required |
 | `status_todo` | name of the team status for open work | `Todo` |
 | `status_in_progress` | name of the team status for work in progress | `In Progress` |
 | `status_done` | name of the team status for finished work | `Done` |
@@ -146,7 +146,7 @@ An example of a config that sets one status name and nothing else but the team:
 ```yaml
 backend: linear
 linear:
-  team: IMA
+  team: ENG
   status_todo: "To Do"
 ```
 
@@ -246,7 +246,7 @@ come from the owner's brief and from the instructions of the Linear server.
 | attach a link to an issue | orca | `orca linear attach --url <url>` | confirmed |
 | read the team: teams, workflow statuses, labels, members | orca | `orca linear team list`, `orca linear team states`, `orca linear team labels`, `orca linear team members` | confirmed |
 | list the Linear Projects (read only) | orca | `orca linear project list` | confirmed that the command exists; **unconfirmed** whether its answer carries a Project's description, status and labels, see the next row |
-| read one Linear Project with its description (the Guild record), status and labels | MCP | `get_project` (argument `query`: a name, an id, a key such as `P-IMA-36` or a slug), and `list_projects` to find it | **confirmed on 2026-12-10** for the MCP tools: the answer holds the description, the status and the labels (as names). It stays on the MCP side because orca's answer for a Project could not be read (Orca had no Linear connected); **unconfirmed** whether `orca linear project list` carries all three |
+| read one Linear Project with its description (the Guild record), status and labels | MCP | `get_project` (argument `query`: a name, an id, a key such as `P-ENG-36` or a slug), and `list_projects` to find it | **confirmed on 2026-12-10** for the MCP tools: the answer holds the description, the status and the labels (as names). It stays on the MCP side because orca's answer for a Project could not be read (Orca had no Linear connected); **unconfirmed** whether `orca linear project list` carries all three |
 | create and edit a Linear Project: description with the Guild record, status, labels | MCP | `save_project` | **confirmed on 2026-12-10** (arguments in the list below); orca has no Project write |
 | create and edit an Initiative: description, status; read Initiatives | MCP | `save_initiative`, `list_initiatives`, `get_initiative` | **confirmed on 2026-12-10** (arguments in the list below); orca has no Initiative command |
 | comments on an Initiative or on a Project, and read them | MCP | `save_comment` with `initiativeId` or `projectId`; `list_comments` to read them (the Linear server's own instructions name it) | `save_comment` on both is an owner fact; **confirmed on 2026-12-10:** `save_comment` and `list_comments` both take `projectId` and `initiativeId`; the list answers newest first (1.6) |
@@ -294,7 +294,7 @@ this list wins:
 - `save_project`: `name`, `description`, `state` (a Project status name), `labels` (names; replaces the
   whole set), `priority`, `addTeams`, `setTeams` and `removeTeams`, `addInitiatives`, `setInitiatives` and
   `removeInitiatives` (arrays; there is no `team` or `initiative` argument), and `patch` (an update only).
-  The answer is the Project: `id` (the key, for example `P-IMA-36`), `uuid`, `url`, `status {id, name, type}`,
+  The answer is the Project: `id` (the key, for example `P-ENG-36`), `uuid`, `url`, `status {id, name, type}`,
   `labels` (names), `teams`, `initiatives {id, name}`. **The `description` of the answer is cut at about 300
   characters** and ends with `(truncated, use get_project for full description)`: a write is always read back
   with `get_project` (3.6).
@@ -327,7 +327,7 @@ not-connected, wrong-team and missing-argument answers could be seen). Every oth
 
 | Class | Means | How it shows: orca, then MCP | The caller does |
 |---|---|---|---|
-| **Not found** | the issue, team, project, initiative, document or parent is not there | orca: exit 1, `"ok": false`; for a team, **seen**: code `linear_team_required`, message `No connected Linear team matched IMA.`; for an issue the code is **unconfirmed**. MCP: a tool error that says the entity was not found (**unconfirmed** text) | report it; never create the parent to make the call pass |
+| **Not found** | the issue, team, project, initiative, document or parent is not there | orca: exit 1, `"ok": false`; for a team, **seen**: code `linear_team_required`, message `No connected Linear team matched ENG.`; for an issue the code is **unconfirmed**. MCP: a tool error that says the entity was not found (**unconfirmed** text) | report it; never create the parent to make the call pass |
 | **Validation** | the input is wrong: an argument the command does not take, a missing argument, a status or label the team does not have | orca: exit 1, **seen**: code `invalid_argument`, message `Missing required --team`; code `linear_issue_required`, message `Pass an issue id or use --current.`; a status or label the team lacks is **unconfirmed**. MCP: a tool error that names the argument (**unconfirmed** text) | your input is wrong: fix the word, do not widen it. A refusal of a guild rule (a status move the rule says no to) is reported, not retried |
 | **Rate limit** | Linear refuses because too many calls were made | orca and MCP: the answer shape is **unconfirmed** (not seen) | wait and retry the same call at most 2 times: wait 30 seconds, or the reset time the answer gives when it gives one. Then report it. Never loop |
 | **Not signed in or not connected** | the tool has no sign-in for Linear | orca without Linear: exit 1, **seen**: code `linear_not_connected`, message `Linear is not signed in on this computer.`, with a next step to connect Linear. `orca linear team list` is the exception: with no Linear connected it answered `"ok": true`, exit 0, and an empty `teams` list (**seen**). MCP not signed in: a tool error about authentication, or no Linear tool at all under any prefix (**unconfirmed** text) | stop. For orca: ask the user to connect Linear in Orca. For the MCP server: ask the user to sign in with `/mcp` (0.2). Never go on with the other tool set |
@@ -379,13 +379,19 @@ waits for human review, written `status_project_in_review` (default `In Review`)
 A review finding found in the team's Backlog status (a finding filed by a person) reads as `open`; the
 guild never writes Backlog.
 
-**The statuses of a Linear Project.** Seen on 2026-12-10: Backlog (type `backlog`), In Progress and In Review
-(type `started`). Planned (owner's note) was not seen in the run. The sandbox run moved a Project to In Progress,
-to In Review and back, and that worked. **Planned, Completed and Canceled were not tried on the sandbox Project, so they stay
-unconfirmed.** No tool lists the Project statuses (there is no such tool), so the full list cannot be read.
-A status the workspace lacks is refused with the text of 0.4. Moving to In Progress also set the start date
-by itself. **Unconfirmed:** whether the list of Project statuses is the workspace's or the lead team's (the refusal of 0.4
-says the status is matched within the lead team's status scope; no tool reads the list). The guild does not
+**The statuses of a Linear Project.** Seen on 2026-12-10, each set on the sandbox Project with `save_project {state}`
+and read back: Backlog (type `backlog`), Planned (type `planned`), In Progress and In Review (type `started`),
+Completed (type `completed`) and Canceled (type `canceled`). **All six are confirmed.** The second run moved the
+Project In Progress, Planned, Completed, Canceled, In Progress and Backlog, one write each, and no write was refused,
+so a move from any of them to any other is allowed (the run did not try every pair). The answer holds the new
+`status {id, name, type}` and the dates Linear keeps: `completedAt` is set by the move to Completed and cleared by
+the next move, `canceledAt` is set by the move to Canceled and cleared by the next move, and a Project that was
+Canceled goes back to In Progress with `save_project {state: "In Progress"}` (so the reopen of 4.25 works for a
+Project). Moving to In Progress also set the start date by itself, once. No tool lists the Project statuses (there is
+no such tool), so the full list cannot be read, and a workspace may have more statuses than these six. A status the
+workspace lacks is refused with the text of 0.4. **Unconfirmed:** whether the list of Project statuses is the
+workspace's or the lead team's (the refusal of 0.4 says the status is matched within the lead team's status scope;
+no tool reads the list). The guild does not
 rename it, except the one name of `status_project_in_review`: the words are fixed in the tables below. A Project status
 that is not in the tables is reported, never guessed.
 
@@ -405,9 +411,11 @@ goal does not close, and what depends on it stays blocked. Only the owner takes 
 (Mark done or Send back). The guild never does.
 
 **The statuses of an Initiative.** No tool reads the Initiative statuses. The write enum, from the tool text and from a refusal on
-2026-12-10, is Proposed, Planned, Active, Completed and Canceled (`save_initiative {status: "Planned"}` worked
-on create; the others were not tried). The words used here are Planned, Active and Completed. **An Initiative
-does have a `Canceled` status**, so the old assumption that it has none is wrong. The design below is not
+2026-12-10, is Proposed, Planned, Active, Completed and Canceled. **All five are confirmed:** `save_initiative
+{status: "Planned"}` worked on create, and the second run set the sandbox Initiative to Proposed, Active,
+Completed, Canceled and back to Planned, one write each, none refused, and each answer held the new `status` word
+(an Initiative that was Canceled can be set to another status again). The words used here are Planned, Active
+and Completed. **An Initiative does have a `Canceled` status**, so the old assumption that it has none is wrong. The design below is not
 changed: a cancelled goal still has the marker `label_goal_cancelled` (1.2) and the Initiative keeps the
 status it had. Whether the guild should write `Canceled` instead of, or besides, the marker is **an owner
 decision, open** (`open-facts.md`).
@@ -587,8 +595,8 @@ and label names of 0.1 only when the config changed them.
 
 | Key | The shape the session gives |
 |---|---|
-| `config` | `{"team": "IMA"}`, plus any of `status_todo`, `status_in_progress`, `status_done`, `status_canceled`, `status_project_in_review`, `label_project_proposed` |
-| `orca` | `{"found": true, "team_list": {"ok": true, "teams": [{"key": "IMA", "name": "Engineering"}]}}`, or `{"found": false}`, or a `team_list` of `{"ok": false, "error": "..."}`. Add `"version"` when the session knows the Orca version |
+| `config` | `{"team": "ENG"}`, plus any of `status_todo`, `status_in_progress`, `status_done`, `status_canceled`, `status_project_in_review`, `label_project_proposed` |
+| `orca` | `{"found": true, "team_list": {"ok": true, "teams": [{"key": "ENG", "name": "Engineering"}]}}`, or `{"found": false}`, or a `team_list` of `{"ok": false, "error": "..."}`. Add `"version"` when the session knows the Orca version |
 | `mcp` | `{"prefixes": {"<prefix>": {"team_list": {"ok": true, "teams": [...]}}}}`, one entry for each prefix that has a Linear tool (0.2), and `{"prefixes": {}}` when none has |
 | `initiatives` | not asked. An answer under this key is accepted and ignored (step e below) |
 | `team_states` | the list of the names of the team statuses, or `{"ok": false, "error": "..."}` |
@@ -740,12 +748,12 @@ The body of the finding starts here.
 **The key rule. A guild key is the Linear identifier. There is no separate key.**
 
 - For a **requirement, a plan and a review finding** the key is the Linear issue identifier, for example
-  `IMA-123`. Every tool takes it. A plan is found by its identifier, or as a child of its requirement
-  (`orca linear list-issues --parent-id IMA-123`).
+  `ENG-123`. Every tool takes it. A plan is found by its identifier, or as a child of its requirement
+  (`orca linear list-issues --parent-id ENG-123`).
 - For a **Linear Project** the key is the identifier the tools show for it (the Linear server's own
   instructions give `P-ENG-12` as the form of a project identifier). A skill finds the row with the MCP
   read of one Project (0.3) by that key, and finds a Project it has no key for by its exact name. Read the
-  key off the answer of the create call: it is the field `id` (for example `P-IMA-36`; the answer also has a
+  key off the answer of the create call: it is the field `id` (for example `P-ENG-36`; the answer also has a
   `uuid` and a `url`, seen on 2026-12-10). A key that no tool shows is replaced by the Project URL.
 - For an **Initiative** the key is its exact title (the goal title), because the owner's rule is to look
   for the Initiative by title first (1.2). The Initiative id is read from the answer and may be used after
@@ -914,7 +922,7 @@ LINE = r"^([a-z_]+):[ ]?(.*)$"
 | `review_rounds` | a whole number, 0 or more | `0` | the orchestrator |
 | `documented_at` | time, as `approved_at` | nothing | the orchestrator |
 | `pull_request_url` | an `https` address | nothing | the orchestrator |
-| `depends_on` | the keys of the projects that must be done first (1.1), on one line, separated by a comma and a space: `depends_on: P-IMA-1, P-IMA-2`. An entry never holds a comma, because the list is split on a comma and a space: when a key holds one, write the Project URL (1.1) instead. | nothing | the project-manager when it creates the project, the orchestrator later |
+| `depends_on` | the keys of the projects that must be done first (1.1), on one line, separated by a comma and a space: `depends_on: P-ENG-1, P-ENG-2`. An entry never holds a comma, because the list is split on a comma and a space: when a key holds one, write the Project URL (1.1) instead. | nothing | the project-manager when it creates the project, the orchestrator later |
 | `priority` | the exact guild priority, 1 to 5 (0.5) | not empty: written at create, `3` when nobody chose | the project-manager when it creates the project |
 
 The field names are the guild's own column names, the same words as in `kumiai.md` section 1, so that
@@ -936,7 +944,7 @@ reviewed_at:
 review_rounds: 0
 documented_at:
 pull_request_url:
-depends_on: P-IMA-1, P-IMA-2
+depends_on: P-ENG-1, P-ENG-2
 priority: 2
 ```
 
@@ -952,7 +960,7 @@ reviewed_at: 2026-12-10T09:15:00Z
 review_rounds: 1
 documented_at: 2026-12-10T10:02:30Z
 pull_request_url: https://github.com/example/repo/pull/42
-depends_on: P-IMA-1
+depends_on: P-ENG-1
 priority: 2
 ```
 
@@ -996,7 +1004,7 @@ write is a failed write, and is reported.
 
 **Linear keeps a fenced block in a Project description as written (confirmed on 2026-12-10).** The block
 read back byte for byte: the markers, the line breaks, the `#` comment line, the empty values such as
-`reviewed_by:` and a `depends_on: P-IMA-1, P-IMA-2` line. A fenced block with an info string was chosen over
+`reviewed_by:` and a `depends_on: P-ENG-1, P-ENG-2` line. A fenced block with an info string was chosen over
 a hidden comment because Linear shows it readably and does not hide it.
 
 The record holds no secret and no personal data beyond the guild member names.
@@ -1094,16 +1102,16 @@ the same first lines:
 guild:claim developer-svelte 2026-12-10T09:00:00Z
 guild:release orchestrator 2026-12-10T09:30:00Z the builder stopped, the plan is open again
 guild:log developer-svelte 2026-12-10T09:12:44Z Wrote src/lib/session.ts with createSession
-guild:finish developer-svelte 2026-12-10T09:40:10Z Done: IMA-117 criteria 1 to 3 met
+guild:finish developer-svelte 2026-12-10T09:40:10Z Done: ENG-117 criteria 1 to 3 met
 guild:move orchestrator 2026-12-10T09:41:00Z in-progress -> done
 guild:approved orchestrator 2026-12-10T03:26:43Z user
 guild:cancelled orchestrator 2026-12-10T10:05:00Z the owner dropped the export feature
 guild:reopened user 2026-12-10T10:20:00Z open
-guild:stopped orchestrator 2026-12-10T09:50:00Z IMA-117 contradicts IMA-120 on session length
+guild:stopped orchestrator 2026-12-10T09:50:00Z ENG-117 contradicts ENG-120 on session length
 guild:failed orchestrator 2026-12-10T09:55:00Z the tests fail on the second run
 guild:reviewed orchestrator 2026-12-10T09:15:00Z reviewer round 1
 guild:documented orchestrator 2026-12-10T10:02:30Z [technical][auth, sessions] Session store
-guild:closed orchestrator 2026-12-10T10:30:00Z duplicate of IMA-131
+guild:closed orchestrator 2026-12-10T10:30:00Z duplicate of ENG-131
 guild:fact:last-checkin orchestrator 2026-12-10T08:00:00Z plans done 4, issues open 2
 guild:fact:shift-start orchestrator 2026-12-10T22:00:00Z projects approved 2
 guild:fact:shift-end orchestrator 2026-12-11T01:30:00Z stop reason: every approved project is done
@@ -1495,7 +1503,7 @@ The read call for each kind of row:
    list_projects {"query": "<title>"}
    ```
 
-   Returns: the Projects with `id` (the key, for example `P-IMA-36`), `uuid`, `name`, `status {name, type}`,
+   Returns: the Projects with `id` (the key, for example `P-ENG-36`), `uuid`, `name`, `status {name, type}`,
    `labels` (names), `initiatives {id, name}` and `teams` (seen on 2026-12-10), and `hasNextPage`; at most 50
    rows a page. Take the rows whose name equals `<title>` exactly and whose Initiative is `<initiative>`.
 
@@ -1653,9 +1661,8 @@ so a stop halfway can only leave a parent behind, never ahead.
    save_project {"id": "<project>", "state": "Completed"}
    ```
 
-   Returns: the Project as saved (unconfirmed). The Project status `Completed` is **unconfirmed** too (only
-   `Backlog`, `In Progress` and `In Review` were seen, `Planned` is the owner's note, and only Backlog, In Progress and
-   In Review were moved to, 0.5). A goal is written the same way:
+   Returns: the Project as saved (unconfirmed). The Project status `Completed` is confirmed (0.5). A goal is
+   written the same way:
 
    ```json
    save_initiative {"id": "<initiative>", "status": "Completed"}
@@ -2133,9 +2140,8 @@ comes last because it is only the note.
 **Edge cases.**
 - **The team has no status `Planned`.** The Project statuses are not checked at setup (0.6, step g reads
   none), so a miss is first met at this write. It is a stop that names `Planned` (3.4.3). Never write another
-  status. `Backlog`, `Planned`, `In Progress` and `In Review` were seen in a Linear workspace; the sandbox run
-  moved a Project to `Backlog`, `In Progress` and `In Review`, and did not try `Planned`, `Completed` or
-  `Canceled`, which stay **unconfirmed** (0.5).
+  status. `Backlog`, `Planned`, `In Progress`, `In Review`, `Completed` and `Canceled` were all set on the sandbox
+  Project of a Linear workspace (0.5).
 - **The record is written and the status write fails.** The project is not approved. Run the recipe again:
   the guard reads the half state above and continues at (b).
 - **The record is patched or rewritten whole?** It is rewritten whole, the description in one write, with
@@ -3026,23 +3032,25 @@ get_project {"query": "<project>"}
 Returns: the status, the labels and the Guild record of the Project (unconfirmed, 4.2). **The check:** the
 status is `Completed`.
 
-1. **The project goes back to `In Progress` first.** Only the status is written here. `labels` holds the
-   labels read by the check above, unchanged: no label is removed here (a project that waits for human review
-   is never reopened here, below).
-
-   ```json
-   save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>"]}
-   ```
-
-   Returns: the Project as saved (unconfirmed). Read it back and check the status (3.6).
-
-2. **Each fix plan's requirement goes back to `<status_todo>`.**
+1. **Each fix plan's requirement goes back to `<status_todo>` first.** The requirement is moved before the
+   project, so that a stop after this write cannot let the roll-up finish the project again (see the reason
+   below).
 
    ```bash
    orca linear status set <REQ> --to '<status_todo>' --json
    ```
 
    Returns: the requirement with its new state (unconfirmed).
+
+2. **The project goes back to `In Progress`.** Only the status is written here. `labels` holds the labels read
+   by the check above, unchanged: no label is removed here (a project that waits for human review is never
+   reopened here, below). Read the project first: when a repeat finds it already `In Progress`, skip this write.
+
+   ```json
+   save_project {"id": "<project>", "state": "In Progress", "labels": ["<labels read>"]}
+   ```
+
+   Returns: the Project as saved (unconfirmed). Read it back and check the status (3.6).
 
 3. **Clear the stamps in the Guild record:** `reviewed_by`, `reviewed_at` and `documented_at` are cleared and
    `review_rounds` is kept, so the next review knows it is the second. This is the record write of 4.4 step
@@ -3057,12 +3065,15 @@ status is `Completed`.
 4. **Write the move comments last:** `done -> open` on each requirement (above) and `done -> in-progress` on
    the project, with `save_comment` as in 4.3.
 
-**Why this order.** A stop after write 1 leaves an `In Progress` project that still holds its review
-stamps. The helper reports that half state as the breach `reviewed-before-done` (G4). Nothing is listed for
-review, because the project is not in `<status_project_in_review>`. A repeat reads the project, the
-requirement and the record (3.8) and writes only what is missing. No roll-up is applied between the
-writes, and a repeat finishes the reopen first. The move comments come last, because a comment is not
-idempotent (3.5): a repeat reads the newest comment of its kind before it writes it again.
+**Why this order.** The requirement goes first on purpose. A stop after write 1 leaves a `Completed` project
+that still holds its review stamps, with a requirement that is `<status_todo>` and an open fix plan. The roll-up
+lists no move for it (a project with a requirement that is not done is never finished), and the helper reports
+that half state as the breach `project-done-requirement-not-done` (G5). A repeat reads the project, the
+requirements and the record (3.8) and writes only what is missing. The other order is unsafe: a stop after the
+project moves to `In Progress` leaves an `In Progress` project whose requirements are all `Done`, and the next
+roll-up finishes it again (`in-progress -> done`), with its stamps and an open fix plan. No roll-up is applied
+between the writes, and a repeat finishes the reopen first. The move comments come last, because a comment is
+not idempotent (3.5): a repeat reads the newest comment of its kind before it writes it again.
 
 A project that waits for human review (4.14) is never reopened here: the owner's Send back is the owner's.
 4.13 and 4.14 write the review and the documentation again after the fix round.
@@ -4363,9 +4374,8 @@ save_project {"id": "<project>", "state": "Canceled", "labels": ["<labels read, 
 ```
 
 Returns: the Project as saved (unconfirmed). Read it back (3.6) and check the status and that the project
-label `proposed` is not on it. The Project status `Canceled` is
-**unconfirmed** (only `Backlog`, `In Progress` and `In Review` were seen, `Planned` is the owner's note, 0.5, and `Canceled` was not tried): a refusal of
-the word is a stop that names it (3.4.3).
+label `proposed` is not on it. The Project status `Canceled` is confirmed (0.5): a refusal of
+the word, in a workspace that lacks it, is a stop that names it (3.4.3).
 
 For a goal, the Initiative **has** a `Canceled` status (0.5, an owner decision is open), but the design keeps the marker: the goal is cancelled by the marker
 `<label_goal_cancelled>` in the `markers` line of its record (1.2), and the Initiative keeps the status it

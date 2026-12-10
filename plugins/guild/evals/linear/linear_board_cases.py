@@ -36,7 +36,7 @@ EXPECTATIONS = os.path.join(PLUGIN, "docs", "expectations.md")
 SCHEMA_SQL = os.path.join(PLUGIN, "schema.sql")
 
 NOW = "2026-12-10T12:00:00Z"
-TEAM = "IMA"
+TEAM = "ENG"
 
 _SCRIPT = []
 
@@ -286,9 +286,9 @@ def add_doc(board, row_id, title="[technical][topic] A document", content="Some 
 
 
 def scenario(goal="in-progress", project="in-progress", requirement="in-progress", plans=("in-progress",),
-             standing=False, documented=False, project_id="P-IMA-1", goal_id="Goal"):
+             standing=False, documented=False, project_id="P-ENG-1", goal_id="Goal"):
     """A small board with one goal, one project, one requirement and some plans, each in the guild word
-    given. The project is approved (and reviewed and documented when `documented`). Plans are IMA-2 on."""
+    given. The project is approved (and reviewed and documented when `documented`). Plans are ENG-2 on."""
     board = blank_board()
     add_goal(board, goal_id, GOAL_LINEAR.get(goal, "Active"), standing=standing, cancelled=goal == "cancelled")
     record = {}
@@ -297,10 +297,10 @@ def scenario(goal="in-progress", project="in-progress", requirement="in-progress
                       documented_at="2026-12-09T16:00:00Z")
     add_project(board, project_id, goal_id, approved=project not in ("draft", "proposed"), **record)
     set_guild_status(board, project_id, project)
-    add_requirement(board, "IMA-1", project_id)
-    set_guild_status(board, "IMA-1", requirement)
+    add_requirement(board, "ENG-1", project_id)
+    set_guild_status(board, "ENG-1", requirement)
     for number, word in enumerate(plans, 2):
-        add_plan(board, "IMA-%d" % number, "IMA-1", WORK_LINEAR[word])
+        add_plan(board, "ENG-%d" % number, "ENG-1", WORK_LINEAR[word])
     return board
 
 
@@ -313,21 +313,21 @@ def big_board(count=3000, now=NOW):
     requirements = count // plans_per_requirement
     projects = max(1, requirements // requirements_per_project)
     for p in range(projects):
-        add_project(board, "P-IMA-%d" % (p + 1), "Big goal", "Planned")
+        add_project(board, "P-ENG-%d" % (p + 1), "Big goal", "Planned")
     number = 1
     for r in range(requirements):
-        project = "P-IMA-%d" % (r // requirements_per_project + 1)
-        requirement = "IMA-%d" % number
+        project = "P-ENG-%d" % (r // requirements_per_project + 1)
+        requirement = "ENG-%d" % number
         number += 1
         add_requirement(board, requirement, project)
         previous = None
         for _ in range(plans_per_requirement):
-            plan = "IMA-%d" % number
+            plan = "ENG-%d" % number
             number += 1
             add_plan(board, plan, requirement, blocked_by=(previous,) if previous else ())
             previous = plan
         if r % 10 == 0:
-            add_issue(board, "IMA-%d" % number, project, requirement)
+            add_issue(board, "ENG-%d" % number, project, requirement)
             number += 1
     for d in range(count // 30):
         add_doc(board, "doc-%d" % d, "[technical][topic] Document %d" % d, "Text of %d." % d)
