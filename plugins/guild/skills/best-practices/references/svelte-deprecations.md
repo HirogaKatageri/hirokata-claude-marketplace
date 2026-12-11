@@ -15,7 +15,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-09: Svelte 5.60.2, SvelteKit 3.5.2. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-11: Svelte 5.60.2, SvelteKit 3.5.2, `sv` 1.9.0. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -31,7 +31,7 @@ Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, 
 3. **On an older project** (e.g. SvelteKit 2), a row whose "Since" is newer than the installed version does not apply — keep the project's pattern. Example: `$lib` is correct on Kit 2.
 4. **Don't migrate on your own.** Upgrading packages or running `sv migrate` only happens when the task asks. When it does, prefer the codemod in the last column, run one task at a time, commit after each, and search for the `@migration-task` comments it leaves.
 
-Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5, a legacy migration that no longer receives fixes), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`), `npx sv migrate app-state`. Upgrade to the latest Kit 2.x first to see deprecation warnings.
+Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5, a legacy migration that no longer receives fixes), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`), `npx sv migrate app-state`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`; `sv` 1.9.0+; runs only on components in runes mode; raises `svelte` in `package.json` to 5.56 when it allows an older version). Upgrade to the latest Kit 2.x first to see deprecation warnings.
 
 ---
 
@@ -60,7 +60,7 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | `use:action` | Legacy | 5.29 | `{@attach fn}`; reuse old actions with `fromAction` (5.32) | — |
 | `class:name={cond}` directive | Legacy | 5.16 | `class={[base, cond && 'name']}` or `class={{ name: cond }}` | — |
 | `setContext(key)` / `getContext(key)` | Legacy | 5.40 | `createContext()` → `[get, set]` (`[get, set, has]` since 5.57) | — |
-| `{@const x = ...}` | Legacy | 5.56 | `{const x = ...}`; reactive: `{const x = $derived(...)}` | — |
+| `{@const x = ...}` | Legacy | 5.56 | `{const x = ...}`; reactive: `{const x = $derived(...)}` | `sv migrate const` (`sv` 1.9.0+) |
 | Quoted single expressions (`disabled="{x}"`) | Legacy | 5.0 | `disabled={x}` — Svelte 6 will coerce quoted values to strings | — |
 | `{@debug ...}` | Deprecated | 5.60.1 | `$inspect(...)` (works in scripts and templates). In 5.60.1+ template inspections are also removed from production builds | — |
 
@@ -183,7 +183,7 @@ These conflict in the official sources. Follow the safer reading shown:
 
 ## Sources
 
-Checked 2026-12-04; versions and adapters re-checked 2026-12-09 (adapter-cloudflare 10.0.0: [release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.0), PR [#17707](https://github.com/sveltejs/kit/pull/17707)).
+Checked 2026-12-04; versions and adapters re-checked 2026-12-09; `sv` and the declaration tags re-checked 2026-12-11 ([`{@const}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/10-@const.md), [declaration tags](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-declaration-tags.md), [sv@1.9.0](https://github.com/sveltejs/cli/releases/tag/sv%401.9.0)) (adapter-cloudflare 10.0.0: [release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.0), PR [#17707](https://github.com/sveltejs/kit/pull/17707)).
 
 - Svelte: [CHANGELOG](https://github.com/sveltejs/svelte/blob/main/packages/svelte/CHANGELOG.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md), [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md).
 - SvelteKit: [CHANGELOG](https://github.com/sveltejs/kit/blob/main/packages/kit/CHANGELOG.md), [migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`@sveltejs/kit` peer dependencies](https://github.com/sveltejs/kit/blob/main/packages/kit/package.json).

@@ -106,6 +106,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — Svelte references follow `sv` 1.9.0 (checked 2026-12-11).** The
+  Svelte pages state `sv` 1.9.0 and list its new migrate task `const` (`{@const x = y}` becomes
+  `{const x = $derived(y)}`), which the `{@const}` deprecation row now points to. Nothing else
+  changed. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte and Rust references refreshed again (checked 2026-12-09).**
   The Svelte pages state SvelteKit 3.5.2 and Vite 8.4.2, and teach adapter-cloudflare 10.0.0, a
   breaking release: it needs Kit 3.4.0 or later and is configured with `cloudflare.config.ts` instead

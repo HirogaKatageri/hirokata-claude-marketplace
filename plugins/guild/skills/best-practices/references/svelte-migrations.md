@@ -18,6 +18,7 @@ Migrate only when the task asks. Never half-migrate a file: once a component use
 | Svelte 4 → 5 | `npx sv migrate svelte-5` | Legacy migration (`svelte-migrate@1`), no longer updated. Review the diff. |
 | SvelteKit 2 → 3 | `npx sv migrate sveltekit-3` | Task based. Run one task at a time, commit after each, then search for `@migration-task`. Tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`. |
 | Only `$app/stores` | `npx sv migrate app-state` | |
+| `{@const x = y}` → `{const x = $derived(y)}` | `npx sv migrate const` | Needs `sv` 1.9.0+. Only components in runes mode are changed. It raises `svelte` in `package.json` to 5.56 when the range allows an older version, so install dependencies first and review the diff. |
 
 Upgrade to the latest SvelteKit 2.x first, so deprecation warnings show what is left.
 
@@ -158,7 +159,7 @@ Use `hydrate` for server-rendered HTML. `$set` becomes a `$state` props object y
 +$inspect(user);
 
 -{@const total = a + b}
-+{const total = $derived(a + b)}   <!-- Svelte 5.56+ -->
++{const total = $derived(a + b)}   <!-- Svelte 5.56+; codemod: npx sv migrate const -->
 
 -<div class:active={isActive} class:large>
 +<div class={[isActive && 'active', large && 'large']}>
@@ -418,7 +419,7 @@ Check these after upgrading — they change results without a compile error:
 
 ## Sources
 
-Checked 2026-12-04.
+Checked 2026-12-04; `sv migrate const` added 2026-12-11.
 
 - [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md), [`{@attach}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/09-@attach.md), [`class`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/18-class.md), [context](https://github.com/sveltejs/svelte/blob/main/documentation/docs/06-runtime/02-context.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
 - [Migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).

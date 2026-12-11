@@ -5,7 +5,7 @@ The one place for the versions the guild's Svelte guidance targets and for the e
 `guild:svelte-env-vars-check` and the `developer-svelte` agent point here. Change a version here
 and nowhere else.
 
-Last checked: 2026-12-09.
+Last checked: 2026-12-11.
 
 ## Supported versions
 
@@ -17,7 +17,7 @@ Last checked: 2026-12-09.
 | `@sveltejs/vite-plugin-svelte` | 7+ | 7.3.3 | |
 | Node | 22.17+ | | Needed by SvelteKit 3 |
 | TypeScript | `^6.0.0 \|\| ^7.1.0` | | **TypeScript 7.0 is not supported**: stay on 6.x until 7.1 ships |
-| `sv` | | 1.7.1 | The official command-line tool |
+| `sv` | | 1.9.0 | The official command-line tool. 1.9.0 adds `npx sv migrate const` |
 | `svelte-check` | | 4.7.9 | |
 
 ## Rules for every project
