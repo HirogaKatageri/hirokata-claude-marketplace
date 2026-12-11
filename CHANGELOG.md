@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Software Plugin v2.0.0 — `categorize-task`, `split-plan` and `daily-handoff` are removed.** The
+  plugin now ships only `conventional-commit`. Detail in
+  [`plugins/software-project/CHANGELOG.md`](plugins/software-project/CHANGELOG.md).
+
 ### Fixed
 - **Guild Plugin v11.6.1 — the plugin follows the Claude Code plugin rules.** Two reference files no
   longer load as broken agents, every agent preloads the `guild:warehouse` skill it is told to use,

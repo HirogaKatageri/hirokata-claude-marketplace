@@ -5,7 +5,7 @@ A curated collection of Claude Code plugins for enhanced development workflows. 
 | Plugin | Version | What it is |
 |--------|---------|------------|
 | [**guild**](plugins/guild) | 12.0.0 | Agent orchestration on a board kept in a local SQLite database, a shared Kumiai workspace or a Linear team. One approval per project, one agent builds it |
-| [**software**](plugins/software-project) | 1.1.1 | Task classification by clean-architecture phase, plan splitting, conventional commits, daily handoff reports |
+| [**software**](plugins/software-project) | 2.0.0 | Conventional commits: groups your changes and writes the messages |
 | [**research**](plugins/research) | 1.0.0 | Multi-perspective deep research, after Stanford's STORM method |
 | [**storytelling**](plugins/storytelling) | 1.0.0 | Six storytelling frameworks for making a message land |
 
@@ -177,21 +177,13 @@ Full detail: [`plugins/guild/README.md`](plugins/guild/README.md).
 
 ## Other Plugins & Useful Skills
 
-### Software Plugin (v1.1.1)
+### Software Plugin (v2.0.0)
 
-A collection of standalone skills for software development workflows.
+One standalone skill for writing commits.
 
 **`software:conventional-commit`** — Generates properly formatted conventional commits by analyzing changes, grouping related modifications, and creating semantic commit messages.
 
 Trigger phrases: "create a conventional commit", "generate conventional commits", "commit with conventional format", "group my changes for commits"
-
-**`software:daily-handoff`** — Gathers the last 24 hours of pull requests, review comments, AI coding sessions and uncommitted local work into one plain-language end-of-day handoff document.
-
-Trigger phrases: "daily handoff", "write my handoff", "end of day summary", "EOD report", "what did I work on today"
-
-**`software:split-plan`** — Analyzes a master plan file and splits it into 8 phase-specific implementation plans organized by feature tracks (Foundational → Models → Services → Data → Rules → State Management → UI → Tests).
-
-**`software:categorize-task`** — Reference guide for classifying development tasks into the 8-phase clean architecture structure.
 
 [View Software Plugin Documentation](plugins/software-project/README.md)
 

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-11
+
+### Removed (BREAKING)
+- **The `categorize-task`, `split-plan` and `daily-handoff` skills.** The plugin now ships only
+  `conventional-commit`. The README's 8-phase model and master-plan sections went with them.
+
 ## [1.1.1] - 2026-09-08
 
 ### Fixed
