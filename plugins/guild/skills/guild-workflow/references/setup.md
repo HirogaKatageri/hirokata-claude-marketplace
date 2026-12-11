@@ -80,7 +80,7 @@ answer. For `linear` run `orca linear team list`, let the user pick the team, an
 list is asked again, and nothing is written. **A config exists:** its team
 key is the one of message 4.
 
-Then read the roster, the rest of Step 1 (from the Kumiai branch and from the Linear branch). Everything below is for `backend: local`.
+Kumiai and Linear end here: go back to `planning.md` Step 1 and read the roster. Everything below is for `backend: local`.
 
 **The schema is not in the plugin.** It is `guild/schema.sql` in the guild's GitHub repository. Download
 it into a scratch file before each apply, and apply that file:
@@ -114,8 +114,8 @@ SELECT version FROM schema_version WHERE id = 1;
 - **14** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
   or trigger reaches the board: download the schema as above, then `tursodb .guild/guild.db < "$SCHEMA"`.
 - **11, 12 or 13** → **stop and report.** This plugin no longer ships the upgrade scripts. Say:
-  "This board is at version {n}. Upgrade it to version 14 with guild plugin 11.6.1, then run this
-  skill again." Never apply `schema.sql` to an 11, 12 or 13 board: tursodb does not stop at an
+  "This board is at version {n}. Upgrade it to version 14 with guild plugin 11.6.1, then check in
+  again." Never apply `schema.sql` to an 11, 12 or 13 board: tursodb does not stop at an
   error, so the old tables would keep their old rules and the board would be left half changed.
 - **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
   converts it (the migration guide ships with guild plugin 11.6.1). `AskUserQuestion`: **Archive and

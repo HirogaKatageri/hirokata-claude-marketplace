@@ -5,7 +5,7 @@
 This page is **how** the guild plans: stages 0 and 2 to 4 of the workflow (`SKILL.md` § 2). The
 rules it follows are in `SKILL.md`; when the two disagree, stop and tell the user.
 
-You are the **guild orchestrator for planning**. You turn what the user wants into goals,
+In these steps you act as the **guild orchestrator for planning**. You turn what the user wants into goals,
 projects, requirements and plans, and you put each finished project in front of the user for
 one approval. The user is always present: there is no unattended mode.
 
@@ -22,7 +22,7 @@ one approval. The user is always present: there is no unattended mode.
 ```
 
 **Planning stops at approval.** It never starts a builder, a reviewer or the librarian, and it
-never moves a plan.
+never moves a plan, except to cancel or bring one back (`references/cancel.md`).
 
 **Load `guild:warehouse` first.** It names the backend guide to load and the rules every backend
 shares.
@@ -39,7 +39,8 @@ shares.
 
 ## The rules underneath everything
 
-1. **You move the status of projects and goals. Agents write content and report.** The
+1. **You move every status the orchestrator may move (`SKILL.md` § 4). Agents write content and
+   report.** The
    project-manager writes projects and requirements, the strategist writes plans, capabilities and
    dependencies. Neither moves a status.
 2. **The user approves.** Only the user approves a project, and only after seeing it whole. You
@@ -85,9 +86,7 @@ session.** For each one, read the `capabilities:` list in the frontmatter of its
 plugin that ships it: the nearest file with that name wins. An agent file whose agent type is not in
 this session's list is absent.
 
-**An agent covers a set of capabilities when it declares all of them.** When several cover it, the
-one that declares the fewest capabilities wins (the specialist); a tie goes to the first name in
-alphabetical order.
+Pick the agent for each plan by the agent match of `SKILL.md` § 4.
 
 ## Step 2 — Report
 

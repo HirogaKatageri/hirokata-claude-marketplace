@@ -10,7 +10,7 @@ There is no guild command line. On the local board `tursodb` already runs SQL, s
 the board the same way: it loads the `guild:warehouse` skill and writes SQL. On Kumiai and on Linear
 the same skill gives the tool calls instead.
 
-> **Plugin version 13.0.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
+> **Plugin version 13.0.1. Local board schema version 14. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves with the board's rules (version 14 changes no table). A board at schema version 11, 12 or 13 is
 > a stop: upgrade it with guild plugin 11.6.1 first, because this plugin no longer ships the upgrade scripts. The plugin needs a Kumiai server with contract 4:

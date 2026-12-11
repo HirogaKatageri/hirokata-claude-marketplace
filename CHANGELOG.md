@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [`plugins/software-project/CHANGELOG.md`](plugins/software-project/CHANGELOG.md).
 
 ### Fixed
+- **Guild Plugin v13.0.1 — workflow rules agree and the reviewer only reads.** The reviewer's
+  Kumiai tools are read-only, and `guild-workflow` no longer contradicts itself on plan moves,
+  skipped stages and the agent match. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v12.0.2 — only accepted file types in the plugin.** `schema.sql` and the
   expectation files moved to `guild/` at the repository root and are downloaded when needed;
   `contract-gate.py` became written steps. Detail in

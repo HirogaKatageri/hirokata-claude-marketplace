@@ -45,7 +45,7 @@ every agent follows on Kumiai and Linear, and what each step of the agent file b
 
 | Rule | What it means |
 |---|---|
-| **Who moves a status** | A builder moves only the status of its own plans. The orchestrator moves every other status: project, requirement, issue, doc, goal. The user approves a project, and the orchestrator records who approved and when |
+| **Who moves a status** | A builder moves only the status of its own plans. The orchestrator moves every other status (project, requirement, issue, doc, goal), and a plan's only for the moves `guild:guild-workflow` `references/transitions.md` gives it (reset to open, finish a stuck plan, cancel, reopen). The user approves a project, and the orchestrator records who approved and when |
 | **What a member does** | A member writes new rows and reports outcomes (for example "plan written", "issue fixed", "doc supersedes doc"). The skill that spawned it makes the move |
 | **Read the answer, never re-derive it** | Local: read the view. Kumiai: read the view through the tools. Linear: work out the lists only by the fixed rules of `linear.md` 1.8 (and 3.7 for moves) |
 | **The roster** | The agent files are the roster. No backend stores it. Each agent declares its `capabilities:` in its frontmatter |

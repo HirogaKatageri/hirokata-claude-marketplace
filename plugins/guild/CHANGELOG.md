@@ -18,6 +18,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.0.1] - 2026-12-11
+
+### Fixed
+- **The reviewer can no longer write to Kumiai.** Its tools list only the Kumiai read tools
+  (`get`, `list`, `read_view`) instead of every Kumiai tool, matching its rule that it never
+  writes to the board.
+- **`guild-workflow` rules no longer contradict each other.**
+  - § 4 and the warehouse say the orchestrator moves a plan only for the moves
+    `references/transitions.md` gives it (reset to open, finish a stuck plan, cancel, reopen).
+  - `planning.md` says planning cancels or brings back plans, and moves every status § 4 allows.
+  - § 2 no longer says a stage is never skipped: stage 1 (Recover) does not run while no skill
+    builds.
+  - § 4 holds the agent match tie-break; `planning.md` points to it.
+  - The § 6 cancel row says when open issues become `wontfix` automatically.
+- **§ 9 handles the argument.** No argument means "check in"; a question is answered from §§ 1 to 8
+  without planning; anything else runs the planning steps.
+- **Shorter `guild-workflow` description** (about 700 characters). It adds "approve a project",
+  separates the skill from `guild:validate`, and loads before changes to how a skill or agent moves
+  work rather than before any change.
+- **Wording.** `setup.md` says where the roster is read and says "check in again" instead of "run
+  this skill again"; `SKILL.md` writes `references/planning.md` in full; `validate`'s Linear setup
+  step points to `references/setup.md`; the manifests name the developer, test-writer and librarian
+  agents instead of "builder agents".
+
 ## [13.0.0] - 2026-12-11
 
 ### Changed
