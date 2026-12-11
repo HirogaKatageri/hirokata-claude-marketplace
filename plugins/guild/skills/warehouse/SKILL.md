@@ -8,7 +8,6 @@ description: >
   phrases include "guild board", "guild database", "guild.db", "file an issue",
   "log work", "the roster", "write a doc", "decision record", "supersede a decision". Not for
   planning work or approving a project (use plan-goals-projects).
-allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 user-invocable: false
 ---
 

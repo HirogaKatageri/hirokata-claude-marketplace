@@ -10,7 +10,6 @@ description: >
   writes (guild:warehouse).
 user-invocable: true
 argument-hint: "[request]"
-allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), Bash(orca agent-context *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 ---
 
 # Plan goals and projects

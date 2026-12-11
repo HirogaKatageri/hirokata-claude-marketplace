@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.0.1] - 2026-12-11
+
+### Fixed
+- **The plugin passes the directory check.** The plugin directory accepts `allowed-tools` entries
+  other than `Read`, `Grep`, `Glob` and `LS` only from Verified organizations. The `allowed-tools`
+  line is removed from `plan-goals-projects`, `warehouse` and `validate`. Their tools still work,
+  but `tursodb`, `orca linear`, `awk`, `python3` and the Kumiai and Linear tools now ask for
+  permission the first time, unless the user allows them in their own settings.
+
 ## [12.0.0] - 2026-12-11
 
 ### Fixed

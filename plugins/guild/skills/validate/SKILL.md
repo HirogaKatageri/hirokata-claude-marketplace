@@ -8,7 +8,6 @@ description: >
   project uses (local, Kumiai or Linear), read-only, and reports every failure with the
   offending rows. Can also load a test fixture into a scratch board.
 user-invocable: true
-allowed-tools: Bash(tursodb *), Bash(awk *), Bash(python3 *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 ---
 
 # Validating the guild

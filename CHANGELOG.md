@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [`plugins/software-project/CHANGELOG.md`](plugins/software-project/CHANGELOG.md).
 
 ### Fixed
+- **Guild Plugin v12.0.1 — no `allowed-tools` in skills.** The plugin directory accepts only
+  `Read`, `Grep`, `Glob` and `LS` there from organizations that are not Verified, so the line is
+  removed from three guild skills. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v11.6.1 — the plugin follows the Claude Code plugin rules.** Two reference files no
   longer load as broken agents, every agent preloads the `guild:warehouse` skill it is told to use,
   paths to plugin files resolve from any project, and `guild:release` stops on a Linear board. The
