@@ -1,5 +1,18 @@
 # TursoDB gotchas — read before you type SQL
 
+**Contents**
+
+- 1. The statement splitter tears a string literal at a line-ending `;`
+- 2. `CAST(x'…' AS TEXT)` is byte-exact only for valid UTF-8
+- 3. `-m list` is pipe-separated, and free text contains pipes *and* newlines
+- 4. No `WITH RECURSIVE`
+- 5. No FTS5 — search with `LIKE`, and escape the wildcards
+- 6. Output-channel forgery: never interpolate free text into a structured format
+- 7. What is safe — verified on 0.7.2
+- 8. Scripts are not atomic, and `COMMIT` will commit anyway
+- 9a. The SQL itself must not pass through a `%`-interpreting layer
+- 9. Two engines — write to the intersection
+
 `tursodb` 0.7.2 at `~/.turso/tursodb`. Put it on PATH: `export PATH="$HOME/.turso:$PATH"`.
 
 Every trap below was **reproduced against the real binary**, and every one of them was

@@ -1,5 +1,18 @@
 # Setting up `tracing-subscriber`
 
+**Contents**
+
+- Features to enable
+- The registry and layers
+- One init, in `main`
+- `EnvFilter` and `RUST_LOG`
+- Text, pretty or JSON output
+- Different filters per layer
+- Changing the level at runtime
+- Subscribers in tests
+- Common mistakes
+- Checklist
+
 Spans and events do nothing until a **subscriber** collects them. This file shows how to
 build one in `main`, how filtering works, and how to get logs in tests. Targets
 `tracing-subscriber` 0.3.23 (December 2026). Check the project's `Cargo.lock` and its

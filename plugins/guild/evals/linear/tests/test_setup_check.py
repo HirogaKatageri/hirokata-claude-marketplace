@@ -388,13 +388,14 @@ class TestMessagesAreHeldWordForWord(SetupCase):
     """REQ-131: the exact words live in three files; the others point at them and do not copy them.
 
     The plan of this test says "the four files": linear.md, board-linear.md, check-in SKILL.md, shift SKILL.md.
-    REQ-131 and the design notes say only the check-in SKILL.md (Step 1.1), `linear-setup-check.py` and
+    REQ-131 and the design notes say only check-in Step 1.1 (now `references/setup.md`), `linear-setup-check.py` and
     `linear.md` 0.6 carry the words, and `board-linear.md` and `shift/SKILL.md` point at them. This test follows the
     requirement: the three carriers are checked word for word, the two others are checked to point and not to copy."""
 
     CARRIERS = {
         "linear.md 0.6": lambda: mock.section_text(mock.PAGE, "0.6"),
-        "skills/check-in/SKILL.md": lambda: mock.read(os.path.join(mock.SKILLS, "check-in", "SKILL.md")),
+        "skills/check-in/references/setup.md": lambda: mock.read(os.path.join(mock.SKILLS, "check-in", "references",
+                                                                              "setup.md")),
     }
     POINTERS = {
         "skills/check-in/references/board-linear.md": os.path.join(mock.SKILLS, "check-in", "references", "board-linear.md"),
@@ -419,9 +420,9 @@ class TestMessagesAreHeldWordForWord(SetupCase):
     def test_the_in_review_message_is_held_in_linear_md_0_6_check_in_step_1_1_and_the_script(self):
         script = load_setup_script().MESSAGES["in_review"]
         self.assertEqual(script, MSG["in_review"].replace("'In Review'", "'<status>'"))
-        # linear.md 0.6 quotes the <status> form; check-in SKILL.md and recipe 4.14 show the default name.
+        # linear.md 0.6 quotes the <status> form; check-in Step 1.1 (setup.md) and recipe 4.14 show the default name.
         self.assertIn(script, self.CARRIERS["linear.md 0.6"]())
-        self.assertIn(MSG["in_review"], self.CARRIERS["skills/check-in/SKILL.md"]())
+        self.assertIn(MSG["in_review"], self.CARRIERS["skills/check-in/references/setup.md"]())
         self.assertIn(MSG["in_review"], mock.section_text(mock.PAGE, "4.14"))
 
     def test_the_pointer_pages_point_at_the_carriers_and_do_not_copy_the_words(self):
@@ -439,7 +440,7 @@ class TestMessagesAreHeldWordForWord(SetupCase):
         self.assertIn("0.6", mock.read(self.POINTERS["skills/check-in/references/board-linear.md"]))
 
     def test_the_carriers_say_the_first_five_are_stops_and_the_sixth_is_not(self):
-        text = self.CARRIERS["skills/check-in/SKILL.md"]()
+        text = self.CARRIERS["skills/check-in/references/setup.md"]()
         self.assertIn("The first five are stops. The sixth is not a stop", text)
 
 

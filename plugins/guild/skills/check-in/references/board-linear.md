@@ -1,5 +1,37 @@
 # Board calls for the orchestrator, on Linear
 
+**Contents**
+
+  - The helper script
+- Roll up the status
+- Move comments
+- Set up and report (Steps 1.1 to 1.4)
+- Define (Step 2)
+- Read back
+- Project card
+- Propose, approve, send back
+  - Propose (Step 2.1)
+  - Approve (Step 3)
+- Start a run
+- Reset a plan
+- File an issue
+- Requirement stop
+- Link a fix plan
+- Review scope
+- Filing the merged findings
+- Close a review
+- After a Send back
+- Reopen for fixes
+- Close the documentation
+- Cancel work
+- Bring cancelled work back
+- Close or reopen an issue
+- Standing goal
+- Goals that may be complete (Step 7)
+- Wrap up (Step 8)
+- Shift (the calls of `guild:shift`)
+- Check the board
+
 The same writes and reads as `board-sql.md` and `board-kumiai.md`, as `orca linear` commands and
 Linear MCP tool calls, for `backend: linear`. Each heading here has the same name as the heading
 there, so a step that says "see `board-sql.md` § *Close a review*" means this page's *Close a review*

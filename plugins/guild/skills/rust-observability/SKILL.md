@@ -12,7 +12,7 @@ description: >
   "EnvFilter", "json logs", "opentelemetry rust", "otlp", "distributed tracing", "traceparent",
   "prometheus metrics rust", "metrics crate", "cardinality", "RED metrics", "redact secrets",
   "health check", "readiness probe".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust observability

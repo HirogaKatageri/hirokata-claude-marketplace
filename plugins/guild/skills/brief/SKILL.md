@@ -11,7 +11,6 @@ description: >
   check-in, and what to do next. It never starts a work session.
   Also reads a Linear board (`backend: linear`) through the helper script, and writes nothing there
   either.
-version: 7.0.0
 user-invocable: true
 ---
 
@@ -61,7 +60,7 @@ tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id 
 - **12** → do not run `brief.sql`. Say: "This board is at version 12 and needs the upgrades to
   version 13 and then 14. Run `/guild:check-in`, which offers them." Stop.
 - **11** → do not run `brief.sql`. Say: "This board is at version 11. It is upgraded to 12 by hand
-  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
+  (`upgrade-11-to-12.sh`, see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
   14." Stop.
 - **Below 11, or no such table** → say the board is old and `/guild:check-in` offers a fresh
   start. Stop.
@@ -70,7 +69,7 @@ tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id 
 Then run the checked-in script (on a version 13 board too). One script, one round trip:
 
 ```bash
-tursodb -q -m list .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/skills/brief/scripts/brief.sql"
+tursodb -q -m list .guild/guild.db < "${CLAUDE_SKILL_DIR}/scripts/brief.sql"
 ```
 
 - Free text goes through `json_object`, so one row is always one line. Never split a row on

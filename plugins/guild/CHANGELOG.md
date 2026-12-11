@@ -58,6 +58,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the `rust-backend` version table were re-checked on crates.io and did not change. Sources:
   the [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases), npm and crates.io.
 
+## [11.6.1] - 2026-12-11
+
+The plugin's files now follow the Claude Code plugin rules (the plugin manifest reference, the skills
+and subagents pages, and the Agent Skills best practices). No schema change, no contract change, nothing
+to upgrade. `claude plugin validate` passes with no warning on the agents.
+
+### Fixed
+- **Two reference files loaded as agents.** Claude Code loads every `.md` file under `agents/`,
+  subfolders included, so `agents/references/strategist-assurance.md` and `strategist-recruiting.md`
+  showed up as the agents `guild:references:strategist-*`, with no frontmatter and every tool. They
+  move to `skills/best-practices/references/`, and the strategist reads them by full path.
+- **Six agents were told to load a skill they could not load.** `developer`, `test-writer`,
+  `librarian`, `researcher`, `project-manager` and `strategist` had no `Skill` tool, so "load
+  `guild:warehouse`" did nothing. All nine agents now preload `guild:warehouse` with `skills:`.
+- **Paths that only worked from the plugin folder.** Links to `docs/...` and to other skills' files
+  were read from the user's project. They now start with `${CLAUDE_PLUGIN_ROOT}`, and a skill names
+  its own files with `${CLAUDE_SKILL_DIR}`. The validate skill reads `docs/expectations*.md` this way.
+- **Release had no stop for Linear.** On `backend: linear` (or any unknown backend) `guild:release`
+  now stops before any step, and says that release works on the local board and Kumiai only.
+- **`docs/migration-v12-1.md` is renamed `docs/migration-v11-3.md`.** It describes plugin 11.3.0.
+
+### Changed
+- **Long skills keep their detail in reference files** (the 500-line limit of a `SKILL.md`):
+  - `check-in` (931 to 437 lines): Step 1.1 moves to `references/setup.md`, Steps 2 and 3 to
+    `define-and-approve.md`, Step 4 to `execute.md`, Steps 5.1 to 5.3 to `review.md`, Steps 7 and 8
+    to `goals-and-wrap-up.md`, and dropped work to `cancel.md`. Each step keeps its heading and a
+    short summary that says which file to read. The text moved word for word.
+  - `svelte-core`, `svelte-advanced` and `svelte-build-deploy` move markup details, hooks and remote
+    functions, and form actions into `references/`.
+- **Every reference file over 100 lines starts with a contents list** (59 files).
+- **Helper skills are hidden from the `/` menu** with `user-invocable: false`: `rust-*`, `svelte-core`,
+  `svelte-advanced`, `svelte-build-deploy`, `review-lenses`, `warehouse` and `best-practices`. Claude
+  still loads them.
+- **Each agent description has an `<example>` block.**
+- **The undocumented `version:` field is removed from every `SKILL.md`.** The plugin version lives in
+  `plugin.json` only.
+- `comprehensive-review` describes itself in the third person like the other skills.
+- The plugin description is shorter, and the README shows the install line.
+- `linear-recipe-check.py` and the dashboard scripts are executable. The recipe check also reads the
+  Linear text of the new check-in reference files, and the tests follow the moved text.
+
 ## [11.6.0] - 2026-12-10
 
 **The guild gets a third backend: Linear.** This is a minor release. `backend: linear` sits next to
@@ -332,7 +373,7 @@ local schema stays at version 13 and `schema.sql` is unchanged, because no table
 The plugin follows the Kumiai guild contract 4.0.0 and adds the `cancelled` status. The local board
 goes from schema version 12 to 13 (the plugin version, 11.3.0, and the schema version, 13, differ on
 purpose: the schema version moves only when the board's tables change). Migration note:
-[`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+[`docs/migration-v11-3.md`](docs/migration-v11-3.md).
 
 ### Breaking
 - **The plugin refuses a Kumiai 3.x server.** The gate accepts contract 4.x only. With an older
@@ -345,7 +386,7 @@ purpose: the schema version moves only when the board's tables change). Migratio
   `[DROPPED]` prefix, or of leaving it open, is gone from every skill and agent.
 - **Work dropped with the old `[DROPPED]` prefix is live work after the upgrade.** Cancel it with a
   reason and take the prefix off: see *After the upgrade: work dropped with `[DROPPED]`* in
-  [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+  [`docs/migration-v11-3.md`](docs/migration-v11-3.md).
 - **Goals close by themselves.** A goal is closed by the board when every project is done or
   cancelled, at least one is done and every done project is documented, unless the goal's
   `auto_close` is false (a standing goal). Before, only a person closed a goal.

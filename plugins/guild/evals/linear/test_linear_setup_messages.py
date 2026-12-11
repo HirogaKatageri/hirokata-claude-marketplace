@@ -1,7 +1,7 @@
 """The seven setup messages of the check-in skill equal the `MESSAGES` of `linear-setup-check.py`, word for word
 (PROJ-020, REQ-128 criterion 10).
 
-Step 1.1 of `skills/check-in/SKILL.md` (the `backend: linear` branch) lists seven messages as numbered items 1
+Step 1.1 of the check-in skill, kept in `skills/check-in/references/setup.md` (the `backend: linear` branch), lists seven messages as numbered items 1
 to 7, each in backticks after a colon. The script holds the same words in `MESSAGES`. The skill says "the
 words below are the same as its messages", and nothing else held it. This test does.
 
@@ -34,7 +34,7 @@ import unittest
 import linear_test_guard as guard
 
 SKILL_PATH = os.environ.get("LINEAR_TEST_CHECKIN_SKILL") or os.path.join(guard.PLUGIN, "skills", "check-in",
-                                                                         "SKILL.md")
+                                                                         "references", "setup.md")
 
 # The numbered item of the skill, and the key of `MESSAGES` that holds its words.
 ITEM_TO_KEY = {1: "a", 2: "b", 3: "c", 4: "d", 5: "f", 6: "e", 7: "in_review"}

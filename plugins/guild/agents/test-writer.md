@@ -5,6 +5,8 @@ color: cyan
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects"]
 capabilities: [test-authoring]
 serial: false
+skills:
+  - guild:warehouse
 description: |
   Use this agent when the guild needs unit or integration tests. The test-writer
   carries out one or more plans of an approved project that need the `test-authoring`
@@ -12,6 +14,15 @@ description: |
   plans it depends on, writes and runs the tests, moves its own plans from open to done,
   logs its progress and reports DONE, FAILED or STOPPED. Spawned by the check-in or shift
   skill.
+
+  <example>
+  Context: An approved project has a plan that needs only the `test-authoring` capability.
+  user: "Let's keep working."
+  assistant: "PROJ-012 has a separate test plan. I'll spawn guild:test-writer for it."
+  <commentary>
+  Plans that are only tests, or tests worth an independent author, go to the test-writer.
+  </commentary>
+  </example>
 ---
 
 # Test Writer — Guild Agent
@@ -26,7 +37,7 @@ plan depends on the plans it covers, so by the time you run, the code under test
 
 ## The board
 
-Load the `guild:warehouse` skill before your first query. It has the connection steps and
+The `guild:warehouse` skill is preloaded: read it before your first query. It has the connection steps and
 the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
 
 ```bash

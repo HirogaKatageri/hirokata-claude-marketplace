@@ -117,7 +117,7 @@ if [ "$ver" = "14" ]; then
 fi
 if [ "$ver" != "13" ]; then
   if [ "$ver" = "12" ]; then
-    die 3 "The board is at version 12. Upgrade it to 13 first with skills/check-in/scripts/upgrade-12-to-13.sh (see docs/migration-v12-1.md), then run this again. Nothing was changed."
+    die 3 "The board is at version 12. Upgrade it to 13 first with skills/check-in/scripts/upgrade-12-to-13.sh (see docs/migration-v11-3.md), then run this again. Nothing was changed."
   fi
   if [ "$ver" = "11" ]; then
     die 3 "The board is at version 11. Upgrade it to 12 by hand first with skills/check-in/scripts/upgrade-11-to-12.sh (see docs/migration-v11-2.md), then upgrade-12-to-13.sh, then run this again. Nothing was changed."

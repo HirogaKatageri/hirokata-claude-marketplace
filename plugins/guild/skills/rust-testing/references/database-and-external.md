@@ -1,5 +1,14 @@
 # Database and External Service Tests
 
+**Contents**
+
+- Pick the right level
+- sqlx: `#[sqlx::test]`
+- testcontainers
+- wiremock: fake HTTP services
+- Do / don't
+- Checklist
+
 Tests for code that talks to a real database or to an HTTP service you do not own.
 
 Checked against `sqlx` 0.9.1, `testcontainers` 0.28.0, `testcontainers-modules` 0.15.0 and

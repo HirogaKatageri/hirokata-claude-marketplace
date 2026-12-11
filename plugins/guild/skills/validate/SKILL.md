@@ -11,14 +11,13 @@ description: >
   Reports every failure with the offending rows.
   On `backend: linear` it runs the helper script's checks over Linear rows, read-only, and lists
   what Linear cannot check.
-version: 2.0.0
 user-invocable: true
 allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), Bash(python3 *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 ---
 
 # Validating the guild
 
-`docs/expectations.md` is the specification. Every expectation in it is a SQL assertion (or a
+`${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` is the specification. Every expectation in it is a SQL assertion (or a
 short shell check) that prints **nothing when the board is healthy** and prints the offending
 rows when it is not. This skill runs them and reports what holds.
 
@@ -49,7 +48,7 @@ scratch file.
 | `dashboard` | `D1`, `D2` (section 7) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
-`reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12`, `version-13` (`docs/expectations-fixtures.md`).
+`reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12`, `version-13` (`${CLAUDE_PLUGIN_ROOT}/docs/expectations-fixtures.md`).
 The fixture `upgrade-gap` is in that file too, but it is a G11 walk-through, not a board to load
 here: `evals/board/upgrade-check.sh` covers it.
 
@@ -74,7 +73,7 @@ returns nothing on a healthy board):
 **Some assertions are local only.** The rows marked "Local only" above, and the done-plan exemption in G6
 (a done plan of a project that was approved before is not out of turn), run on the local board and are
 not in the Kumiai list. On Kumiai, `check_invariants` does not run them, so `validate` on a Kumiai board reports
-them as **not checked on Kumiai** and never as passed. Their detail is in `docs/expectations.md`
+them as **not checked on Kumiai** and never as passed. Their detail is in `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`
 (*Two version numbers, kept apart*).
 
 **Cancelled work is legal.** It is not held to the rules of work that runs: a cancelled plan needs no
@@ -118,7 +117,7 @@ Notes on the blocks:
 - **Never cut a result on `|`.** Board text carries pipes and newlines.
 - A version 12 or 13 board fails `G2` (`schema-version`): it needs the upgrade to version 14
   (`upgrade-12-to-13.sh` and then `upgrade-13-to-14.sh`, or the second alone), which `guild:check-in`
-  offers (a version 11 board is upgraded to 12 by hand first, see `docs/migration-v11-2.md`). Do not
+  offers (a version 11 board is upgraded to 12 by hand first, see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`). Do not
   report the other results as a clean board. On the live board `validate` never runs an upgrade: to
   try one, copy `.guild` to a scratch folder and run the upgrade script from inside that folder (the
   script works on the `.guild/guild.db` of the folder it is run in, and takes no argument).
@@ -135,7 +134,7 @@ Notes on the blocks:
    `event` row.
 2. **Say which file will be written before loading it.** It is the one path here that writes.
 3. Apply the schema, then the seed (none for `empty`). The seed is the first `sql` block under
-   `## <name>` in `docs/expectations-fixtures.md`:
+   `## <name>` in `${CLAUDE_PLUGIN_ROOT}/docs/expectations-fixtures.md`:
 
    ````bash
    DB=$(mktemp -d)/fixture.db
@@ -235,15 +234,15 @@ Load `guild:warehouse` → `references/linear.md` (0.1 to 0.6, 1.8, 4.22 and 4.2
 
 | Invocation | What runs on Linear |
 |---|---|
-| `validate` | The global invariants (`G1` to `G11`) of `docs/expectations-linear.md`: print the lists of the `G` ids of the script's `breaches`. Say which ones the document marks as not checked |
-| `validate <process>` | The globals, then the ids that the coverage table of `docs/expectations-linear.md` marks as run on Linear for that process (`helper script`, or `skill (file or git)`). A process or an id that the document does not list as run on Linear is reported as **not checked on Linear**, never guessed |
+| `validate` | The global invariants (`G1` to `G11`) of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`: print the lists of the `G` ids of the script's `breaches`. Say which ones the document marks as not checked |
+| `validate <process>` | The globals, then the ids that the coverage table of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md` marks as run on Linear for that process (`helper script`, or `skill (file or git)`). A process or an id that the document does not list as run on Linear is reported as **not checked on Linear**, never guessed |
 | `validate --fixture <name>` | **Not on Linear:** a fixture loads into a scratch local file, never into a Linear team. Say so and stop, or run it on the local board when the user asks |
 
 The script runs every group of checks on every run. The skill prints the groups that the invocation
 asks for, and says which groups it left out.
 
 **File and git checks.** `S6`, `S.clean-tree`, `D1` and `D2` read git and files, so run them yourself
-from the project directory, as on Kumiai (the blocks of `docs/expectations.md`). `S6` has no event to
+from the project directory, as on Kumiai (the blocks of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`). `S6` has no event to
 read its branch from: take the branch from the `branch` field of the newest `fact:shift-start`
 comment (`linear.md` 4.21, read with `list_comments` on each Initiative of the guild; the newest comment
 by its time wins), and run the lines of the block that follow its `branch=` line. Any person who can
@@ -262,7 +261,7 @@ reads SQL views or the database are **not checked on Linear**.
 **The report.** Name the target (the team key, and the Initiative or Project scope that was read) and
 say `READ-ONLY` first, as in "Reporting" above. Print every breach verbatim as `[breach, row key,
 detail]`, grouped by id, with one line saying what it means and what closes it. The meaning and the
-closing step are in `docs/expectations-linear.md` under the breach name: read them there, do not
+closing step are in `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md` under the breach name: read them there, do not
 retype them here. Row keys are Linear identifiers. Never turn a failure into a count. A project that
 the owner is reviewing (`for-human-review`, the Project status `In Review`, seen on 2026-12-10) is a breach only when a
 check says it is unsound, and validate never moves it. A board with no goal, no project or only draft
@@ -278,17 +277,17 @@ green is never read as proof. It names at least:
 - whether the owner really decided;
 - whether the roster covers a plan.
 
-The complete list is the coverage table of `docs/expectations-linear.md`, and the `not_checked` list of
+The complete list is the coverage table of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`, and the `not_checked` list of
 the script's output. This page points to them and does not retype them.
 
 ## Rules
 
 - Read-only unless `--fixture`, and the report says which it was.
-- The doc is the source. To fix a wrong assertion, fix `docs/expectations.md`, not this file.
+- The doc is the source. To fix a wrong assertion, fix `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`, not this file.
 - Never write the board to make an assertion pass. Report the breach. Repairing it is the user's
   decision.
 - Any output is a failure. Check the output, not the exit code.
 - On Linear the same rules hold, with no new rule: read-only on every path; the doc is the source, so
-  fix a wrong assertion in `docs/expectations-linear.md`, not in this file; never write Linear to make
+  fix a wrong assertion in `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`, not in this file; never write Linear to make
   an assertion pass; any printed row is a failure; and the empty output of a healthy board still
   shows the "Not checked on Linear" list.

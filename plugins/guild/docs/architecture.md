@@ -1,10 +1,10 @@
 # Guild — Architecture
 
-**Status:** current (local board schema version 14, plugin version 11.6.0)
+**Status:** current (local board schema version 14, plugin version 11.6.1)
 **Companion to:** [`expectations.md`](./expectations.md) (the rules as SQL assertions),
 [`../schema.sql`](../schema.sql) (the tool), [`migration-v11.md`](./migration-v11.md) (version 10 to 11, a fresh start) and
 [`migration-v11-2.md`](./migration-v11-2.md) (schema 11 to 12, the board upgrade) and
-[`migration-v12-1.md`](./migration-v12-1.md) (schema 12 to 13, plugin 11.3.0) and
+[`migration-v11-3.md`](./migration-v11-3.md) (schema 12 to 13, plugin 11.3.0) and
 [`migration-v11-4.md`](./migration-v11-4.md) (plugin 11.4.0, the Kumiai 4.1 status `for-human-review`, no upgrade) and
 [`migration-v11-5.md`](./migration-v11-5.md) (schema 13 to 14, plugin 11.5.0, a cancel closes the issues of the cancelled work) and
 [`migration-v11-6.md`](./migration-v11-6.md) (plugin 11.6.0, the Linear backend, no schema change) and
@@ -20,7 +20,7 @@ engine, as CHECK constraints, views and triggers, so a member that forgets a ste
 a rule that the engine holds. On Linear there is no engine: the rules become checks that report a
 breach (section 4.1).
 
-The schema version (14) and the plugin version (11.6.0) differ on purpose: the plugin version moves
+The schema version (14) and the plugin version (11.6.1) differ on purpose: the plugin version moves
 with every release, the schema version moves only when the tables of the board change. Schema 12
 removed the test-area tables of version 11. Schema 13 adds the `cancelled` status and the goal
 switch `auto_close`. Schema 14 adds no table: it adds the rule that a cancel closes the issues of the cancelled work, and the guarded close and reopen of an issue. The guild does not plan, write or ask for tests that
@@ -210,7 +210,8 @@ before that upgrade.
 plugins/guild/
 ├── .mcp.json               # two MCP servers: kumiai and linear
 ├── schema.sql              # THE TOOL (local board only), with the rules in its header
-├── agents/                 # the roster. Frontmatter (name, model, capabilities, serial) IS the roster
+├── agents/                 # the roster, and only agent files: Claude Code loads every .md here, subfolders too.
+│                           # Frontmatter (name, model, capabilities, serial) IS the roster
 ├── skills/
 │   ├── warehouse/          # the guide to the board. Every member loads this first
 │   │   ├── references/linear.md      # the Linear guide: keys, tool split, status words, recipes
@@ -219,9 +220,9 @@ plugins/guild/
 │   ├── shift/  new-goal/  brief/  dashboard/  validate/
 │   ├── review-lenses/      # the reviewer's procedure and six lenses
 │   ├── release/  comprehensive-review/  verify-and-fix/  create-workflow/
-│   ├── best-practices/     # craft pages, one per agent
+│   ├── best-practices/     # craft pages, one per agent, and the strategist's assurance and recruiting pages
 │   └── svelte-*/           # specialist reference skills
-├── docs/                   # this file, expectations.md, expectations-fixtures.md, expectations-linear.md, and the migration notes: migration-v11.md, migration-v11-2.md, migration-v12-1.md, migration-v11-4.md, migration-v11-5.md, migration-v11-6.md
+├── docs/                   # this file, expectations.md, expectations-fixtures.md, expectations-linear.md, and the migration notes: migration-v11.md, migration-v11-2.md, migration-v11-3.md, migration-v11-4.md, migration-v11-5.md, migration-v11-6.md
 └── evals/                  # trigger, behaviour and board checks; board/schema-check.sh and upgrade-check.sh are free; linear/ holds the free Linear tests
 ```
 

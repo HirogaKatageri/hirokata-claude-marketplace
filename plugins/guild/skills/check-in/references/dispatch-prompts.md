@@ -1,5 +1,19 @@
 # Dispatch prompts
 
+**Contents**
+
+- Shared header — put this first in every prompt
+- Shared header on Kumiai — replaces the board paragraph
+- Shared header on Linear: replaces the board paragraph
+- Project-manager — *projects* (a goal without projects)
+- Project-manager — *requirements* (a draft project without requirements)
+- Strategist — *plans* (a draft project whose requirements have no plans)
+- Strategist — *revise* (the user asked for changes, or a plan has no capability)
+- Strategist — *fix* (review findings to repair)
+- Builder — *build* (one or more plans of an approved project)
+- Reviewer — *review* (a finished project)
+- Librarian — *document* (a reviewed project)
+
 The prompt for every agent check-in and shift spawn. Fill the `{braces}`. Keep the shared
 header on every prompt: it keeps an agent on the right board and out of your status columns.
 

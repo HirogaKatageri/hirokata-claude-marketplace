@@ -55,6 +55,9 @@ def scanned_files(page=None):
         files["agents/" + os.path.basename(path)] = path
     for path in sorted(glob.glob(os.path.join(mock.SKILLS, "*", "SKILL.md"))):
         files["skills/%s/SKILL.md" % os.path.basename(os.path.dirname(path))] = path
+    # The parts of the check-in skill kept in its references/ folder are read like its SKILL.md.
+    for name in ("setup.md", "define-and-approve.md", "execute.md", "review.md", "goals-and-wrap-up.md", "cancel.md"):
+        files["skills/check-in/references/" + name] = os.path.join(mock.SKILLS, "check-in", "references", name)
     return files
 
 

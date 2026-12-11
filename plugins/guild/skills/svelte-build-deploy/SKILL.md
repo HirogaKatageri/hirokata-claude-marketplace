@@ -10,7 +10,7 @@ description: >
   working on any SvelteKit route, server module, or build configuration.
   Trigger phrases include "sveltekit routing", "+page", "+server", "load
   function", "form actions", "sveltekit adapter", "svelte deploy".
-version: 2.0.3
+user-invocable: false
 ---
 
 # SvelteKit — Build & Deploy
@@ -281,62 +281,7 @@ Inside server code, `import { getRequestEvent } from '$app/server'` lets shared 
 
 ## Form Actions
 
-Server-side mutations triggered by `<form>` submissions. Defined in `+page.server.ts`. Form actions are feature-complete and fully supported (new framework work goes into remote functions, which are still experimental):
-
-```ts
-// +page.server.ts
-import { fail, redirect } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async ({ locals }) => ({
-  user: locals.user
-});
-
-export const actions: Actions = {
-  login: async ({ request, cookies }) => {
-    const data = await request.formData();
-    const email = String(data.get('email') ?? '');
-    if (!email) return fail(400, { email, missing: true });
-
-    cookies.set('session', await login(email)); // path defaults to '/'
-    redirect(303, '/dashboard');
-  },
-
-  logout: async ({ cookies }) => {
-    cookies.delete('session', { path: '/' });
-    redirect(303, '/');
-  }
-};
-```
-
-```svelte
-<!-- +page.svelte -->
-<script lang="ts">
-  import type { PageProps } from './$types';
-  import { enhance } from '$app/forms';
-  let { form }: PageProps = $props();
-</script>
-
-<form method="POST" action="?/login" use:enhance>
-  <input name="email" value={form?.email ?? ''} />
-  {#if form?.missing}<p>Email required</p>{/if}
-  <button>Sign in</button>
-</form>
-
-<form method="POST" action="?/logout" use:enhance>
-  <button>Log out</button>
-</form>
-```
-
-- Use `fail(status, data)` for validation errors — keeps user input around as the `form` prop. The enhanced response uses the `fail()` status code.
-- `redirect(303, ...)` after a successful POST follows PRG.
-- A route has either one `default` action or named actions (`action="?/name"`), not both.
-- `use:enhance` upgrades to fetch+JS but degrades gracefully without it. A form that posts to an action on **another page** now navigates to that page; pass `update({ navigate: false })` in the enhance callback to stay on the current page.
-- `update()` options: `reset`, `refreshAll`, `navigate` (`invalidateAll` is a deprecated alias).
-- `ActionResult` and `SubmitFunction` types are imported from `$app/forms`.
-- `handle` runs before the action but not again before the follow-up `load` — update `event.locals` when an action changes auth cookies.
-
-For type-safe RPC-style mutations, see remote functions in `svelte-advanced` (experimental).
+Before you write an `actions` export in `+page.server.ts` or a `<form method="POST">`, **read `references/form-actions.md`**. It covers default and named actions, validation with `fail`, `redirect`, `use:enhance` and reading `form` in the page.
 
 ## Page Options
 

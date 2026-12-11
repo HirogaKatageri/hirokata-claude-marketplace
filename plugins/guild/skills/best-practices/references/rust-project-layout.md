@@ -1,5 +1,18 @@
 # Rust — Project Layout
 
+**Contents**
+
+- 1. One crate or a workspace?
+- 2. Single package: library plus thin binary
+- 3. Workspace layout
+- 4. Cargo features
+- 5. MSRV: `rust-version`
+- 6. `rust-toolchain.toml`
+- 7. `Cargo.lock` policy
+- 8. Other files at the root
+- 9. Do / Don't
+- 10. Checklist
+
 How to lay out crates and workspaces, split library from binary, design Cargo features, set the minimum supported Rust version (MSRV), pin the toolchain and handle `Cargo.lock`.
 
 The existing layout wins. Do not move crates, rename packages or restructure a workspace unless the plan asks. Reason: moves break imports, CI paths, Docker files and other people's open branches.

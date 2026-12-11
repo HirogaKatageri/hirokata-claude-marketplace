@@ -1,5 +1,19 @@
 # Investigation and Solution Proposal Reference
 
+**Contents**
+
+- Phase 2: Investigation (US-3)
+  - Source Query Order
+  - How to Query Each Source
+  - Per-Source Status Vocabulary
+  - Findings Report
+  - Edge Cases
+- Phase 3: Solution Proposal (US-4)
+  - Root Cause Identified — Code-Fixable
+  - Root Cause Unclear
+  - Infrastructure-Related Fix
+  - User Selection Handling
+
 This reference covers Phase 2 (investigate configured sources and report findings) and Phase 3 (present ranked solution options or escalate). It is read mid-flow after Phase 1 has produced the error artifact and the Guide Schema fields have been parsed from CLAUDE.md.
 
 **Inputs received:**

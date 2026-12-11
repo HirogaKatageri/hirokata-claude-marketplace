@@ -8,7 +8,6 @@ description: >
   scripts, shell scripts, Makefiles, etc.). Interactively gathers goals and
   configuration, suggests file names, job names, and step names, then generates
   a complete ready-to-use workflow file.
-version: 1.0.0
 user-invocable: true
 ---
 

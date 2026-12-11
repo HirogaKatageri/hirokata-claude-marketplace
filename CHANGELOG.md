@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Guild Plugin v11.6.1 — the plugin follows the Claude Code plugin rules.** Two reference files no
+  longer load as broken agents, every agent preloads the `guild:warehouse` skill it is told to use,
+  paths to plugin files resolve from any project, and `guild:release` stops on a Linear board. The
+  long skills (check-in, svelte-core, svelte-advanced, svelte-build-deploy) keep their detail in
+  reference files, long reference files start with a contents list, and the helper skills are hidden
+  from the `/` menu. No schema change, nothing to upgrade. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Added
 - **Guild Plugin v11.6.0 — the Linear backend (`backend: linear`).** The guild board can now be a
   Linear team, kept in Linear itself, next to the local board and Kumiai. The guild works through
@@ -52,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and refuses 3.x. A local board at schema 12 is upgraded with `upgrade-12-to-13.sh`, which backs
   it up first. Detail and the breaking points are in
   [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
-  [`plugins/guild/docs/migration-v12-1.md`](plugins/guild/docs/migration-v12-1.md).
+  [`plugins/guild/docs/migration-v11-3.md`](plugins/guild/docs/migration-v11-3.md).
 - **Guild Plugin v11.1.0 — the Kumiai backend returns.** `backend: kumiai` runs every guild 11 skill
   against the Kumiai server (contract 3.0.0): check-in, shift, brief, dashboard, new-goal, release
   and qa. The plugin ships the `kumiai` MCP server. The user still approves a project once; builders

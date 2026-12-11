@@ -7,7 +7,6 @@ description: >
   "svelte env check", "check src/env.ts", "migrate $env to $app/env", or any
   phrase asking to audit or validate SvelteKit environment variable usage
   patterns (SvelteKit 3 `src/env.ts` + `$app/env/*`, or SvelteKit 2 `$env/*`).
-version: 2.0.1
 user-invocable: true
 ---
 

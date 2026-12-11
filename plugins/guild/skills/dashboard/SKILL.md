@@ -8,7 +8,6 @@ description: >
   text. Queries the warehouse and writes the self-contained .guild/dashboard.html, then
   opens it — and can optionally publish it as a shareable Artifact link.
   On `backend: linear` the rows come from Linear through the helper script, read-only.
-version: 7.0.0
 user-invocable: true
 ---
 
@@ -61,7 +60,7 @@ tursodb -q -m list .guild/guild.db "SELECT version FROM schema_version WHERE id 
   then 14. Run `/guild:check-in`, which offers them." It does not run `dashboard.sql` on a version
   12 board.
 - **11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
-  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
+  (`upgrade-11-to-12.sh`, see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to
   14." It does not run `dashboard.sql` on a version 11 board.
 - **Below 11, or no such table** → stop and say the board is old and `/guild:check-in` offers a
   fresh start.
@@ -76,7 +75,7 @@ escaping **inside the engine**, before the value ever touches a shell:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
-tursodb -q -m list .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard.sql" \
+tursodb -q -m list .guild/guild.db < "${CLAUDE_SKILL_DIR}/scripts/dashboard.sql" \
   > /tmp/guild-data.json
 ```
 
@@ -141,7 +140,7 @@ A call that fails stops the build and is reported: never save an empty file for 
 page would show a board that lost a key. Then:
 
 ```bash
-python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard-kumiai.py" /tmp/guild-dash \
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/dashboard-kumiai.py" /tmp/guild-dash \
   > /tmp/guild-data.json
 grep -c '<' /tmp/guild-data.json      # must be 0
 ```
@@ -191,7 +190,7 @@ that exits with an error stops the build and is reported: never save an empty fi
 page would show a board that lost a key. Then:
 
 ```bash
-python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard-linear.py" /tmp/guild-dash-linear \
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/dashboard-linear.py" /tmp/guild-dash-linear \
   > /tmp/guild-data.json
 grep -c '<' /tmp/guild-data.json      # must be 0
 ```

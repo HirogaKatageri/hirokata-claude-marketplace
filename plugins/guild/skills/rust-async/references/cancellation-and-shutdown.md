@@ -1,5 +1,17 @@
 # Cancellation, timeouts and graceful shutdown
 
+**Contents**
+
+- 1. How cancellation works in Rust
+- 2. Cancellation safety
+- 3. Timeouts
+- 4. CancellationToken
+- 5. TaskTracker
+- 6. Signals
+- 7. Graceful shutdown, end to end
+- 8. Drop and async cleanup
+- Checklist
+
 Versions checked December 2026: tokio 1.54.1, tokio-util 0.7.20. `CancellationToken`
 comes from `tokio-util` with default features. `TaskTracker` also needs the `rt` feature:
 `tokio-util = { version = "0.7", features = ["rt"] }`. Check the project's `Cargo.lock`.

@@ -1,5 +1,16 @@
 # Rust — Best Practices
 
+**Contents**
+
+- 1. Supported versions
+- 2. Core rules
+- 3. Most common mistakes
+- 4. Documentation (rustdoc)
+- 5. Senior review checklist
+- 6. Where other topics live
+- 7. Index of the pages for this topic
+- 8. Finish checklist
+
 The project's own conventions and the approved plans take precedence over everything on this page.
 
 Cross-cutting rules for Rust backend services, command-line tools and internal tooling: public API shape, lints and formatting, workspace layout, dependencies, performance and outdated patterns. This page holds the core rules and the senior review checklist. The sibling pages listed in section 7 hold the detail.

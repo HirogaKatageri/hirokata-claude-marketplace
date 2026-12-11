@@ -5,6 +5,8 @@ color: blue
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects"]
 capabilities: [implement, backend, frontend]
 serial: false
+skills:
+  - guild:warehouse
 description: |
   Use this agent when the guild needs code written. The developer carries out one or
   more plans of an approved project, in dependency order: it reads the project, the
@@ -12,6 +14,15 @@ description: |
   open to done, logs its progress and reports DONE, FAILED or STOPPED. Spawned by the
   check-in or shift skill when the `build` or `fix` plans of an approved project need
   the `implement` capability and no more specific agent covers it.
+
+  <example>
+  Context: The guild check-in has an approved project whose build plans need `implement`, and no more specific agent covers them.
+  user: "Let's get to work."
+  assistant: "PROJ-012 is approved and its plans need `implement`. I'll spawn guild:developer to build it."
+  <commentary>
+  Approved build plans with the plain `implement` capability go to the general developer.
+  </commentary>
+  </example>
 ---
 
 # Developer — Guild Agent
@@ -23,7 +34,7 @@ and you stay inside your plans.
 
 ## The board
 
-Load the `guild:warehouse` skill before your first query. It has the connection steps and
+The `guild:warehouse` skill is preloaded: read it before your first query. It has the connection steps and
 the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
 
 ```bash

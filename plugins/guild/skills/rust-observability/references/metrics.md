@@ -1,5 +1,18 @@
 # Metrics
 
+**Contents**
+
+- The three instrument types
+- The `metrics` facade
+- Prometheus exporter
+- OpenTelemetry metrics
+- Naming
+- Labels and cardinality
+- RED and USE, in plain words
+- Where to record
+- Testing
+- Checklist
+
 Logs and traces tell you about one request. **Metrics** are numbers added up over time:
 requests per second, error rate, latency percentiles, queue depth. They are cheap to store,
 fast to query, and they are what alerts should be built on.

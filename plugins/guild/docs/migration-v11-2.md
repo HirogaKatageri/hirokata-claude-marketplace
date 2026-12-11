@@ -25,7 +25,7 @@ So the two numbers differ, and that is correct. Plugin 11.2.0 needs a board at s
 
 **Since guild 11.3.0 the upgrade from 11 to 12 is run by hand only.** Check-in and a shift stop on a
 version 11 board and name the script. They no longer offer it or run it. Then run `upgrade-12-to-13.sh`
-(check-in offers it, and a shift runs it, see [`migration-v12-1.md`](./migration-v12-1.md)).
+(check-in offers it, and a shift runs it, see [`migration-v11-3.md`](./migration-v11-3.md)).
 New-goal, brief and dashboard also stop with a message. None of them reads a table that no longer
 exists.
 

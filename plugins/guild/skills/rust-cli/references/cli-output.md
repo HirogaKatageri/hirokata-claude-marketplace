@@ -1,5 +1,15 @@
 # CLI output
 
+**Contents**
+
+- Exit codes
+- Errors for humans
+- stdout vs stderr
+- Human vs machine output
+- Colors and NO_COLOR
+- Progress bars and spinners
+- Checklist
+
 How a command-line program reports results: exit codes, error messages, which stream gets
 what, output for people and for scripts, colors and progress. For stdin, prompts, Ctrl-C and
 config files, see `cli-input-and-environment.md`.

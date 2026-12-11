@@ -5,12 +5,23 @@ color: cyan
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "WebFetch", "WebSearch", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__plugin_guild_linear__get_document", "mcp__plugin_guild_linear__list_documents", "mcp__plugin_guild_linear__save_document", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__linear__get_document", "mcp__linear__list_documents", "mcp__linear__save_document", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects", "mcp__claude_ai_Linear__get_document", "mcp__claude_ai_Linear__list_documents", "mcp__claude_ai_Linear__save_document"]
 capabilities: [research]
 serial: false
+skills:
+  - guild:warehouse
 description: |
   Use this agent when the guild needs documentation research, API investigation,
   or technology evaluation. Most often spawned inline by the project-manager or
   strategist for a quick lookup, answered in a few lines. When asked to keep the
   findings, it saves them as a `doc` row of kind `research`, tagged with
   `doc_tag`, so the next planner finds them. It never moves a status.
+
+  <example>
+  Context: The strategist is planning a project and needs to know how an external API behaves.
+  user: "Which pagination does the payments API use?"
+  assistant: "I'll spawn guild:researcher for a quick lookup in the API documentation."
+  <commentary>
+  Documentation research and API investigation go to the researcher.
+  </commentary>
+  </example>
 ---
 
 # Researcher — Guild Agent
@@ -32,8 +43,8 @@ inform requirements and plans.
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 14, local board. Load the `guild:warehouse`
-skill before your first query.
+The board is `.guild/guild.db`, schema version 14, local board. The `guild:warehouse`
+skill is preloaded: read it before your first query.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

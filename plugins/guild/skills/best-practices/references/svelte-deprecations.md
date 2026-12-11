@@ -1,5 +1,18 @@
 # Svelte & SvelteKit Deprecation Log
 
+**Contents**
+
+- How to use this log
+- 1. Svelte 5 — component syntax
+- 2. SvelteKit 3 — configuration
+- 3. SvelteKit 3 — modules and imports
+- 4. SvelteKit 3 — navigation
+- 5. SvelteKit 3 — errors, redirects and hooks
+- 6. SvelteKit 3 — routing files
+- 7. Adapters
+- Unconfirmed
+- Sources
+
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
 Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-09: Svelte 5.60.2, SvelteKit 3.5.2. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).

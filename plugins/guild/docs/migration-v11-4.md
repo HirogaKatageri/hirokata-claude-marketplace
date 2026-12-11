@@ -79,7 +79,7 @@ is always `done`.
 - **Kumiai board:** the server holds the board. Use a 4.1.0 or later server if you want the status.
   There is no data step. A workspace that already has projects needs no change.
 - Plugin version (11.4.0) and schema version (13) differ on purpose: the schema version moves only
-  when a table changes. See [`migration-v12-1.md`](./migration-v12-1.md).
+  when a table changes. See [`migration-v11-3.md`](./migration-v11-3.md).
 
 ## An older guild plugin on a 4.1 server
 

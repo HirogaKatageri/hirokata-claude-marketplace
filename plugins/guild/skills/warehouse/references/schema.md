@@ -1,5 +1,13 @@
 # The warehouse, room by room
 
+**Contents**
+
+- Bookkeeping
+- Direction and work
+- Records
+- The library
+- Views that must always be empty
+
 Schema version 14. The file is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. It is the source of truth:
 this page says what each table is for and what the database promises.
 
@@ -18,10 +26,10 @@ approval and no agent pin.
 ## Bookkeeping
 
 - `schema_version` has one row. A board at 13 is upgraded to 14 by
-  `skills/check-in/scripts/upgrade-13-to-14.sh` (see `docs/migration-v11-5.md`), a board at 12 is
-  upgraded to 13 by `skills/check-in/scripts/upgrade-12-to-13.sh` (see `docs/migration-v12-1.md`) and
+  `${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-13-to-14.sh` (see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-5.md`), a board at 12 is
+  upgraded to 13 by `${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-12-to-13.sh` (see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-3.md`) and
   then to 14, and a board at 11 is upgraded to 12 by hand with
-  `skills/check-in/scripts/upgrade-11-to-12.sh` (see `docs/migration-v11-2.md`) and then to 13 and
+  `${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh` (see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`) and then to 13 and
   14. A board below 11 is archived and started again. Never apply `schema.sql` to a version 12 or 13
   board before the upgrade.
 - `guild_state` holds `last-checkin` (when the last session started, `'null'` before the first)
@@ -271,4 +279,4 @@ have (`kumiai.md` 3.4 and 3.5).
 project as `done`, and so it does on a Kumiai 4.0.0 server. Only on a Kumiai server of contract 4.1 or
 later does it finish the project as `for-human-review`, to wait for its owner to Mark done or Send
 back. The local board has no schema 14 and gets no such status, because the status is for Kumiai
-projects only. Nothing needs upgrading: see `docs/migration-v11-4.md`.
+projects only. Nothing needs upgrading: see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-4.md`.

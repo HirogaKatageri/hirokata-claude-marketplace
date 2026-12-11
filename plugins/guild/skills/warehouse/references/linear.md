@@ -1,5 +1,63 @@
 # The warehouse on Linear: the same board, kept in Linear
 
+**Contents**
+
+- 0. Preamble
+  - 0.1 Which backend, which team, and the linear: keys
+  - 0.2 Which tools: the three prefixes and the one-prefix rule
+  - 0.3 The tool split: orca linear first, the Linear MCP tools only for the rest
+  - 0.4 Errors
+  - 0.5 Status words and priority
+  - 0.6 Setup check
+- 1. Guild names against Linear names
+  - 1.1 Where each guild object lives, and the key rule
+  - 1.2 Goals: the Initiative on demand and the goal markers
+  - 1.3 Labels and the label bootstrap
+  - 1.4 What Linear cannot hold alone
+  - 1.5 The Guild record
+  - 1.6 The comment grammar
+  - 1.7 The Document title grammar
+  - 1.8 Helper input and output
+- 2. Operation map
+- 3. Reference
+  - 3.1 Where each recipe writes which comment kind
+  - 3.2 Attribution and time
+  - 3.3 Reasons
+  - 3.4 Failure paths
+  - 3.5 Lost response after a create
+  - 3.6 Read, check, write, read back
+  - 3.7 Status roll-up: who rolls up, and applying the moves
+  - 3.8 Recovery of a multi-write recipe
+- 4. Recipes
+  - 4.1 Goal
+  - 4.2 Project
+  - 4.3 Propose
+  - 4.4 Approve
+  - 4.5 Stop on a wrong requirement
+  - 4.6 Shape of a run
+  - 4.7 Requirement
+  - 4.8 Plan
+  - 4.9 Claim, log, finish: the builder's own calls
+  - 4.10 A failed plan and a retry
+  - 4.11 Issues by source
+  - 4.12 Fix plans, closing and reopening an issue
+  - 4.13 Record the review
+  - 4.14 Record the documentation
+  - 4.15 Tools the plugin no longer uses
+  - 4.16 Doc write
+  - 4.17 Links between docs
+  - 4.18 Supersede a doc
+  - 4.19 Move comments (the event feed)
+  - 4.20 Last check-in
+  - 4.21 Shift records
+  - 4.22 Daily reads
+  - 4.23 Breaches (the invariants)
+  - 4.24 Cancel work, with a reason
+  - 4.25 Reopen
+  - 4.26 Goals that close, and standing goals
+  - 4.27 Import a local board
+- 5. Things not to do, and known limits
+
 Load this page when `.guild/config.yaml` says `backend: linear`. With `backend: local`, or with no
 `backend:` line and no `linear:` block (or no config file), nothing here applies: read `queries.md`
 and write SQL. With `backend: kumiai`, read `kumiai.md`. A `linear:` block with no `backend:` line is a
@@ -1184,7 +1242,7 @@ answers in it was not read from a live answer, so it is **unconfirmed**, settled
 
 Linear has no views, triggers or checks, so one helper script holds them: the lists, the roll-up moves
 and the validate checks of the other backends (1.4, "no database checks"). It is
-`skills/warehouse/scripts/linear_board.py`, standard library only, and it makes no call. The session
+`${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/linear_board.py`, standard library only, and it makes no call. The session
 reads the rows from Linear, puts them in one JSON document, and runs
 
 ```bash
@@ -1225,7 +1283,7 @@ Keys are snake_case as named here: the session turns a tool's `createdAt` into `
 comment with no `created_at` is reported (`bad-timestamp`). Every `id` is unique within its list; a
 repeated id is reported (`duplicate-id`, G1). C1.a counts live children only: a project whose
 requirements are all cancelled, or a requirement whose plans are all cancelled, is not fully written.
-This is stricter than the SQL of `docs/expectations.md`.
+This is stricter than the SQL of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`.
 
 **Human review is read from the Project status.** A Project whose `status` is the word of
 `status_project_in_review` (default `In Review`) reads as the guild status `for-human-review`, with no label
@@ -1263,15 +1321,15 @@ not an object, has an unknown `schema`, lacks a required key, or has a row that 
 output and one line on standard error. 2: a usage error (the only option is `--list-breaches`). 3: an
 internal error, one line on standard error.
 
-**The sample fixture** is `skills/warehouse/scripts/fixtures/linear-board-sample.json`: a small clean
+**The sample fixture** is `${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/fixtures/linear-board-sample.json`: a small clean
 board that holds every key and field above.
 
 **The grammar.** The script parses only the comment grammar of 1.6 and the Document title grammar of 1.7,
 and no other.
 
 - The statement of the rules the database enforced is in the script header, section "Rules the database enforced".
-- The breach list is printed by `python3 -I skills/warehouse/scripts/linear_board.py --list-breaches`.
-- The Linear expectations are written once, in `docs/expectations-linear.md`.
+- The breach list is printed by `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/linear_board.py" --list-breaches`.
+- The Linear expectations are written once, in `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`.
 
 ---
 
@@ -1310,7 +1368,7 @@ by the split of 0.3). Every MCP tool name and argument is **unconfirmed** (0.3).
 | the last check-in mark | `list_initiatives`, `list_comments`, `get_user` (owner decision pending, 0.3), `save_comment` (`fact:last-checkin`) | MCP | orchestrator | 4.20 |
 | shift events | `save_comment` (`fact:shift-start`, `fact:shift-end`) | MCP | orchestrator | 4.21 |
 | the daily reads, and the validate read | `orca linear list-issues` (for each kept Project), `orca linear issue`, `orca linear search`, `list_initiatives`, `get_initiative`, `list_projects`, `get_project`, `list_documents`, `get_document`, and for the validate read `list_comments`, then the helper script | orca + MCP | everyone | 4.22 |
-| the invariants of `docs/expectations.md` | the helper script (no call): its `breaches`, `checked`, `not_checked` and `ok` | the helper script | validate | 4.23 |
+| the invariants of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` | the helper script (no call): its `breaches`, `checked`, `not_checked` and `ok` | the helper script | validate | 4.23 |
 | cancel work, with a reason | a `cancelled` comment, then the status: `orca linear comment add` and `orca linear status set` for a requirement, a plan and an issue; `save_comment` and `save_project` or `save_initiative` for a project and a goal | orca + MCP | orchestrator, user | 4.24 |
 | bring cancelled work back | the same writes with the reopen word, and `orca linear relation remove` for a cancelled dependency | orca + MCP | orchestrator, user | 4.25 |
 | a standing goal, a goal the board closes | `save_initiative` (the standing marker), the helper's `goals_complete`, `save_initiative` (the status) | MCP | orchestrator | 4.26 |
@@ -3827,7 +3885,7 @@ rules below. **A row that is not kept is never passed to the helper, never writt
   record has a `reviewed_at`, below), and the descriptions that are missing. It answers every question of the
   table except the last one. **On a daily read the session never reports `breaches` or `ok`,** because the comments they depend
   on were not read.
-- **The validate read** is the daily read plus the comments that the checks of `docs/expectations.md` need: the
+- **The validate read** is the daily read plus the comments that the checks of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` need: the
   comments of every `Done` plan (the `claim`, `log` and `finish` lines: the plan checks C3.a, and the reviewer
   rule G7), the comments of every cancelled row (the `cancelled` comment: G9), and the comments of every kept
   Project (`reviewed`, `documented`, `approved` and the move comments; the daily read already has those of a
@@ -4275,7 +4333,7 @@ on a complete input.
 
 ### 4.23 Breaches (the invariants)
 
-The invariants of `docs/expectations.md` are not run by Linear: Linear has no database checks and refuses
+The invariants of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` are not run by Linear: Linear has no database checks and refuses
 no write (0.4). They are run by the helper script of 1.8, which reports each rule as a breach with its row.
 The script is the same one that answers the daily reads, but **its breaches are complete only on the input of
 the validate read of 4.22**: the daily read plus the comments of every `Done` plan, of every cancelled row and
@@ -4298,7 +4356,7 @@ rm -f "$rows"
 
 Returns: the output sections `breaches` (a list for each invariant id), `checked`, `not_checked` and `ok`
 (1.8). `ok` is false when any breach exists. `python3 -I .../linear_board.py --list-breaches` prints the
-names of every breach. The Linear text of each assertion is written once, in `docs/expectations-linear.md`.
+names of every breach. The Linear text of each assertion is written once, in `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`.
 There is no fingerprint on Linear: no tool counts the rows of a board, so a
 before-and-after comparison is made on the helper's own output.
 

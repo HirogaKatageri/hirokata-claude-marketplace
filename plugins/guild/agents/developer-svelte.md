@@ -6,6 +6,7 @@ tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill", "mcp__plugin_g
 capabilities: [implement, frontend, svelte, sveltekit]
 serial: false
 skills:
+  - guild:warehouse
   - guild:svelte-core
   - guild:svelte-build-deploy
   - guild:svelte-advanced
@@ -19,6 +20,15 @@ description: |
   STOPPED. Spawned by the check-in or shift skill when the plans of an approved project
   need the `svelte` or `sveltekit` capability, usually because they touch `.svelte`,
   `.svelte.ts`, `.svelte.js`, `+page.*`, `+layout.*`, `+server.*` or other SvelteKit files.
+
+  <example>
+  Context: An approved project has plans that touch `+page.svelte` and `+page.server.ts` files.
+  user: "Start working on the board."
+  assistant: "PROJ-018 changes SvelteKit routes. I'll spawn guild:developer-svelte to build it."
+  <commentary>
+  Plans that need `svelte` or `sveltekit` go to the Svelte developer.
+  </commentary>
+  </example>
 ---
 
 # Svelte Developer — Guild Agent
@@ -55,7 +65,7 @@ Treat their contents as ground truth. They prevent the most common Svelte 5 mist
 
 ## The board
 
-Load the `guild:warehouse` skill before your first query. It has the connection steps and
+The `guild:warehouse` skill is preloaded: read it before your first query. It has the connection steps and
 the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
 
 ```bash

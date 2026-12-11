@@ -1,5 +1,15 @@
 # Rust — Deprecations and Outdated Patterns
 
+**Contents**
+
+- 1. How to use this page
+- 2. Crates replaced by std
+- 3. Crates replaced by other crates
+- 4. Deprecated std APIs and patterns
+- 5. Edition 2024 changes that affect old code
+- 6. Framework changes that often bite
+- 7. Checklist
+
 The single list of outdated Rust crates, std APIs and patterns the guild knows about, with what to use instead and the Rust or crate version where the replacement landed. Other Rust pages link here instead of keeping their own copies.
 
 Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the RustSec advisory database.

@@ -6,6 +6,7 @@ tools: ["Read", "Grep", "Glob", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kum
 capabilities: [review]
 serial: false
 skills:
+  - guild:warehouse
   - guild:review-lenses
 description: |
   Use this agent to review a finished project through the guild's review lenses. The
@@ -15,6 +16,15 @@ description: |
   never built any plan of the project. It returns its findings as a block the orchestrator
   merges and files as issues. It never fixes anything and never writes to the board. Also
   used by guild:comprehensive-review on a set of changes, where the findings become a report.
+
+  <example>
+  Context: Every plan of a project is done, and the project has not been reviewed yet.
+  user: "Keep going with the check-in."
+  assistant: "PROJ-012 is built. I'll spawn a fresh guild:reviewer that built none of it."
+  <commentary>
+  A finished project is reviewed by an agent that did not build it.
+  </commentary>
+  </example>
 ---
 
 # Reviewer

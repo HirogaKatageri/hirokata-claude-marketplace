@@ -10,7 +10,6 @@ description: >
   guild:check-in, which fills in the rest and puts each finished project in front of the
   user for one approval.
   Also works on a Linear board (`backend: linear`), where a goal is an Initiative.
-version: 2.0.0
 user-invocable: true
 arguments:
   - name: request
@@ -52,7 +51,7 @@ export PATH="$HOME/.turso:$PATH"
 - **Version 12** → stop and say: "This board is at version 12. Run `/guild:check-in`, which
   offers the upgrades to version 13 and then 14."
 - **Version 11** → stop and say: "This board is at version 11. It is upgraded to 12 by hand
-  (`upgrade-11-to-12.sh`, see `docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to 14."
+  (`upgrade-11-to-12.sh`, see `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`), then `/guild:check-in` upgrades it to 14."
 - **Version below 11** → stop and say: "This is an older board. Run `/guild:check-in`
   first, which offers to archive it and start fresh."
 - **`backend: kumiai`** → no `schema_version`. Follow **On Kumiai** below, and for a first run the

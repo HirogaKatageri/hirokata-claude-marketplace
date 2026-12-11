@@ -115,7 +115,7 @@ and word is in its set (`cancelled` is a valid status on all four levels, and th
 source `qa`), and the two JSON columns are what they claim.
 
 ```sql
-SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) || CASE version WHEN 13 THEN ' (run upgrade-13-to-14.sh, see docs/migration-v11-5.md)' WHEN 12 THEN ' (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v12-1.md and docs/migration-v11-5.md)' WHEN 11 THEN ' (run upgrade-11-to-12.sh by hand, then upgrade-12-to-13.sh and upgrade-13-to-14.sh)' ELSE '' END AS detail FROM schema_version WHERE version <> 14
+SELECT 'schema-version' AS breach, 'schema_version' AS row_id, CAST(version AS TEXT) || CASE version WHEN 13 THEN ' (run upgrade-13-to-14.sh, see docs/migration-v11-5.md)' WHEN 12 THEN ' (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v11-3.md and docs/migration-v11-5.md)' WHEN 11 THEN ' (run upgrade-11-to-12.sh by hand, then upgrade-12-to-13.sh and upgrade-13-to-14.sh)' ELSE '' END AS detail FROM schema_version WHERE version <> 14
 UNION ALL SELECT 'schema-version-missing', 'schema_version', '' WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1)
 UNION ALL SELECT 'version-10-object', name, type FROM sqlite_master WHERE name IN ('goal_dependency', 'requirement_dependency', 'v_plans_pending_approval', 'trg_plan_decided')
 UNION ALL SELECT 'version-10-column', 'plan.' || name, '' FROM pragma_table_info('plan') WHERE name IN ('approval', 'approved_by', 'agent')

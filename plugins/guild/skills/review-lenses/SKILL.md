@@ -8,7 +8,7 @@ description: >
   architecture and audit. Load this before any review. Trigger phrases include
   "review lens", "review a project", "review procedure", "findings block",
   "reviewer severity".
-version: 2.0.0
+user-invocable: false
 ---
 
 # Review lenses

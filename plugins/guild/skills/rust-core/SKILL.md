@@ -10,7 +10,7 @@ description: >
   error", "cannot borrow as mutable", "trait bound", "generic function", "impl Trait",
   "dyn Trait", "error type", "thiserror", "anyhow", "newtype", "typestate", "module layout",
   "pub(crate)", "iterator chain", "rust edition 2024", "MSRV", "unsafe", "forbid unsafe".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust Core

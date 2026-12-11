@@ -290,7 +290,7 @@ doc_prompt="$(section "$PLUGIN_DIR/skills/check-in/references/dispatch-prompts.m
 absent "librarian.md never mentions for-human-review" "for-human-review" "$librarian"
 contains "librarian.md still says it never moves a status" "never moves a status" "$librarian"
 absent "the document prompt never mentions for-human-review" "for-human-review" "$doc_prompt"
-header="$(sed -n '1,40p' "$PLUGIN_DIR/skills/check-in/references/dispatch-prompts.md")"
+header="$(section "$PLUGIN_DIR/skills/check-in/references/dispatch-prompts.md" '^## Shared header — put this first' '^## Shared header on Kumiai')"
 contains "the shared prompt header still says nobody but the orchestrator moves a status" "YOU DO NOT MOVE ANY STATUS" "$header"
 
 stale="$(grep -rnE 'must start with `4\.`|starts? with `4\.`|speaks (Kumiai )?contract 4\.0\.0|the tools of 4\.0\.0|current contract is 4\.0\.0' "$PLUGIN_DIR/skills" "$PLUGIN_DIR/agents" | grep -v 'best-practices' || true)"
@@ -431,7 +431,7 @@ mkt_guild="$(python3 -I -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
 print([p['version'] for p in d['plugins'] if p['name'] == 'guild'][0])" "$REPO/.claude-plugin/marketplace.json")"
-expect "plugin.json version is 11.6.0" "11.6.0" "$version"
+expect "plugin.json version is 11.6.1" "11.6.1" "$version"
 expect "marketplace.json top version equals plugin.json" "$version" "$mkt_top"
 expect "marketplace.json guild entry version equals plugin.json" "$version" "$mkt_guild"
 contains "root README table row carries the version" "| $version |" "$(grep -F '[**guild**]' "$REPO/README.md")"

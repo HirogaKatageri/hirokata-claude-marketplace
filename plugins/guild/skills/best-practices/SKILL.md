@@ -13,7 +13,7 @@ description: >
   or for Rust ("rust best practices", "rust api design", "rust clippy lints", "rust
   project layout", "rust dependencies", "rust performance", "rust deprecations").
   Not for reviewing a change set (use comprehensive-review).
-version: 1.5.0
+user-invocable: false
 ---
 
 # Best Practices
@@ -73,6 +73,8 @@ also ask for one.
 | `librarian` | `references/librarian.md` | Which document kind a finding becomes; the decision test; the ADR and page shapes |
 | `project-manager` | `references/project-manager.md` | Scope; what to uncover; questioning approach; communication style |
 | `strategist` | `references/strategist.md` | Designing the work: components, boundaries, dependency order, parallel waves, risks |
+| `strategist` | `references/strategist-assurance.md` | Which plans need more than their own tests: a separate test plan, an extra check |
+| `strategist` | `references/strategist-recruiting.md` | What to report when no agent on the roster declares the capability a plan needs |
 
 ## How to Use
 

@@ -1,5 +1,54 @@
 # The warehouse on Kumiai: the same board, served as tools
 
+**Contents**
+
+- 0. Preamble
+  - 0.1 Which backend and which workspace
+  - 0.2 The rules that replace the local ones
+  - 0.3 Reading: read_view, get, list
+  - 0.4 Errors and guarded moves
+  - 0.5 Status words and priority
+  - 0.6 Version check
+- 1. Kumiai names against local names
+- 2. Operation map
+- 3. Reference
+  - 3.1 Status roll-up
+  - 3.2 plan_log
+  - 3.3 issue
+  - 3.4 Views
+  - 3.5 A project that waits for human review (Kumiai 4.1 and later)
+- 4. Recipes
+  - 4.1 Goal
+  - 4.2 Project
+  - 4.3 Propose
+  - 4.4 Approve
+  - 4.5 Stop on a wrong requirement
+  - 4.6 Shape of a run
+  - 4.7 Requirement
+  - 4.8 Plan
+  - 4.9 Claim, log, finish: the builder's own calls
+  - 4.10 A failed plan, and a retry
+  - 4.11 Issues by source
+  - 4.12 Fix plans, and closing an issue
+  - 4.13 Record the review
+  - 4.14 Record the documentation
+  - 4.15 Tools the plugin no longer uses
+  - 4.16 Doc write
+  - 4.17 Edges: link and unlink
+  - 4.18 Supersede a doc
+  - 4.19 Event record
+  - 4.20 Last check-in state
+  - 4.21 Shift events
+  - 4.22 Daily reads
+  - 4.23 Invariants and the fingerprint
+  - 4.24 Cancel work, with a reason
+  - 4.25 Reopen, live children and cancelled dependencies
+  - 4.26 Goals that close by themselves, and standing goals
+  - 4.27 Import a local board
+- 5. Things not to do, and known limits
+  - 5.1 Never do
+  - 5.2 Known limits
+
 Load this page when `.guild/config.yaml` says `backend: kumiai`. With `backend: local`, or with no
 `backend:` line and no `kumiai:` block (or no config file), nothing here applies: read `queries.md`
 and write SQL. A `kumiai:` block with no `backend:` line is a stop, not a local board (section 0.1).
@@ -13,7 +62,7 @@ Section 0.6 says how a session finds out whether its server has them. The model 
 requirement, plan. The user approves a **project** once. A plan has
 no approval of its own. Builders move the status of their own plans.
 
-**Plugin 11.6.0 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
+**Plugin 11.6.1 speaks contract 4.x only.** It accepts a server whose contract major is 4 and
 refuses a 3.x server (section 0.6). On a 4.1 or later server it may also finish a project in
 `for-human-review`; on a 4.0.0 server it finishes it as `done`. On a 4.2.0 or later server it closes
 an issue with `close_issue` and a reason, and a cancel closes the issues of the cancelled work; on a
@@ -26,11 +75,11 @@ how a local board gets in.
 documented project is finished as `for-human-review` and waits for its owner to Mark done or Send back;
 the guild never clears it. On a Kumiai 4.0.0 server, and on a local board, the guild finishes it as
 `done`, as before. The status is for projects only, the local board has no such status, and nothing
-on Kumiai needs upgrading. See `docs/migration-v11-4.md`. On a Kumiai server of contract 4.2.0 or
+on Kumiai needs upgrading. See `${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-4.md`. On a Kumiai server of contract 4.2.0 or
 later, cancelling work also closes its open and in-progress issues (as `wontfix`, with a reason), and
 the guild drops an issue with `close_issue` and takes it back with `reopen_issue`. On a 4.1 or older
 server it does neither: an issue is dropped with `update_issue` and a cancel closes none. See
-`docs/migration-v11-5.md`.
+`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-5.md`.
 
 Kumiai serves the warehouse (tables, `v_*` views and the event feed) as typed MCP tools on a server
 named `kumiai`. You call a tool instead of writing a statement. The rules the local engine enforced
@@ -387,7 +436,7 @@ by guild keys.
 | the last check-in mark | `get_state`, `set_state` | orchestrator | 4.20 |
 | shift events | `record_event` | orchestrator | 4.21 |
 | the daily reads | `read_view`, `list`, `get`, `search` | everyone | 4.22 |
-| the invariants of `docs/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
+| the invariants of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
 | cancel work, with a reason | `update_goal`, `update_project`, `update_requirement`, `update_plan` with `status: cancelled` and `reason` | orchestrator, user | 4.24 |
 | bring cancelled work back | the same four calls with the reopen word, and `remove_plan_dependency` for a cancelled dependency | orchestrator, user | 4.25 |
 | a standing goal, a goal the board closes | `create_goal` and `update_goal` with `auto_close`, `read_view v_goals_complete` | orchestrator | 4.26 |
@@ -978,7 +1027,7 @@ check_invariants {"workspace": "<ws>", "process": "check-in"}
 fingerprint      {"workspace": "<ws>"}
 ```
 
-`check_invariants` runs the global assertions `G1` to `G11` of `docs/expectations.md` and, with
+`check_invariants` runs the global assertions `G1` to `G11` of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` and, with
 `process`, the globals and then that process's ids: `check-in` (`C1.a` to `C6`), `shift` (the check-in
 ids, then `S1` to `S5`), `brief` (`B2`) or `dashboard` (the globals only). The `qa` and `release`
 processes are gone with 4.0.0. Any other `process` is `VALIDATION`. It returns `{ok, failures: [{id, description, rows}], checked, skipped: [{id, reason}]}`. `skipped` names
@@ -993,7 +1042,7 @@ requirement or plan is `cancelled` (an issue filed after the cancel). Its rows a
 detail]`, the detail naming the cancelled row. Close it with a reason (4.12). A server below 4.2.0 does
 not return it. Report each breach with its rows, never work around it. The local board has no
 `for-human-review` status and no such invariant, and has the second breach too
-(`docs/expectations.md` G5). `fingerprint` returns a count, a highest key and a digest per table, and the event
+(`${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` G5). `fingerprint` returns a count, a highest key and a digest per table, and the event
 count: take one before and one after a step that must not change the board, and compare whole
 entries.
 
@@ -1195,7 +1244,7 @@ own rows), so a board that was never upgraded, or one that kept an issue open on
 gives the same result as an upgraded one. Read `issues_closed` in the dry run and tell the user. The file's `upgrade-v14`, `close-on-upgrade` and
 `actor-before-upgrade` `guild_state` keys are merged like any other key.
 
-After an import: `check_invariants {workspace}` (expect `ok: true`, `docs/expectations.md`), take
+After an import: `check_invariants {workspace}` (expect `ok: true`, `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`), take
 `fingerprint`, and list the standing goals again.
 
 ---

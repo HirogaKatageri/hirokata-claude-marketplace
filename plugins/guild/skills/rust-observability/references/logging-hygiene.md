@@ -1,5 +1,17 @@
 # Logging hygiene
 
+**Contents**
+
+- What never to log
+- Where leaks come from in Rust
+- Redaction with wrapper types
+- Safe instrumentation patterns
+- Volume control and sampling
+- Request ids
+- Health and readiness endpoints
+- Review questions
+- Checklist
+
 Logs and traces are copied to many places: log platforms, backups, vendor dashboards,
 laptops during an incident. Anything written there should be treated as readable by many
 people for a long time. This file covers what never to log, how to make leaking hard,

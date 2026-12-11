@@ -5,6 +5,8 @@ color: pink
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Agent", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__plugin_guild_linear__get_initiative", "mcp__plugin_guild_linear__list_initiatives", "mcp__plugin_guild_linear__get_document", "mcp__plugin_guild_linear__list_documents", "mcp__plugin_guild_linear__save_project", "mcp__plugin_guild_linear__save_initiative", "mcp__plugin_guild_linear__save_document", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__linear__get_initiative", "mcp__linear__list_initiatives", "mcp__linear__get_document", "mcp__linear__list_documents", "mcp__linear__save_project", "mcp__linear__save_initiative", "mcp__linear__save_document", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects", "mcp__claude_ai_Linear__get_initiative", "mcp__claude_ai_Linear__list_initiatives", "mcp__claude_ai_Linear__get_document", "mcp__claude_ai_Linear__list_documents", "mcp__claude_ai_Linear__save_project", "mcp__claude_ai_Linear__save_initiative", "mcp__claude_ai_Linear__save_document"]
 capabilities: [requirements]
 serial: false
+skills:
+  - guild:warehouse
 description: |
   Use this agent when the guild needs a goal broken into projects, or a project
   broken into requirements, written with the user. The project-manager writes `project`
@@ -14,6 +16,15 @@ description: |
   orchestrator's relay before writing. In a shift it writes alone. Spawned by
   guild:check-in, guild:shift and guild:new-goal. It never writes plans and never moves
   a status.
+
+  <example>
+  Context: The user has added a goal that has no projects yet.
+  user: "I want to build a billing page for the shop."
+  assistant: "I'll spawn guild:project-manager to break this goal into projects with you."
+  <commentary>
+  A goal without projects, or a project without requirements, needs the project-manager.
+  </commentary>
+  </example>
 ---
 
 # Project Manager — Guild Agent
@@ -28,8 +39,8 @@ The strategist plans **how** each requirement is built. You decide **what** must
 
 ## The board
 
-The board is `.guild/guild.db`, schema version 14, local board. Load the `guild:warehouse`
-skill before your first query. It has the connection steps and the hex rule.
+The board is `.guild/guild.db`, schema version 14, local board. The `guild:warehouse`
+skill is preloaded: read it before your first query. It has the connection steps and the hex rule.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

@@ -1,5 +1,19 @@
 # axum Services
 
+**Contents**
+
+- Server startup
+- Routing
+- Handlers
+- Extractors and their order
+- State
+- The error type
+- JSON
+- Health checks
+- axum 0.7 vs 0.8
+- Do / Don't
+- Checklist
+
 Routing, handlers, extractors, state, errors and JSON in axum 0.8 (latest checked: axum
 0.8.9, December 2026). Notes for axum 0.7 are at the end. Check `Cargo.lock` first and use
 the API of the installed version.

@@ -417,14 +417,17 @@ class UsageAndTheDefaultRun(Pages):
         wanted = [os.path.relpath(os.path.join(guard.PLUGIN, path), os.path.join(guard.PLUGIN, "skills"))
                   for path in script.DEFAULT_EXTRA_PAGES]
         self.assertEqual(listed, wanted)
-        self.assertEqual(len(listed), 8)
+        self.assertEqual(len(listed), 14)
         last = out.rstrip("\n").split("\n")[-1]
-        self.assertTrue(last.startswith("pages: 9 read, linear.md, " + ", ".join(wanted)), last)
+        self.assertTrue(last.startswith("pages: 15 read, linear.md, " + ", ".join(wanted)), last)
 
     def test_the_default_extra_pages_are_the_ones_of_the_plan_and_all_exist(self):
         script = cases.load_script()
-        names = ["skills/check-in/references/board-linear.md"] + ["skills/%s/SKILL.md" % skill for skill in
-                 ("check-in", "shift", "new-goal", "brief", "dashboard", "validate", "warehouse")]
+        parts = ["skills/check-in/references/%s" % name for name in
+                 ("setup.md", "define-and-approve.md", "execute.md", "review.md", "goals-and-wrap-up.md", "cancel.md")]
+        names = (["skills/check-in/references/board-linear.md", "skills/check-in/SKILL.md"] + parts
+                 + ["skills/%s/SKILL.md" % skill for skill in
+                    ("shift", "new-goal", "brief", "dashboard", "validate", "warehouse")])
         self.assertEqual(list(script.DEFAULT_EXTRA_PAGES), names)
         for name in names:
             self.assertTrue(os.path.isfile(os.path.join(guard.PLUGIN, name)), name)

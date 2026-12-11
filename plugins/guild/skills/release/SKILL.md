@@ -6,7 +6,6 @@ description: >
   "guild release", or wants to finalize completed projects into a versioned
   release. Renames CHANGELOG Unreleased to a version, records the released
   projects on the board, and creates an annotated git tag. Does not push.
-version: 6.0.0
 user-invocable: true
 allowed-tools: Bash(tursodb *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*
 ---
@@ -30,6 +29,12 @@ DB=.guild/guild.db
 local path. On `backend: kumiai` there is no SQL: load `guild:warehouse` → `references/kumiai.md`
 (sections 0.1 to 0.6), check `whoami` (`contract` must be a 4.x contract, and `contract-gate.py` decides it; see 0.6), and use the calls of **On
 Kumiai** at the end of this page. The changelog and git steps are the same on both backends.
+
+**On `backend: linear`, stop before any other step.** Release has no Linear path. Run no SQL,
+call no Kumiai or Linear tool, change no file and run no git command. Tell the user: "Release
+works on the local board and on Kumiai only. This project's board is on Linear, so there is
+nothing to release here." The same holds for any other `backend:` value: stop and ask the user
+which backend the board uses.
 
 ## Arguments
 

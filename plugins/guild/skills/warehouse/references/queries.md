@@ -1,5 +1,15 @@
 # The canonical queries
 
+**Contents**
+
+- 0. The preamble
+- 1. Create
+- 2. Move through status
+- 3. The daily reads
+- 4. The library
+- 5. The roster
+- 6. Things not to do
+
 Copy from here. Every statement was run against `tursodb` with `schema.sql` (version 14)
 applied. This page is for a local board. The statuses of every level are listed once, in
 `schema.md` (section Statuses). This page does not repeat that list. Read a view before you write your own version of its

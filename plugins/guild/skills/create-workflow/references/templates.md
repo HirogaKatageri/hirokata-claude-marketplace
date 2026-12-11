@@ -1,5 +1,16 @@
 # Workflow templates
 
+**Contents**
+
+- GitHub Actions — Node.js CI
+- GitHub Actions — Python CI
+- GitHub Actions — Scheduled Job
+- GitHub Actions — Deploy on Release
+- Python Script
+- Node.js Script
+- Shell Script
+- Makefile
+
 Starting points for Step 6 (Generate and Preview). Fill in specifics based on the user's
 answers from Steps 2–5 rather than writing a file from scratch.
 

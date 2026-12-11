@@ -11,7 +11,7 @@ description: >
   "clap", "subcommand", "command-line flag", "exit code", "--json output", "progress bar",
   "NO_COLOR", "read from stdin", "ctrl-c handler", "config file location", "cargo xtask",
   "assert_cmd", "trycmd", "snapshot cli output", "shell completions".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust CLI — command-line tools and internal tooling

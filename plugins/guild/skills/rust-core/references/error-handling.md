@@ -1,5 +1,19 @@
 # Error Handling
 
+**Contents**
+
+- Which tool when
+- The `?` operator
+- Library errors with thiserror
+- Application errors with anyhow
+- Converting between error types at boundaries
+- Option handling
+- Panics
+- Errors and logging
+- Result in `main` and tests
+- Do / Don't
+- Checklist
+
 Rust has no exceptions. A function that can fail returns `Result<T, E>`. A value that may be
 missing is `Option<T>`. A bug that should never happen is a `panic!`. Pick the right one and
 make errors easy to act on.

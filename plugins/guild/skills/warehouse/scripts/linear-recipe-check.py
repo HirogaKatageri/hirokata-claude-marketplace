@@ -16,11 +16,12 @@ Options (all optional):
     --file <path>           the page to read (default: references/linear.md next to this script). With
                             --file and no --page, this one page is read and nothing else.
     --page <path>           an extra page to read after the first one; repeat it for more pages. A path that
-                            ends in `SKILL.md` is a skill page (only its Linear text is read); any other
+                            ends in `SKILL.md`, or is one of the check-in parts listed under "The extra
+                            pages", is a skill page (only its Linear text is read); any other
                             page is read whole. A path is read as given, and when no such file exists, from
                             the plugin folder. A page that cannot be read is a usage error that names it.
                             With no --file and no --page the run reads `references/linear.md` and then the
-                            eight extra pages listed under "The extra pages" below.
+                            fourteen extra pages listed under "The extra pages" below.
     --agent-context <file>  a saved answer of `orca agent-context --json`, read instead of running orca
     --mcp-tools <file>      the list of Linear MCP tool names (default: linear-mcp-tools.json next to this script)
     --fixture <file>        the comment and title sample of the foundation
@@ -61,8 +62,9 @@ What it checks, in sections 2 to 4 of the page:
 The extra pages (the default run reads them after `linear.md`; PROJ-020, REQ-128 criterion 10):
 
     skills/check-in/references/board-linear.md   read whole
-    the SKILL.md of check-in, shift, new-goal, brief, dashboard, validate and warehouse
-                                                 read only in their Linear text
+    the SKILL.md of check-in, shift, new-goal, brief, dashboard, validate and warehouse, and the
+    parts of check-in kept in its references/ (setup.md, define-and-approve.md, execute.md,
+    review.md, goals-and-wrap-up.md, cancel.md)  read only in their Linear text
 
 The Linear text of a skill page is cut by one rule, the same for every skill:
 
@@ -134,12 +136,24 @@ DEFAULT_HELPER = HERE / "linear_board.py"
 DEFAULT_EXTRA_PAGES = (
     "skills/check-in/references/board-linear.md",
     "skills/check-in/SKILL.md",
+    "skills/check-in/references/setup.md",
+    "skills/check-in/references/define-and-approve.md",
+    "skills/check-in/references/execute.md",
+    "skills/check-in/references/review.md",
+    "skills/check-in/references/goals-and-wrap-up.md",
+    "skills/check-in/references/cancel.md",
     "skills/shift/SKILL.md",
     "skills/new-goal/SKILL.md",
     "skills/brief/SKILL.md",
     "skills/dashboard/SKILL.md",
     "skills/validate/SKILL.md",
     "skills/warehouse/SKILL.md",
+)
+# Pages that are parts of a skill moved out of its SKILL.md: they hold local, Kumiai and Linear text side by
+# side, so they are read like a skill page (only their Linear text), not whole.
+SKILL_PART_PAGES = frozenset(
+    "check-in/references/%s" % name
+    for name in ("setup.md", "define-and-approve.md", "execute.md", "review.md", "goals-and-wrap-up.md", "cancel.md")
 )
 
 # A block: its recipe number, its language, its text, the line it starts on, and the first line after
@@ -1101,7 +1115,8 @@ def main(argv=None):
                 text = path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError) as error:
                 raise Usage("cannot read the page %s: %s" % (value, error))
-            extra_pages.append((page_label(path), path.name == "SKILL.md", text))
+            label = page_label(path)
+            extra_pages.append((label, path.name == "SKILL.md" or label in SKILL_PART_PAGES, text))
         context = read_json_file(args.agent_context, "the agent-context answer") if args.agent_context else run_orca()
         tools = read_json_file(args.mcp_tools, "the MCP tool list")
         fixture = read_json_file(args.fixture, "the sample fixture")

@@ -28,7 +28,7 @@
 -- `auto_close`, and the board closes a goal by itself when its work is finished. A version 12
 -- board must be upgraded first with
 --   bash "<plugin>/skills/check-in/scripts/upgrade-12-to-13.sh"
--- which check-in offers (see docs/migration-v12-1.md) and then upgrade-13-to-14.sh. NEVER APPLY
+-- which check-in offers (see docs/migration-v11-3.md) and then upgrade-13-to-14.sh. NEVER APPLY
 -- THIS FILE TO A VERSION 12 BOARD BEFORE THAT: tursodb does not stop on an error, and the old
 -- tables would keep their old CHECK lists, so `cancelled` would be refused and half of the rules
 -- would be missing. Read `SELECT version FROM schema_version` first.

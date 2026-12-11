@@ -17,8 +17,8 @@ description: >
   decision", "doc neighbors", "linear", "orca linear".
   When `.guild/config.yaml` says `backend: linear`, the board is a Linear team, read and
   written with `orca linear` and the Linear MCP tools (see `references/linear.md`).
-version: 2.0.0
 allowed-tools: Bash(tursodb *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
+user-invocable: false
 ---
 
 # The warehouse
@@ -32,18 +32,18 @@ backend=$(awk '/^backend:/ {print $2}' .guild/config.yaml 2>/dev/null); echo "${
 - **`local`, or no `backend:` line** — everything below applies. `tursodb` is the tool and you
   write SQL.
 - **`kumiai`** — the board is a Kumiai workspace, served as tools. **Load
-  `references/kumiai.md` and follow it instead of everything below** (the local connection steps,
+  `${CLAUDE_SKILL_DIR}/references/kumiai.md` and follow it instead of everything below** (the local connection steps,
   the hex rule, the SQL). It says which tool prefix to use, how the workspace is found in
   `.guild/config.yaml`, how the version is checked (contract 4.x), and has one recipe per
   operation. Never fall back to `tursodb` in a kumiai project, because a write to the wrong board
   is a write nobody else will read. If no Kumiai tool is connected, stop and say so.
 - **`linear`** — the board is the team's Linear workspace, served by `orca linear` and the Linear MCP
-  tools. **Load `references/linear.md` and follow it instead of everything below** (the local
+  tools. **Load `${CLAUDE_SKILL_DIR}/references/linear.md` and follow it instead of everything below** (the local
   connection steps, the hex rule, the SQL). It says how the team is read from `.guild/config.yaml`,
   which tool prefix to use, which tool does what, how the setup is checked, and has one recipe per
   operation. Never fall back to `tursodb` or to the Kumiai tools in a Linear project, because a write
   to the wrong board is a write nobody else will read. If Orca or the Linear MCP tools are not
-  connected, stop and report it: the exact setup messages are in `references/linear.md`. A missing
+  connected, stop and report it: the exact setup messages are in `${CLAUDE_SKILL_DIR}/references/linear.md`. A missing
   team is a stop of its setup check, and there is no default team.
 - **Any other value, or a `kumiai:` or `linear:` block with no `backend:` line** — stop and ask the
   user which backend the board uses. Never read it as `local`.
@@ -93,7 +93,7 @@ work open, and applying it to a 12 board would leave the old CHECK lists.
    eats those `%` sequences before SQLite sees them. The write then succeeds, exit code 0,
    `RETURNING` prints a row, and the stored value is literally `PLAN-%03d`. Put SQL in a
    **quoted** heredoc (`<<'SQL'`) and use `printf` only for hex, where the format is a
-   constant and the payload is the argument. See `references/tursodb-gotchas.md` §9a.
+   constant and the payload is the argument. See `${CLAUDE_SKILL_DIR}/references/tursodb-gotchas.md` §9a.
 3. **`PRAGMA foreign_keys = ON;` at the top of every writing script.** It is
    per-connection and defaults to OFF, and every invocation is a fresh connection.
 4. **Never parse `-m list` output positionally.** It is pipe-separated with no quoting,
@@ -120,7 +120,7 @@ its own plans. The orchestrator moves every other status**: project, requirement
 goal. The user approves a project, and the orchestrator writes `approved_by` and `approved_at`.
 A member writes new rows and reports outcomes (`plan PLAN-003 written`, `ISSUE-004 fixed`,
 `doc adr-x-v2 supersedes adr-x`). The skill that spawned it makes the move
-(`references/queries.md` §2).
+(`${CLAUDE_SKILL_DIR}/references/queries.md` §2).
 
 ## The library is a graph, not a pile
 
@@ -137,7 +137,7 @@ and skipping any of them turns it back into a pile:
    `v_doc_related`.
 3. **Supersede, never overwrite, a decision.** Write the new doc as its own row and add a
    `supersedes` edge to the old one. The orchestrator then moves the old doc to `superseded`
-   (`references/queries.md` §4). The old one stays and `v_doc_current` hides it. Editing the old
+   (`${CLAUDE_SKILL_DIR}/references/queries.md` §4). The old one stays and `v_doc_current` hides it. Editing the old
    body to say "we don't do this any more" destroys the only record of what was believed.
 
 **There is no traversal.** `WITH RECURSIVE` is a parse error on tursodb, so a chain is one query
@@ -145,32 +145,32 @@ per hop, looped in the caller and **capped**. A doc chain may contain a cycle.
 
 ## References — load what the task needs
 
-- **`references/schema.md`** — what every table is FOR, how the tables relate, and which rules
+- **`${CLAUDE_SKILL_DIR}/references/schema.md`** — what every table is FOR, how the tables relate, and which rules
   the database enforces versus which are conventions you must honor yourself. Load it when you
   are deciding *where a piece of information belongs*, or when you need to know whether
   something is actually guaranteed.
-- **`references/queries.md`** — the canonical, verified queries: creating a goal, project,
+- **`${CLAUDE_SKILL_DIR}/references/queries.md`** — the canonical, verified queries: creating a goal, project,
   requirement and plan with derived ids, moving something through status (approval, running,
   failing, stopping, review), the daily reads, §4 the whole library (write, tag, link,
   supersede, neighbors, search), and §5 on the roster, which is where to find it since it is not
   in SQL. Load it when you are about to write SQL. Copy from it rather than improvising.
-- **`references/kumiai.md`** — the Kumiai backend, contract 4.x (4.1 or later adds the project status
+- **`${CLAUDE_SKILL_DIR}/references/kumiai.md`** — the Kumiai backend, contract 4.x (4.1 or later adds the project status
   `for-human-review`, 4.2.0 or later closes the issues of cancelled work and adds the tools
   `close_issue` and `reopen_issue`; its section 0.6 and the script `scripts/contract-gate.py` say
   whether a session may use them): the same board as tools. Load it
   when `backend: kumiai`, and only then. It maps each local operation to a call (its section 2) and
   has a recipe for each (its section 4). `queries.md`, `schema.md` and `tursodb-gotchas.md` still
   say what each rule is and why, and the rules are the same on Kumiai.
-- **`references/linear.md`** — the Linear backend: the same board, kept in Linear (the data model, the
+- **`${CLAUDE_SKILL_DIR}/references/linear.md`** — the Linear backend: the same board, kept in Linear (the data model, the
   split between `orca linear` and the Linear MCP tools, the setup check, and a recipe for each
   operation). Load it when `backend: linear`, and only then. Linear has no views and no database
   checks, so the rules that the views and the schema hold are held by one helper script,
-  `skills/warehouse/scripts/linear_board.py`, which makes no call: the session reads the rows from Linear,
+  `${CLAUDE_SKILL_DIR}/scripts/linear_board.py`, which makes no call: the session reads the rows from Linear,
   pipes them to the script as one JSON document, and **reads the script's output, does not
   re-derive the rule.** That is the Linear counterpart of rule 5, "read the view". `queries.md`,
   `schema.md` and `tursodb-gotchas.md` still say what each rule is and why, and the rules are the same
   on Linear.
-- **`references/tursodb-gotchas.md`** — the traps, each reproduced against the real binary: the
+- **`${CLAUDE_SKILL_DIR}/references/tursodb-gotchas.md`** — the traps, each reproduced against the real binary: the
   statement splitter, invalid UTF-8, `-m list` forgery, no `WITH RECURSIVE`, no FTS5, `LIKE`
   escaping, output-channel injection, non-atomic scripts, and the local-vs-cloud engine split.
   Load it before writing any *shell* around the SQL, before rendering guild data into a document

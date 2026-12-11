@@ -20,7 +20,7 @@ It uses the new tools only when the server reports 4.2.0 or later.
 | Your board | What you do |
 |---|---|
 | **Local board at version 13** (`backend: local`, `.guild/guild.db`) | Accept the upgrade that check-in offers. Check first with `tursodb .guild/guild.db "SELECT version FROM schema_version"`. |
-| **Local board at version 12 or 11** | The earlier upgrades come first: 11 to 12 by hand ([`migration-v11-2.md`](./migration-v11-2.md)), then 12 to 13 ([`migration-v12-1.md`](./migration-v12-1.md)), then this one. Check-in and shift stop on 11 and name the script. |
+| **Local board at version 12 or 11** | The earlier upgrades come first: 11 to 12 by hand ([`migration-v11-2.md`](./migration-v11-2.md)), then 12 to 13 ([`migration-v11-3.md`](./migration-v11-3.md)), then this one. Check-in and shift stop on 11 and name the script. |
 | **A new local board** | Created at version 14. Nothing to do. |
 | **Kumiai server, contract 4.2.0 or later** | Nothing. The server did its own migration (0013), which closed the issues of work that was already cancelled. The guild uses `close_issue` and `reopen_issue` from now on. |
 | **Kumiai server, contract 4.0.x or 4.1.x** | Nothing. The guild keeps the old way to drop an issue (`update_issue` to `wontfix`, with the reason in the body) and never calls the new tools. A cancel on such a server closes no issue. |

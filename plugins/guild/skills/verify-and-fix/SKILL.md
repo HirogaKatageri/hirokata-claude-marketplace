@@ -9,7 +9,6 @@ description: >
   or error output. Runs a structured workflow: gather context, investigate
   configured log/code sources, report root cause with ranked solutions, then
   apply a test-driven fix.
-version: 1.0.0
 user-invocable: true
 ---
 

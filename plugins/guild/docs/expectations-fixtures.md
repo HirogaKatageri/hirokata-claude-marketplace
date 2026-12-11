@@ -552,7 +552,7 @@ A board that was not upgraded. Load it into a fresh schema 14 board, then run G2
 UPDATE schema_version SET version = 12 WHERE id = 1;
 ```
 
-G2 fires one row: `schema-version|schema_version|12 (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v12-1.md and docs/migration-v11-5.md)`.
+G2 fires one row: `schema-version|schema_version|12 (run upgrade-12-to-13.sh, then upgrade-13-to-14.sh, see docs/migration-v11-3.md and docs/migration-v11-5.md)`.
 The detail names the upgrades, so the report can point to them.
 
 ## version-13

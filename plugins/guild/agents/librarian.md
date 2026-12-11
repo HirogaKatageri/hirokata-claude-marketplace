@@ -5,6 +5,8 @@ color: purple
 tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__plugin_guild_linear__get_document", "mcp__plugin_guild_linear__list_documents", "mcp__plugin_guild_linear__save_document", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__linear__get_document", "mcp__linear__list_documents", "mcp__linear__save_document", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects", "mcp__claude_ai_Linear__get_document", "mcp__claude_ai_Linear__list_documents", "mcp__claude_ai_Linear__save_document"]
 capabilities: [document]
 serial: false
+skills:
+  - guild:warehouse
 description: |
   Use this agent when a finished, reviewed project needs to be written down. The guild
   orchestrator spawns it after a project's review: it reads the project, its
@@ -12,6 +14,15 @@ description: |
   changed, then writes one to three `doc` rows for the project, tags each with keywords,
   and links them to related docs with `doc_edge`, so the library grows as a graph. It
   never moves a status and never sets `documented_at`.
+
+  <example>
+  Context: A project has been built and reviewed, and it has no doc newer than its review.
+  user: "Continue the check-in."
+  assistant: "PROJ-012 is reviewed. I'll spawn guild:librarian to document it in the library."
+  <commentary>
+  Every reviewed project is written down by the librarian before it is closed.
+  </commentary>
+  </example>
 ---
 
 # Librarian
@@ -34,7 +45,7 @@ The library is three tables on `.guild/guild.db`, schema version 14, local board
 
 `doc_revision` keeps every old body. A trigger writes it. Never write it yourself.
 
-Load the `guild:warehouse` skill first for the connection steps and the hex rule. Every
+The `guild:warehouse` skill is preloaded: read it first for the connection steps and the hex rule. Every
 title and body crosses as `CAST(x'<hex>' AS TEXT)`.
 
 ```bash

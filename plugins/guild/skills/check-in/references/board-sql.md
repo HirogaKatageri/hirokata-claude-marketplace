@@ -1,5 +1,26 @@
 # Board SQL for the orchestrator
 
+**Contents**
+
+- Next id
+- Read back
+- Project card
+- Propose, approve, send back
+- Start a run
+- Reset a plan
+- File an issue
+- Requirement stop
+- Link a fix plan
+- Review scope
+- Filing the merged findings
+- Close a review
+- Reopen for fixes
+- Close the documentation
+- Cancel work
+- Bring cancelled work back
+- Close or reopen an issue
+- Standing goal
+
 The exact writes check-in and shift make. Every block starts with the same two lines,
 because `foreign_keys` is per connection and the actor labels every event:
 
@@ -425,7 +446,7 @@ work back), then the issue. Reopening the work alone never reopens an issue.
 **An issue filed on cancelled work after the cancel stays open, and every list the guild reads
 (`v_open_issues`, the brief) hides it: find it and close it with a reason.** The board does not
 refuse such an issue, and a cancel closes only what is open when it happens. This read lists them
-(the invariant `issue-open-on-cancelled-work` of `docs/expectations.md` names the same issues).
+(the invariant `issue-open-on-cancelled-work` of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` names the same issues).
 Close each row with the statements above, with a reason such as `PLAN-014 is cancelled: the issue
 was filed on cancelled work`:
 

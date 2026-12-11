@@ -1,5 +1,21 @@
 # Middleware: tower and tower-http
 
+**Contents**
+
+- tower-http features
+- Layer order
+- Tracing
+- Timeouts
+- Body size limits
+- CORS
+- Compression
+- Request ids
+- Auth middleware
+- Concurrency and load shedding
+- Catching panics
+- Writing your own layer
+- Checklist
+
 Middleware wraps every request with shared behaviour: logging, timeouts, limits, CORS,
 compression, auth. In axum, middleware is a tower `Layer`. Latest checked (December 2026):
 tower 0.5.3, tower-http 0.7.1, axum 0.8.9. Check `Cargo.lock` and the enabled features

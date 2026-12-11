@@ -1,5 +1,21 @@
 # Exporting traces with OpenTelemetry
 
+**Contents**
+
+- Versions: read this first
+- Cargo setup
+- Building the pipeline
+- Resource attributes
+- Environment variables
+- Sampling
+- Special span fields
+- Context propagation over HTTP
+- Trace ids in logs
+- Flush on shutdown
+- Logs and metrics through OTel
+- Testing
+- Checklist
+
 OpenTelemetry (OTel) is the vendor-neutral standard for traces, metrics and logs. The OTLP
 protocol (OpenTelemetry Protocol) sends them to a collector, Jaeger, Grafana Tempo, Honeycomb,
 Datadog and others. In Rust you keep writing `tracing` spans; the `tracing-opentelemetry`

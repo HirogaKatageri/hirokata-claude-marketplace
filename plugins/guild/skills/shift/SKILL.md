@@ -10,7 +10,6 @@ description: >
   without interviews, builds approved projects, reviews and documents them, commits each
   built project on its own branch, and stops when the budget runs out or only the user can
   move the board forward.
-version: 7.0.0
 user-invocable: true
 allowed-tools: Bash(tursodb *), Bash(git *), Bash(python3 *), Bash(orca *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
 ---

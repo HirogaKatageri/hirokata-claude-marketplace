@@ -1,5 +1,12 @@
 # Property Tests and Snapshot Tests
 
+**Contents**
+
+- proptest
+- insta snapshots
+- Do / don't
+- Checklist
+
 Two tools that catch what hand-written examples miss:
 
 - **Property tests** (`proptest`) generate hundreds of random inputs and check that a rule

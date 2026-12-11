@@ -1,5 +1,15 @@
 # TDD Fix — Phase 4 Instructions
 
+**Contents**
+
+- Step 1: Detect the Test Framework (US-5 AC-1)
+- Step 2: Write ONE Failing Test (US-5 AC-2)
+- Step 3: Confirm the Test FAILS (Hard Gate)
+- Step 4: Apply the Fix (US-5 AC-4)
+- Step 5: Run and Verify (US-5 AC-5)
+- Step 6: Summary (US-5 AC-6)
+- Edge Cases
+
 This reference covers the test-driven fix phase. It is entered after the user has selected a **non-infrastructure** solution from the solution proposal (US-4). Inputs: the selected solution, the error artifact string, and the identified root cause.
 
 ## Step 1: Detect the Test Framework (US-5 AC-1)

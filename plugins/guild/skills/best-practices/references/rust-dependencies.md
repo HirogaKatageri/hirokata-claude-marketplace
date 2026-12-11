@@ -1,5 +1,18 @@
 # Rust — Dependencies and Supply Chain
 
+**Contents**
+
+- 1. Before adding a crate
+- 2. Adding a crate correctly
+- 3. Feature hygiene
+- 4. Unused dependencies
+- 5. `cargo-deny`
+- 6. `cargo-audit`
+- 7. Other supply-chain tools
+- 8. Upgrading dependencies
+- 9. Do / Don't
+- 10. Checklist
+
 How to choose crates, keep features minimal, find unused dependencies, and check advisories, licences and sources with `cargo-deny` and `cargo-audit`.
 
 The project's existing dependencies win. Do not add, remove, upgrade or swap a crate unless the plan asks. If the plan needs something new, follow section 1 and say in your report which crate you chose and why.

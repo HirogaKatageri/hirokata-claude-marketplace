@@ -1,5 +1,23 @@
 # Svelte 5 / SvelteKit 3 — Best Practices
 
+**Contents**
+
+- Supported Versions
+- State Management Strategy
+- Server-Only Modules
+- Performance
+- Accessibility
+- SEO
+- TypeScript
+- Testing
+- Error Handling
+- Migration & Compatibility
+- Warnings That Signal Anti-Patterns
+- Official Svelte Tooling
+- Common Libraries
+- Hygiene Checklist Before Marking a Task Done
+- Sources
+
 Cross-cutting guidance: how to choose the right primitives, keep apps fast and accessible, and write code that doesn't break in production.
 
 ## Supported Versions

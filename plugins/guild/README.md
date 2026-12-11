@@ -10,11 +10,11 @@ There is no guild command line. On the local board `tursodb` already runs SQL, s
 the board the same way: it loads the `guild:warehouse` skill and writes SQL. On Kumiai and on Linear
 the same skill gives the tool calls instead.
 
-> **Plugin version 11.6.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
+> **Plugin version 11.6.1. Local board schema version 14. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves with the board's rules (version 14 changes no table). A board at schema version 12 or 13 is
 > upgraded by check-in, which backs it up first (`.guild/guild.v12.db`, `.guild/guild.v13.db`). The plugin needs a Kumiai server with contract 4:
-> with an older server, stay on plugin 11.2. See [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+> with an older server, stay on plugin 11.2. See [`docs/migration-v11-3.md`](docs/migration-v11-3.md).
 > Plugin 11.4.0 adds one thing on a Kumiai 4.1 server and changes nothing elsewhere: see
 > [Finishing a project](#finishing-a-project-kumiai-41-and-local-boards) and
 > [`docs/migration-v11-4.md`](docs/migration-v11-4.md).
@@ -24,6 +24,8 @@ the same skill gives the tool calls instead.
 > Plugin 11.6.0 adds `backend: linear`: the board is a Linear team, kept in Linear itself. The local
 > board and Kumiai do not change, and the schema version stays 14. See
 > [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
+> Plugin 11.6.1 changes no board: it brings the plugin's files in line with the Claude Code plugin
+> rules (see the [changelog](CHANGELOG.md)).
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -77,6 +79,19 @@ goal ─► project manager ─► projects ─► requirements      written WIT
 
 ## Setup
 
+Install the plugin from the HiroKata marketplace:
+
+```
+/plugin install guild --marketplace HirogaKatageri/hirokata
+```
+
+On a Claude Code version older than 2.1.275, add the marketplace first, then install:
+
+```
+/plugin marketplace add HirogaKatageri/hirokata
+/plugin install guild@hirokata
+```
+
 For the local board (the default), install `tursodb`:
 
 ```bash
@@ -108,7 +123,7 @@ the workspace (Kumiai) or the team (Linear).
 converted: start a new workspace, or import a local board once into an empty workspace
 (`import_guild`, read the import part of `kumiai.md` first: a 4.1 or later server reads schema 12 and
 13 files and the `auto_close` switch of a goal; a 4.0.0 server reads schema 12 only). A Kumiai board needs no upgrade: the server owns
-its own schema (see [`docs/migration-v12-1.md`](docs/migration-v12-1.md)).
+its own schema (see [`docs/migration-v11-3.md`](docs/migration-v11-3.md)).
 
 **On Linear, two tool sets share the work.** `orca linear` does everything it can: issues,
 sub-issues, relations, comments on an issue, statuses and labels that exist. The Linear MCP tools are
@@ -293,7 +308,7 @@ docs/architecture.md      the design and its limits
 docs/expectations.md      the rules as SQL assertions, and docs/expectations-fixtures.md
 docs/migration-v11.md     what was removed and what replaced it (version 10 to 11)
 docs/migration-v11-2.md   the board upgrade from schema 11 to 12, its backup and how to restore
-docs/migration-v12-1.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4.x gate, import, how to restore
+docs/migration-v11-3.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4.x gate, import, how to restore
 docs/migration-v11-4.md   plugin 11.4.0: the Kumiai 4.1 status for-human-review, and what stays the same (no upgrade)
 docs/migration-v11-5.md   plugin 11.5.0: Kumiai 4.2.0, a cancel closes the issues of the cancelled work, the upgrade from schema 13 to 14, how to restore
 docs/migration-v11-6.md   plugin 11.6.0: the Linear backend, what a Linear user must have, how to start, what Linear cannot hold alone
