@@ -1,5 +1,13 @@
 # Unit and Integration Tests
 
+**Contents**
+
+- Where tests live
+- Naming and shape
+- Fixtures and test data
+- Do / don't
+- Checklist
+
 How to lay out tests, name them and build test data. For fakes, `mockall` and async tests,
 see `test-doubles-and-async.md`.
 

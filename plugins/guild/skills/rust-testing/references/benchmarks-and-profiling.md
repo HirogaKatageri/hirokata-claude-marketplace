@@ -1,5 +1,17 @@
 # Benchmarks and Profiling
 
+**Contents**
+
+- The method
+- Choosing a benchmark crate
+- `black_box`
+- criterion
+- divan
+- Profiling CPU time
+- Profiling memory with dhat
+- Do / don't
+- Checklist
+
 How to prove code is fast enough, find where time and memory go, and show that a change
 helped.
 

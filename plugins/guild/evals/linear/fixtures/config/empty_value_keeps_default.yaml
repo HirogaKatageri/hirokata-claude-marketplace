@@ -1,6 +1,0 @@
-# case: a key with an empty value keeps its default
-backend: linear
-linear:
-  team: ENG
-  status_todo:
-  status_done: ""

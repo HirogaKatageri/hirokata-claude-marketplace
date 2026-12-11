@@ -10,7 +10,7 @@ description: >
   "spawn a task", "spawn_blocking", "future is not Send", "tokio::select", "JoinSet",
   "mpsc channel", "tokio Mutex", "Semaphore", "rate limit concurrency", "cancellation
   safety", "timeout", "CancellationToken", "graceful shutdown", "SIGTERM", "rayon".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust Async (tokio)

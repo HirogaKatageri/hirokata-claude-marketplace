@@ -1,5 +1,18 @@
 # Adapter configuration detail
 
+**Contents**
+
+- Supported versions
+- Where the adapter goes
+- `adapter-auto`
+- `adapter-node`
+- `adapter-bun` (new)
+- `adapter-static`
+- `adapter-vercel`
+- `adapter-cloudflare`
+- `adapter-netlify`
+- Sources
+
 Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions

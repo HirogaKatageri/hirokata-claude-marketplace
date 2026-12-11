@@ -1,5 +1,17 @@
 # Rust — Lints and Formatting
 
+**Contents**
+
+- 1. The three commands
+- 2. Workspace `[lints]` table
+- 3. Clippy lint groups
+- 4. Suppressing a lint
+- 5. rustc lints worth knowing
+- 6. rustfmt
+- 7. CI setup
+- 8. Do / Don't
+- 9. Checklist
+
 How to configure rustc lints, Clippy, Cargo lints and rustfmt, how to run them in CI, and when a lint may be suppressed.
 
 The project's existing `[lints]`, `clippy.toml` and `rustfmt.toml` win. Do not loosen them. Only tighten them when the plan asks.

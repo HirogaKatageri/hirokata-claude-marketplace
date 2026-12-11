@@ -1,5 +1,20 @@
 # Type-Driven Design
 
+**Contents**
+
+- Newtypes
+- Parse, don't validate
+- Secret values
+- Enums instead of flags
+- State machines with enums
+- Typestate
+- Builders
+- `#[non_exhaustive]`
+- Use the standard types that already encode rules
+- Conversions as the boundary
+- Do / Don't
+- Checklist
+
 Use the type system so that wrong code does not compile. Check a value once, at the edge,
 and give it a type that proves the check happened. Model states with enums so impossible
 combinations cannot exist.

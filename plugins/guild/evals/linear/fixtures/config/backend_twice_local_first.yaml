@@ -1,5 +1,0 @@
-# case: backend twice, the first wins (local)
-backend: local
-backend: linear
-linear:
-  team: ENG

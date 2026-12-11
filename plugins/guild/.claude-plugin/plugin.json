@@ -1,13 +1,13 @@
 {
   "name": "guild",
-  "version": "11.6.0",
-  "description": "Agent orchestration on a board kept in one of three places: a local SQL board (tursodb), a shared Kumiai workspace, or a Linear team. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans that each name a capability, and you approve the whole project once, not every plan. One agent builds the project by default, several only on plans with separate files, and a dynamic workflow only for large projects. If a requirement turns out wrong the work stops and the project returns to you. An independent reviewer who built nothing reviews the finished project, and the librarian documents it into a tagged, linked library. The rules live in the schema (CHECK constraints, views and triggers that record every change) on the local board and the Kumiai server, and in checks that report a breach on Linear. Say 'check in' to start a work session, or 'work a shift' to leave it running.",
+  "version": "13.0.1",
+  "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The developer, test-writer and librarian agents stay on the roster, but no skill runs them at the moment; the reviewer runs in guild:comprehensive-review. Say 'check in' or 'plan' to plan goals and projects.",
   "author": {
     "name": "Gian Patrick Quintana",
     "email": "gian.quintana@hirokata.dev"
   },
-  "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/guild",
-  "repository": "https://github.com/HirogaKatageri/hirokata",
+  "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/guild",
+  "repository": "https://github.com/HirogaKatageri/hirokata-claude-marketplace",
   "license": "MIT",
   "keywords": [
     "orchestration",
@@ -15,13 +15,11 @@
     "board",
     "schema",
     "sql",
-    "unattended",
     "requirements",
     "project-approval",
     "review",
     "turso",
     "sqlite",
-    "dashboard",
     "knowledge-graph",
     "documentation",
     "decisions",

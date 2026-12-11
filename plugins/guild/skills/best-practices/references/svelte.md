@@ -1,33 +1,28 @@
 # Svelte 5 / SvelteKit 3 — Best Practices
 
+**Contents**
+
+- Supported Versions
+- State Management Strategy
+- Server-Only Modules
+- Performance
+- Accessibility
+- SEO
+- TypeScript
+- Testing
+- Error Handling
+- Migration & Compatibility
+- Warnings That Signal Anti-Patterns
+- Official Svelte Tooling
+- Common Libraries
+- Hygiene Checklist Before Marking a Task Done
+- Sources
+
 Cross-cutting guidance: how to choose the right primitives, keep apps fast and accessible, and write code that doesn't break in production.
 
 ## Supported Versions
 
-This guidance targets **Svelte 5.60+** and **SvelteKit 3.5+**. Kit 3 needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+, `@sveltejs/vite-plugin-svelte` 7+ and TypeScript `^6.0.0 || ^7.1.0` — **TypeScript 7.0 is not supported**, so stay on 6.x until 7.1 ships. Svelte 6 is not released.
-
-Latest checked on 2026-12-11: `svelte` 5.60.2, `@sveltejs/kit` 3.5.2, `vite` 8.4.2, `@sveltejs/vite-plugin-svelte` 7.3.3, `sv` 1.9.0, `svelte-check` 4.7.9 (see [Sources](#sources)).
-
-Before writing code, read `package.json`:
-
-- If the project is on an **older** Svelte 5 minor or on **SvelteKit 2**, follow the installed version and the patterns already in the codebase. Do not use APIs newer than the installed version. Examples of version gates:
-  - Svelte < 5.56: no declaration tags — use `{@const}`.
-  - Svelte < 5.40: no `createContext` — use `setContext` / `getContext`.
-  - Svelte < 5.29: no `{@attach}` — use `use:` actions.
-  - Svelte < 5.25: `$derived` values are read-only.
-  - SvelteKit 2: `svelte.config.js`, `$lib`, `$app/environment`, `$env/*`, `invalidateAll`, `pushState` / `replaceState` are still the normal APIs.
-- Do not upgrade a project's major versions unless the task asks for it.
-
-**Experimental features** — use them only if the project already enables the flag, or the task explicitly asks for it:
-
-| Feature | Flag |
-|---|---|
-| `await` in components, `$effect.pending()`, `hydratable`, `fork` | `compilerOptions.experimental.async` (Svelte 5.36+) |
-| Remote functions (`query`, `form`, `command`, `prerender`) | `experimental.remoteFunctions` **and** `compilerOptions.experimental.async` |
-| Forked preloading | `experimental.forkPreloads` |
-| Custom renderers (`<svelte:options customRenderer>`, Svelte 5.59+) | `compilerOptions.experimental.customRenderer` |
-
-In SvelteKit 3 these flags live in `sveltekit({...})` inside `vite.config.ts` (there is no `svelte.config.js`).
+The versions, the version gates and the experimental flags are in `svelte-versions.md`, in this folder. Read `package.json` first and follow the installed version.
 
 ## State Management Strategy
 

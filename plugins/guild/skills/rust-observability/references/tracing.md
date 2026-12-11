@@ -1,5 +1,19 @@
 # Instrumenting code with `tracing`
 
+**Contents**
+
+- Spans versus events
+- Levels and when to use each
+- Structured fields
+- `#[instrument]`
+- Recording errors
+- Spans across `.await`
+- Spawned tasks
+- Span naming
+- Performance
+- Libraries versus applications
+- Checklist
+
 How to add spans and events to Rust code so that a person reading logs or traces at 3 a.m.
 can tell what happened. Targets `tracing` 0.1.44 and `tracing-attributes` 0.1.31. Check
 the project's `Cargo.lock` first; everything here has worked since `tracing` 0.1.37.

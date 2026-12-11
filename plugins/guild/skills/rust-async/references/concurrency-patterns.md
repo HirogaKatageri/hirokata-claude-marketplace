@@ -1,5 +1,20 @@
 # Concurrency patterns
 
+**Contents**
+
+- 1. Pick the right tool
+- 2. join! and try_join!
+- 3. JoinSet
+- 4. Channels
+- 5. Mutex: std or tokio
+- 6. RwLock and read-mostly data
+- 7. Notify and OnceCell
+- 8. Limiting concurrency
+- 9. Actor pattern
+- 10. select!
+- 11. rayon for CPU-bound work
+- Checklist
+
 Versions checked December 2026: tokio 1.54.1, tokio-util 0.7.20, futures 0.3.34,
 rayon 1.12.0, arc-swap 1.9.5, dashmap 6.2.1. Check the project's `Cargo.lock` first and use
 what is already there.

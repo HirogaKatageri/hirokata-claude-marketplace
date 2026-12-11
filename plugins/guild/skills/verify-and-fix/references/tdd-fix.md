@@ -1,8 +1,18 @@
 # TDD Fix — Phase 4 Instructions
 
-This reference covers the test-driven fix phase. It is entered after the user has selected a **non-infrastructure** solution from the solution proposal (US-4). Inputs: the selected solution, the error artifact string, and the identified root cause.
+**Contents**
 
-## Step 1: Detect the Test Framework (US-5 AC-1)
+- Step 1: Detect the Test Framework
+- Step 2: Write ONE Failing Test
+- Step 3: Confirm the Test FAILS (Hard Gate)
+- Step 4: Apply the Fix
+- Step 5: Run and Verify
+- Step 6: Summary
+- Edge Cases
+
+This reference covers the test-driven fix phase. It is entered after the user has selected a **non-infrastructure** solution from the solution proposal. Inputs: the selected solution, the error artifact string, and the identified root cause. The Dispatch Contract is in `guide-schema.md`.
+
+## Step 1: Detect the Test Framework
 
 **Monorepo check:** Before inspecting any manifest, check whether the project is a monorepo. Signs include multiple `package.json` files in subdirectories, a `lerna.json` or `pnpm-workspace.yaml` at the root, or `packages/` / `services/` directories. If any of these are present, ask the user to confirm which package or service the bug is in. Use that package's directory for all framework detection steps below — not the root.
 
@@ -20,7 +30,7 @@ Check project manifests in this order — stop at the first hit:
 
 **Non-standard runner command:** If the manifest's `scripts.test` contains a custom invocation (e.g., `"test": "cross-env NODE_ENV=test node scripts/run-tests.js"`), use that exact command. Never substitute a hardcoded default like `npx vitest` or `jest` when the manifest specifies otherwise.
 
-**No framework detected (US-5 AC-3):** Suggest a framework appropriate to the detected language:
+**No framework detected:** Suggest a framework appropriate to the detected language:
 - SvelteKit / TypeScript project → Vitest
 - Python project → pytest
 - Ruby project → RSpec
@@ -29,7 +39,7 @@ Check project manifests in this order — stop at the first hit:
 
 State the suggestion clearly and ask the user to confirm before writing any test. Do not write a test until the user confirms.
 
-## Step 2: Write ONE Failing Test (US-5 AC-2)
+## Step 2: Write ONE Failing Test
 
 Write exactly one test that:
 
@@ -59,7 +69,7 @@ Run the test using the detected command, scoped to the affected file where the f
 
 > Rule: A test that passes without a fix is evidence that the test is wrong, not that the bug is gone. Never apply the fix until a genuine failing test is observed.
 
-## Step 4: Apply the Fix (US-5 AC-4)
+## Step 4: Apply the Fix
 
 **Scope boundary check (hard rule):** Before making any edits, confirm that the solution requires changes only to the buggy source module and its test file. If applying the fix would also require changes to lockfiles, dependency manifests (`package.json` dependencies section, `requirements.txt`, `Gemfile`), build config files (`webpack.config.js`, `tsconfig.json`, `vite.config.ts`), CI/CD files, or any infrastructure or environment files — **STOP** and escalate to the user. Do not proceed autonomously when the fix scope exceeds the source and test files.
 
@@ -76,7 +86,7 @@ Run the test using the detected command, scoped to the affected file where the f
 - Environment files (`.env`, `.env.local`, `.env.production`, etc.)
 - Unrelated configuration files or infrastructure definitions.
 
-## Step 5: Run and Verify (US-5 AC-5)
+## Step 5: Run and Verify
 
 Run the test suite — at minimum the affected test file — with the detected command. If the framework supports it, disable parallel execution to get deterministic output order (e.g., add `--runInBand` for Jest, `--no-parallel` for Vitest, `-p 1` for pytest). Parse the final summary line (e.g., `5 passed, 1 failed`) rather than individual test output to determine the result.
 
@@ -88,7 +98,7 @@ Evaluate the result:
 
 > Rule: On any failure outcome (target still fails, or regressions introduced), the flow ends with a report. No further autonomous changes are made.
 
-## Step 6: Summary (US-5 AC-6)
+## Step 6: Summary
 
 Present the final summary using this template:
 

@@ -1,5 +1,19 @@
 # Ownership, Borrowing and Lifetimes
 
+**Contents**
+
+- The three rules
+- Moves, copies and clones
+- Choosing parameter types
+- Returning data
+- Lifetimes
+- Common borrow checker errors and fixes
+- Smart pointers
+- Interior mutability
+- Self-referential data
+- Do / Don't
+- Checklist
+
 How Rust decides who owns a value, who may read it, and who may change it. Most compile
 errors in new Rust code come from here. Fix the shape of the code; do not reach for
 `.clone()` or `unsafe` to silence the compiler.

@@ -20,9 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Svelte references refreshed to `sv` 1.9.0 (checked 2026-12-11).**
-  `best-practices/references/svelte.md`, `svelte-deprecations.md` and `svelte-migrations.md` now
-  state `sv` 1.9.0 (1.7.1 before). `sv` 1.9.0 adds the migrate task `const`, which turns
-  `{@const x = y}` into `{const x = $derived(y)}`. The three pages list it with the other codemods;
+  `best-practices/references/svelte-versions.md` (where the versions now live), `svelte.md`,
+  `svelte-deprecations.md` and `svelte-migrations.md` now state `sv` 1.9.0 (1.7.1 before). `sv` 1.9.0 adds the migrate task `const`, which turns
+  `{@const x = y}` into `{const x = $derived(y)}`. The pages list it with the other codemods;
   the `{@const}` row in `svelte-deprecations.md` points to it, and `svelte-migrations.md` has a row
   in "Run the codemod first". Per the `sv migrate` docs it changes only components in runes mode and
   raises `svelte` in `package.json` to 5.56 when the range allows an older version. The declaration
@@ -45,6 +45,176 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [`sv@1.9.0`](https://github.com/sveltejs/cli/releases/tag/sv%401.9.0) releases, the
   [`sv migrate` docs](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md),
   npm, crates.io and static.rust-lang.org.
+
+## [13.0.1] - 2026-12-11
+
+### Fixed
+- **The reviewer can no longer write to Kumiai.** Its tools list only the Kumiai read tools
+  (`get`, `list`, `read_view`) instead of every Kumiai tool, matching its rule that it never
+  writes to the board.
+- **`guild-workflow` rules no longer contradict each other.**
+  - § 4 and the warehouse say the orchestrator moves a plan only for the moves
+    `references/transitions.md` gives it (reset to open, finish a stuck plan, cancel, reopen).
+  - `planning.md` says planning cancels or brings back plans, and moves every status § 4 allows.
+  - § 2 no longer says a stage is never skipped: stage 1 (Recover) does not run while no skill
+    builds.
+  - § 4 holds the agent match tie-break; `planning.md` points to it.
+  - The § 6 cancel row says when open issues become `wontfix` automatically.
+- **§ 9 handles the argument.** No argument means "check in"; a question is answered from §§ 1 to 8
+  without planning; anything else runs the planning steps.
+- **Shorter `guild-workflow` description** (about 700 characters). It adds "approve a project",
+  separates the skill from `guild:validate`, and loads before changes to how a skill or agent moves
+  work rather than before any change.
+- **Wording.** `setup.md` says where the roster is read and says "check in again" instead of "run
+  this skill again"; `SKILL.md` writes `references/planning.md` in full; `validate`'s Linear setup
+  step points to `references/setup.md`; the manifests name the developer, test-writer and librarian
+  agents instead of "builder agents".
+
+## [13.0.0] - 2026-12-11
+
+### Changed
+- **BREAKING: `guild:plan-goals-projects` is merged into `guild:guild-workflow`.** The workflow
+  skill is now the one main skill. It holds the rules (stages, gates, who moves what, stops) and a
+  new § 9 that sends planning requests to `references/planning.md`, which is the old
+  `plan-goals-projects` page without its frontmatter. Its references (`setup.md`, `new-work.md`,
+  `dispatch-prompts.md`, `board-sql.md`, `board-kumiai.md`, `board-linear.md`, `cancel.md`) moved
+  to `skills/guild-workflow/references/`. The skill's description now carries the planning
+  triggers ("check in", "plan a guild project", "new goal", ...) and `argument-hint: "[request]"`.
+  Agents, warehouse, validate, the READMEs and `guild/expectations.md` now name
+  `guild:guild-workflow`. No board changes.
+
+### Removed
+- **The `guild:plan-goals-projects` skill.** Say "check in" or "plan" as before:
+  `guild:guild-workflow` runs the same steps.
+
+### Fixed
+- **Board upgrade text matches what the plugin does.** A local board at schema 11, 12 or 13 is a
+  stop (upgrade it with guild plugin 11.6.1); `setup.md`, `planning.md`, the warehouse's `local.md`
+  and the root README no longer say the plugin upgrades it.
+- **Repository name.** `homepage`, `repository` and the install commands now use
+  `HirogaKatageri/hirokata-claude-marketplace`.
+- **Manifests.** The description says the reviewer runs in `guild:comprehensive-review`, and the
+  stale `dashboard` keyword is removed. The marketplace version is 13.0.0.
+- **Root README.** Removed the dead links to the migration guides and the eval script, the
+  `guild:release` row and the `guild status` trigger, which no skill answers since 12.0.0.
+- **Clearer paths.** References in `guild-workflow` that point to warehouse files now say so.
+
+## [12.0.2] - 2026-12-11
+
+### Fixed
+- **The plugin holds only files the directory accepts.** The plugin directory refuses, from
+  organizations that are not Verified, any file that is not Markdown, text, JSON, YAML or an image,
+  and any file the plugin runs from a shell.
+  - `schema.sql`, `expectations.md` and `expectations-fixtures.md` moved out of the plugin to
+    `guild/` at the repository root. Local board setup and `guild:validate` download them from
+    `https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/` into a scratch folder and run that copy, so they need network access.
+  - `contract-gate.py` is removed. The Kumiai version rule it held is now written as steps in
+    `warehouse/references/kumiai.md` section 0.6, with the same results and refusal messages.
+
+## [12.0.1] - 2026-12-11
+
+### Fixed
+- **The plugin passes the directory check.** The plugin directory accepts `allowed-tools` entries
+  other than `Read`, `Grep`, `Glob` and `LS` only from Verified organizations. The `allowed-tools`
+  line is removed from `plan-goals-projects`, `warehouse` and `validate`. Their tools still work,
+  but `tursodb`, `orca linear`, `awk`, `python3` and the Kumiai and Linear tools now ask for
+  permission the first time, unless the user allows them in their own settings.
+
+## [12.0.0] - 2026-12-11
+
+### Fixed
+- **`guild:validate` works again.** The expectation specs (`expectations.md`,
+  `expectations-fixtures.md`, `expectations-linear.md`) now live in `skills/validate/references/`,
+  and every link to the deleted `docs/` folder points there. The links to the removed migration
+  guides now say to upgrade with guild plugin 11.6.1.
+- **Paths in reference files.** `${CLAUDE_PLUGIN_ROOT}` is filled in only in `SKILL.md` and agent
+  bodies, and is not set in Bash. The reference files that used it for `schema.sql` and
+  `contract-gate.py` now build the path from the skill's base directory.
+- **README.** The removed `guild:release` row and the migration-guide links are gone, and
+  `guild:svelte-env-vars-check` is listed as a user audit skill.
+
+### Changed
+- **Board rules for agents are written once.** The rules every agent repeated for Kumiai and Linear
+  now live in the warehouse skill's `references/role-common.md` and `references/role-builder.md`.
+  Each agent points to them. The agent files went from about 26,000 to about 19,000 words.
+- **`guild:validate` is split.** `SKILL.md` keeps the local board; the Kumiai and Linear procedures
+  are in its `references/`. The text about the removed shift and release processes is gone.
+- **Narrower triggers.** `plan-goals-projects` no longer fires on a bare "plan" or "let's get to
+  work". `warehouse` no longer fires on bare "linear", "kumiai" or "tursodb". `review-lenses` is for
+  the reviewer agent only. `verify-and-fix` needs an error or stack trace. Long descriptions are
+  shorter and say what each skill is not for.
+- **`developer-svelte` preloads less.** `guild:svelte-advanced` is loaded on demand. The Svelte
+  version and experimental-flag tables have one copy, `best-practices/references/svelte-versions.md`.
+  `svelte-build-deploy` and `svelte-env-vars-check` moved sections into their `references/`.
+- **`plan-goals-projects` frontmatter.** `argument-hint` replaces the undocumented `arguments` list,
+  and `allowed-tools` no longer allows every `orca` command.
+
+### Added
+- **The `guild:guild-workflow` skill.** One page that states the strict workflow the guild runs by,
+  on every backend and in both check-in and shift: the chain of work, the twelve stages in order with
+  the gate that must hold before each, the eight gates that never bend, who may write and move what,
+  how a project is finished, what changes in a shift, the stops, the moves never allowed and a
+  checklist before every move. `references/transitions.md` lists every allowed status move of each
+  level and who makes it. It changes no other skill and no board: `guild:plan-goals-projects` says how
+  the planning stages are done.
+
+### Changed (BREAKING, 12.0.0)
+- **The backend guides are instructive, with no examples.** `queries.md`, `schema.md`,
+  `tursodb-gotchas.md`, `kumiai.md`, `linear.md`, `board-sql.md`, `board-kumiai.md` and
+  `board-linear.md` are rewritten as one table per area: the table, view, tool or command to use,
+  the fields it needs and its rules. Sample SQL, sample calls, sample answers and transcripts are
+  gone; on a local board Claude writes the SQL from the table, columns and guard it is given.
+  Section numbers cited by other files are kept. Together the eight files went from about 560 KB
+  to about 230 KB.
+- **The warehouse skill is a router.** `SKILL.md` reads the `backend:` line and names the one guide to
+  load: the new `references/local.md` (connecting, schema version, the seven SQL rules), `kumiai.md`
+  or `linear.md`. Only the rules shared by every backend stay in `SKILL.md` (who moves a status, the
+  roster, the library). The brief trigger phrases are gone from its description.
+- **The Linear helper scripts are replaced by instructions.** `linear_board.py`,
+  `linear-setup-check.py`, `linear-recipe-check.py`, `linear-mcp-tools.json` and the two sample
+  files are deleted. Claude now runs the setup check (`linear.md` 0.6) and works out the lists,
+  brief facts, roll-up moves and breaches from the rows it reads (`linear.md` 1.8.1 to 1.8.4).
+  The breach conditions live in the `Means:` lines of `docs/expectations-linear.md`.
+
+### Changed (BREAKING, 12.0.0): one planning skill
+- **`guild:check-in`, `guild:shift` and `guild:new-goal` are replaced by `guild:plan-goals-projects`.**
+  It creates goals with the user, has the project-manager write projects and requirements and the
+  strategist write plans, and puts each finished project in front of the user for one approval. It
+  plans only: it never builds, reviews or documents, and it never moves a plan. Say "check in", "plan"
+  or "new goal" to start it. The folder `skills/check-in` is renamed to `skills/plan-goals-projects`.
+  new-goal's steps are now `references/new-work.md`.
+- **The skill ships no scripts.** `roster.py` is replaced by a written rule: the roster is the agent
+  types of the session, each with the `capabilities:` list of its agent file, and the agent that
+  declares every capability of a plan with the fewest to spare covers it. The upgrade scripts
+  (11 to 12, 12 to 13, 13 to 14) and the frozen `schema-v12.sql` and `schema-v13.sql` are removed:
+  a board at version 11, 12 or 13 is a stop, and the user upgrades it with guild plugin 11.6.1.
+- **The unattended mode is removed.** `guild:shift` and its automation reference are gone: only the
+  user approves a project, and the project-manager always interviews the user.
+- **Build, review and documentation have no skill for now.** The check-in references `execute.md`,
+  `review.md`, `goals-and-wrap-up.md` and `define-and-approve.md` are removed (the last is folded into
+  `SKILL.md`), and so are the build, review, fix, Send back, documentation and shift sections of
+  `board-sql.md`, `board-kumiai.md`, `board-linear.md` and `dispatch-prompts.md`. The builder,
+  reviewer and librarian agents stay. No board changes.
+
+### Removed (BREAKING, 12.0.0)
+- **The `guild:brief` and `guild:dashboard` skills are removed**, with their scripts
+  (`brief.sql`, `dashboard.sql`, `dashboard-kumiai.py`, `dashboard-linear.py`), their trigger
+  cases (`brief-status`, `linear-brief`) and the converter tests (`test_dashboard_linear.py`).
+  The checks `B1`, `B2`, `D1` and `D2` go with them: `guild:validate` no longer offers the
+  `brief` and `dashboard` processes, and sections 6 and 7 of `docs/expectations.md` say so. New
+  boards no longer list `dashboard.html` in `.guild/.gitignore`. Nothing changes on the board:
+  the view `v_brief` stays, because check-in and shift read it, and the `brief` and `rows`
+  output of `linear_board.py` is unchanged.
+- **The `evals/` folder is removed** (the board checks, the Linear unit tests, the trigger and
+  behaviour cases and the saved results), with the plugin's `.gitignore`, which only ignored
+  `evals/results/`. The reference sample `grammar-sample.json` moves to
+  `skills/warehouse/scripts/fixtures/`, where `linear-recipe-check.py` reads it by default. The
+  `README.md` loses its *Checks* section, and `docs/architecture.md` says the tests are gone.
+- **The `guild:create-workflow` skill is removed**, with its references. It generated CI and
+  script files and had no part in the guild's work. `README.md` and `docs/architecture.md` no
+  longer list it.
+
+### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
   `best-practices/references/svelte.md` and `svelte-deprecations.md` now state SvelteKit 3.5.2 and
@@ -83,6 +253,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The Rust pages follow `hyper` 1.13.1 and `serde_json` 1.0.157; Rust 1.100.1 and every other crate
   in the `rust-backend` version table were re-checked on crates.io and did not change. Sources:
   the [`sveltejs/kit` releases](https://github.com/sveltejs/kit/releases), npm and crates.io.
+
+## [11.6.1] - 2026-12-11
+
+The plugin's files now follow the Claude Code plugin rules (the plugin manifest reference, the skills
+and subagents pages, and the Agent Skills best practices). No schema change, no contract change, nothing
+to upgrade. `claude plugin validate` passes with no warning on the agents.
+
+### Fixed
+- **Two reference files loaded as agents.** Claude Code loads every `.md` file under `agents/`,
+  subfolders included, so `agents/references/strategist-assurance.md` and `strategist-recruiting.md`
+  showed up as the agents `guild:references:strategist-*`, with no frontmatter and every tool. They
+  move to `skills/best-practices/references/`, and the strategist reads them by full path.
+- **Six agents were told to load a skill they could not load.** `developer`, `test-writer`,
+  `librarian`, `researcher`, `project-manager` and `strategist` had no `Skill` tool, so "load
+  `guild:warehouse`" did nothing. All nine agents now preload `guild:warehouse` with `skills:`.
+- **Paths that only worked from the plugin folder.** Links to `docs/...` and to other skills' files
+  were read from the user's project. They now start with `${CLAUDE_PLUGIN_ROOT}`, and a skill names
+  its own files with `${CLAUDE_SKILL_DIR}`. The validate skill reads `docs/expectations*.md` this way.
+- **Release had no stop for Linear.** On `backend: linear` (or any unknown backend) `guild:release`
+  now stops before any step, and says that release works on the local board and Kumiai only.
+- **`docs/migration-v12-1.md` is renamed `docs/migration-v11-3.md`.** It describes plugin 11.3.0.
+
+### Changed
+- **Long skills keep their detail in reference files** (the 500-line limit of a `SKILL.md`):
+  - `check-in` (931 to 437 lines): Step 1.1 moves to `references/setup.md`, Steps 2 and 3 to
+    `define-and-approve.md`, Step 4 to `execute.md`, Steps 5.1 to 5.3 to `review.md`, Steps 7 and 8
+    to `goals-and-wrap-up.md`, and dropped work to `cancel.md`. Each step keeps its heading and a
+    short summary that says which file to read. The text moved word for word.
+  - `svelte-core`, `svelte-advanced` and `svelte-build-deploy` move markup details, hooks and remote
+    functions, and form actions into `references/`.
+- **Every reference file over 100 lines starts with a contents list** (59 files).
+- **Helper skills are hidden from the `/` menu** with `user-invocable: false`: `rust-*`, `svelte-core`,
+  `svelte-advanced`, `svelte-build-deploy`, `review-lenses`, `warehouse` and `best-practices`. Claude
+  still loads them.
+- **Each agent description has an `<example>` block.**
+- **The undocumented `version:` field is removed from every `SKILL.md`.** The plugin version lives in
+  `plugin.json` only.
+- `comprehensive-review` describes itself in the third person like the other skills.
+- The plugin description is shorter, and the README shows the install line.
+- `linear-recipe-check.py` and the dashboard scripts are executable. The recipe check also reads the
+  Linear text of the new check-in reference files, and the tests follow the moved text.
 
 ## [11.6.0] - 2026-12-10
 
@@ -358,7 +569,7 @@ local schema stays at version 13 and `schema.sql` is unchanged, because no table
 The plugin follows the Kumiai guild contract 4.0.0 and adds the `cancelled` status. The local board
 goes from schema version 12 to 13 (the plugin version, 11.3.0, and the schema version, 13, differ on
 purpose: the schema version moves only when the board's tables change). Migration note:
-[`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+[`docs/migration-v11-3.md`](docs/migration-v11-3.md).
 
 ### Breaking
 - **The plugin refuses a Kumiai 3.x server.** The gate accepts contract 4.x only. With an older
@@ -371,7 +582,7 @@ purpose: the schema version moves only when the board's tables change). Migratio
   `[DROPPED]` prefix, or of leaving it open, is gone from every skill and agent.
 - **Work dropped with the old `[DROPPED]` prefix is live work after the upgrade.** Cancel it with a
   reason and take the prefix off: see *After the upgrade: work dropped with `[DROPPED]`* in
-  [`docs/migration-v12-1.md`](docs/migration-v12-1.md).
+  [`docs/migration-v11-3.md`](docs/migration-v11-3.md).
 - **Goals close by themselves.** A goal is closed by the board when every project is done or
   cancelled, at least one is done and every done project is documented, unless the goal's
   `auto_close` is false (a standing goal). Before, only a person closed a goal.

@@ -1,5 +1,20 @@
 # Testing CLIs
 
+**Contents**
+
+- Two layers of tests
+- Cargo setup
+- assert_cmd basics
+- predicates
+- Files and directories: assert_fs and tempfile
+- Isolate the environment
+- Testing JSON output
+- Snapshot testing with insta
+- File-driven tests with trycmd
+- Choosing a tool
+- Do / don't
+- Checklist
+
 How to test a command-line program: test the logic as functions, then run the real
 binary in integration tests and check its exit code, stdout, stderr and the files it
 writes. Snapshot tests keep help text and output from changing by accident.

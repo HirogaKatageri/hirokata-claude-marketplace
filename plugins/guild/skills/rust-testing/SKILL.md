@@ -12,7 +12,7 @@ description: >
   "proptest", "property test", "insta snapshot", "sqlx::test", "testcontainers",
   "wiremock", "mock", "benchmark", "criterion", "divan", "flamegraph", "profile",
   "nextest", "coverage", "llvm-cov", "loom".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust Testing, Benchmarks and Profiling
@@ -130,7 +130,7 @@ cargo bench --no-run                                       # benches still compi
 ## Reference files
 
 Read only the file the task needs. All live under
-`${CLAUDE_PLUGIN_ROOT}/skills/rust-testing/references/`.
+`${CLAUDE_SKILL_DIR}/references/`.
 
 | File | Read it when |
 |---|---|

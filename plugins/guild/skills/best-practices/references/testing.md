@@ -1,5 +1,16 @@
 # Testing — Best Practices
 
+**Contents**
+
+- 1. What to test
+- 2. Structure and naming
+- 3. Test doubles: where the boundary goes
+- 4. Test data and isolation
+- 5. Keep the suite fast
+- 6. Deterministic by construction
+- 7. Reading failures and reporting
+- 8. Finish checklist
+
 How to write unit and integration tests that stay fast, stay deterministic, and fail for the right
 reason. It is stack-agnostic: match the project's framework, runner and conventions first, and use
 this page for the decisions the project has not already made.

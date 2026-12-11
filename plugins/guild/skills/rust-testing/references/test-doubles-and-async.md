@@ -1,5 +1,13 @@
 # Test doubles and async tests
 
+**Contents**
+
+- Test doubles through traits
+  - mockall, only when the project uses it
+- Testing async code
+  - Controlling time with `tokio::time::pause`
+- Checklist
+
 How to replace real dependencies with fakes through traits, when to use `mockall`, and how to
 test async code without real waiting. For test layout, naming and fixtures, see
 `unit-and-integration.md`.

@@ -1,5 +1,15 @@
 # Test Tooling: nextest, Coverage, loom and miri
 
+**Contents**
+
+- cargo-nextest
+- Coverage with cargo-llvm-cov
+- loom: checking concurrent logic
+- miri: a short note
+- CI example
+- Do / don't
+- Checklist
+
 Tools around the tests: a faster runner, coverage reports, checking concurrent code under
 every thread interleaving, and a note on `miri`.
 

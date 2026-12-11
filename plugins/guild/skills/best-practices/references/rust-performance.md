@@ -1,5 +1,20 @@
 # Rust — Performance
 
+**Contents**
+
+- 1. Measure first
+- 2. Avoid premature optimisation
+- 3. Cheap wins that are always fine
+- 4. Allocation avoidance
+- 5. `Cow`: borrow when you can, own when you must
+- 6. `Arc`, `Rc` and `clone`
+- 7. Choosing collections
+- 8. Bounds checks without `unsafe`
+- 9. Release profile
+- 10. Build-time performance
+- 11. Do / Don't
+- 12. Checklist
+
 How to make Rust code fast without guessing: measure first, cut allocations, choose the right ownership and collection, and tune the release profile. All of it in safe Rust.
 
 The project's existing patterns and profile settings win. Change performance-sensitive code only when the plan names a goal (a latency, a throughput, a memory limit) or a measurement shows a problem.

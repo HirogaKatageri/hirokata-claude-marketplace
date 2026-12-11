@@ -1,5 +1,20 @@
 # Security for Rust Services
 
+**Contents**
+
+- No unsafe
+- Input validation
+- Injection
+- Authentication
+- Authorization
+- Rate limits
+- Error messages that do not leak
+- Secrets and logs
+- Outgoing requests to user-supplied URLs (SSRF)
+- Response headers
+- Dependency risks
+- Checklist
+
 Rust removes memory bugs. It does not remove logic bugs: missing auth checks, injection,
 leaky errors, unbounded input. This file covers those. Latest checked (December 2026):
 validator 0.21.0, garde 0.23.0, tower_governor 0.8.0, jsonwebtoken 12.0.0, argon2 0.6.0,

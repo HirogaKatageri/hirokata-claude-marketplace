@@ -1,5 +1,17 @@
 # tokio runtime, tasks and Send
 
+**Contents**
+
+- 1. Cargo features
+- 2. Starting the runtime
+- 3. Spawning tasks
+- 4. Blocking work
+- 5. Send, Sync and "future is not Send"
+- 6. async fn in traits
+- 7. Async closures
+- 8. Fairness and long loops
+- Checklist
+
 Versions checked December 2026: tokio 1.54.1 (MSRV 1.85), Rust 1.100.1. Check the
 project's `Cargo.lock` before using anything marked with a version below.
 

@@ -1,5 +1,19 @@
 # Review Interpretation Guide
 
+**Contents**
+
+- Understanding Review Outcomes
+- Interpreting Requirements Compliance
+- Interpreting Test Coverage
+- Interpreting Edge Case Analysis
+- Interpreting Architecture Review
+- Cross-Cutting Patterns
+- Prioritization Framework
+- Making the Go/No-Go Decision
+- Review Report Examples
+- When to Re-Review
+- Summary
+
 This guide helps interpret findings from comprehensive reviews and decide what actions to take.
 
 ## Understanding Review Outcomes

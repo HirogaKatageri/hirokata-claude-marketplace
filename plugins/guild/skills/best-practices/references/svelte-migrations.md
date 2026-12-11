@@ -1,5 +1,12 @@
 # Svelte & SvelteKit Migrations — Before and After
 
+**Contents**
+
+- Run the codemod first
+- 1. Svelte 4 → Svelte 5
+- 2. SvelteKit 2 → SvelteKit 3
+- Sources
+
 How to replace each deprecated or legacy pattern, with code. The status, version and codemod for each pattern are in [`svelte-deprecations.md`](svelte-deprecations.md); this page only shows the change. Lines starting with `-` are removed, lines starting with `+` are added.
 
 Migrate only when the task asks. Never half-migrate a file: once a component uses runes, legacy syntax stops working in it.

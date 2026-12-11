@@ -1,5 +1,12 @@
 # Configuration and Outgoing Clients
 
+**Contents**
+
+- Configuration
+- Secrets
+- Outgoing HTTP with reqwest
+- Checklist
+
 How a service reads its settings and secrets, and how it calls other services safely.
 Latest checked (December 2026): config 0.15.27, secrecy 0.10.3, reqwest 0.13.5,
 dotenvy 0.15.7 (last release 2023), figment 0.10.19 (last release 2024). Check

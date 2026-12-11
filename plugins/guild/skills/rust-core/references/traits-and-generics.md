@@ -1,5 +1,22 @@
 # Traits and Generics
 
+**Contents**
+
+- Generic functions and bounds
+- Static dispatch vs dynamic dispatch
+- `impl Trait` in return position
+- Associated types vs generic parameters
+- Traits as seams for testing
+- Async functions in traits
+- Standard traits to derive or implement
+- Blanket implementations and the orphan rule
+- Extension traits
+- Sealed traits
+- Closures as parameters
+- Const generics
+- Do / Don't
+- Checklist
+
 Traits describe what a type can do. Generics let one function or type work with many types
 that share a trait. Together they are how Rust code stays reusable without a runtime cost.
 

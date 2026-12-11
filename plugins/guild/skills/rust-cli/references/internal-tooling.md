@@ -1,5 +1,15 @@
 # Internal tooling
 
+**Contents**
+
+- The cargo xtask pattern
+- Small workspace tools
+- Build scripts, sparingly
+- Cross-platform paths
+- Line endings and text
+- Distributing binaries
+- Checklist
+
 How to build tools for the team inside a Rust project: the `cargo xtask` pattern, small
 workspace tools, build scripts (and when not to write one), cross-platform paths and
 line endings, and shipping binaries.

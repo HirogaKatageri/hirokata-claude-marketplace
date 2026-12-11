@@ -1,5 +1,18 @@
 # Rust — API Design
 
+**Contents**
+
+- 1. Naming
+- 2. Function signatures
+- 3. Common traits
+- 4. Conversions: `From`, `TryFrom`, `AsRef`
+- 5. Constructors, `Default` and builders
+- 6. Invariants and visibility
+- 7. `#[non_exhaustive]` and sealed traits
+- 8. Semver hazards
+- 9. Do / Don't
+- 10. Checklist
+
 How to shape public Rust APIs so they are easy to use, hard to misuse and safe to evolve. Based on the Rust API Guidelines (<https://rust-lang.github.io/api-guidelines/>) and the Cargo SemVer reference (<https://doc.rust-lang.org/cargo/reference/semver.html>).
 
 The project's existing API style wins. Apply these rules to new code and to code the plan asks you to change.

@@ -1,15 +1,13 @@
 ---
 name: svelte-core
 description: >
-  Pre-loaded Svelte 5 core knowledge for the developer-svelte agent, targeting
-  Svelte 5.57+. Covers the component model, runes ($state, $derived, $effect,
-  $props, $bindable), basic markup, control flow, declaration tags, snippets,
-  bindings, scoped styles, lifecycle, and context. Load this skill before
-  writing or editing any .svelte, .svelte.ts, or .svelte.js file. Trigger
-  phrases include "svelte core", "svelte runes", "svelte 5 component",
-  "svelte state", "svelte derived", "svelte effect", "svelte props",
-  "svelte bind".
-version: 1.1.3
+  Svelte 5 core reference preloaded into the guild's developer-svelte agent, and loaded by Claude
+  before writing or editing a .svelte, .svelte.ts or .svelte.js file. Covers the component model,
+  runes ($state, $derived, $effect, $props, $bindable), markup, control flow, declaration tags,
+  snippets, bindings, scoped styles, lifecycle and context. Trigger phrases include "svelte 5 runes",
+  "svelte 5 component", "$state rune", "$derived rune", "$effect rune", "$props rune". Not for
+  SvelteKit routing or deployment (guild:svelte-build-deploy).
+user-invocable: false
 ---
 
 # Svelte 5 — Core Knowledge
@@ -18,10 +16,7 @@ Authoritative reference for writing modern Svelte 5 components and reactive modu
 
 ## Supported Versions
 
-- This guidance targets **Svelte 5.57+** (latest stable: 5.60.2, checked 2026-12-09). Svelte 6 is not released; do not use or invent Svelte 6 APIs.
-- SvelteKit projects should be on **SvelteKit 3.x** (3.0 requires Svelte 5.57.1 or newer).
-- **Always check `package.json` first.** Features below are tagged with the Svelte version that added them (for example "5.56+"). If the installed version is older, do not use that feature. Follow the patterns already in the codebase instead.
-- **Experimental features** are marked with their flag name. Only use them if the project already enables the flag, or the task explicitly asks for it.
+Targets Svelte 5.57+. The versions and experimental flags are in [`svelte-versions.md`](../best-practices/references/svelte-versions.md). **Read `package.json` first:** features below are tagged with the version that added them (for example "5.56+"); on an older version, do not use them.
 
 Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 
@@ -362,145 +357,9 @@ Use **HTML event attributes**, not the legacy `on:` directive:
 - `{#key}` is expensive — use it sparingly.
 - During SSR, `{#await}` renders only the pending branch.
 
-### `await` expressions (experimental)
+### More markup
 
-Flag: `compilerOptions.experimental.async: true` (5.36+). Only use if the project already enables it or the task asks for it. The flag is expected to be removed in Svelte 6.
-
-```svelte
-<p>{await getGreeting(name)}</p>
-```
-
-- `await` works at the top level of `<script>`, inside `$derived(...)`, and in markup.
-- In a SvelteKit 3 project the flag goes in `vite.config`: `sveltekit({ compilerOptions: { experimental: { async: true } } })`. `svelte.config.js` is not supported in SvelteKit 3. In a SvelteKit 2 or plain Svelte + Vite project it goes in `compilerOptions` in `svelte.config.js`.
-- Loading and error UI comes from `<svelte:boundary>` (`pending` / `failed` snippets) and `$effect.pending()` — see `svelte-advanced`.
-- Independent `await`s in markup run in parallel. Sequential `$derived(await ...)` calls in the script create a waterfall on first run (Svelte logs an `await_waterfall` warning at runtime).
-
-### Declaration tags `{const}` / `{let}` (5.56+)
-
-Declare values anywhere in the template. They are lexically scoped to the surrounding block.
-
-```svelte
-{#each boxes as box}
-  {const area = box.width * box.height}
-  <p>{box.width} × {box.height} = {area}</p>
-{/each}
-
-{#if editing}
-  {let name = $state(user.name)}
-  {const greeting = $derived(`Hello ${name}`)}
-  <input bind:value={name} />
-  <p>{greeting}</p>
-{/if}
-```
-
-- Reactive values need `$state` / `$derived` explicitly.
-- Declaration tags only work in runes mode (not in legacy-mode components).
-- `{@const x = y}` is now **legacy**. In new code on 5.56+, use `{const x = $derived(y)}`. On older versions, keep using `{@const}` (it can only be the direct child of a block, component or `<svelte:boundary>`).
-
-### Snippets and `{@render}`
-
-Snippets are reusable markup chunks. They replace slots (`<slot>`, `$$slots` and `<svelte:fragment>` are deprecated).
-
-```svelte
-<!-- Define -->
-{#snippet row(item)}
-  <tr><td>{item.name}</td><td>{item.price}</td></tr>
-{/snippet}
-
-<!-- Render -->
-<table>
-  {#each items as item (item.id)}
-    {@render row(item)}
-  {/each}
-</table>
-```
-
-- Parameters can have defaults and be destructured, but rest parameters are not allowed.
-- Snippets are lexically scoped and can be recursive. Top-level snippets can be referenced inside `<script>`.
-- Snippets that don't use instance state can be exported from `<script module>` (5.5+): `export { row };`.
-
-Children of a component become a snippet named `children`:
-
-```svelte
-<!-- Card.svelte -->
-<script>
-  let { children } = $props();
-</script>
-<div class="card">{@render children?.()}</div>
-
-<!-- Usage -->
-<Card>Hello</Card>
-```
-
-Pass named snippet props by declaring them inside the component tag, or explicitly as props (`<DataTable {header} {row} />`):
-
-```svelte
-<DataTable {items}>
-  {#snippet header()}<tr><th>Name</th></tr>{/snippet}
-  {#snippet row(item)}<tr><td>{item.name}</td></tr>{/snippet}
-</DataTable>
-```
-
-Type a snippet prop with `import type { Snippet } from 'svelte'` (arguments as a tuple):
-
-```ts
-let { row }: { row: Snippet<[Item]> } = $props();
-```
-
-### Other markup tags
-
-- `{@html string}` — inject raw HTML. Sanitize first; XSS risk. The content is not scoped by component styles.
-- `{@debug var1, var2}` — **deprecated since 5.60.1**; use `$inspect(...)` in new code. Pauses in devtools when listed values change (variable names only).
-- `{@attach fn}` (5.29+) — attach reactive behaviour to an element (see `svelte-advanced`).
-
-### Bindings
-
-```svelte
-<input bind:value={name} />
-<input type="checkbox" bind:checked={agreed} />
-<input type="number" bind:value={age} />      <!-- numeric inputs bind numbers -->
-<input type="file" bind:files />
-<select bind:value={selected}>...</select>
-<textarea bind:value={text}></textarea>
-
-<video bind:duration bind:currentTime bind:paused>...</video>
-
-<div bind:clientWidth={w} bind:clientHeight={h}>...</div>
-<div bind:this={el}>...</div>
-```
-
-- `bind:this` is `undefined` until the component mounts; read it in an effect or event handler.
-- Binding to a component prop requires `$bindable` on the child.
-- `defaultValue` / `defaultChecked` set the value restored on form reset (5.6+). `<select bind:value defaultValue="b">` works since 5.57.
-
-Function bindings (5.9+) — a getter and a setter. Prefer these over effects for linked or transformed inputs:
-
-```svelte
-<input bind:value={() => name, (v) => name = v.toUpperCase()} />
-
-<!-- read-only binding: use null as the getter -->
-<div bind:clientWidth={null, redraw}>...</div>
-```
-
-### `class` and `style`
-
-```svelte
-<div class={['btn', { active, large: size === 'lg' }]}>...</div>
-<div class={[faded && 'opacity-50', props.class]}>...</div>
-<div style:color={theme.primary} style:--gap="8px">...</div>
-```
-
-- `class` accepts strings, arrays, or objects (5.16+), using the same rules as `clsx`. Type it with `ClassValue` from `svelte/elements` (5.19+).
-- Prefer the `class` attribute over the `class:` directive. `class:` still works but is less composable.
-- `style:` directives win over the `style` attribute. Use `style:--name={value}` to pass JavaScript values to CSS.
-
-### `use:` actions and `{@attach}`
-
-```svelte
-<div use:tooltip={'Hello'}>...</div>
-```
-
-On 5.29+, prefer attachments via `{@attach}` for new code (see `svelte-advanced`). Existing `use:` actions still work.
+Before you use `await` in markup, `{const}` or `{let}`, snippets and `{@render}`, `{@html}` or `{@debug}`, `bind:`, `class` or `style` directives, `use:` or `{@attach}`, **read `references/markup-more.md`**. Snippets replace slots in Svelte 5: never write `<slot>` in new code.
 
 ## Scoped Styles
 

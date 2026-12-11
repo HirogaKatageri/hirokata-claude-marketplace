@@ -1,5 +1,21 @@
 # clap and arguments
 
+**Contents**
+
+- Cargo setup
+- The four derives
+- Argument kinds
+- Validation
+- Value enums
+- Subcommands
+- Environment variable fallbacks
+- Help text
+- Verbosity flags
+- Shell completions
+- Testing the definition
+- Do / don't
+- Checklist
+
 How to define a command-line interface with clap's derive API: arguments, subcommands,
 fixed choices, environment fallbacks, help text, validation and shell completions.
 

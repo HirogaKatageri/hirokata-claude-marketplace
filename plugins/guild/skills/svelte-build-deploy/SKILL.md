@@ -1,16 +1,14 @@
 ---
 name: svelte-build-deploy
 description: >
-  Pre-loaded SvelteKit 3 knowledge for the developer-svelte agent. Covers
-  project structure, vite.config configuration, file-based routing (+page,
-  +layout, +server, +error), param matchers, load functions (universal vs
-  server), form actions, page options (prerender / ssr / csr), environment
-  variables, building for production, and deployment via adapters (auto,
-  node, static, vercel, cloudflare, netlify, bun). Load this skill before
-  working on any SvelteKit route, server module, or build configuration.
-  Trigger phrases include "sveltekit routing", "+page", "+server", "load
-  function", "form actions", "sveltekit adapter", "svelte deploy".
-version: 2.0.3
+  SvelteKit 3 reference preloaded into the guild's developer-svelte agent, and loaded by Claude before
+  work on a SvelteKit route, server module or build configuration. Covers project structure,
+  vite.config, file-based routing (+page, +layout, +server, +error), param matchers, load functions,
+  form actions, page options, building and adapters (auto, node, static, vercel, cloudflare, netlify,
+  bun). Trigger phrases include "sveltekit routing", "+page.server.ts", "sveltekit load function",
+  "sveltekit form actions", "sveltekit adapter", "deploy sveltekit". Not for auditing environment
+  variables (guild:svelte-env-vars-check).
+user-invocable: false
 ---
 
 # SvelteKit — Build & Deploy
@@ -19,17 +17,7 @@ Authoritative reference for working in SvelteKit projects: project layout, routi
 
 ## Supported Versions
 
-This guidance targets **SvelteKit 3.5** and **Svelte 5.60** (latest stable, checked 2026-12-09). SvelteKit 3 requires Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Svelte 5.57.1+, Vite 8.0.12+ and `@sveltejs/vite-plugin-svelte` 7+.
-
-**Always check `package.json` first.** If the project is on SvelteKit 2 (or older Svelte), follow the project's installed version and its existing patterns — see [Working in a SvelteKit 2 project](#working-in-a-sveltekit-2-project). Do not migrate a project to Kit 3 unless the task asks for it; the official migration is `npx sv migrate sveltekit-3`.
-
-**Experimental features** (only use them if the project already enables the flag, or the task asks for it):
-
-| Feature | Flag |
-|---------|------|
-| Remote functions (`*.remote.ts`) | `experimental.remoteFunctions` **plus** `compilerOptions.experimental.async` |
-| `await` in components, async SSR | `compilerOptions.experimental.async` |
-| Forked preloading | `experimental.forkPreloads` |
+Targets SvelteKit 3. The versions, requirements and experimental flags are in [`svelte-versions.md`](../best-practices/references/svelte-versions.md). **Read `package.json` first.** On SvelteKit 2, follow the installed version and its patterns: see [Working in a SvelteKit 2 project](#working-in-a-sveltekit-2-project).
 
 ## Project Structure
 
@@ -281,62 +269,7 @@ Inside server code, `import { getRequestEvent } from '$app/server'` lets shared 
 
 ## Form Actions
 
-Server-side mutations triggered by `<form>` submissions. Defined in `+page.server.ts`. Form actions are feature-complete and fully supported (new framework work goes into remote functions, which are still experimental):
-
-```ts
-// +page.server.ts
-import { fail, redirect } from '@sveltejs/kit';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async ({ locals }) => ({
-  user: locals.user
-});
-
-export const actions: Actions = {
-  login: async ({ request, cookies }) => {
-    const data = await request.formData();
-    const email = String(data.get('email') ?? '');
-    if (!email) return fail(400, { email, missing: true });
-
-    cookies.set('session', await login(email)); // path defaults to '/'
-    redirect(303, '/dashboard');
-  },
-
-  logout: async ({ cookies }) => {
-    cookies.delete('session', { path: '/' });
-    redirect(303, '/');
-  }
-};
-```
-
-```svelte
-<!-- +page.svelte -->
-<script lang="ts">
-  import type { PageProps } from './$types';
-  import { enhance } from '$app/forms';
-  let { form }: PageProps = $props();
-</script>
-
-<form method="POST" action="?/login" use:enhance>
-  <input name="email" value={form?.email ?? ''} />
-  {#if form?.missing}<p>Email required</p>{/if}
-  <button>Sign in</button>
-</form>
-
-<form method="POST" action="?/logout" use:enhance>
-  <button>Log out</button>
-</form>
-```
-
-- Use `fail(status, data)` for validation errors — keeps user input around as the `form` prop. The enhanced response uses the `fail()` status code.
-- `redirect(303, ...)` after a successful POST follows PRG.
-- A route has either one `default` action or named actions (`action="?/name"`), not both.
-- `use:enhance` upgrades to fetch+JS but degrades gracefully without it. A form that posts to an action on **another page** now navigates to that page; pass `update({ navigate: false })` in the enhance callback to stay on the current page.
-- `update()` options: `reset`, `refreshAll`, `navigate` (`invalidateAll` is a deprecated alias).
-- `ActionResult` and `SubmitFunction` types are imported from `$app/forms`.
-- `handle` runs before the action but not again before the follow-up `load` — update `event.locals` when an action changes auth cookies.
-
-For type-safe RPC-style mutations, see remote functions in `svelte-advanced` (experimental).
+Before you write an `actions` export in `+page.server.ts` or a `<form method="POST">`, **read `references/form-actions.md`**. It covers default and named actions, validation with `fail`, `redirect`, `use:enhance` and reading `form` in the page.
 
 ## Page Options
 
@@ -361,62 +294,13 @@ export const entries: EntryGenerator = () => [{ slug: 'hello-world' }];
 
 ## Hooks
 
-Three files in `src/`:
+Three files in `src/`: `hooks.server.ts` (`handle`, `handleFetch`, `handleError`, `init`), `hooks.client.ts` (`handleError`, `init`) and `hooks.ts` (universal `reroute` and `transport`). Hook types and `sequence` come from `@sveltejs/kit/hooks`. `handleValidationError` was removed: validation errors reach `handleError` with `kind: 'validation'`. Examples and every hook in detail: [`hooks-and-remote-functions.md`](../svelte-advanced/references/hooks-and-remote-functions.md).
 
-- `hooks.server.ts` — `handle`, `handleFetch`, `handleError`, `init`
-- `hooks.client.ts` — `handleError`, `init`
-- `hooks.ts` — universal `reroute` and `transport`
-
-Hook types (`Handle`, `HandleFetch`, `HandleServerError`, `HandleClientError`, `ServerInit`, `Reroute`, `Transport`) and `sequence` come from `@sveltejs/kit/hooks`:
-
-```ts
-// hooks.server.ts
-import type { Handle } from '@sveltejs/kit/hooks';
-
-export const handle: Handle = async ({ event, resolve }) => {
-  const session = event.cookies.get('session');
-  event.locals.user = session ? await getUser(session) : null;
-
-  const response = await resolve(event);
-  response.headers.set('x-frame-options', 'DENY');
-  return response;
-};
-```
-
-- Compose multiple handles with `sequence(a, b)`.
-- `handleValidationError` was removed; validation errors reach `handleError` with `kind: 'validation'`.
-- `src/instrumentation.server.ts` loads automatically (when the adapter supports it). Enable OpenTelemetry tracing with `sveltekit({ tracing: { server: true } })`.
-
-Full hook detail (`handleError` kinds, `handleFetch`, `transport`) is in `svelte-advanced`.
+`src/instrumentation.server.ts` loads automatically (when the adapter supports it). Enable OpenTelemetry tracing with `sveltekit({ tracing: { server: true } })`.
 
 ## Environment Variables
 
-Declare every variable in `src/env.ts` with `defineEnvVars`, then import it from `$app/env/private` (server-only) or `$app/env/public`:
-
-```ts
-// src/env.ts
-import { defineEnvVars } from '@sveltejs/kit/env';
-import { building } from '$app/env';
-import * as v from 'valibot';
-
-export const variables = defineEnvVars({
-  DATABASE_URL: { schema: building ? v.optional(v.string()) : v.string() }, // private, dynamic
-  PUBLIC_API_URL: { public: true },                                         // public, dynamic
-  ANALYTICS_ID: { public: true, static: true },                             // inlined at build
-  PORT: { schema: (value) => (value === undefined ? 3000 : Number(value)) }
-});
-```
-
-```ts
-import { DATABASE_URL } from '$app/env/private';
-import { PUBLIC_API_URL } from '$app/env/public';
-```
-
-- Variables are **private and dynamic by default**. `public: true` exposes one to the client; `static: true` inlines it at build time (enables dead-code elimination).
-- `schema` takes a Standard Schema or a plain function. An invalid value stops the app from starting or building.
-- `.env` / `.env.local` are loaded in dev and build. adapter-node does not load `.env` in production — run `node --env-file=.env build`.
-- Public variables can be used in `app.html` as `%sveltekit.env.NAME%`.
-- The `$env/static/*` and `$env/dynamic/*` modules are **deprecated** in Kit 3 (removed in Kit 4). Use them only in projects that still rely on them. The `svelte-env-vars-check` skill audits env var usage.
+Declare every variable once in `src/env.ts` with `defineEnvVars` (from `@sveltejs/kit/env`), then import it from `$app/env/private` (server-only) or `$app/env/public`. Variables are **private and dynamic by default**; `public: true` exposes one to the client and `static: true` inlines it at build time. The `$env/static/*` and `$env/dynamic/*` modules are **deprecated** in Kit 3 (removed in Kit 4). The full rules, the `schema` option, `.env` loading and SvelteKit 2 projects are in the "SvelteKit 3 Rules" of [`guild:svelte-env-vars-check`](../svelte-env-vars-check/SKILL.md), which also audits a project.
 
 ## Building for Production
 
@@ -452,34 +336,7 @@ Per-adapter setup (`adapter-node`'s env vars, `adapter-static`'s SPA fallback, a
 
 ## `app.html`, Links and Paths
 
-Edit `src/app.html` to customize the HTML shell:
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    %sveltekit.head%
-  </head>
-  <body data-sveltekit-preload-data="hover">
-    <div style="display: contents">%sveltekit.body%</div>
-  </body>
-</html>
-```
-
-Other placeholders: `%sveltekit.assets%`, `%sveltekit.nonce%`, `%sveltekit.version%`, `%sveltekit.env.NAME%` (public vars only).
-
-Link options go on `<a>` or any ancestor: `data-sveltekit-preload-data` (`hover` | `tap`), `data-sveltekit-preload-code` (`eager` | `viewport` | `hover` | `tap`), `data-sveltekit-reload`, `data-sveltekit-replacestate`, `data-sveltekit-reset="false"` (keep scroll and focus). Disable an option with `"false"` — `"off"` was removed.
-
-Build app-internal URLs with `$app/paths` so `paths.base` is respected. Paths take **no leading slash**; route IDs do:
-
-```ts
-import { asset, resolve } from '$app/paths';
-asset('logo.png');
-resolve('blog/hello-world');
-resolve('/blog/[slug]', { slug: 'hello-world' });
-```
-
-`base`, `assets` and `resolveRoute` exports were removed from `$app/paths`.
+The `app.html` placeholders, base and asset paths, and links are in `references/app-html-and-paths.md`. Read it when the work touches any of them.
 
 ## Working in a SvelteKit 2 project
 

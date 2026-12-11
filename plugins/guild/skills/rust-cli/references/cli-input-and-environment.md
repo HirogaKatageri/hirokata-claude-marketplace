@@ -1,5 +1,13 @@
 # CLI input and environment
 
+**Contents**
+
+- Reading stdin
+- Prompts and confirmation
+- Ctrl-C and signals
+- Config files and directories
+- Checklist
+
 How a command-line program takes input and fits its environment: reading stdin, asking for
 confirmation, handling Ctrl-C and signals, and finding config files. For exit codes, streams,
 `--json`, colors and progress, see `cli-output.md`.

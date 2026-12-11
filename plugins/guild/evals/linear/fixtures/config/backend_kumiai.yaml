@@ -1,4 +1,0 @@
-# case: backend kumiai
-backend: kumiai
-kumiai:
-  workspace: abc

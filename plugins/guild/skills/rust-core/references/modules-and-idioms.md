@@ -1,5 +1,18 @@
 # Modules, Idioms, Editions and MSRV
 
+**Contents**
+
+- Module layout
+- Visibility
+- Iterators
+- Option and Result combinators
+- Control-flow idioms
+- Everyday idioms
+- Rust 2024 edition
+- Minimum supported Rust version (MSRV)
+- Do / Don't
+- Checklist
+
 How to lay code out, what to make public, and the everyday idioms that make Rust read well.
 Ends with the 2024 edition changes and the rules for the minimum supported Rust version
 (MSRV). Workspace and crate layout, lints and rustfmt live in `guild:best-practices` (`references/rust.md` and its `rust-*.md` pages).

@@ -11,7 +11,7 @@ description: >
   "axum", "rust web service", "rust api", "rust backend", "tower layer", "tower-http",
   "sqlx", "rust migrations", "reqwest", "rust config", "IntoResponse", "axum extractor",
   "axum middleware", "rust health check", "rust rate limit".
-version: 1.0.0
+user-invocable: false
 ---
 
 # Rust Backend Services

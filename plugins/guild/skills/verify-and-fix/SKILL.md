@@ -1,15 +1,12 @@
 ---
 name: verify-and-fix
 description: >
-  This skill should be used when the user reports an error, bug, or unexpected
-  behavior and wants it diagnosed and fixed. Trigger on phrases like "check this
-  error", "check this bug", "here's an error", "here's a bug", "I have an error",
-  "I have a bug", "found a bug", "got an error", "debug this", "this is broken",
-  "fix this error", "verify and fix", or any message that includes a stack trace
-  or error output. Runs a structured workflow: gather context, investigate
-  configured log/code sources, report root cause with ranked solutions, then
-  apply a test-driven fix.
-version: 1.0.0
+  This skill should be used when the user reports an error and wants it diagnosed and fixed, and the
+  message carries an error: a stack trace, error output, a log file or a link to an error report.
+  Phrases include "check this error", "here's an error", "I have an error", "got an error",
+  "fix this error", "verify and fix". Gathers context from the project's error guide, investigates
+  the configured log and code sources, reports the root cause with ranked solutions, then applies a
+  test-driven fix. Not for code review (guild:comprehensive-review).
 user-invocable: true
 ---
 
@@ -31,7 +28,7 @@ Phases 2–4 are detailed in the reference files. Read each reference when you r
 
 ---
 
-## Phase 0: Guide Gate (US-1, US-6)
+## Phase 0: Guide Gate
 
 ### 0.1 Detect the Guide
 
@@ -87,7 +84,7 @@ To set up your error-verification guide, please answer the following:
 
 ### 0.4 Write the Guide
 
-After the user answers, write the guide to `CLAUDE.md` under `## Error Verification Guide` using the Guide Schema (see § Interface Contract).
+After the user answers, write the guide to `CLAUDE.md` under `## Error Verification Guide` using the Guide Schema in `references/guide-schema.md`.
 
 Edge cases:
 - **`CLAUDE.md` does not exist** → create it with the guide section only.
@@ -103,7 +100,7 @@ After writing the guide, immediately continue to Phase 1 using the error that tr
 
 ---
 
-## Phase 1: Error Input (US-2)
+## Phase 1: Error Input
 
 Determine the error artifact from the triggering message:
 
@@ -140,39 +137,7 @@ When the error artifact is established, the model must:
 
 ## Interface Contract
 
-These contracts are also restated in the reference files. Keep them identical.
-
-### Guide Schema
-
-The section written by Phase 0 to `CLAUDE.md` and consumed by Phase 2. Optional sections are omitted when the user skips them.
-
-```markdown
-## Error Verification Guide
-
-### Monitoring Services
-- <Name> — <URL or DSN>   (repeatable; "None" if none)
-
-### Issue Tracker
-- <Name> — <base URL>     ("None" if none)
-
-### Frontend
-- <framework> / <language>   (or "None")
-
-### Backend
-- <framework> / <language>   (or "None")
-
-### Log File Paths        (omit section if not provided)
-- <path>
-
-### Environments          (omit section if not provided)
-- staging: <url>
-- production: <url>
-```
-
-### Dispatch Contract
-
-- **To `references/investigation.md` (Phase 2/3):** inputs are (a) the parsed Guide Schema fields and (b) the error artifact string from Phase 1. Output: a findings report, then — as a separate step — a ranked solution set, then a user-selected solution (which may be an infrastructure escalation that terminates the flow).
-- **To `references/tdd-fix.md` (Phase 4):** input is the user-selected non-infrastructure solution plus the error artifact and root cause. Output: a failing test, applied fix, test run result, and a final summary. The TDD reference must not be entered for infrastructure-classified solutions.
+The Guide Schema (the section Phase 0 writes to `CLAUDE.md`) and the Dispatch Contract (what each phase passes on) are in `references/guide-schema.md`. Read it before Phase 0.4 writes the guide and before Phase 2 parses it.
 
 ---
 

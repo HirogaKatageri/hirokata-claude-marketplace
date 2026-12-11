@@ -1,4 +1,0 @@
-{
-  "_source": "Computed by test_recipe_calls.prose_only on 2026-12-10 and read by eye: a recipe section (4.N) of references/linear.md that names an MCP tool or an `orca linear` command in backticks in prose and has no fenced call of it in the same section. The tests cannot check the arguments of such a call. Each entry is a note for the owner's review round (the page should show the call in a fenced block), not a failure; the test fails when the list changes, so a new prose-only call is noticed.",
-  "not_checkable": ["4.2 orca linear project list", "4.12 save_comment", "4.14 list_documents", "4.22 get_initiative", "4.22 get_project", "4.25 get_initiative", "4.25 save_comment"]
-}

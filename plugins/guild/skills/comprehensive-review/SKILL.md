@@ -1,7 +1,12 @@
 ---
 name: comprehensive-review
-description: Use this skill when the user wants to review code changes, verify implementation quality, or check readiness before a PR or deployment. Trigger on phrases like "review my changes", "run comprehensive review", "check all my code", "am I ready for PR", "before I create a PR", "before I merge", "code audit", "quality check", "verify my implementation", "is my feature complete", "run all reviewers", "check if my implementation is complete", "deep code review", "deep review", or any multi-dimensional code analysis request. Also use proactively when the user says they've finished a phase, completed a feature, or are wrapping up work — even if they don't explicitly ask for a "review". Covers requirements, business logic and tests, edge cases, security, architecture, and an audit that runs the project's checks.
-version: 1.0.0
+description: >
+  This skill should be used when the user wants a set of code changes reviewed before a pull request,
+  merge or deploy: "review my changes", "comprehensive review", "deep review", "code audit",
+  "am I ready for PR", "before I merge", "verify my implementation", "is my feature complete",
+  "run all reviewers". Spawns one guild:reviewer per lens and slice (requirements, business logic and
+  tests, edge cases, security, architecture, audit) and merges one report. When the user says they
+  finished a feature without asking for a review, offer it; do not start it unasked.
 user-invocable: true
 ---
 
@@ -11,24 +16,19 @@ Reviews a set of changes with many `guild:reviewer` agents at once, each with on
 and one slice of the changes, then merges their findings into one report. It reads and
 reports. It never fixes code and never writes to the guild board.
 
-A finished guild project is reviewed by check-in itself (`guild:check-in` Step 5),
-which files the findings as issues. This skill is the on-demand version for "am I ready?"
+No guild skill reviews a finished project at the moment, so nothing files the findings as
+issues for you. This skill is the on-demand review for "am I ready?"
 
 ## Step 1 — The scope
 
 1. **The changes.** Use what the user named (a branch, a commit range, files). Otherwise
    take the current branch against its base: `git diff --stat main...HEAD` plus
    uncommitted changes. Nothing changed → ask for a range or files.
-2. **The requirements.** When `.guild/config.yaml` exists, read the board (read only):
-
-   ```bash
-   export PATH="$HOME/.turso:$PATH"
-   printf "SELECT json_object('id',id,'project',project_id,'status',status,'title',title)
-      FROM requirement ORDER BY created_at, id;\n" | tursodb -q -m list .guild/guild.db
-   ```
-
-   On `backend: kumiai` read with `list {"type": "requirement"}` through the Kumiai tools instead
-   (read tools only; see `guild:review-lenses` **On Kumiai**).
+2. **The requirements.** When `.guild/config.yaml` exists, read the requirements from the board, read
+   only, as `guild:warehouse` says for its backend: on `local` the `requirement` table
+   (`id`, `project_id`, `status`, `title`); on `kumiai` `list {"type": "requirement"}` (see
+   `guild:review-lenses` **On Kumiai**); on `linear` the requirement Issues, as the warehouse's
+   `references/linear.md` describes.
 
    Otherwise look for plan or requirement files in `docs/`, `planning/` or
    `requirements/`. Pick the ones the changes are for and confirm with the user when it
