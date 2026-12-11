@@ -111,20 +111,34 @@ with `status` `open` on an open goal is a no-op.
 ### 0.6 Version check
 
 The first skill of a session calls `whoami` (no `workspace`, no `actor`) before any other call; the
-answer holds `user`, `team`, `contract`. **Then run the gate once:** pipe the whole answer, as JSON on
-one line, through a heredoc with a quoted delimiter (`<<'WHOAMI'`) into
-`python3 -I "<warehouse base directory>/scripts/contract-gate.py" --json -`, with the real path of the "Base directory for this skill" line (`${CLAUDE_PLUGIN_ROOT}` is not set in Bash). Never put the
-server's text in a double-quoted argument. The script holds the rule (the major must be 4; versions
-compare as numbers, a suffix after the patch dropped; a missing or non-string `contract` is
-unreadable) and the refusal messages.
+answer holds `user`, `team`, `contract`. **Then apply the version rule once, by reading the value.**
+Never pass the server's text to a shell command. This section is the one place that holds the rule.
 Skills state the short form ("needs a Kumiai 4.x server") and point here.
 
-| Line | Exit | When | finish-as, close-as |
-|---|---|---|---|
-| `accept for-human-review close-issue` | 0 | 4.2 or later | `for-human-review`, `close-issue` |
-| `accept for-human-review update-issue` | 0 | 4.1 | `for-human-review`, `update-issue` |
-| `accept done update-issue` | 0 | 4.0, or a minor it cannot read | `done`, `update-issue` |
-| `refuse <message>` | 1 | 3, 2, 1, 5 or higher, unreadable | stop and show the message; never guess |
+**Reading `contract`.** It must be a string. The major is the run of digits before the first dot (or
+the whole value); a value that does not start that way is unreadable. The minor is the run of digits
+after the first dot, read only when the whole value is `major`, `major.minor` or
+`major.minor.patch`, optionally followed by a suffix that starts with `-` or `+` (`4.2.0-rc.1`).
+Otherwise the minor cannot be read (`4.x`). Compare numbers as numbers, never as text: 4.10.0 is later
+than 4.2.0.
+
+| `contract` | Result | finish-as, close-as |
+|---|---|---|
+| major 4, minor 2 or higher | accept | `for-human-review`, `close-issue` |
+| major 4, minor 1 | accept | `for-human-review`, `update-issue` |
+| major 4, minor 0, or a minor that cannot be read | accept (the safe side) | `done`, `update-issue` |
+| any other value | refuse: stop and show the message below; never guess | |
+
+Refusal messages (`{c}` is the value as the server sent it):
+
+- Major 3: "This guild plugin needs a Kumiai 4.x server and the server reports `{c}`: use a Kumiai
+  4.x server, or install the guild plugin 11.2 line for a 3.x server."
+- Major 1 or 2: "This guild plugin needs a Kumiai 4.x server and the server reports `{c}`, the older
+  model where a plan needs its own approval (and, before 2, tasks). Upgrade the server."
+- Major 5 or higher: "This guild plugin needs a Kumiai 4.x server and the server reports `{c}`, which
+  is newer than this plugin understands. Update the guild plugin."
+- Major 0, missing, not a string, or unreadable: "The Kumiai server returned a contract version I
+  cannot read (`{c}`). This guild plugin needs a Kumiai 4.x server."
 
 - **finish-as** is how a reviewed, documented project is finished (4.14). **close-as** is how an
   issue is dropped (4.12). A page that closes no issue reads only finish-as.
@@ -191,7 +205,7 @@ Foreign-key columns (`project_id`, `requirement_id`, `plan_id`, `fix_plan_id`) h
 | an event by hand | `record_event` | orchestrator | 4.19 |
 | the last check-in mark | `get_state`, `set_state` | orchestrator | 4.20 |
 | the daily reads | `read_view`, `list`, `get`, `search` | everyone | 4.22 |
-| the invariants of `skills/validate/references/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
+| the invariants of `guild/expectations.md` (guild repository) | `check_invariants`, `fingerprint` | validate | 4.23 |
 | cancel work, with a reason | the four `update_*` calls with `status` `cancelled` and `reason` | orchestrator, user | 4.24 |
 | bring cancelled work back | the same calls with the reopen word; `remove_plan_dependency` | orchestrator, user | 4.25 |
 | a standing goal, a goal the board closes | `create_goal`, `update_goal` with `auto_close`; `v_goals_complete` | orchestrator | 4.26 |
@@ -489,7 +503,7 @@ Used only by the removed shift skill, which wrote `record_event` with `subject_t
 | `check_invariants` | `process`: `check-in` (globals, then `C1.a` to `C6`). The guild calls only `check-in`; the server still accepts `shift`, which only the removed shift skill used | `ok`, `failures` (`id`, `description`, `rows`), `checked`, `skipped` (`id`, `reason`) |
 | `fingerprint` | | per table count, highest key, digest; event count |
 
-- Default: globals `G1` to `G11` of `skills/validate/references/expectations.md`. `brief` and
+- Default: globals `G1` to `G11` of `guild/expectations.md` (guild repository). `brief` and
   `dashboard` are accepted but unused; `qa`, `release` and others are `VALIDATION`.
 - Always skipped: `G2.version`, `G4.bad-timestamp`, `G11.id-gap`. `ok` is false on any failure.
 - G5 breaches: 4.1+ `for-human-review-unsound` (a stamp missing, goal `done` or `cancelled`, live

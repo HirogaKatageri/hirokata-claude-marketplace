@@ -1,7 +1,8 @@
 # The local board
 
 The board is the file `.guild/guild.db`, read and written with SQL through `tursodb`. There is no guild
-command. The schema (`<plugin root>/schema.sql`, version 14; `<plugin root>` is two folders above this skill's base directory (the "Base directory for this skill" line); `${CLAUDE_PLUGIN_ROOT}` is not set in Bash, so write the real path) holds the rules as CHECK
+command. The schema (`guild/schema.sql` in the guild's GitHub repository, version 14, downloaded from
+`https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/schema.sql` as `guild:plan-goals-projects` `references/setup.md` shows) holds the rules as CHECK
 constraints, triggers and views: read what is there instead of writing your own version of a rule.
 
 ## Connect

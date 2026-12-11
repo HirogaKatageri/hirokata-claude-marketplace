@@ -1,6 +1,6 @@
 # Guild expectations (local schema version 14)
 
-The schema is the plugin's `schema.sql`. Fixtures: `expectations-fixtures.md`, next to this file.
+The schema is `schema.sql`, next to this file. Fixtures: `expectations-fixtures.md`, next to this file. The guild plugin's `guild:validate` skill downloads all three from GitHub.
 
 ## 1. Purpose and how to use it
 

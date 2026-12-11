@@ -114,7 +114,7 @@ names the status. An error line, or zero rows back (no such issue), means nothin
 (`v_open_issues`, the brief) hides it: find it and close it with a reason.** Read
 `v_issue_cancelled_row` (`issue_id`, `level`, `row_id`, `cancelled_key`) joined to `issue`, status
 `open` or `in-progress`, by issue id. The invariant `issue-open-on-cancelled-work` of
-`skills/validate/references/expectations.md` names the same issues. Use a reason such as
+`guild/expectations.md` (in the guild's repository) names the same issues. Use a reason such as
 `<PLAN-ID> is cancelled: the issue was filed on cancelled work`.
 
 ## Standing goal

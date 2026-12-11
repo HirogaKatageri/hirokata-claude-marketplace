@@ -18,6 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.0.2] - 2026-12-11
+
+### Fixed
+- **The plugin holds only files the directory accepts.** The plugin directory refuses, from
+  organizations that are not Verified, any file that is not Markdown, text, JSON, YAML or an image,
+  and any file the plugin runs from a shell.
+  - `schema.sql`, `expectations.md` and `expectations-fixtures.md` moved out of the plugin to
+    `guild/` at the repository root. Local board setup and `guild:validate` download them from
+    `https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/` into a scratch folder and run that copy, so they need network access.
+  - `contract-gate.py` is removed. The Kumiai version rule it held is now written as steps in
+    `warehouse/references/kumiai.md` section 0.6, with the same results and refusal messages.
+
 ## [12.0.1] - 2026-12-11
 
 ### Fixed

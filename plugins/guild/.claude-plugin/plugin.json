@@ -1,6 +1,6 @@
 {
   "name": "guild",
-  "version": "12.0.1",
+  "version": "12.0.2",
   "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder, reviewer and librarian agents stay on the roster, but no skill runs them at the moment. Say 'check in' or 'plan' to plan goals and projects.",
   "author": {
     "name": "Gian Patrick Quintana",

@@ -8,7 +8,7 @@
 - The library
 - Views that must always be empty
 
-Schema version 14. The source of truth is `schema.sql` at the plugin root (two folders above this skill's base directory). The chain is goal,
+Schema version 14. The source of truth is `guild/schema.sql` in the guild's GitHub repository (`https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/schema.sql`); it is not shipped in the plugin. The chain is goal,
 project, requirement, plan. An issue always belongs to a project. The user approves a **project**
 once, with its requirements and plans. Plans have no approval and no agent pin.
 

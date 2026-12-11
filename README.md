@@ -156,7 +156,7 @@ To only read the state, say **guild status**.
 | Skill | What it does | Say |
 |-------|--------------|-----|
 | `guild:plan-goals-projects` | Plans only: adds a goal, project or requirement with you, writes what is missing, and puts each project in front of you for one approval | "check in", "plan", "new goal", "I want to build" |
-| `guild:validate` | Runs the rules in `docs/expectations.md` (local, Kumiai) or `docs/expectations-linear.md` (Linear) against the board | "validate the guild" |
+| `guild:validate` | Runs the rules in `guild/expectations.md` (local, Kumiai) or `expectations-linear.md` (Linear) against the board | "validate the guild" |
 | `guild:comprehensive-review` | Review a set of changes before a pull request | "review my changes" |
 | `guild:verify-and-fix` | Diagnose an error, then a test-driven fix | "debug this" |
 | `guild:release` | Stamp the changelog and tag. Does not push. Local and Kumiai only | "cut a release" |

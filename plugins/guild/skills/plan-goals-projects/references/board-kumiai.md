@@ -21,8 +21,8 @@ status words, errors and every tool are there and not repeated here.
 
 ## Set up and report
 
-**Connect** (Step 1, once per session): `whoami`, then run `contract-gate.py` on its answer
-(`kumiai.md` 0.6). Keep **close-as** for the session (`close-issue` on 4.2 or later, `update-issue`
+**Connect** (Step 1, once per session): `whoami`, then apply the version rule of `kumiai.md` 0.6
+to its `contract`. Keep **close-as** for the session (`close-issue` on 4.2 or later, `update-issue`
 on 4.0.x and 4.1.x). `refuse` is a stop with its message. One prefix for the run. Never write the
 word to the config or `guild_state`.
 

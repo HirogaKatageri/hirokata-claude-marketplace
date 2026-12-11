@@ -10,7 +10,7 @@
 - 5. The roster
 - 6. Things not to do
 
-The table or view and the columns for each operation on a local board (`schema.sql`, version 14).
+The table or view and the columns for each operation on a local board (`guild/schema.sql` in the guild's repository, version 14).
 You write the SQL, following `tursodb-gotchas.md`. Statuses are listed once, in `schema.md`
 (section Statuses). Read a view before you write your own version of its rule.
 

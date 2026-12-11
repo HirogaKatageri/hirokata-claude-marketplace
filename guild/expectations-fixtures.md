@@ -17,7 +17,7 @@ return.
 ```bash
 export PATH="$HOME/.turso:$PATH"
 DB=$(mktemp -d)/fixture.db
-tursodb "$DB" < "$SCHEMA"   # $SCHEMA is the plugin's schema.sql; prints a journal_mode table
+tursodb "$DB" < "$SCHEMA"   # $SCHEMA is schema.sql, next to this file; prints a journal_mode table
 out=$(tursodb "$DB" < seed.sql 2>&1); rc=$?
 [ $rc -eq 0 ] && [ -z "$out" ] || echo "LOAD FAILED rc=$rc $out"
 ```

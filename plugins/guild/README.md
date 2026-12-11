@@ -235,8 +235,8 @@ What happens after review and documentation depends on the board. On Linear it i
 - **The status is for projects only.** A goal, a requirement and a plan never have it.
 - A Kumiai 3.x server is still refused.
 
-The guild decides this once per session from the contract the server reports, with
-`skills/warehouse/scripts/contract-gate.py`, which reads the whole `whoami` result on stdin. Nothing is set by hand. Nothing needs upgrading.
+The guild decides this once per session from the contract the server reports, by the version
+rule in `skills/warehouse/references/kumiai.md` section 0.6. Nothing is set by hand. Nothing needs upgrading.
 
 ### Cancelling work closes its issues (Kumiai 4.2.0 and local schema 14)
 
@@ -264,7 +264,7 @@ The guild decides this once per session from the contract the server reports, wi
 |-------|--------------|
 | `guild:plan-goals-projects` | **Planning only.** Adds a goal, a project or a requirement with you, has the project-manager and the strategist write what is missing, and puts each finished project in front of you for one approval. It never builds, reviews or documents. Say "check in" or "plan". |
 | `guild:guild-workflow` | The strict workflow the guild runs by: the stages in order, the gate before each, who may move what, the stops and the moves never allowed. Ask "how does the guild work". |
-| `guild:validate` | Runs `skills/validate/references/expectations.md` against the live board (local or Kumiai), or `expectations-linear.md` on Linear, and reports each failure with the offending rows. Read-only. |
+| `guild:validate` | Runs `guild/expectations.md` (downloaded from the guild's GitHub repository) against the live board (local or Kumiai), or `expectations-linear.md` on Linear, and reports each failure with the offending rows. Read-only. |
 | `guild:warehouse` | The reference every member loads before touching guild data. |
 | `guild:review-lenses` | The reviewer's procedure and the six lenses. |
 | `guild:comprehensive-review` | A review of a set of changes before a pull request. |
@@ -290,7 +290,7 @@ cannot review a project it built, and that every change writes an `event`.
 It **cannot** enforce: who moves a status (the `actor` is a label), that plans run together have
 separate files (the orchestrator checks), dependency cycles (tursodb has no recursive queries),
 capability spelling, and that the approval was really yours.
-`skills/validate/references/expectations.md` turns each rule into a SQL assertion that returns no rows when the
+`guild/expectations.md` in the guild's repository turns each rule into a SQL assertion that returns no rows when the
 board is healthy.
 
 ---
@@ -298,15 +298,22 @@ board is healthy.
 ## Files
 
 ```
-schema.sql                the schema, views and triggers (schema version 14)
 agents/                   the roster
 skills/                   plan-goals-projects, validate, warehouse, ...
-skills/validate/references/expectations.md   the rules as SQL assertions, with expectations-fixtures.md
 skills/validate/references/expectations-linear.md   the rules as checks on Linear (what each breach means, worked out from the rows by linear.md 1.8)
 skills/warehouse/references/linear.md   the Linear tool guide: config keys, tool split, setup check, status words, the Guild record, the lists and checks, the recipes
 skills/plan-goals-projects/references/board-linear.md   the planning calls on Linear
-skills/warehouse/scripts/contract-gate.py   reads a Kumiai contract and says how a project is finished and how an issue is closed
 CHANGELOG.md
+```
+
+These files are in the repository but not in the plugin, because the plugin directory accepts only
+Markdown, text, JSON, YAML and images, and no file the plugin runs from a shell. The skills download
+them from `https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/` when they need them, so local boards and `guild:validate` need network access.
+
+```
+guild/schema.sql                   the schema, views and triggers (schema version 14)
+guild/expectations.md              the rules as SQL assertions
+guild/expectations-fixtures.md     the test boards for those assertions
 ```
 
 ## License

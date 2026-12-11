@@ -17,11 +17,9 @@ stop at the first failure (recipes in the warehouse's `references/kumiai.md`, se
 0.6):
 
 a. A Kumiai tool is connected (the **Backend** section of the skill), else stop with the `claude mcp add` line.
-b. `whoami {}`: `contract` must be a 4.x contract (the rule, and the script that applies it, are the
-   warehouse's `references/kumiai.md` section 0.6). Run
-   `contract-gate.py` once: pass the whole `whoami` result on stdin (`kumiai.md` 0.6 shows the
-   command), never inside a double-quoted argument. Keep the second word it prints after `accept` for
-   the whole session: the fact **close-as**. It is
+b. `whoami {}`: `contract` must be a 4.x contract (the rule is the warehouse's
+   `references/kumiai.md` section 0.6). Apply that rule once. Keep its **close-as** for
+   the whole session. It is
    `close-issue` on contract 4.2 or later (an issue is dropped with `close_issue` and a reason, and
    taken back with `reopen_issue`), `update-issue` on 4.0.x and 4.1.x or a minor it cannot read (the
    old way, and never the new tools). Never read it from the plugin version or a config key, and never write it to the config or the board. A `refuse`
@@ -84,11 +82,21 @@ key is the one of message 4.
 
 Then read the roster, the rest of Step 1 (from the Kumiai branch and from the Linear branch). Everything below is for `backend: local`.
 
-**No `.guild/config.yaml`** — first use. `<plugin root>` is two folders above this skill's base directory (the "Base directory for this skill" line); `${CLAUDE_PLUGIN_ROOT}` is not set in Bash, so write the real path.
+**The schema is not in the plugin.** It is `guild/schema.sql` in the guild's GitHub repository. Download
+it into a scratch file before each apply, and apply that file:
+
+```bash
+SCHEMA=$(mktemp -d)/schema.sql
+curl -fsSL https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/schema.sql -o "$SCHEMA" || echo "SCHEMA DOWNLOAD FAILED"
+```
+
+A failed download stops the setup: report it and apply nothing.
+
+**No `.guild/config.yaml`** — first use. Download the schema as above, then:
 
 ```bash
 mkdir -p .guild
-tursodb .guild/guild.db < "<plugin root>/schema.sql"
+tursodb .guild/guild.db < "$SCHEMA"
 cat > .guild/config.yaml <<'YAML'
 # guild configuration. Committed to git.
 version: 7
@@ -104,7 +112,7 @@ SELECT version FROM schema_version WHERE id = 1;
 ```
 
 - **14** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
-  or trigger reaches the board: `tursodb .guild/guild.db < "<plugin root>/schema.sql"`.
+  or trigger reaches the board: download the schema as above, then `tursodb .guild/guild.db < "$SCHEMA"`.
 - **11, 12 or 13** → **stop and report.** This plugin no longer ships the upgrade scripts. Say:
   "This board is at version {n}. Upgrade it to version 14 with guild plugin 11.6.1, then run this
   skill again." Never apply `schema.sql` to an 11, 12 or 13 board: tursodb does not stop at an

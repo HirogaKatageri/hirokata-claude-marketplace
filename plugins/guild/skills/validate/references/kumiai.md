@@ -1,14 +1,14 @@
 # Validate on Kumiai (`backend: kumiai`)
 
 Read this only when `.guild/config.yaml` says `backend: kumiai`. The server runs the assertions; never
-open `.guild/guild.db`. The specification is `expectations.md`, next to this file.
+open `.guild/guild.db`. The specification is `guild/expectations.md` in the guild's repository (download it as
+`SKILL.md` shows when the detail is needed).
 
 ## Connect
 
 Load `guild:warehouse`, then its `references/kumiai.md` (sections 0.1 to 0.6 and 4.23). Call `whoami`
-once: `contract` must be a 4.x contract, and the warehouse's `scripts/contract-gate.py` decides it.
-Run it after the `whoami` and keep its first word as **finish-as** for this run (0.6). It ignores the
-second word (close-as). Use one tool prefix and the workspace of `.guild/config.yaml`.
+once: `contract` must be a 4.x contract, by the version rule of 0.6. Apply it after the `whoami`
+and keep **finish-as** for this run (0.6). It ignores close-as. Use one tool prefix and the workspace of `.guild/config.yaml`.
 
 The run is read-only: the only calls are `check_invariants` and `fingerprint`.
 
@@ -46,7 +46,7 @@ Some assertions run only on the local board. List these as **not checked on Kumi
 `issue-open-on-cancelled-work` (G5) is run by a server of contract 4.2.0 or later. On a 4.0.x or 4.1.x
 server it is not in `checked`, so say it was not checked there.
 
-The detail is in `expectations.md`, section 1, *Two version numbers, kept apart*.
+The detail is in `guild/expectations.md`, section 1, *Two version numbers, kept apart*.
 
 ## Before and after a skill
 

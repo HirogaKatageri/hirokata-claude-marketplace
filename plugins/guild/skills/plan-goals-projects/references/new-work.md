@@ -43,7 +43,7 @@ take one either: it is frozen while it waits for its owner, so it is not a proje
 done, not ready and not lost).
 
 **On Kumiai**, each read of this step is a call, and the check for an old board is `whoami`
-(`contract` must be a 4.x contract, and `contract-gate.py` decides it; see
+(`contract` must be a 4.x contract, by the version rule of
 `references/kumiai.md` 0.6):
 
 ```text
