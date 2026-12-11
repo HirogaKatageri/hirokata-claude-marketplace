@@ -19,6 +19,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte references refreshed to `sv` 1.9.0 (checked 2026-12-11).**
+  `best-practices/references/svelte.md`, `svelte-deprecations.md` and `svelte-migrations.md` now
+  state `sv` 1.9.0 (1.7.1 before). `sv` 1.9.0 adds the migrate task `const`, which turns
+  `{@const x = y}` into `{const x = $derived(y)}`. The three pages list it with the other codemods;
+  the `{@const}` row in `svelte-deprecations.md` points to it, and `svelte-migrations.md` has a row
+  in "Run the codemod first". Per the `sv migrate` docs it changes only components in runes mode and
+  raises `svelte` in `package.json` to 5.56 when the range allows an older version. The declaration
+  tag syntax and the legacy status of `{@const}` were already in the pages and are confirmed by the
+  Svelte docs for [declaration tags](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-declaration-tags.md)
+  (since 5.56) and [`{@const}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/10-@const.md).
+  `svelte.md` also says that after a task-based migration `sv` runs the project's `format` or `fmt`
+  script and, since 1.8.0, no longer falls back to a `prettier` binary. Other `sv` 1.8.0 changes
+  (a searchable community add-on list, `sideEffects` removed from the library template, the
+  paraglide `url` strategy, no `esbuild` in pnpm `allowBuilds` on Vite 8+, and four migrate fixes) and
+  `sv` 1.9.0's optional add-on display `name` do not change any rule in the pages and are not
+  repeated. Svelte 5.60.2, SvelteKit 3.5.2, Vite 8.4.2, `@sveltejs/vite-plugin-svelte` 7.3.3,
+  `svelte-check` 4.7.9, adapter-cloudflare and adapter-auto 10.0.0, Rust 1.100.1 and every crate in
+  the `rust-backend` version table were re-checked on npm, crates.io and static.rust-lang.org and did
+  not change, so their pages keep their earlier "checked" date. No skill file changed, so no skill
+  version is bumped. Left out because it could not be confirmed from the docs: how the
+  `@sveltejs/sv-utils` 1.2.0 change (`pm.allowBuilds`, `pm.version`, deprecated `pnpm` namespace)
+  applies to add-on authors, since the `sv` docs this plugin links do not cover it. Sources: the
+  [`sv@1.8.0`](https://github.com/sveltejs/cli/releases/tag/sv%401.8.0) and
+  [`sv@1.9.0`](https://github.com/sveltejs/cli/releases/tag/sv%401.9.0) releases, the
+  [`sv migrate` docs](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md),
+  npm, crates.io and static.rust-lang.org.
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
   `best-practices/references/svelte.md` and `svelte-deprecations.md` now state SvelteKit 3.5.2 and
