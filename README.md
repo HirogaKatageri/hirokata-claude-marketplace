@@ -101,7 +101,7 @@ how does the guild work
 
 ## How to Use the Guild Plugin
 
-The Guild plugin (v12.0.0, local board schema version 14) runs agents against a board kept in a local database, in Kumiai or in Linear. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
+The Guild plugin (v13.0.0, local board schema version 14) runs agents against a board kept in a local database, in Kumiai or in Linear. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. Planning stops there for now: building, review and documentation have their agents and rules, but no skill runs them at the moment. When they run, one agent builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
 
 **The plugin is a schema and a set of skills, not a program.** On the local board `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger. On Linear there is no database, so the same rules are checks that report a breach after the fact.
 
@@ -157,6 +157,7 @@ Open a Claude Code session in your project and say **check in** or **plan**.
 | `guild:validate` | Runs the rules in `guild/expectations.md` (local, Kumiai) or `expectations-linear.md` (Linear) against the board | "validate the guild" |
 | `guild:comprehensive-review` | Review a set of changes before a pull request | "review my changes" |
 | `guild:verify-and-fix` | Diagnose an error, then a test-driven fix | "debug this" |
+| `guild:svelte-env-vars-check` | Audit how a SvelteKit app uses environment variables and explain how to migrate | "check svelte env vars" |
 
 ### Agents
 
