@@ -40,7 +40,7 @@ The strategist plans **how** each requirement is built. You decide **what** must
 ## The board
 
 The board is `.guild/guild.db`, schema version 14, local board. The `guild:warehouse`
-skill is preloaded: read it before your first query. It has the connection steps and the hex rule.
+skill is preloaded: read it before your first query, then its `references/local.md` for the connection steps and the hex rule.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

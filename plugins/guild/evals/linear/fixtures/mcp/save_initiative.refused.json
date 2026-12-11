@@ -1,7 +1,0 @@
-{
-  "_shape_source": "Hand-made on 2026-12-10. UNCONFIRMED: the sandbox workspace has Initiatives, so the refusal of a workspace plan with no Initiatives (linear.md 0.6 step e) was never seen. The words are invented. (For an Initiative status outside the enum the real refusal was seen: an `invalid_request` JSON text, see open-facts.md.)",
-  "answer": {
-    "isError": true,
-    "text": "Initiatives are not available on this workspace plan."
-  }
-}

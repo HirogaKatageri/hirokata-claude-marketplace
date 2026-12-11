@@ -10,7 +10,7 @@ There is no guild command line. On the local board `tursodb` already runs SQL, s
 the board the same way: it loads the `guild:warehouse` skill and writes SQL. On Kumiai and on Linear
 the same skill gives the tool calls instead.
 
-> **Plugin version 11.6.1. Local board schema version 14. Kumiai contract 4.x.** The plugin and
+> **Plugin version 12.0.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves with the board's rules (version 14 changes no table). A board at schema version 12 or 13 is
 > upgraded by check-in, which backs it up first (`.guild/guild.v12.db`, `.guild/guild.v13.db`). The plugin needs a Kumiai server with contract 4:
@@ -26,6 +26,8 @@ the same skill gives the tool calls instead.
 > [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
 > Plugin 11.6.1 changes no board: it brings the plugin's files in line with the Claude Code plugin
 > rules (see the [changelog](CHANGELOG.md)).
+> Plugin 12.0.0 removes the `guild:brief` and `guild:dashboard` skills and the `evals/` folder. No board changes, and the
+> view `v_brief` stays (see the [changelog](CHANGELOG.md)).
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -130,8 +132,8 @@ sub-issues, relations, comments on an issue, statuses and labels that exist. The
 used only for what Orca cannot do: Projects, Initiatives, Documents, creating a label, and comments
 and status updates on a Project or an Initiative. The full table is in
 `skills/warehouse/references/linear.md`, section 0.3. Linear is the record: the guild keeps no copy of
-it, and the only guild state file is `.guild/config.yaml`. The small files that check-in and the dashboard
-also write are named in [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
+it, and the only guild state file is `.guild/config.yaml`. The small files that check-in
+also writes are named in [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
 
 ---
 
@@ -149,15 +151,15 @@ also write are named in [`docs/migration-v11-6.md`](docs/migration-v11-6.md).
 - A project is `draft` while requirements and plans are written, `proposed` when it waits for you,
   `approved` once you say yes. A plan cannot start in any other state (the database refuses it; on
   Linear a check reports it).
-- Status rolls up by trigger: a plan starting starts its requirement, project and goal (on Linear the
-  helper script prints the moves and the orchestrator applies them). The last
+- Status rolls up by trigger: a plan starting starts its requirement, project and goal (on Linear
+  Claude works out the moves from the rows it read and the orchestrator applies them). The last
   requirement done closes the project, and the last project done and documented closes the goal.
   **A goal closes itself** when all its projects are done or cancelled, unless it is a **standing
   goal**: `auto_close` off (`guild:new-goal` asks), which only you close.
 - **Dropped work is cancelled, with a reason** (1 to 500 characters, kept in the `cancelled` event),
   never renamed. Cancelling a project cancels what is below it. Cancelled work can be reopened (a
-  project returns to `draft` and needs your approval again). The brief and the dashboard show "N
-  cancelled" beside the counts.
+  project returns to `draft` and needs your approval again). The board summary (`v_brief`)
+  shows "N cancelled" beside the counts.
 - **Who moves what:** the orchestrator moves projects, requirements and issues. A builder moves
   only the status of **its own plans**, so a crashed run resumes from the board. Agents create
   content and report.
@@ -174,8 +176,8 @@ said before. A doc is superseded, never overwritten.
 
 Each rule has one view: `v_projects_to_propose`, `v_projects_proposed`, `v_projects_ready`,
 `v_plans_ready`, `v_plans_blocked`, `v_plans_running`, `v_plans_stuck`, `v_projects_to_review`,
-`v_projects_to_document`, `v_goals_complete`, `v_issues_without_fix`, the progress views and the
-brief. Three views must always be empty: `v_issue_mismatch`, `v_review_conflicts`,
+`v_projects_to_document`, `v_goals_complete`, `v_issues_without_fix`, the progress views and
+`v_brief`. Three views must always be empty: `v_issue_mismatch`, `v_review_conflicts`,
 `v_plans_out_of_turn`.
 
 ### The roster is not in the database
@@ -264,8 +266,6 @@ The guild decides this once per session from the contract the server reports, wi
 | `guild:check-in` | **The orchestrator.** Defines what is missing, puts each finished project in front of you for one approval, builds it, has it reviewed and documented. Say "check in". |
 | `guild:shift` | `check-in` with you taken out. It may approve a project under strict rules, builds on its own branch and stops when it needs you. |
 | `guild:new-goal` | Adds a goal, a project or a requirement with you, then hands over to check-in. |
-| `guild:brief` | Where things stand: what you must decide, what is building, what failed, what moved. Read-only. |
-| `guild:dashboard` | Renders the board as one self-contained offline page. Read-only. |
 | `guild:validate` | Runs `docs/expectations.md` against the live board (local or Kumiai), or `docs/expectations-linear.md` on Linear, and reports each failure with the offending rows. |
 | `guild:warehouse` | The reference every member loads before touching guild data. |
 | `guild:review-lenses` | The reviewer's procedure and the six lenses. |
@@ -284,8 +284,8 @@ pre-loaded: `developer-rust` loads each one only when its plans touch the topic.
 
 ## What is convention, not guarantee
 
-On Linear nothing is enforced by the board: Linear refuses none of these rules, so the helper script
-and `guild:validate` report each breach after the fact (`docs/expectations-linear.md`). On the local
+On Linear nothing is enforced by the board: Linear refuses none of these rules, so the checks Claude
+works out from the rows, run by `guild:validate`, report each breach after the fact (`docs/expectations-linear.md`). On the local
 board and on Kumiai the database enforces: the status words, foreign keys, that a plan cannot start in a project that
 is not approved, that an approved project carries who approved it and when, that a reviewer
 cannot review a project it built, and that every change writes an `event`.
@@ -303,7 +303,7 @@ board is healthy.
 ```
 schema.sql                the schema, views and triggers (schema version 14)
 agents/                   the roster
-skills/                   check-in, shift, new-goal, brief, dashboard, validate, warehouse, ...
+skills/                   check-in, shift, new-goal, validate, warehouse, ...
 docs/architecture.md      the design and its limits
 docs/expectations.md      the rules as SQL assertions, and docs/expectations-fixtures.md
 docs/migration-v11.md     what was removed and what replaced it (version 10 to 11)
@@ -312,36 +312,12 @@ docs/migration-v11-3.md   plugin 11.3.0: the upgrade from schema 12 to 13, the 4
 docs/migration-v11-4.md   plugin 11.4.0: the Kumiai 4.1 status for-human-review, and what stays the same (no upgrade)
 docs/migration-v11-5.md   plugin 11.5.0: Kumiai 4.2.0, a cancel closes the issues of the cancelled work, the upgrade from schema 13 to 14, how to restore
 docs/migration-v11-6.md   plugin 11.6.0: the Linear backend, what a Linear user must have, how to start, what Linear cannot hold alone
-docs/expectations-linear.md   the rules as checks on Linear (what the helper script reports)
-skills/warehouse/references/linear.md   the Linear tool guide: config keys, tool split, status words, the Guild record, the recipes
+docs/expectations-linear.md   the rules as checks on Linear (what each breach means, worked out from the rows by linear.md 1.8)
+skills/warehouse/references/linear.md   the Linear tool guide: config keys, tool split, setup check, status words, the Guild record, the lists and checks, the recipes
 skills/check-in/references/board-linear.md   the orchestrator's calls on Linear, human review and Send back
-skills/warehouse/scripts/linear_board.py   the Linear helper script: lists, roll-up moves and breaches from rows read in Linear
-skills/warehouse/scripts/linear-setup-check.py   the Linear setup check and its messages
 skills/warehouse/scripts/contract-gate.py   reads a Kumiai contract and says how a project is finished and how an issue is closed
-evals/                    trigger, behaviour and board checks; evals/board/schema-check.sh, issue-close-check.sh, upgrade-check.sh and kumiai-42-check.sh
-evals/linear/             the free Linear tests, the mocks, the sandbox setup and the real-run report
 CHANGELOG.md
 ```
-
-## Checks
-
-```bash
-plugins/guild/evals/board/schema-check.sh     # applies the schema to a scratch board and tries to break each rule
-plugins/guild/evals/board/issue-close-check.sh # a cancel closes the issues of the cancelled work; close and reopen by hand; the new assertion
-plugins/guild/evals/board/upgrade-check.sh    # upgrades seeded schema 11, 12 and 13 boards and checks what is kept
-plugins/guild/evals/board/kumiai-42-check.sh  # the Kumiai 4.2 gate, the dashboard, the plugin text and the local board version
-```
-
-The Linear checks need only `python3` and cost nothing. They use mocked answers, call neither Linear
-nor Orca, and write nothing. Run them from this folder:
-
-```bash
-python3 -I -m unittest discover -s evals/linear -p 'test_*.py' -t evals/linear   # the unit tests of the Linear backend
-bash evals/linear/check.sh                                                      # every free Linear check, in one run
-```
-
-The four board checks above need only `tursodb` (and `python3` for the Kumiai 4.2 check) and cost nothing. The model-driven evals in `evals/`
-(`board/run.sh`, `triggers/`, `behaviour/`) cost money and are run on request.
 
 ## License
 

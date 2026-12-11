@@ -1,6 +1,6 @@
 {
   "name": "hirokata",
-  "version": "11.6.1",
+  "version": "12.0.0",
   "owner": {
     "name": "Gian Patrick Quintana",
     "email": "gian.quintana@hirokata.dev"
@@ -35,8 +35,8 @@
     {
       "name": "guild",
       "source": "./plugins/guild",
-      "version": "11.6.1",
-      "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist plans it, one agent builds it, an independent reviewer checks it and the librarian documents it. Say 'check in' to start a work session, or 'work a shift' to leave it running.",
+      "version": "12.0.0",
+      "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder, reviewer and librarian agents stay on the roster, but no skill runs them at the moment. Say 'check in' or 'plan' to plan goals and projects.",
       "author": {
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
@@ -49,7 +49,6 @@
         "board",
         "schema",
         "sql",
-        "unattended",
         "requirements",
         "project-approval",
         "review",

@@ -1,5 +1,0 @@
-# case: carriage returns at the end of every line
-backend: linear
-linear:
-  team: ENG
-  status_todo: To Do

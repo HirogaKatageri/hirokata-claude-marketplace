@@ -1,4 +1,0 @@
-# case: spaces at the ends of the team are trimmed, the case is kept
-backend: linear
-linear:
-  team:    eng   

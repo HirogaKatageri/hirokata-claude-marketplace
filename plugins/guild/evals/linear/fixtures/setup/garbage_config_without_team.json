@@ -1,8 +1,0 @@
-{
-  "source": "hand-made",
-  "stdin": "{\"config\": {\"status_todo\": \"Todo\"}}",
-  "expect": {
-    "exit": 2,
-    "stdout": ""
-  }
-}

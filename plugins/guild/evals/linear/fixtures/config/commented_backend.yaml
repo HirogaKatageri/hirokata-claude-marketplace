@@ -1,3 +1,0 @@
-# case: a commented backend line is not read, the live one is
-# backend: linear
-backend: local

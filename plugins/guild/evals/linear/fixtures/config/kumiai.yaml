@@ -1,4 +1,0 @@
-# case: backend kumiai, with the kumiai: block of that backend
-backend: kumiai
-kumiai:
-  workspace: ws-fake

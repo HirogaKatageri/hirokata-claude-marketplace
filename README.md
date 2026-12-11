@@ -4,7 +4,7 @@ A curated collection of Claude Code plugins for enhanced development workflows. 
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
-| [**guild**](plugins/guild) | 11.6.1 | Agent orchestration on a board kept in a local SQLite database, a shared Kumiai workspace or a Linear team. One approval per project, one agent builds it |
+| [**guild**](plugins/guild) | 12.0.0 | Agent orchestration on a board kept in a local SQLite database, a shared Kumiai workspace or a Linear team. One approval per project, one agent builds it |
 | [**software**](plugins/software-project) | 1.1.1 | Task classification by clean-architecture phase, plan splitting, conventional commits, daily handoff reports |
 | [**research**](plugins/research) | 1.0.0 | Multi-perspective deep research, after Stanford's STORM method |
 | [**storytelling**](plugins/storytelling) | 1.0.0 | Six storytelling frameworks for making a message land |
@@ -101,7 +101,7 @@ guild status
 
 ## How to Use the Guild Plugin
 
-The Guild plugin (v11.6.1, local board schema version 14) runs agents against a board kept in a local database, in Kumiai or in Linear. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
+The Guild plugin (v12.0.0, local board schema version 14) runs agents against a board kept in a local database, in Kumiai or in Linear. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
 
 **The plugin is a schema and a set of skills, not a program.** On the local board `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger. On Linear there is no database, so the same rules are checks that report a breach after the fact.
 
@@ -121,44 +121,41 @@ goal -> project manager -> projects and requirements   (with you)
 
 **Finishing a project (Kumiai 4.1 and local boards).** On a Kumiai server with contract 4.1 or later, a reviewed and documented project is finished as `for-human-review`: it waits for you to Mark done or Send back in Kumiai, and the guild never clears it. On a local `tursodb` board, and on a Kumiai 4.0.0 server, nothing changes: the project is finished as `done`, as before. The local board gets no such status. The status is for projects only. Nothing needs upgrading for it. See [`plugins/guild/docs/migration-v11-4.md`](plugins/guild/docs/migration-v11-4.md).
 
-**Cancelling work now closes its issues (plugin 11.5.0, Kumiai contract 4.2.0, local schema 14).** When a project, requirement, plan or goal is cancelled, the issues that are open or in progress on that work are closed as `wontfix` in the same step, each with a `closed` event that says why. An issue can also be closed by hand with a reason (`close_issue` on Kumiai 4.2.0 or later, a `close` request on a local board) and taken back with a reopen. A Kumiai server below 4.2.0 keeps the old way. **What you do:** on Kumiai, nothing. On a local board, accept the upgrade that check-in offers (it backs the board up first). See [`plugins/guild/docs/migration-v11-5.md`](plugins/guild/docs/migration-v11-5.md).
+**Cancelling work now closes its issues (plugin 11.5.0, Kumiai contract 4.2.0, local schema 14).** When a project, requirement, plan or goal is cancelled, the issues that are open or in progress on that work are closed as `wontfix` in the same step, each with a `closed` event that says why. An issue can also be closed by hand with a reason (`close_issue` on Kumiai 4.2.0 or later, a `close` request on a local board) and taken back with a reopen. A Kumiai server below 4.2.0 keeps the old way. **What you do:** on Kumiai, nothing. On a local board, accept the upgrade that `guild:plan-goals-projects` offers (it backs the board up first). See [`plugins/guild/docs/migration-v11-5.md`](plugins/guild/docs/migration-v11-5.md).
 
 **Plugin 11.6.0, schema 14: a third backend, Linear.** The board can now be a Linear team (`backend: linear` in `.guild/config.yaml`, with `linear.team`). The guild keeps its goals, projects, requirements, plans, issues and documents in Linear itself, through `orca linear` and the Linear MCP tools. The local board and Kumiai do not change, and the schema version stays 14. **What you do:** on a local board or on Kumiai, nothing. On Linear, install Orca and connect Linear in it, sign in to the Linear MCP server with `/mcp`, add the Project status `In Review` in Linear (Settings, Projects, Project statuses, in the In Progress group), and say "check in": it asks which backend and which team, then writes the config. Linear cannot hold some things alone (an event feed, plan capabilities, the status roll-up), so the guild uses comments, labels and a small record in each project description, and reports a broken rule as a breach instead of refusing it. Only the free tests and one real run in one team of a real workspace, on a closed list of objects that the owner can remove, have been made; no real project has run on Linear end to end. See [`plugins/guild/docs/migration-v11-6.md`](plugins/guild/docs/migration-v11-6.md).
+
+**Plugin 12.0.0, schema 14: the brief and dashboard skills are removed.** `guild:brief` and `guild:dashboard` are gone, with their scripts, and so is the `evals/` test folder. Nothing changes on the board, and the view `v_brief` stays for check-in and shift. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
 **Plugin 11.6.1, schema 14: the plugin follows the Claude Code plugin rules.** Nothing changes on the board. Two reference files no longer load as broken agents, every agent preloads the `guild:warehouse` skill it is told to use, paths to plugin files resolve from any project, release stops on a Linear board, the long skills keep their detail in reference files, and the helper skills are hidden from the `/` menu. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 
 ### Setting Up
 
-There is nothing to set up by hand. On your first check-in the guild asks which backend holds the board and creates `.guild/` in your project. On the local backend it looks like this:
+There is nothing to set up by hand. The first time you say "check in" or "plan", the guild asks which backend holds the board and creates `.guild/` in your project. On the local backend it looks like this:
 
 ```
 .guild/
 ├── config.yaml       # committed: version, backend (local, kumiai or linear); on Linear this is the only file
-├── guild.db          # gitignored: THE BOARD
-└── dashboard.html    # gitignored: regenerated by guild:dashboard
+└── guild.db          # gitignored: THE BOARD
 ```
 
 On the local backend `guild.db` is not disposable: the `event` rows written by triggers are the only record. On Linear the board is Linear itself and there is no `guild.db`.
-Open a Claude Code session in your project and say **check in**.
+Open a Claude Code session in your project and say **check in** or **plan**.
 
 ### Working the guild
 
-1. **Say what you want.** `guild:new-goal` (or check-in on an empty board) writes a goal, a project or a requirement with you. The project manager interviews you and keeps each project small enough for one agent.
-2. **Approve the project once.** Check-in shows each finished project with its requirements and plans, and you approve, ask for changes, or leave it.
-3. **It builds.** One agent builds the whole project by default. If a requirement turns out wrong, the work stops and the project comes back to you.
+1. **Say what you want.** `guild:plan-goals-projects` writes a goal, a project or a requirement with you. The project manager interviews you and keeps each project small enough for one agent.
+2. **Approve the project once.** `guild:plan-goals-projects` shows each finished project with its requirements and plans, and you approve, ask for changes, or leave it. The skill stops here: it plans only.
+3. **It builds.** No skill runs this stage or the next one at the moment. One agent builds the whole project by default. If a requirement turns out wrong, the work stops and the project comes back to you.
 4. **It is reviewed and documented.** An independent reviewer reviews it, one round of fixes runs, and the librarian writes the docs.
 
-To leave it running while you are away, say **work a shift**. To only read the state, say **guild status**.
+To only read the state, say **guild status**.
 
 ### Skills Reference
 
 | Skill | What it does | Say |
 |-------|--------------|-----|
-| `guild:check-in` | The orchestrator: defines, proposes, builds, reviews, documents | "check in", "let's get to work" |
-| `guild:shift` | Check-in with nobody watching, on its own branch | "work a shift" |
-| `guild:new-goal` | Adds a goal, project or requirement with you | "new goal", "I want to build" |
-| `guild:brief` | What you must decide, what is building, what failed. Read-only | "guild status", "where are we" |
-| `guild:dashboard` | The board as one offline page | "show the dashboard" |
+| `guild:plan-goals-projects` | Plans only: adds a goal, project or requirement with you, writes what is missing, and puts each project in front of you for one approval | "check in", "plan", "new goal", "I want to build" |
 | `guild:validate` | Runs the rules in `docs/expectations.md` (local, Kumiai) or `docs/expectations-linear.md` (Linear) against the board | "validate the guild" |
 | `guild:comprehensive-review` | Review a set of changes before a pull request | "review my changes" |
 | `guild:verify-and-fix` | Diagnose an error, then a test-driven fix | "debug this" |

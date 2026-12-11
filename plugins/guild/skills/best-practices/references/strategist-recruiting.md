@@ -7,13 +7,9 @@ Load this in Step 3 of the strategist, when the work needs a capability no agent
 1. **Write the plan with the true capability anyway.** Do not bend the plan to fit an agent
    that exists. A Rust plan that says `implement` only would be handed to a developer who
    cannot do it.
-2. **Check the roster for that exact word:**
-
-   ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/roster.py" --covers implement,rust
-   ```
-
-   No output means nobody covers that set.
+2. **Check the roster for that exact word:** read the `capabilities:` list of each agent file. An
+   agent covers the plan only when it declares every word of it (for example both `implement` and
+   `rust`). No such agent means nobody covers that set.
 3. **Report the gap** as a roster gap in your final message, one line per missing word:
 
    ```
@@ -22,8 +18,8 @@ Load this in Step 3 of the strategist, when the work needs a capability no agent
    ```
 
 That is all. The plan stays as written, and the project stays `draft`. A project with a plan
-nobody can run is never proposed to the user. In a check-in the user decides whether to
-add an agent or change the plan. A shift waits for the user.
+nobody can run is never proposed to the user. The user decides whether to add an agent or
+change the plan.
 
 ## What not to do
 

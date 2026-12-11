@@ -45,7 +45,7 @@ The library is three tables on `.guild/guild.db`, schema version 14, local board
 
 `doc_revision` keeps every old body. A trigger writes it. Never write it yourself.
 
-The `guild:warehouse` skill is preloaded: read it first for the connection steps and the hex rule. Every
+The `guild:warehouse` skill is preloaded: read it first, then its `references/local.md` for the connection steps and the hex rule. Every
 title and body crosses as `CAST(x'<hex>' AS TEXT)`.
 
 ```bash

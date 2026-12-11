@@ -9,7 +9,7 @@ description: >
   the Kumiai server to run them): the global invariants by default, one process on request, or
   a fixture in a scratch board.
   Reports every failure with the offending rows.
-  On `backend: linear` it runs the helper script's checks over Linear rows, read-only, and lists
+  On `backend: linear` it works out the breaches from the Linear rows itself, read-only, and lists
   what Linear cannot check.
 user-invocable: true
 allowed-tools: Bash(tursodb *), Bash(awk *), Bash(bash *), Bash(git *), mcp__plugin_guild_kumiai__*, mcp__kumiai__*, mcp__claude_ai_kumiai__*, Bash(orca linear *), Bash(python3 *), mcp__plugin_guild_linear__*, mcp__linear__*, mcp__claude_ai_Linear__*
@@ -25,8 +25,9 @@ If `.guild/config.yaml` says `backend: kumiai`, the assertions run on the server
 Kumiai** at the end of this page, and never open `.guild/guild.db`. The rest of this page is the
 local board.
 
-If `.guild/config.yaml` says `backend: linear`, the checks run through the helper script of the
-warehouse, not through `tursodb` and not through `check_invariants`: go to **On Linear** at the end of
+If `.guild/config.yaml` says `backend: linear`, Claude works out the breaches from the rows
+read in Linear (the warehouse's `references/linear.md` 1.8.4), not through `tursodb` and not through
+`check_invariants`: go to **On Linear** at the end of
 this page, and never open `.guild/guild.db`.
 
 **Read-only by default. Say so in the report.** Only `--fixture` writes, and only into a
@@ -44,13 +45,11 @@ scratch file.
 |---|---|
 | `check-in` | `C1.a` to `C6` (section 4) |
 | `shift` | the check-in ids, then `S1` to `S6` (section 5) |
-| `brief` | `B1`, `B2` (section 6) |
-| `dashboard` | `D1`, `D2` (section 7) |
 
 `<name>` is one of `empty`, `drafting`, `proposed`, `stopped`, `building`, `review-ready`,
 `reviewed`, `cancelled`, `messy`, `cancel-faults`, `version-12`, `version-13` (`${CLAUDE_PLUGIN_ROOT}/docs/expectations-fixtures.md`).
 The fixture `upgrade-gap` is in that file too, but it is a G11 walk-through, not a board to load
-here: `evals/board/upgrade-check.sh` covers it.
+here.
 
 **Cancelled work, the goal switch and the issues of cancelled work.** These assertions came with
 schema version 13, and the two on issues with schema version 14 (each is in the section of its id, and
@@ -109,8 +108,8 @@ for id in $(ids G); do run_id "$id"; done      # then: for id in $(ids C); do ..
 Notes on the blocks:
 
 - `sql` blocks run with `tursodb -q -m list` against the board. Output is the failure.
-- `bash` blocks (`B1`, `B2`, `D1`, `D2`, `S6`) run from the project directory and read
-  `.guild/guild.db` and `.guild/dashboard.html`. **They cannot run against a fixture.** In
+- `bash` blocks (`S6`) run from the project directory and read
+  `.guild/guild.db` and git. **They cannot run against a fixture.** In
   `--fixture` mode run only the `sql` blocks and say the rest were not run.
 - **The exit code is not evidence.** tursodb errors print on standard output and do not stop a
   script. An error line is a failure, so any output at all is one.
@@ -181,14 +180,14 @@ read-only: the calls are `check_invariants` and `fingerprint`.
 | Invocation | Call |
 |---|---|
 | `validate` | `check_invariants {"workspace": "<ws>"}` (the globals `G1` to `G11`) |
-| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`, `brief`, `dashboard`. A process the server does not know is `VALIDATION`: report it, never guess another name. There is no `qa` and no `release` process any more (gone with 4.0.0): never ask for them |
+| `validate <process>` | `check_invariants {"workspace": "<ws>", "process": "<process>"}`, with `process` one of `check-in`, `shift`. A process the server does not know is `VALIDATION`: report it, never guess another name. There is no `qa` and no `release` process any more (gone with 4.0.0): never ask for them |
 | `validate --fixture <name>` | **Not on Kumiai.** A fixture is loaded into a scratch local file, never into a workspace. Say so and stop, or run it on the local board |
 
 Read the answer by its fields: `ok` is false when any failure exists (nothing is advisory);
 `failures` is a list of `{id, description, rows}` and every `rows` entry is `[breach, row_id, detail]`,
 with an empty string for NULL, printed verbatim; `checked` lists the ids that ran; `skipped` lists
 the ids the server cannot run, each with a reason: `G2.version`, `G4.bad-timestamp` and `G11.id-gap`
-always, `S.clean-tree` and `S6` for `shift`, `B1` for `brief`, `D1` and `D2` for `dashboard`.
+always, `S.clean-tree` and `S6` for `shift`.
 A failure named `for-human-review-unsound` (G5, Kumiai 4.1 or later) is reported like any other, with its
 rows and one line on what it means: the project that waits is not sound (a stamp is missing, its goal
 is closed, or something under it is live). It is closed by the owner (Mark done, Send back or cancel)
@@ -210,7 +209,7 @@ not is a failure.
 ## On Linear
 
 This section is only for `backend: linear`. On the local board and on Kumiai nothing here is read, and no
-call to Orca, to a Linear tool or to the helper script is made.
+call to Orca or to a Linear tool is made.
 
 **Read-only, on every path.** Validate writes nothing to Linear: no issue, comment, label, status,
 Project, Initiative or Document, and no repair of a breach. A breach is reported and the owner decides.
@@ -218,30 +217,30 @@ The report says so.
 
 Load `guild:warehouse` → `references/linear.md` (0.1 to 0.6, 1.8, 4.22 and 4.23). Then, in order:
 
-1. **Setup, in its read-only form.** Run the setup check of `guild:check-in` Step 1.1 on Linear (the
-   script `linear-setup-check.py`, `linear.md` 0.6). It only reads. Do not create a label and do not
+1. **Setup, in its read-only form.** Run the setup check of `guild:check-in` Step 1.1 on Linear (steps a to
+   g of `linear.md` 0.6, made by Claude). It only reads. Do not create a label and do not
    write the config. When Orca or the Linear MCP tools are not connected, or the team is not found,
    print the setup message of that step word for word, stop, and run nothing else.
 2. **One tool prefix for the whole run, and the team of `.guild/config.yaml`** (`linear.md` 0.1 and
    0.2). Use read calls only: `orca linear` list and read commands, and the Linear MCP get and list
    tools.
 3. **Fetch the rows with the validate read of recipe 4.22** (the "daily reads", with the extra comments
-   that the checks need). Page every read to the end, cursor until there is none. Put the rows in one
-   JSON document and give it to the helper script with the command of recipe 4.23. Read the script's
-   output. **A call that fails, a page that is cut short, or a script that exits with an error or prints
-   nothing stops the run:** report the error and stop. Never report a pass, and never report a
+   that the checks need). Page every read to the end, cursor until there is none. Read the rows in guild
+   words (`linear.md` 1.8.1) and work out the breaches of 1.8.4, each by its `Means:` line in
+   `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md` (recipe 4.23), with `breaches`, `checked`, `not_checked` and
+   `ok`. **A call that fails or a page that is cut short stops the run:** report the error and stop. Never report a pass, and never report a
    breach, from a partial set of rows. Never narrate from raw rows.
 
 | Invocation | What runs on Linear |
 |---|---|
-| `validate` | The global invariants (`G1` to `G11`) of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`: print the lists of the `G` ids of the script's `breaches`. Say which ones the document marks as not checked |
-| `validate <process>` | The globals, then the ids that the coverage table of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md` marks as run on Linear for that process (`helper script`, or `skill (file or git)`). A process or an id that the document does not list as run on Linear is reported as **not checked on Linear**, never guessed |
+| `validate` | The global invariants (`G1` to `G11`) of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`: print the lines of the `G` ids of `breaches`. Say which ones the document marks as not checked |
+| `validate <process>` | The globals, then the ids that the coverage table of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md` marks as run on Linear for that process (`rows check`, or `skill (file or git)`). A process or an id that the document does not list as run on Linear is reported as **not checked on Linear**, never guessed |
 | `validate --fixture <name>` | **Not on Linear:** a fixture loads into a scratch local file, never into a Linear team. Say so and stop, or run it on the local board when the user asks |
 
-The script runs every group of checks on every run. The skill prints the groups that the invocation
-asks for, and says which groups it left out.
+Work out every group of checks on every run. Print the groups that the invocation
+asks for, and say which groups you left out.
 
-**File and git checks.** `S6`, `S.clean-tree`, `D1` and `D2` read git and files, so run them yourself
+**File and git checks.** `S6` and `S.clean-tree` read git, so run them yourself
 from the project directory, as on Kumiai (the blocks of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`). `S6` has no event to
 read its branch from: take the branch from the `branch` field of the newest `fact:shift-start`
 comment (`linear.md` 4.21, read with `list_comments` on each Initiative of the guild; the newest comment
@@ -255,7 +254,7 @@ printf '%s' "$branch" | grep -Eq '^guild/shift-[0-9A-Za-z]+$' || branch=""
 ```
 
 When `branch` is empty after this check, or there is no `fact:shift-start` comment, report
-`S6 not checked: unreadable branch` and do not run the S6 lines. `B1`, `B2` and every other id that
+`S6 not checked: unreadable branch` and do not run the S6 lines. Every other id that
 reads SQL views or the database are **not checked on Linear**.
 
 **The report.** Name the target (the team key, and the Initiative or Project scope that was read) and
@@ -278,7 +277,7 @@ green is never read as proof. It names at least:
 - whether the roster covers a plan.
 
 The complete list is the coverage table of `${CLAUDE_PLUGIN_ROOT}/docs/expectations-linear.md`, and the `not_checked` list of
-the script's output. This page points to them and does not retype them.
+`linear.md` 1.8.4. This page points to them and does not retype them.
 
 ## Rules
 

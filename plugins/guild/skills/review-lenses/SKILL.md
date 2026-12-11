@@ -45,7 +45,7 @@ The lenses, in the order to take them:
 
 ## Step 2 — Read the scope
 
-**Board mode.** Load `guild:warehouse` for the connection steps. You only read:
+**Board mode.** Load `guild:warehouse` and the backend guide it names for the connection steps. You only read:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

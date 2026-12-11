@@ -34,8 +34,8 @@ and you stay inside your plans.
 
 ## The board
 
-The `guild:warehouse` skill is preloaded: read it before your first query. It has the connection steps and
-the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
+The `guild:warehouse` skill is preloaded: read it before your first query, then its `references/local.md` for the
+connection steps and the hex rule. The board is `.guild/guild.db`, schema version 14, local board.
 
 ```bash
 export PATH="$HOME/.turso:$PATH"
@@ -99,7 +99,7 @@ You are a builder, so you move only the status of your own plan sub-issues (Todo
 Done, the team statuses of section 0.5) and you write only on them, and on the Issues you file under
 the discovered rule. You never move a requirement Issue, a Project, an Initiative or an Issue you
 filed, you never write a move comment on anything but your own plan sub-issue, and the roll-up is
-the orchestrator's, from the helper script. Never move a status you do not own, never roll a status
+the orchestrator's (`linear.md` 3.7). Never move a status you do not own, never roll a status
 up to a parent, never write the approval fields of the Guild record (`approved_by`, `approved_at`,
 `reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`) and never change the rest of the
 Guild record. A refusal or error from `orca` or from a Linear tool (not found, validation, rate

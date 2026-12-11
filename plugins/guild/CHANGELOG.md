@@ -18,6 +18,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (BREAKING, 12.0.0)
+- **The backend guides are instructive, with no examples.** `queries.md`, `schema.md`,
+  `tursodb-gotchas.md`, `kumiai.md`, `linear.md`, `board-sql.md`, `board-kumiai.md` and
+  `board-linear.md` are rewritten as one table per area: the table, view, tool or command to use,
+  the fields it needs and its rules. Sample SQL, sample calls, sample answers and transcripts are
+  gone; on a local board Claude writes the SQL from the table, columns and guard it is given.
+  Section numbers cited by other files are kept. Together the eight files went from about 560 KB
+  to about 230 KB.
+- **The warehouse skill is a router.** `SKILL.md` reads the `backend:` line and names the one guide to
+  load: the new `references/local.md` (connecting, schema version, the seven SQL rules), `kumiai.md`
+  or `linear.md`. Only the rules shared by every backend stay in `SKILL.md` (who moves a status, the
+  roster, the library). The brief trigger phrases are gone from its description.
+- **The Linear helper scripts are replaced by instructions.** `linear_board.py`,
+  `linear-setup-check.py`, `linear-recipe-check.py`, `linear-mcp-tools.json` and the two sample
+  files are deleted. Claude now runs the setup check (`linear.md` 0.6) and works out the lists,
+  brief facts, roll-up moves and breaches from the rows it reads (`linear.md` 1.8.1 to 1.8.4).
+  The breach conditions live in the `Means:` lines of `docs/expectations-linear.md`.
+
+### Removed (BREAKING, 12.0.0)
+- **The `guild:brief` and `guild:dashboard` skills are removed**, with their scripts
+  (`brief.sql`, `dashboard.sql`, `dashboard-kumiai.py`, `dashboard-linear.py`), their trigger
+  cases (`brief-status`, `linear-brief`) and the converter tests (`test_dashboard_linear.py`).
+  The checks `B1`, `B2`, `D1` and `D2` go with them: `guild:validate` no longer offers the
+  `brief` and `dashboard` processes, and sections 6 and 7 of `docs/expectations.md` say so. New
+  boards no longer list `dashboard.html` in `.guild/.gitignore`. Nothing changes on the board:
+  the view `v_brief` stays, because check-in and shift read it, and the `brief` and `rows`
+  output of `linear_board.py` is unchanged.
+- **The `evals/` folder is removed** (the board checks, the Linear unit tests, the trigger and
+  behaviour cases and the saved results), with the plugin's `.gitignore`, which only ignored
+  `evals/results/`. The reference sample `grammar-sample.json` moves to
+  `skills/warehouse/scripts/fixtures/`, where `linear-recipe-check.py` reads it by default. The
+  `README.md` loses its *Checks* section, and `docs/architecture.md` says the tests are gone.
+
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**
   `developer-svelte`, `svelte-core`, `svelte-advanced`, `svelte-build-deploy`,
