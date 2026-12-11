@@ -9,7 +9,7 @@ description: >
   no-unsafe policy with safe alternatives. Trigger phrases include "borrow checker", "lifetime
   error", "cannot borrow as mutable", "trait bound", "generic function", "impl Trait",
   "dyn Trait", "error type", "thiserror", "anyhow", "newtype", "typestate", "module layout",
-  "pub(crate)", "iterator chain", "rust edition 2024", "MSRV", "unsafe", "forbid unsafe".
+  "pub(crate)", "iterator chain", "rust edition 2024", "unsafe", "forbid unsafe".
 user-invocable: false
 ---
 

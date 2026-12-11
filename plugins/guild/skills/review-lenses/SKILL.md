@@ -1,13 +1,11 @@
 ---
 name: review-lenses
 description: >
-  Pre-loaded review procedure for the guild:reviewer agent. Says how a reviewer reads
-  its scope (a finished project, or a set of changes), which lenses it reviews through
-  and in what order, how to judge severity, and the exact findings block it returns.
-  Each lens is a reference file: requirements, business-logic, edge-cases, security,
-  architecture and audit. Load this before any review. Trigger phrases include
-  "review lens", "review a project", "review procedure", "findings block",
-  "reviewer severity".
+  Review procedure preloaded into the guild:reviewer agent, and only for that agent. Says how a
+  reviewer reads its scope (a finished project or a set of changes), the six lenses and their order
+  (requirements, business-logic, edge-cases, security, architecture, audit, one reference file each),
+  how to judge severity, and the findings block it returns. Not for the user asking for a review
+  (guild:comprehensive-review).
 user-invocable: false
 ---
 
@@ -45,7 +43,7 @@ The lenses, in the order to take them:
 
 ## Step 2 — Read the scope
 
-**Board mode.** Load `guild:warehouse` and the backend guide it names for the connection steps. You only read:
+**Board mode.** `guild:warehouse` is preloaded: load the backend guide it names for the connection steps. You only read:
 
 ```bash
 export PATH="$HOME/.turso:$PATH"

@@ -2,13 +2,13 @@
 
 **Contents**
 
-- Phase 2: Investigation (US-3)
+- Phase 2: Investigation
   - Source Query Order
   - How to Query Each Source
   - Per-Source Status Vocabulary
   - Findings Report
   - Edge Cases
-- Phase 3: Solution Proposal (US-4)
+- Phase 3: Solution Proposal
   - Root Cause Identified — Code-Fixable
   - Root Cause Unclear
   - Infrastructure-Related Fix
@@ -17,12 +17,12 @@
 This reference covers Phase 2 (investigate configured sources and report findings) and Phase 3 (present ranked solution options or escalate). It is read mid-flow after Phase 1 has produced the error artifact and the Guide Schema fields have been parsed from CLAUDE.md.
 
 **Inputs received:**
-- Parsed Guide Schema fields (monitoring services, issue tracker, frontend/backend setup, log file paths, environment URLs)
+- Parsed Guide Schema fields (monitoring services, issue tracker, frontend/backend setup, log file paths, environment URLs), as `guide-schema.md` defines them
 - The error artifact string from Phase 1 (inline paste, file content, or user-pasted content from a URL)
 
 ---
 
-## Phase 2: Investigation (US-3)
+## Phase 2: Investigation
 
 ### Source Query Order
 
@@ -132,7 +132,7 @@ Mark it as `configured but not found` in the report. Continue investigating the 
 
 ---
 
-## Phase 3: Solution Proposal (US-4)
+## Phase 3: Solution Proposal
 
 Present the solution proposal as a separate message after the findings report has been shown.
 

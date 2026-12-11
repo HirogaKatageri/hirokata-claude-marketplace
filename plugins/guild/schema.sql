@@ -14,26 +14,23 @@
 -- VERSION 14 CHANGES VERSION 13 IN ONE WAY. A cancel closes the `open` and `in-progress` issues of
 -- the cancelled work, as `wontfix`, and every move of an issue to `wontfix` writes a `closed`
 -- event (see CANCELLED WORK and THE EVENT below). Version 14 adds no table and no column. A
--- version 13 board must be upgraded first with
---   bash "<plugin>/skills/check-in/scripts/upgrade-13-to-14.sh"
--- which check-in offers (see docs/migration-v11-5.md). It also closes the issues that are already
--- open on cancelled work. NEVER APPLY THIS FILE TO A VERSION 13 BOARD BEFORE THAT: the triggers
--- would be replaced, but the issues open on cancelled work would stay open, and the version would
--- stay at 13. The frozen version 13 schema is skills/check-in/scripts/schema-v13.sql (the 12-to-13
--- upgrade applies it), and the frozen version 12 schema is schema-v12.sql.
+-- version 13 board must be upgraded first with the upgrade-13-to-14.sh script of guild plugin
+-- 11.6.1 (this plugin no longer ships the upgrade scripts). It also closes the issues that are
+-- already open on cancelled work. NEVER APPLY THIS FILE TO A VERSION 13 BOARD BEFORE THAT: the
+-- triggers would be replaced, but the issues open on cancelled work would stay open, and the
+-- version would stay at 13.
 -- The local board still has no project status for human review: that status is Kumiai only.
 --
 -- VERSION 13 CHANGED VERSION 12 IN TWO WAYS. Goal, project, requirement and plan can be
 -- `cancelled`, with a reason, a cascade and rules to reopen. A goal has a switch,
 -- `auto_close`, and the board closes a goal by itself when its work is finished. A version 12
--- board must be upgraded first with
---   bash "<plugin>/skills/check-in/scripts/upgrade-12-to-13.sh"
--- which check-in offers (see docs/migration-v11-3.md) and then upgrade-13-to-14.sh. NEVER APPLY
+-- board must be upgraded first with the upgrade-12-to-13.sh and then upgrade-13-to-14.sh scripts of
+-- guild plugin 11.6.1. NEVER APPLY
 -- THIS FILE TO A VERSION 12 BOARD BEFORE THAT: tursodb does not stop on an error, and the old
 -- tables would keep their old CHECK lists, so `cancelled` would be refused and half of the rules
 -- would be missing. Read `SELECT version FROM schema_version` first.
--- A board at version 11 is upgraded by hand with the 11-to-12 script (docs/migration-v11-2.md)
--- and then by check-in. A board below 11 is a fresh start (docs/migration-v11.md): archive it
+-- A board at version 11 is upgraded the same way, starting with the 11-to-12 script of 11.6.1.
+-- A board below 11 is a fresh start (see guild plugin 11.6.1): archive it
 -- and create a new one from this file.
 --
 -- ------------------------------------------------------------------------------------
@@ -279,7 +276,7 @@ WHERE NOT EXISTS (SELECT 1 FROM schema_version WHERE id = 1);
 --   upgrade-v14   written only by the 13 to 14 upgrade. JSON with the fields from, to, at (when),
 --                 backup (the backup file) and issues_closed (the issues it closed on cancelled
 --                 work). A new board has no such row.
---   close-on-upgrade  NOT seeded. Set and deleted by upgrade-13-to-14.sql around the one statement
+--   close-on-upgrade  NOT seeded. Set and deleted by upgrade-13-to-14.sql (guild plugin 11.6.1) around the one statement
 --                 that closes the issues already open on cancelled work: while it exists, the
 --                 trigger trg_issue_closed words the reason from the cancelled row. Never write it
 --                 by hand, and a board is never left with it.
@@ -2131,7 +2128,7 @@ END;
 --     is cancelled. `by` is the key the caller named, the row cancelled directly. `reason` is
 --     '<KEY> was cancelled: <reason>' cut to 500 characters.
 --   * via `cancel`, by the upgrade: guild_state key close-on-upgrade is set by
---     upgrade-13-to-14.sql around the one UPDATE that closes the issues already open on cancelled
+--     upgrade-13-to-14.sql (guild plugin 11.6.1) around the one UPDATE that closes the issues already open on cancelled
 --     work. The reason is built from v_issue_cancelled_row: '<KEY> was cancelled: <reason>' when
 --     the latest `cancelled` event of the row has a reason, else '<KEY> is cancelled'. `by` is KEY.
 --   * via `hand`: a close by hand with a reason. A close request is waiting in guild_state (key

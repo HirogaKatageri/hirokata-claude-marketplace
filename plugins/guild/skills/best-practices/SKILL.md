@@ -1,18 +1,14 @@
 ---
 name: best-practices
 description: >
-  This skill should be used when the user asks for best practices or good
-  practices, or why a practice is recommended, for unit and integration testing
-  ("testing best practices", "flaky tests", "slow tests", "test fixtures",
-  "mocking vs fakes") or for Svelte 5 / SvelteKit 3 ("svelte best practices",
-  "sveltekit best practices", "svelte performance", "svelte accessibility",
-  "sveltekit seo", "sveltekit 3 migration", "svelte deprecations", "svelte 4 to 5
-  migration"), or for a library commonly used in Svelte projects ("shadcn-svelte",
-  "bits-ui", "tailwind with svelte", "superforms", "tanstack query svelte", "drizzle
-  with sveltekit", "better-auth sveltekit", "vitest svelte"),
-  or for Rust ("rust best practices", "rust api design", "rust clippy lints", "rust
-  project layout", "rust dependencies", "rust performance", "rust deprecations").
-  Not for reviewing a change set (use comprehensive-review).
+  Best-practice references the guild agents read for their craft, and that Claude loads when the user
+  asks for best practices, or why a practice is recommended, in: testing ("testing best practices",
+  "flaky tests", "mocking vs fakes"); Svelte 5 and SvelteKit 3 ("svelte best practices", "svelte
+  deprecations", "sveltekit 3 migration"); a Svelte library ("shadcn-svelte", "bits-ui", "superforms",
+  "tanstack query svelte", "drizzle with sveltekit", "better-auth sveltekit", "vitest svelte"); Rust
+  ("rust best practices", "rust api design", "rust clippy lints", "rust project layout", "rust
+  dependencies", "rust performance"). Not for reviewing changes (guild:comprehensive-review) or for
+  Rust language questions (guild:rust-core).
 user-invocable: false
 ---
 
@@ -30,7 +26,8 @@ rewrite a project's working conventions to match a reference.
 | Area | Read | Covers |
 |---|---|---|
 | Testing (unit and integration) | `references/testing.md` | What to test and what not to; structure and naming; the test-double boundary; test data and isolation; suite speed; determinism; reporting failures; a finish checklist |
-| Svelte 5 / SvelteKit 3 | `references/svelte.md` | Supported versions; state management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest; error handling; migration and compatibility; official tooling; a hygiene checklist |
+| Svelte and SvelteKit versions | `references/svelte-versions.md` | The one table of supported Svelte, SvelteKit and Vite versions, and the experimental flags. The Svelte skills and the `developer-svelte` agent point here |
+| Svelte 5 / SvelteKit 3 | `references/svelte.md` | State management strategy; server-only modules; performance (loading, rendering); accessibility; SEO; TypeScript; testing with vitest; error handling; migration and compatibility; official tooling; a hygiene checklist |
 | Svelte and SvelteKit deprecations | `references/svelte-deprecations.md` | Every deprecated, removed or legacy Svelte and SvelteKit API, with its status, the version it changed in and its replacement. Pairs with `svelte.md` |
 | Svelte and SvelteKit migrations | `references/svelte-migrations.md` | Before and after code for each deprecated pattern: Svelte 4 → 5, SvelteKit 2 → 3, the codemods, and the behaviour changes with no compile error. Pairs with `svelte-deprecations.md` |
 | Rust | `references/rust.md` | Supported versions; the core rules; the senior review checklist; an index of the `rust-*.md` pages below |
@@ -111,14 +108,3 @@ also ask for one.
   `guild:svelte-build-deploy` and `guild:svelte-advanced`.
 - **Reviewing a change set:** `guild:comprehensive-review` runs the `reviewer` agent, and
   `guild:review-lenses` holds the checklist for each lens. There is no reviewer page here.
-
-## Adding a Reference
-
-To add an area (for example API design, logging, database migrations):
-
-1. Create `references/<area>.md` (an agent's page is named for the agent), with no frontmatter,
-   written in the same shape: numbered sections, rules with their reasons, and a finish checklist
-   where it fits.
-2. Add a row to the table above.
-3. Add the area's trigger phrases to the `description`, each tied to the area name, so the skill
-   loads for it without matching unrelated questions.

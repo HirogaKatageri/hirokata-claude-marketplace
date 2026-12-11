@@ -1,14 +1,12 @@
 ---
 name: svelte-core
 description: >
-  Pre-loaded Svelte 5 core knowledge for the developer-svelte agent, targeting
-  Svelte 5.57+. Covers the component model, runes ($state, $derived, $effect,
-  $props, $bindable), basic markup, control flow, declaration tags, snippets,
-  bindings, scoped styles, lifecycle, and context. Load this skill before
-  writing or editing any .svelte, .svelte.ts, or .svelte.js file. Trigger
-  phrases include "svelte core", "svelte runes", "svelte 5 component",
-  "svelte state", "svelte derived", "svelte effect", "svelte props",
-  "svelte bind".
+  Svelte 5 core reference preloaded into the guild's developer-svelte agent, and loaded by Claude
+  before writing or editing a .svelte, .svelte.ts or .svelte.js file. Covers the component model,
+  runes ($state, $derived, $effect, $props, $bindable), markup, control flow, declaration tags,
+  snippets, bindings, scoped styles, lifecycle and context. Trigger phrases include "svelte 5 runes",
+  "svelte 5 component", "$state rune", "$derived rune", "$effect rune", "$props rune". Not for
+  SvelteKit routing or deployment (guild:svelte-build-deploy).
 user-invocable: false
 ---
 
@@ -18,10 +16,7 @@ Authoritative reference for writing modern Svelte 5 components and reactive modu
 
 ## Supported Versions
 
-- This guidance targets **Svelte 5.57+** (latest stable: 5.60.2, checked 2026-12-09). Svelte 6 is not released; do not use or invent Svelte 6 APIs.
-- SvelteKit projects should be on **SvelteKit 3.x** (3.0 requires Svelte 5.57.1 or newer).
-- **Always check `package.json` first.** Features below are tagged with the Svelte version that added them (for example "5.56+"). If the installed version is older, do not use that feature. Follow the patterns already in the codebase instead.
-- **Experimental features** are marked with their flag name. Only use them if the project already enables the flag, or the task explicitly asks for it.
+Targets Svelte 5.57+. The versions and experimental flags are in [`svelte-versions.md`](../best-practices/references/svelte-versions.md). **Read `package.json` first:** features below are tagged with the version that added them (for example "5.56+"); on an older version, do not use them.
 
 Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 

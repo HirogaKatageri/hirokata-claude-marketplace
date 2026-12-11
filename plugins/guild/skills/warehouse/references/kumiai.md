@@ -6,11 +6,11 @@ operation, not by number.
 
 Kumiai serves the guild model (goal, project, requirement, plan; cancelled work; goals that close by
 themselves) as MCP tools on a server named `kumiai`, speaking **contract 4.x**
-(`docs/guild-contract.md` in the kumiaikata repository). Its Postgres enforces the local rules. The
+(the guild contract document of the Kumiai server repository). Its Postgres enforces the local rules. The
 user approves a **project** once; a plan has no approval; builders move their own plans. Contract
 4.1 adds the project status `for-human-review` (3.5); 4.2.0 adds `close_issue`, `reopen_issue` and
-issues closed by a cancel (4.24). The workspace needs no upgrade from the plugin. See
-`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-4.md` and `migration-v11-5.md`.
+issues closed by a cancel (4.24). The workspace needs no upgrade from the plugin. The
+migration guides ship with guild plugin 11.6.1.
 
 Tools are written by bare name. Every call takes `workspace` except `whoami`, `list_workspaces` and
 `create_workspace`; every write takes `actor`. The tables below leave both out. Never call a tool
@@ -104,8 +104,7 @@ with `status` `open` on an open goal is a no-op.
 | issue | `open`, `in-progress`, `done`, `wontfix` | drop an issue only as 4.12 says |
 
 - A builder moves only its own plans (`claim_plan`, `log_plan`, `finish_plan`). The orchestrator
-  moves everything else. The user approves in a check-in; the orchestrator approves in a shift under
-  its rules. `check_invariants` checks this afterwards; the server refuses only a plan leaving `open`
+  moves everything else. Only the user approves. `check_invariants` checks this afterwards; the server refuses only a plan leaving `open`
   in an unapproved project and a reviewer who built a plan.
 - Priority 1 (highest) to 5 on goals, projects, requirements, plans. An issue has `severity`.
 
@@ -114,7 +113,7 @@ with `status` `open` on an open goal is a no-op.
 The first skill of a session calls `whoami` (no `workspace`, no `actor`) before any other call; the
 answer holds `user`, `team`, `contract`. **Then run the gate once:** pipe the whole answer, as JSON on
 one line, through a heredoc with a quoted delimiter (`<<'WHOAMI'`) into
-`python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/warehouse/scripts/contract-gate.py" --json -`. Never put the
+`python3 -I "<warehouse base directory>/scripts/contract-gate.py" --json -`, with the real path of the "Base directory for this skill" line (`${CLAUDE_PLUGIN_ROOT}` is not set in Bash). Never put the
 server's text in a double-quoted argument. The script holds the rule (the major must be 4; versions
 compare as numbers, a suffix after the patch dropped; a missing or non-string `contract` is
 unreadable) and the refusal messages.
@@ -133,7 +132,7 @@ Skills state the short form ("needs a Kumiai 4.x server") and point here.
   are closed with a reason", "Kumiai contract 4.1.0: finished projects wait for human review" or
   "Kumiai contract 4.0.0: finished projects end done".
 - The first answer holds for the session; a later `whoami` changes nothing. A skill started by another
-  (shift through check-in) takes its answer; validate runs the gate after its own `whoami`.
+  takes its answer; validate runs the gate after its own `whoami`.
 - The facts come only from this session's `whoami`: never the plugin version, a config key or a guess,
   and never written to `.guild/config.yaml` or `guild_state`. A refused call that used the status is
   reported (4.14), never retried with guesses.
@@ -172,7 +171,7 @@ Foreign-key columns (`project_id`, `requirement_id`, `plan_id`, `fix_plan_id`) h
 | insert a goal | `create_goal` | project-manager, written by the orchestrator | 4.1 |
 | insert a project (`draft`) | `create_project` | project-manager | 4.2 |
 | a fully written draft moves to `proposed` | `propose_project` | orchestrator | 4.3 |
-| the user approves a project | `approve_project` | user (check-in), orchestrator (shift) | 4.4 |
+| the user approves a project | `approve_project` | user | 4.4 |
 | a requirement is wrong, the run stops | `stop_project` | orchestrator | 4.5 |
 | choose how a run is staffed | `update_project` with `shape` | orchestrator | 4.6 |
 | insert a requirement | `create_requirement` | project-manager | 4.7 |
@@ -191,9 +190,8 @@ Foreign-key columns (`project_id`, `requirement_id`, `plan_id`, `fix_plan_id`) h
 | supersede a doc | `supersede_doc` | orchestrator | 4.18 |
 | an event by hand | `record_event` | orchestrator | 4.19 |
 | the last check-in mark | `get_state`, `set_state` | orchestrator | 4.20 |
-| shift events | `record_event` | orchestrator | 4.21 |
 | the daily reads | `read_view`, `list`, `get`, `search` | everyone | 4.22 |
-| the invariants of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
+| the invariants of `skills/validate/references/expectations.md` | `check_invariants`, `fingerprint` | validate | 4.23 |
 | cancel work, with a reason | the four `update_*` calls with `status` `cancelled` and `reason` | orchestrator, user | 4.24 |
 | bring cancelled work back | the same calls with the reopen word; `remove_plan_dependency` | orchestrator, user | 4.25 |
 | a standing goal, a goal the board closes | `create_goal`, `update_goal` with `auto_close`; `v_goals_complete` | orchestrator | 4.26 |
@@ -279,9 +277,9 @@ Projects only. Use only when finish-as is `for-human-review`. The local board ha
 |---|---|
 | Entry | `update_project` `status` `for-human-review`, only from `done`, with `reviewed_by`, `reviewed_at`, `documented_at` set once applied; made once, in the call that stamps `documented_at` (4.14). `CONFLICT` when the goal is `done` or `cancelled` or a requirement or plan is live. A `reason` is `VALIDATION`. The board never enters it alone |
 | Frozen | nothing under it is added, moved, claimed, finished, cancelled or reopened; `stop_project` is `CONFLICT`; stamps cannot be cleared. The guild writes nothing to it and spawns no agent |
-| Owner's exits | Mark done (`status` `done`); Send back (`status` `in-progress` with a `reason` of 1 to 500 characters: stamps cleared, `review_rounds` and approval kept, one `sent-back` event); cancel with a `reason`. The guild never makes the first two, never sends the stamps as `null` (ISSUE-096), and cancels only on the word of the user present in a check-in |
-| `sent-back` event | subject `project`, payload `reason` (object or JSON string). Only the board writes it. Newest: `list` type `event`, `where` `subject_type`, `subject_id`, `verb` `sent-back`, `order_by` `id` `desc`, `limit` 1. Detected by event ids only; procedure in `check-in/references/board-kumiai.md` § *After a Send back* |
-| Not done | not complete for its goal; dependents stay blocked (`claim_plan` names it). A shift counts a project sent back in its window as started |
+| Owner's exits | Mark done (`status` `done`); Send back (`status` `in-progress` with a `reason` of 1 to 500 characters: stamps cleared, `review_rounds` and approval kept, one `sent-back` event); cancel with a `reason`. The guild never makes the first two, never sends the stamps as `null` (ISSUE-096), and cancels only on the word of the user present |
+| `sent-back` event | subject `project`, payload `reason` (object or JSON string). Only the board writes it. Newest: `list` type `event`, `where` `subject_type`, `subject_id`, `verb` `sent-back`, `order_by` `id` `desc`, `limit` 1. Detected by event ids only |
+| Not done | not complete for its goal; dependents stay blocked (`claim_plan` names it) |
 | `pull_request_url` | https, a host, no space or control character, no `@` in the host, at most 500 characters. Sent only when the owner gave one, never `null`, never built; an address failing any part is left out. `null` clears, omitted keeps |
 
 ---
@@ -314,7 +312,7 @@ Projects only. Use only when finish-as is `for-human-review`. The local board ha
 | Action | Tool | Needs | Optional | Rules |
 |---|---|---|---|---|
 | read | `read_view` | `view` `v_projects_proposed` | | show requirements and plans (`list`); show `stop_issues` first when above 0 |
-| approve | `approve_project` | `key` | `approved_by` (default `actor`), `shape` (default `single`) | check-in: `actor` and `approved_by` `user`, only on the user's yes; shift: `orchestrator`, under its rules. Sets `approved`, `approved_by`, `approved_at`, event `approved`. `CONFLICT` unless `proposed` |
+| approve | `approve_project` | `key` | `approved_by` (default `actor`), `shape` (default `single`) | `actor` and `approved_by` `user`, only on the user's yes. Sets `approved`, `approved_by`, `approved_at`, event `approved`. `CONFLICT` unless `proposed` |
 
 After a stop, close the answered requirement issues (4.12, `fix_ref` `user approved`).
 `update_project` refuses `status` `approved` and a move back to `proposed` (only 4.5 does that).
@@ -412,7 +410,7 @@ project is refused.
 | finish-as | Call |
 |---|---|
 | `done` | `update_project` with `key`, `documented_at` only; stays `done` |
-| `for-human-review` | one call with `status` `for-human-review` and `documented_at`, plus `pull_request_url` only when it passes 3.5. The one source of this call and its refusal rules is `check-in/references/board-kumiai.md` § *Close the documentation* |
+| `for-human-review` | one call with `status` `for-human-review` and `documented_at`, plus `pull_request_url` only when it passes 3.5. |
 
 The librarian is skipped only when every doc's `updated_at` is at or after `reviewed_at`; a project
 sent back always gets fresh docs (same section).
@@ -420,8 +418,7 @@ sent back always gets fresh docs (same section).
 ### 4.15 Tools the plugin no longer uses
 
 Gone since server 4.0.0: `upsert_coverage`, `create_inspection`, `update_inspection`,
-`set_inspection_verdict`, `v_coverage_due`, issue source `qa`. See
-[`../../../docs/migration-v11-2.md`](../../../docs/migration-v11-2.md).
+`set_inspection_verdict`, `v_coverage_due`, issue source `qa`.
 
 ### 4.16 Doc write
 
@@ -447,7 +444,7 @@ exists; give both inside `new` to create it.
 ### 4.19 Event record
 
 `record_event` needs `verb`, `subject_type`, `subject_id`; optional `payload`. Only for what no move
-writes (`released`, shift verbs). The board owns `created`, `moved`, `approved`, `stopped`,
+writes (`released`). The board owns `created`, `moved`, `approved`, `stopped`,
 `claimed`, `logged`, `reviewed`, `documented`, `linked`, `unlinked`, `tagged`, `cancelled`,
 `sent-back` and (4.2.0) `closed`, and `record_event` refuses them. `closed` (subject `issue`) follows
 the `moved` to `wontfix`; payload `reason` (absent for a plain `update_issue`), `from`, `via` (`hand`
@@ -464,10 +461,8 @@ A release is stored under `release:<version>` as a JSON string.
 
 ### 4.21 Shift events
 
-`record_event` with `subject_type` `shift`, `verb` `started`, `resumed` or `ended`, a `subject_id`
-naming the shift, `payload`. An open shift is a `started` with no `ended` of the same `subject_id`;
-never open a second. Find it with `list` type `event`, `where` `subject_type` `shift` and `verb` in
-(`started`, `ended`), `order_by` `id` `desc`, paged to the end, paired by `subject_id`.
+Used only by the removed shift skill, which wrote `record_event` with `subject_type` `shift` and
+`verb` `started`, `resumed` or `ended`. Nothing writes them now. An old board may still hold them.
 
 ### 4.22 Daily reads
 
@@ -491,13 +486,12 @@ never open a second. Find it with `list` type `event`, `where` `subject_type` `s
 
 | Tool | Optional | Returns |
 |---|---|---|
-| `check_invariants` | `process`: `check-in` (globals, then `C1.a` to `C6`) or `shift` (check-in ids, then `S1` to `S5`) | `ok`, `failures` (`id`, `description`, `rows`), `checked`, `skipped` (`id`, `reason`) |
+| `check_invariants` | `process`: `check-in` (globals, then `C1.a` to `C6`). The guild calls only `check-in`; the server still accepts `shift`, which only the removed shift skill used | `ok`, `failures` (`id`, `description`, `rows`), `checked`, `skipped` (`id`, `reason`) |
 | `fingerprint` | | per table count, highest key, digest; event count |
 
-- Default: globals `G1` to `G11` of `${CLAUDE_PLUGIN_ROOT}/docs/expectations.md`. `brief` and
+- Default: globals `G1` to `G11` of `skills/validate/references/expectations.md`. `brief` and
   `dashboard` are accepted but unused; `qa`, `release` and others are `VALIDATION`.
-- Always skipped: `G2.version`, `G4.bad-timestamp`, `G11.id-gap`; for `shift` also `S.clean-tree`,
-  `S6`. `ok` is false on any failure.
+- Always skipped: `G2.version`, `G4.bad-timestamp`, `G11.id-gap`. `ok` is false on any failure.
 - G5 breaches: 4.1+ `for-human-review-unsound` (a stamp missing, goal `done` or `cancelled`, live
   work under it); 4.2.0+ `issue-open-on-cancelled-work` (rows: breach, issue key, detail naming the
   cancelled row; close it with a reason, 4.12). The local board has the second only.
@@ -570,7 +564,7 @@ directly; whoever owns the server checkout runs it.
 | File | Server |
 |---|---|
 | `schema_version` 12 | every 4.x server |
-| 13 (adds `goal.auto_close`) | 4.1+ keeps the switch (1, 0, missing true; counted in `goals_auto_close_off`). 4.0.0: `VALIDATION`; report it, never edit the number, import a version 12 board (`.guild/guild.v12.db` from `upgrade-12-to-13.sh`, or an earlier export) and switch standing goals off before any project changes |
+| 13 (adds `goal.auto_close`) | 4.1+ keeps the switch (1, 0, missing true; counted in `goals_auto_close_off`). 4.0.0: `VALIDATION`; report it, never edit the number, import a version 12 board (`.guild/guild.v12.db`, the backup the 12-to-13 upgrade of guild plugin 11.6.1 made, or an earlier export) and switch standing goals off before any project changes |
 | a schema 14 board | same tables as 13. 4.2.0 reads only 12 and 13, so send it **marked 13**, the one case the number is written. The server closes open issues on cancelled work (actor `import`, `moved` and `closed` each, counted in `issues_closed`, also on `dry_run`; `counts` stays the file's) |
 | schema 11, guild 9 or 10 | `VALIDATION`: upgrade the plugin and board first |
 | coverage, inspection tables, source `qa` | `VALIDATION` |

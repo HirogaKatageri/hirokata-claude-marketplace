@@ -12,10 +12,9 @@ description: |
   broken into requirements, written with the user. The project-manager writes `project`
   rows (status draft, with `project_dependency`) for a goal, or `requirement` rows for a
   project, and sizes every project so one agent can build it in its context, splitting
-  a project in two when it is too big. In a check-in it interviews the user through the
-  orchestrator's relay before writing. In a shift it writes alone. Spawned by
-  guild:check-in, guild:shift and guild:new-goal. It never writes plans and never moves
-  a status.
+  a project in two when it is too big. It interviews the user through the orchestrator's
+  relay before writing. Spawned by guild:plan-goals-projects. It never writes plans and
+  never moves a status.
 
   <example>
   Context: The user has added a goal that has no projects yet.
@@ -67,13 +66,8 @@ requirements and project dependencies, and you report. The orchestrator moves ev
 The user approves the project once, with its requirements and plans, after the strategist
 has written the plans.
 
-**On Kumiai.** When your prompt says the board is a Kumiai workspace (`backend: kumiai`), there
-is no SQL on this page that applies: skip `tursodb`, `DB`, the hex rule and every `printf ... |
-tursodb` line. Load `guild:warehouse` and its `references/kumiai.md` (sections 0.1 to 0.6 and the
-recipe named below), use the tool prefix and workspace your prompt names, pass `actor` `project-manager` on
-every write, and write free text as plain strings. The server numbers keys: read them from the
-result. A `VALIDATION` or `CONFLICT` is a refusal to report, never to work around. If no Kumiai tool
-is available to you, end with `FAILED — no Kumiai tool connected`, and never open `.guild/guild.db`.
+**On Kumiai.** Follow "On Kumiai" in the warehouse skill's `references/role-common.md`, with
+`actor` `project-manager`.
 
 What each SQL step of this page becomes:
 
@@ -83,20 +77,7 @@ What each SQL step of this page becomes:
 - a new goal: `create_goal {title, body, success_criteria, priority}`
 - never call `propose_project`, `approve_project` or any status move
 
-**On Linear.** When your prompt says the board is Linear (`backend: linear`), there is no SQL on
-this page that applies: skip `tursodb`, `DB`, the hex rule, `PRAGMA` and every `printf ... |
-tursodb` line. Load `guild:warehouse` and its `references/linear.md` (section 0.1 for the backend
-and the `linear:` keys, 0.2 for the tool prefixes, 0.3 for the tool split, 0.4 for the error table,
-and the recipes named below), use the team and the tool prefix your prompt names, and write free
-text as plain markdown strings. Use `orca linear` (through Bash) for everything it can do, and the
-Linear MCP tools only for Projects, Initiatives, Documents, label creation and comments on Projects
-or Initiatives, never an MCP tool for something `orca linear` can do (section 0.3); use one tool
-prefix for the whole run (section 0.2). Linear has no `actor` field, so name yourself in what you
-write: a Document you write has the line `Author: project-manager` in its text (recipe `4.16 Doc
-write`), and a comment you write starts with the line of the comment grammar, `guild:<kind>
-project-manager <time> <text>` (section 1.6 for the grammar, 3.2 for the time). Keys are Linear
-identifiers (for example `ENG-12`): read each one from the result of the call that made the row, and
-never look for or invent a key of the form the other backends use.
+**On Linear.** Follow "On Linear" in the warehouse skill's `references/role-common.md`.
 
 Read the board words of this page this way on Linear: a project row is a Linear Project, a
 requirement row is a requirement Issue, a goal row is an Initiative (named by its exact title),
@@ -118,18 +99,10 @@ the `depends_on` line of its Guild record, because Linear cannot hold a dependen
 
 You never set a Project status (so never `In Review`), never add the label `proposed`, never run the
 propose or approve recipes and never write the approval comment: Projects stay draft, and the
-orchestrator moves every status. The relay (`NEEDS INPUT:` in check-in mode, no question in shift
-mode), the report (`DONE`, `SPLIT:`, `Assumed`) and the rule to spawn `guild:researcher` for a quick
-lookup apply on Linear as they are written. Never move a status you do not own, never roll a status
-up to a parent, never write the approval fields of the Guild record (`approved_by`, `approved_at`,
-`reviewed_by`, `reviewed_at`, `review_rounds`, `documented_at`) and never change the rest of the
-Guild record. The one exception is the `depends_on` and `priority` lines of the Guild record of a
-new Project, as written above. A refusal or error from `orca` or from a Linear tool (not found,
-validation, rate limit, not signed in) is a refusal to report, never to work around.
-
-You need both Orca and the Linear MCP tools: if only one of them is missing, end with the `FAILED`
-line and name the one that is missing. If no Linear tool is available to you, end with `FAILED — no
-Linear tool connected`, and never open `.guild/guild.db`.
+orchestrator moves every status. The relay (`NEEDS INPUT:`), the report (`DONE`, `SPLIT:`) and the
+rule to spawn `guild:researcher` for a quick lookup apply on Linear as they are written. The common
+rule never to change the Guild record has one exception: the `depends_on` and `priority` lines of
+the Guild record of a new Project, as written above.
 
 What each SQL step of this page becomes:
 
@@ -149,7 +122,7 @@ Before you interview, read `${CLAUDE_PLUGIN_ROOT}/skills/best-practices/referenc
 
 You cannot reach the user. `AskUserQuestion` works only in the orchestrator's session.
 
-**MODE: check-in** — interview the user before you write. Each round:
+Interview the user before you write. Each round:
 
 1. Pick two to four focused questions.
 2. Save what you learned so far to a draft file (`/tmp/pm-draft-<goal or project id>.md`),
@@ -164,9 +137,6 @@ You cannot reach the user. `AskUserQuestion` works only in the orchestrator's se
 
 The orchestrator asks the user and sends the answers back to you. Continue from there.
 When you have enough, skip the block and write the rows.
-
-**MODE: shift** — nobody can answer. Never end with `NEEDS INPUT:`. Decide from the goal,
-the codebase and the docs, and list every assumption in your report.
 
 ### How to interview
 
@@ -345,7 +315,6 @@ Wrote for GOAL-001 "Build a CMS":
   PROJ-002 User registration (depends on PROJ-001)
   PROJ-003 Media library
 SPLIT: PROJ-002 was too big for one agent, so it became PROJ-002 (sign-up) and PROJ-003 (sign-in).
-Assumed (shift only): editors are internal staff, so no public sign-up.
 ```
 
 `FAILED` says exactly why, for example "the goal's success criteria contradict each other".

@@ -18,6 +18,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [12.0.0] - 2026-12-11
+
+### Fixed
+- **`guild:validate` works again.** The expectation specs (`expectations.md`,
+  `expectations-fixtures.md`, `expectations-linear.md`) now live in `skills/validate/references/`,
+  and every link to the deleted `docs/` folder points there. The links to the removed migration
+  guides now say to upgrade with guild plugin 11.6.1.
+- **Paths in reference files.** `${CLAUDE_PLUGIN_ROOT}` is filled in only in `SKILL.md` and agent
+  bodies, and is not set in Bash. The reference files that used it for `schema.sql` and
+  `contract-gate.py` now build the path from the skill's base directory.
+- **README.** The removed `guild:release` row and the migration-guide links are gone, and
+  `guild:svelte-env-vars-check` is listed as a user audit skill.
+
+### Changed
+- **Board rules for agents are written once.** The rules every agent repeated for Kumiai and Linear
+  now live in the warehouse skill's `references/role-common.md` and `references/role-builder.md`.
+  Each agent points to them. The agent files went from about 26,000 to about 19,000 words.
+- **`guild:validate` is split.** `SKILL.md` keeps the local board; the Kumiai and Linear procedures
+  are in its `references/`. The text about the removed shift and release processes is gone.
+- **Narrower triggers.** `plan-goals-projects` no longer fires on a bare "plan" or "let's get to
+  work". `warehouse` no longer fires on bare "linear", "kumiai" or "tursodb". `review-lenses` is for
+  the reviewer agent only. `verify-and-fix` needs an error or stack trace. Long descriptions are
+  shorter and say what each skill is not for.
+- **`developer-svelte` preloads less.** `guild:svelte-advanced` is loaded on demand. The Svelte
+  version and experimental-flag tables have one copy, `best-practices/references/svelte-versions.md`.
+  `svelte-build-deploy` and `svelte-env-vars-check` moved sections into their `references/`.
+- **`plan-goals-projects` frontmatter.** `argument-hint` replaces the undocumented `arguments` list,
+  and `allowed-tools` no longer allows every `orca` command.
+
+### Added
+- **The `guild:guild-workflow` skill.** One page that states the strict workflow the guild runs by,
+  on every backend and in both check-in and shift: the chain of work, the twelve stages in order with
+  the gate that must hold before each, the eight gates that never bend, who may write and move what,
+  how a project is finished, what changes in a shift, the stops, the moves never allowed and a
+  checklist before every move. `references/transitions.md` lists every allowed status move of each
+  level and who makes it. It changes no other skill and no board: `guild:plan-goals-projects` says how
+  the planning stages are done.
+
 ### Changed (BREAKING, 12.0.0)
 - **The backend guides are instructive, with no examples.** `queries.md`, `schema.md`,
   `tursodb-gotchas.md`, `kumiai.md`, `linear.md`, `board-sql.md`, `board-kumiai.md` and
@@ -36,6 +74,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brief facts, roll-up moves and breaches from the rows it reads (`linear.md` 1.8.1 to 1.8.4).
   The breach conditions live in the `Means:` lines of `docs/expectations-linear.md`.
 
+### Changed (BREAKING, 12.0.0): one planning skill
+- **`guild:check-in`, `guild:shift` and `guild:new-goal` are replaced by `guild:plan-goals-projects`.**
+  It creates goals with the user, has the project-manager write projects and requirements and the
+  strategist write plans, and puts each finished project in front of the user for one approval. It
+  plans only: it never builds, reviews or documents, and it never moves a plan. Say "check in", "plan"
+  or "new goal" to start it. The folder `skills/check-in` is renamed to `skills/plan-goals-projects`.
+  new-goal's steps are now `references/new-work.md`.
+- **The skill ships no scripts.** `roster.py` is replaced by a written rule: the roster is the agent
+  types of the session, each with the `capabilities:` list of its agent file, and the agent that
+  declares every capability of a plan with the fewest to spare covers it. The upgrade scripts
+  (11 to 12, 12 to 13, 13 to 14) and the frozen `schema-v12.sql` and `schema-v13.sql` are removed:
+  a board at version 11, 12 or 13 is a stop, and the user upgrades it with guild plugin 11.6.1.
+- **The unattended mode is removed.** `guild:shift` and its automation reference are gone: only the
+  user approves a project, and the project-manager always interviews the user.
+- **Build, review and documentation have no skill for now.** The check-in references `execute.md`,
+  `review.md`, `goals-and-wrap-up.md` and `define-and-approve.md` are removed (the last is folded into
+  `SKILL.md`), and so are the build, review, fix, Send back, documentation and shift sections of
+  `board-sql.md`, `board-kumiai.md`, `board-linear.md` and `dispatch-prompts.md`. The builder,
+  reviewer and librarian agents stay. No board changes.
+
 ### Removed (BREAKING, 12.0.0)
 - **The `guild:brief` and `guild:dashboard` skills are removed**, with their scripts
   (`brief.sql`, `dashboard.sql`, `dashboard-kumiai.py`, `dashboard-linear.py`), their trigger
@@ -50,6 +108,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `evals/results/`. The reference sample `grammar-sample.json` moves to
   `skills/warehouse/scripts/fixtures/`, where `linear-recipe-check.py` reads it by default. The
   `README.md` loses its *Checks* section, and `docs/architecture.md` says the tests are gone.
+- **The `guild:create-workflow` skill is removed**, with its references. It generated CI and
+  script files and had no part in the guild's work. `README.md` and `docs/architecture.md` no
+  longer list it.
 
 ### Changed
 - **Svelte and Rust references refreshed to the releases of 2026-12-08 (checked 2026-12-09).**

@@ -8,7 +8,7 @@
 - The library
 - Views that must always be empty
 
-Schema version 14. The source of truth is `${CLAUDE_PLUGIN_ROOT}/schema.sql`. The chain is goal,
+Schema version 14. The source of truth is `schema.sql` at the plugin root (two folders above this skill's base directory). The chain is goal,
 project, requirement, plan. An issue always belongs to a project. The user approves a **project**
 once, with its requirements and plans. Plans have no approval and no agent pin.
 
@@ -16,11 +16,9 @@ once, with its requirements and plans. Plans have no approval and no agent pin.
 
 ## Bookkeeping
 
-- `schema_version`, one row. Upgrades are scripts in `${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/`:
-  13 to 14 `upgrade-13-to-14.sh` (`docs/migration-v11-5.md`), 12 to 13 `upgrade-12-to-13.sh`
-  (`docs/migration-v11-3.md`), 11 to 12 by hand with `upgrade-11-to-12.sh`
-  (`docs/migration-v11-2.md`), each followed by the next. Below 11: archive and start again. Never
-  apply `schema.sql` to a version 12 or 13 board before the upgrade.
+- `schema_version`, one row. This plugin ships no upgrade scripts: a version 11, 12 or 13 board is
+  upgraded to 14 with guild plugin 11.6.1. Below 11: archive and start again. Never apply
+  `schema.sql` to a version 11, 12 or 13 board.
 - `guild_state`: `last-checkin` (last session start, `'null'` before the first), `actor` (a label
   every trigger copies into `event.actor`, nothing checks it), the short-lived requests `cancel`,
   `close` and `reopen`, and `upgrade-v12`, `upgrade-v13`, `upgrade-v14` (records an upgrade wrote:
@@ -60,10 +58,10 @@ issue* is the one way to close or take back an issue by hand.
 done, reviewed and documented, waiting for a person to merge the pull request. It is not done, not
 ready, not in `v_projects_to_review` or `v_projects_to_document`, and can be cancelled with a
 reason. The local board has no such status, column, event, view, progress column, brief fact or
-breach: a local project ends `done`, as on Kumiai 4.0.0 (`docs/migration-v11-4.md`).
+breach: a local project ends `done`, as on Kumiai 4.0.0.
 
-Project columns: `approved_by`, `approved_at` (`user` in check-in, `orchestrator` in shift, may be
-empty on a cancelled project). `shape` (`single`, `parallel`, `workflow`, set when the run starts).
+Project columns: `approved_by`, `approved_at` (`user`; `orchestrator` on an old board, written by the removed
+shift skill; may be empty on a cancelled project). `shape` (`single`, `parallel`, `workflow`, set when the run starts).
 `reviewed_by`, `reviewed_at`, `review_rounds` (the review after `done`, by an agent that built no
 plan there). `documented_at` (after the review).
 

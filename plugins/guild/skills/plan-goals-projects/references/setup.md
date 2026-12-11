@@ -1,44 +1,42 @@
-<!-- Part of the guild:check-in skill. SKILL.md links here at the step that needs it. -->
+<!-- Part of the guild:plan-goals-projects skill. SKILL.md links here at the step that needs it. -->
 
-# Check-in: Step 1.1, the board
+# Plan goals and projects: Step 1, the board
 
 **Contents**
 
-- On `backend: kumiai`: checks a to d, finish-as and close-as
-- On `backend: linear`: the setup check and its seven messages, labels, the first check-in
-- On `backend: local`: the first check-in (config and `.gitignore`), the schema version check, the upgrades from 13, 12 and 11
+- On `backend: kumiai`: checks a to d, close-as
+- On `backend: linear`: the setup check and its six messages, labels, the first use
+- On `backend: local`: the first use (config and `.gitignore`), the schema version check, the upgrades from 13, 12 and 11
 
-Step 1.1 of the guild:check-in skill: connect to the board, set it up on a first check-in, and upgrade an old local board. The **Backend** section of the skill says which branch applies.
+Step 1 of the guild:plan-goals-projects skill: connect to the board, set it up on first use, and upgrade an old local board. The **Backend** section of the skill says which branch applies.
 
-### 1.1 The board
+### The board
 
 **On `backend: kumiai`** there is no file to create and no schema to apply. Run these in order and
 stop at the first failure (recipes in the warehouse's `references/kumiai.md`, sections 0.1 and
 0.6):
 
-a. A Kumiai tool is connected (the **Backend** section of the check-in skill), else stop with the `claude mcp add` line.
+a. A Kumiai tool is connected (the **Backend** section of the skill), else stop with the `claude mcp add` line.
 b. `whoami {}`: `contract` must be a 4.x contract (the rule, and the script that applies it, are the
    warehouse's `references/kumiai.md` section 0.6). Run
    `contract-gate.py` once: pass the whole `whoami` result on stdin (`kumiai.md` 0.6 shows the
-   command), never inside a double-quoted argument. Keep the two words it prints after `accept` for the
-   whole session. The first is the fact **finish-as**: `for-human-review` on contract 4.1 or later,
-   `done` on a 4.0.x server or a minor it cannot read. The second is the fact **close-as**:
+   command), never inside a double-quoted argument. Keep the second word it prints after `accept` for
+   the whole session: the fact **close-as**. It is
    `close-issue` on contract 4.2 or later (an issue is dropped with `close_issue` and a reason, and
    taken back with `reopen_issue`), `update-issue` on 4.0.x and 4.1.x or a minor it cannot read (the
-   old way, and never the new tools). Never read them from the plugin version or a config key, and never write them to the config or the board. A `refuse`
+   old way, and never the new tools). Never read it from the plugin version or a config key, and never write it to the config or the board. A `refuse`
    line stops with its message: any other major, or an unreadable value, stops with "this guild
    plugin needs a Kumiai 4.x server and the server reports {contract}", and a 3.x server also gets
    "use a Kumiai 4.x server, or install the guild plugin 11.2 line for a 3.x server". An
-   `UNAUTHENTICATED` stops with "authenticate in `/mcp`". A shift runs through this step and keeps
-   the same answer.
-c. **No `.guild/config.yaml`, check-in only:** `AskUserQuestion` which backend holds the board
+   `UNAUTHENTICATED` stops with "authenticate in `/mcp`".
+c. **No `.guild/config.yaml`:** `AskUserQuestion` which backend holds the board
    (**local**, **kumiai** or **linear**). For `kumiai` call `list_workspaces`, let the user pick one (or
    create one with `create_workspace`, named by the user), then write the config with `backend:
    kumiai`, `kumiai:` `url` and `workspace`, and the `.gitignore` below minus the `guild.db`
-   lines. Never write a workspace id the user did not pick. A shift never sets up a board.
+   lines. Never write a workspace id the user did not pick.
 d. **A config exists:** the `kumiai.workspace` id is the one `list_workspaces` holds. A workspace
-   that holds guild 10 data (a plan with its own approval) is not converted: check-in asks the
-   user to start a new workspace, a shift stops and reports it.
+   that holds guild 10 data (a plan with its own approval) is not converted: ask the user to start
+   a new workspace.
 
 **On `backend: linear`** there is no file to create, no `schema.sql` to apply and no schema version to
 read. Setup only reads. It stops at the first failure, except that checks 1, 2 and 3 are all made and
@@ -46,7 +44,7 @@ named together. **Run the setup check yourself and show its stop line:** make ea
 warehouse's `references/linear.md` section 0.6, in its order, decide each step by its table, and print
 each `stop <step> <message>`, `skip <step> ...` or `pass ...` line, word for word, with the angle brackets
 filled in. Section 0.6 holds the rule and every message. The main messages are below, in the same words,
-so that `board-linear.md` and `guild:shift` can name them by number.
+so that they can be named by number.
 
 1. `orca` is not on the PATH: `Orca is not installed: the Linear backend needs the orca command.`
 2. `orca linear team list` fails or returns no team: `Orca is installed but Linear is not connected: "orca linear team list" returned no team. Connect Linear in Orca.`
@@ -54,7 +52,6 @@ so that `board-linear.md` and `guild:shift` can name them by number.
 4. The configured team is not in the team list (compared as written, case-sensitively, by its key only): `Team "<KEY>" from .guild/config.yaml was not found in Linear. Teams found: <teams>.`
 5. The team lacks a status the guild needs, one line for each missing status: `Team "<KEY>" has no status "<name>" that the guild needs.`
 6. Initiatives are refused because the workspace plan has none: `Initiatives are not available in this Linear workspace: goals will be kept as a label instead.`
-7. The Project status `In Review` is missing: `The workspace has no Project status named 'In Review'. Add it in Linear: Settings, Projects, Project statuses, add 'In Review' in the In Progress group. Then run again.`
 
 The first five are stops. The sixth is not a stop and not a step of setup: the check does not read the
 Initiatives, and a read that says the plan has none proves nothing. Say it to the user once, and keep
@@ -63,44 +60,35 @@ goals as a label, only when the create of an Initiative is refused because the w
 in its own words and is never read as "no initiatives". Only a create proves it, so this check belongs to
 the moment the first Initiative is made.
 
-The seventh is not a step of setup either. No tool reads the Project statuses, so setup cannot check
-`In Review` and says "not checked" for it. The first write that sets `In Review` (recipe 4.14) stops with
-the seventh message when it is refused or the status is unknown. `In Review` was seen on 2026-12-10: the
-run moved a Project to it and back once for real.
-
 A check whose input failed (message 4 needs the team list, message 5 needs the team) is skipped, with its
 `skip` line of 0.6. A team that is in the Orca list but in no Linear MCP list, or in the list of more than
 one prefix, is a stop with the other step d messages of 0.6 (Orca and the MCP server may be signed in to
 different accounts). Do not guess which side is wrong. Several teams with the
 same name but different keys are told apart by the key only.
 
-**Labels, check-in only.** When the checks pass, read the team's labels (`orca linear team labels`) and
+**Labels.** When the checks pass, read the team's labels (`orca linear team labels`) and
 the workspace project labels (`list_project_labels`), and create the labels the guild needs and the team
 lacks with the label bootstrap of `linear.md` section 1.3 (label creation is an MCP call, and Orca may
 use a label only after it exists). A label that exists under the same name in another case is used as
-found and not created again. Say in one line which labels were created. **A shift never creates a
-label:** it stops with a message that names each missing label. Setup creates nothing else.
+found and not created again. Say in one line which labels were created. Setup creates nothing else.
 
-Only `proposed` and the other labels of `linear.md` section 1.3 are created. No label marks a project
-that waits for review: it waits as the Project status `In Review`. The workspace needs that status.
-Setup cannot check it, because no tool reads Project statuses. If the first move into review is
-refused, message 7 above is shown.
+Only `proposed` and the other labels of `linear.md` section 1.3 are created.
 
-**No `.guild/config.yaml`, check-in only:** the backend question of 1.1c above has `linear` as its third
+**No `.guild/config.yaml`:** the backend question of check c above has `linear` as its third
 answer. For `linear` run `orca linear team list`, let the user pick the team, and write the config with
 `backend: linear` and a `linear:` block with `team: <KEY>`, the picked team key (and any other key
 `linear.md` section 0.1 marks as required). The `.gitignore` is the one of `backend: local` below minus the
 `guild.db` lines. Never write a team key the user did not pick. A key the user gives that is not in the
-list is asked again, and nothing is written. A shift never sets up a board. **A config exists:** its team
+list is asked again, and nothing is written. **A config exists:** its team
 key is the one of message 4.
 
-Then go to 1.2 (from the Kumiai branch and from the Linear branch). Everything below in 1.1 is for `backend: local`.
+Then read the roster, the rest of Step 1 (from the Kumiai branch and from the Linear branch). Everything below is for `backend: local`.
 
-**No `.guild/config.yaml`** — a first check-in:
+**No `.guild/config.yaml`** — first use. `<plugin root>` is two folders above this skill's base directory (the "Base directory for this skill" line); `${CLAUDE_PLUGIN_ROOT}` is not set in Bash, so write the real path.
 
 ```bash
 mkdir -p .guild
-tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"
+tursodb .guild/guild.db < "<plugin root>/schema.sql"
 cat > .guild/config.yaml <<'YAML'
 # guild configuration. Committed to git.
 version: 7
@@ -116,52 +104,12 @@ SELECT version FROM schema_version WHERE id = 1;
 ```
 
 - **14** → current. Re-apply the schema. It is idempotent, and re-applying is how a fixed view
-  or trigger reaches the board: `tursodb .guild/guild.db < "${CLAUDE_PLUGIN_ROOT}/schema.sql"`.
-- **13** → the board needs the upgrade to version 14 (`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-5.md`). **Never
-  re-apply `schema.sql` to a 13 board first**: the new triggers would be in place, but the issues
-  already open on cancelled work would stay open and the version would stay at 13. Version 14 adds
-  no table and no column. From now on a cancel closes the `open` and `in-progress` issues of the
-  cancelled work as `wontfix`, with a `moved` and a `closed` event, and the upgrade closes the issues
-  that are already open on work that was cancelled before (each with a reason that names the
-  cancelled row, and the actor `upgrade`). It backs the board up to `.guild/guild.v13.db` (never
-  overwriting a backup), moves no goal, project, requirement or plan, keeps every fix plan and
-  `fix_ref`, and can be run again:
-
-  ```bash
-  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-13-to-14.sh"
-  ```
-
-  **Check-in only:** `AskUserQuestion`: **Upgrade to version 14** (say what the paragraph above
-  says, then run the script from the project root and show its output) or **Stop**. **A shift**
-  runs the script without asking, because it works on a copy and swaps in only a verified one,
-  and says so in its report. If the script exits with anything but 0, stop and show its message.
-  Exit 4 means another process holds the board: nothing was changed. After a successful upgrade,
-  re-apply the schema as for version 14 and go on. Tell the user how many issues it closed (the
-  script prints the number) and that the counts of open issues drop by that many.
-- **12** → the board needs the upgrade to version 13 (`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-3.md`), then the one to
-  14. **Never re-apply `schema.sql` to a 12 board first**: tursodb does not stop at an error, and
-  the old tables would keep their old CHECK lists, so `cancelled` would be refused. The upgrade
-  backs the board up to `.guild/guild.v12.db` (never overwriting a backup), adds the `cancelled`
-  status and the goal switch `auto_close` (true on every goal), changes no row, closes no goal, and
-  can be run again:
-
-  ```bash
-  bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-12-to-13.sh"
-  ```
-
-  **Check-in only:** `AskUserQuestion`: **Upgrade to version 13, then 14** (say what the
-  paragraph above says, then run the script from the project root and show its output) or
-  **Stop**. **A shift** runs the script without asking, because it works on a copy and swaps in
-  only a verified one, and says so in its report. If the script exits with anything but 0, stop
-  and show its message. Exit 4 means another process holds the board: nothing was changed. After
-  a successful upgrade the board is at 13: do not re-apply `schema.sql`, go on as for a 13 board
-  (the upgrade to 14 above). Tell the user that a goal meant to stay open forever (a standing
-  goal) needs `auto_close` set to 0 (`board-sql.md` § *Standing goal*).
-- **11** → **stop and report.** A version 11 board is upgraded to 12 **by hand**, then check-in
-  upgrades it to 13 and then to 14: `bash "${CLAUDE_PLUGIN_ROOT}/skills/check-in/scripts/upgrade-11-to-12.sh"`
-  (`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11-2.md`), then check in again. Do not run it, and never apply `schema.sql`
-  to an 11 board.
+  or trigger reaches the board: `tursodb .guild/guild.db < "<plugin root>/schema.sql"`.
+- **11, 12 or 13** → **stop and report.** This plugin no longer ships the upgrade scripts. Say:
+  "This board is at version {n}. Upgrade it to version 14 with guild plugin 11.6.1, then run this
+  skill again." Never apply `schema.sql` to an 11, 12 or 13 board: tursodb does not stop at an
+  error, so the old tables would keep their old rules and the board would be left half changed.
 - **Below 11, or no such table** → an older board. Version 11 is a fresh start and nothing
-  converts it (`${CLAUDE_PLUGIN_ROOT}/docs/migration-v11.md`). **Check-in only:** `AskUserQuestion`: **Archive and
+  converts it (the migration guide ships with guild plugin 11.6.1). `AskUserQuestion`: **Archive and
   start fresh** (rename `.guild/guild.db` to `.guild/guild.v10.db`, create a new board as
-  above, set `version: 7`) or **Stop**. Never delete the old file. A shift stops and reports.
+  above, set `version: 7`) or **Stop**. Never delete the old file.

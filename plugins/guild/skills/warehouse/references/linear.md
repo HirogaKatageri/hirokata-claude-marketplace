@@ -26,7 +26,7 @@ How to read this page:
 
 ### 0.1 Which backend, which team, and the linear: keys
 
-Read `.guild/config.yaml` with the Read tool. Never write it here (the first check-in does).
+Read `.guild/config.yaml` with the Read tool. Never write it here (`guild:plan-goals-projects` does, on first use).
 
 | Case | Result |
 |---|---|
@@ -183,7 +183,7 @@ marker on a row whose Linear priority is not 4, another marker value, a record v
 label is exact; disagreement or two labels is `issue.severity`; neither reads `major`.
 
 **Who moves a status.** A builder: only its own plans (4.9). The orchestrator: everything else, roll-up moves
-included. The approval: only a check-in (the user's yes) or a shift (`orchestrator`). Linear refuses nothing;
+included. The approval: only the user's yes, in `guild:plan-goals-projects`. Linear refuses nothing;
 the checks of 1.8 look afterwards. Project status, labels and Initiative records go through MCP; issue status
 through `orca linear status set`.
 
@@ -320,8 +320,8 @@ keeps the block byte for byte.
 
 | Field | Value | Written by |
 |---|---|---|
-| `approved_by` | `user` or `orchestrator` | a check-in or a shift only |
-| `approved_at` | UTC `YYYY-MM-DDTHH:MM:SSZ` | a check-in or a shift only |
+| `approved_by` | `user` or `orchestrator` | the approval only. `orchestrator` comes only from the removed shift skill, on an old board |
+| `approved_at` | UTC `YYYY-MM-DDTHH:MM:SSZ` | the approval only |
 | `shape` | `single`, `parallel`, `workflow` | the orchestrator |
 | `reviewed_by`, `reviewed_at` | a member name; a time; set and cleared together | the orchestrator |
 | `review_rounds` | whole number, `0` when empty | the orchestrator |
@@ -362,7 +362,7 @@ kind whose line does not match is the breach `comment-grammar`, never guessed.
 | `release` | builder or orchestrator | plan | why; a reset is `reset: <why>` |
 | `log`, `finish` | builder | plan | the log line; the finish entry |
 | `move` | orchestrator | any row | `<from> -> <to>` in guild words, optional ` <reason>`; read with `^(\S+) -> (\S+)(?: (.+))?$` |
-| `approved` | check-in or shift | Project | `user` or `orchestrator` |
+| `approved` | `guild:plan-goals-projects` | Project | `user`; `orchestrator` only from the removed shift skill, on an old board |
 | `cancelled` | orchestrator or user | any row | the reason |
 | `reopened` | orchestrator or user | any row | the guild word it goes back to |
 | `stopped` | orchestrator | Project | `<REQ> <why>` |
@@ -371,8 +371,8 @@ kind whose line does not match is the breach `comment-grammar`, never guessed.
 | `documented` | orchestrator | Project | the Document titles |
 | `closed` | orchestrator or user | finding | the reason |
 | `fact:last-checkin` | orchestrator | Initiative | the facts |
-| `fact:shift-start` | orchestrator | Initiative | `shift <id> initiative "<title>" max_projects <n> max_minutes <n> branch guild/shift-<compact time>` |
-| `fact:shift-end` | orchestrator | Initiative | `shift <id> stop reason: <reason>` |
+| `fact:shift-start` | the removed shift skill (old boards only) | Initiative | `shift <id> initiative "<title>" max_projects <n> max_minutes <n> branch guild/shift-<compact time>` |
+| `fact:shift-end` | the removed shift skill (old boards only) | Initiative | `shift <id> stop reason: <reason>` |
 
 No other kind is ever written. Status words in `move` and `reopened` are guild words.
 
@@ -402,7 +402,7 @@ is also `doc.kind`).
 
 Linear has no views, triggers or checks. Claude works out the lists, the moves (3.7), the brief facts and the
 breaches from the rows read in 4.22, by the rules below. **The names are fixed**: other files and
-`docs/expectations-linear.md` use them. Nothing here writes.
+`skills/validate/references/expectations-linear.md` use them. Nothing here writes.
 
 #### 1.8.1 Reading the rows in guild words
 
@@ -478,7 +478,7 @@ plans). Counts leave cancelled work out.
 #### 1.8.4 The breaches
 
 Each breach is `[breach, row, detail]` under its group. **The condition of each breach is its `Means:` line in
-`docs/expectations-linear.md`**, applied to the rows as read. `checked` lists the groups; `ok` is true when no
+`skills/validate/references/expectations-linear.md`**, applied to the rows as read. `checked` lists the groups; `ok` is true when no
 group has a line. **Complete only on the validate read (4.22).**
 
 | Group | Breaches |
@@ -515,7 +515,7 @@ Rules the `Means:` lines leave implicit:
   and G10 hold cancelled rows too.
 - C3.a `plan-open-with-claim`: the newest claim is newer than the newest `release` or move back to `open`.
 
-**`not_checked`** (a clean result never proves these; reasons in `docs/expectations-linear.md`):
+**`not_checked`** (a clean result never proves these; reasons in `skills/validate/references/expectations-linear.md`):
 `who-moved-a-status`, `owner-decision`, `move-order` (a cancelled row moves only to reopen; a done project is
 not cancelled), `G9` (events), `G11`, `G5.progress-counts-cancelled`, `G5.cancelled-work-listed`, `C2.a`,
 `C3.b`, `C3.c`, `C3.d`, `C4`, `C5.a`, `C5.b`, `C6`, `S`, `B1`, `B2`.
@@ -530,7 +530,7 @@ The Linear counterpart of `kumiai.md` section 2.
 |---|---|---|
 | insert a goal | 4.1 | project-manager (the orchestrator writes the first) |
 | insert a draft project | 4.2 | project-manager |
-| propose, approve | 4.3, 4.4 | orchestrator; user in a check-in, orchestrator in a shift |
+| propose, approve | 4.3, 4.4 | orchestrator; the user approves |
 | stop on a wrong requirement, shape | 4.5, 4.6 | orchestrator |
 | insert a requirement, a plan | 4.7, 4.8 | project-manager, strategist |
 | claim, log, finish | 4.9 | the builder |
@@ -538,7 +538,7 @@ The Linear counterpart of `kumiai.md` section 2.
 | retry, file an issue, fix and close issues | 4.10, 4.11, 4.12 | orchestrator, builder, user |
 | record review, documentation | 4.13, 4.14 | orchestrator |
 | write, link, supersede docs | 4.16, 4.17, 4.18 | librarian |
-| events, last check-in, shift records | 4.19, 4.20, 4.21 | orchestrator |
+| events, last check-in | 4.19, 4.20 | orchestrator |
 | daily reads, invariants | 4.22, 4.23 | everyone, validate |
 | cancel, reopen, close goals | 4.24, 4.25, 4.26 | orchestrator, user |
 | import a local board | 4.27 (not supported) | |
@@ -552,7 +552,7 @@ The Linear counterpart of `kumiai.md` section 2.
 On a plan, requirement or finding: `orca linear comment add`. On a Project or Initiative: `save_comment` with
 `projectId` or `initiativeId`. The kind, row and writer are in 1.6. A plan reset (stop 4.5, retry 4.10, reopen
 4.25) is an orchestrator `release` with `reset: <why>`. A move made or applied by the orchestrator always gets a
-`move` comment (4.19). Two gaps stay with the owner: no `reset` kind, no kind for a resumed shift (4.21). A
+`move` comment (4.19). One gap stays with the owner: no `reset` kind. A
 comment refused for length: shorten the free lines, never the first line.
 
 ### 3.2 Attribution and time
@@ -691,8 +691,8 @@ recipe move to orca together).
 
 ### 4.4 Approve
 
-**The owner's yes is the trigger; no call before it.** Only a check-in with the user's yes this session writes
-`user`; a shift writes `orchestrator` where the shift skill allows. Nobody else writes the stamps or `Planned`.
+**The owner's yes is the trigger; no call before it.** Only `guild:plan-goals-projects`, with the user's yes this
+session, writes `user`. Nobody else writes the stamps or `Planned`.
 First show `projects_proposed` with requirements and plans, and the `stop_issues` first when above 0.
 
 | Step | Tool and fields | Rules |
@@ -885,9 +885,9 @@ open one.
 
 The owner sets `In Progress` and writes a `Send back:` comment; **the guild never sends back itself.** The project
 is then in `projects_sent_back` (needs Project comments) and the roll-up leaves it. The take-in, only in the
-check-in or shift that finds it: read the project and comments, check it is still sent back. The reason must come
+session that finds it: read the project and comments, check it is still sent back. The reason must come
 from a team member or the signed-in user; another author is reported "not from the owner" and ignored. With no
-accepted reason, take it in with "no reason written" and tell the user (a shift lists it).
+accepted reason, take it in with "no reason written" and tell the user.
 
 | Write | When | Rule |
 |---|---|---|
@@ -960,16 +960,8 @@ A comment on an Initiative; **nothing in `.guild/`.** Read at the start, write l
 
 ### 4.21 Shift records
 
-Two facts on an Initiative, with the rules of 4.20.
-
-| Rule | Detail |
-|---|---|
-| id | `SHIFT-<YYYYMMDDTHHMMSSZ>` of the start, the same compact time as the branch `guild/shift-<compact time>` |
-| open shift | a start with no end of the same id (read all, paired by id). **Never start a second**: report it |
-| start, end | the `fact:shift-start` and `fact:shift-end` formats of 1.6 |
-| resume | reads `max_projects` and `max_minutes` from the open start; writes no comment; ends with the open id |
-| stall counter (unconfirmed) | a new orchestrator `log` comment on the Initiative, text `shift <id> stall <n>`; read the newest for the open id, none is 0 |
-| repeat | read the newest match before writing again |
+Used only by the removed shift skill, which wrote the `fact:shift-start` and `fact:shift-end`
+comments of 1.6 on an Initiative. Nothing writes them now. An old board may still hold them.
 
 ### 4.22 Daily reads
 
@@ -1001,7 +993,7 @@ Never write. Read the rows, work out the lists of 1.8. The question to list tabl
 | Read | Adds | Answers |
 |---|---|---|
 | daily | comments and relations of each plan not `Done` or `Canceled` (`orca linear issue <PLAN> --comments --relations`); Project comments of each **candidate Send back** (`list_comments` `projectId`, `orderBy` `createdAt`); the description of each guild issue and of rows listed without one (`orca linear issue <KEY>`) | everything but breaches. **Never report `breaches` or `ok`** |
-| validate | the comments of each `Done` plan and cancelled issue row, of each kept Project, and of each cancelled goal | breaches too. Run before 4.13, after a shift's last move, and on request |
+| validate | the comments of each `Done` plan and cancelled issue row, of each kept Project, and of each cancelled goal | breaches too. Run before 4.13 and on request |
 
 A **candidate Send back** is a kept Project in `In Progress` with a value on its `reviewed_at` line (the only record
 read the session makes for choosing). Pass all Project comments, plain `Send back:` ones included. A Project in
@@ -1027,7 +1019,7 @@ lists are worked out only on a complete read.
 Work out the breaches of 1.8.4 and report `breaches`, `checked`, `not_checked`, `ok` **from the validate read only**
 (without its comments the checks invent faults and miss a reviewer who built a plan). Human review is read from the
 status alone. Report each breach with its row; never work around one. Assertion texts are in
-`docs/expectations-linear.md`. No fingerprint exists: compare two results of these checks.
+`skills/validate/references/expectations-linear.md`. No fingerprint exists: compare two results of these checks.
 
 ### 4.24 Cancel work, with a reason
 
@@ -1048,7 +1040,7 @@ Then work out `issues_open_on_cancelled_work` and close each by 4.12 with `<KEY>
 cancelled plan only as its fix plan.
 
 Refused: a row `Done` or `Canceled`, a `Completed` goal. A running plan may be cancelled and keeps its claim. A
-project in review or sent back: only in a check-in on the user's word; **never in a shift**. A halfway cancel shows
+project in review or sent back: only on the user's word. A halfway cancel shows
 as `cancelled-parent-live-child`; finish by 3.8. A cancel never removes a dependency: report blocked plans
 (`--relations`) and projects whose `depends_on` names the cancelled one; the owner decides. Then run the roll-up.
 
@@ -1090,7 +1082,6 @@ Not applicable on Linear: not supported.
 - Mark done and Send back are the owner's acts in Linear; a Send back is seen only with Project comments.
 - Recent activity is not a full history. No write is atomic and Linear refuses none: 3.8 finishes, 1.8.4 shows
   leftovers.
-- No kind for a resumed shift; the stall counter is unconfirmed.
 - Builders sharing an agent name cannot be told apart (4.9).
 - Documents have no status, kind or usable comments: text lines and the title prefix carry them.
 - Unconfirmed: every `orca linear` answer field (Orca had no Linear connected; the Orca steps are untested); MCP

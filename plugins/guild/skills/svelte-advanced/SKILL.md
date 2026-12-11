@@ -1,15 +1,13 @@
 ---
 name: svelte-advanced
 description: >
-  Pre-loaded advanced Svelte 5 / SvelteKit 3 techniques for the developer-svelte
-  agent. Covers attachments ({@attach}), actions (use:), transitions and
-  animations, the motion module, custom elements, packaging libraries, server
-  hooks, async Svelte, remote functions, service workers, shallow routing,
-  snapshots, and view transitions. Load when the task involves animation, dom
-  integration, library packaging, advanced data flow, or pwa features. Trigger
-  phrases include "svelte transition", "svelte animation", "svelte attachment",
-  "svelte action", "remote function", "shallow routing", "service worker",
-  "custom element", "svelte await", "svelte boundary".
+  Advanced Svelte 5 and SvelteKit 3 reference for the guild's developer-svelte agent: attachments
+  ({@attach}), actions (use:), transitions and animations, the motion module, custom elements,
+  library packaging, server hooks, async Svelte, remote functions, service workers, shallow routing,
+  snapshots and view transitions. Load it when the task involves animation, DOM integration, library
+  packaging, advanced data flow or offline features. Trigger phrases include "svelte transition",
+  "svelte animation", "svelte attachment", "sveltekit remote function", "sveltekit shallow routing",
+  "sveltekit service worker", "svelte custom element", "svelte:boundary".
 user-invocable: false
 ---
 
@@ -19,16 +17,7 @@ For tasks that go beyond standard component work: animation, DOM integration, pa
 
 ## Supported Versions
 
-- This guidance targets **Svelte 5.57+** and **SvelteKit 3.2+** (latest checked 2026-12-09: Svelte 5.60.2, SvelteKit 3.5.2). Kit 3 needs Node 22.17+, TypeScript `^6.0.0 || ^7.1.0` (7.0 is not supported), Vite 8 and `@sveltejs/vite-plugin-svelte` 7.
-- Always check `package.json` first. If the project uses an older version (for example SvelteKit 2), follow the APIs that version has and the patterns already in the codebase. Do not upgrade or migrate unless the task asks for it (the Kit 3 upgrade is `npx sv migrate sveltekit-3`).
-- In SvelteKit 3, all config lives in `sveltekit({...})` in `vite.config.ts`. `svelte.config.js` is no longer supported. Older projects still use `svelte.config.js` with a `kit: {...}` block.
-- **Experimental features** are marked below with their flag. Only use them if the project already enables the flag or the task asks for it. They are not covered by semantic versioning.
-
-| Feature | Flag |
-|---|---|
-| `await` in components, `$effect.pending()`, `fork`, `hydratable` | `compilerOptions.experimental.async` (Svelte 5.36+) |
-| Remote functions | `experimental.remoteFunctions` **and** `compilerOptions.experimental.async` |
-| Forked link preloading | `experimental.forkPreloads` |
+Targets Svelte 5.57+ and SvelteKit 3.2+. The versions, the config location and the experimental flags are in [`svelte-versions.md`](../best-practices/references/svelte-versions.md). **Read `package.json` first** and follow the installed version. Experimental features below are marked with their flag.
 
 Deprecated, removed and legacy APIs, with their replacements, are listed in `guild:best-practices` → [`references/svelte-deprecations.md`](../best-practices/references/svelte-deprecations.md).
 
