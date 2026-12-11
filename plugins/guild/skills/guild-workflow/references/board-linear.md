@@ -90,7 +90,7 @@ session: Claude runs the setup check of `linear.md` 0.6, steps a to g, and shows
 `skip <step> ...` and `pass ...` lines word for word. The messages live in 0.6 only. No schema, no contract
 gate (Kumiai only).
 
-**Report** (Step 2), in the skill's two or three lines, from recipe 4.22:
+**Report** (Step 2), in the two or three lines of `planning.md`, from recipe 4.22:
 
 | Tell | List |
 |---|---|
@@ -148,7 +148,7 @@ What Step 6 shows. **Linear will not refuse this: check it first:** only a proje
 | `requirement` issues, any status | `orca linear list-issues` with `--label '<label_source_requirement>'` |
 
 Show the project and goal; each requirement with its acceptance criteria; each plan on one line (capability
-words after `<label_capability_prefix>`, `files:`, blockers, the roster agent that covers the plan, by the rule of SKILL.md Step 1);
+words after `<label_capability_prefix>`, `files:`, blockers, the roster agent that covers the plan, by the rule of `planning.md` Step 1);
 and **first**, for a project back from a stopped run (`stop_issues`), the open `requirement` issues. Only the
 first paragraph of a plan body, after its `files:` line and title.
 
@@ -158,7 +158,7 @@ first paragraph of a plan body, after its `files:` line and title.
 
 ### Propose (Step 5)
 
-Propose the rows of `projects_to_propose` by recipe 4.3; the roster check of the skill is unchanged. A
+Propose the rows of `projects_to_propose` by recipe 4.3; the roster check of `planning.md` is unchanged. A
 project with a requirement without a plan, or a plan without a capability label, is not in the list and
 gets no write. **Linear will not refuse this: check it first.**
 
@@ -171,7 +171,7 @@ gets no write. **Linear will not refuse this: check it first.**
 ### Approve (Step 6)
 
 **The user's yes is the trigger: nothing is written before it.** `AskUserQuestion`, one question per project,
-up to four per call, the skill's four answers (Approve, Request changes, Drop it, Not now). No plan is
+up to four per call, the four answers of `planning.md` (Approve, Request changes, Drop it, Not now). No plan is
 approved alone.
 
 **Approve** is recipe 4.4 (its guard, write order, and the half states that continue or that are an

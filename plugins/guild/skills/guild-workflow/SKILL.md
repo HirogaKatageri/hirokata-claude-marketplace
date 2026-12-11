@@ -1,13 +1,18 @@
 ---
 name: guild-workflow
 description: >
-  This skill should be used when the user asks how the guild works or whether a move is allowed:
+  This skill should be used when the user wants work planned on the guild board, or asks how the
+  guild works or whether a move is allowed: "check in", "guild check in", "plan the guild goals",
+  "plan a guild project", "add a goal", "new goal", "set a goal", "new requirement",
+  "add a requirement", "queue a feature", "add to the guild", "continue planning",
   "how does the guild work", "guild workflow", "guild process", "guild lifecycle", "guild stages",
   "who can approve", "who moves a status", "is this move allowed", "can the guild skip review",
   "why did the project stop". States the fixed stages, the gate before each, who may write or move
-  what, the stops and the moves never allowed. Load it also before changing a guild skill or agent.
-  Not for doing the planning (guild:plan-goals-projects) or board reads and writes (guild:warehouse).
+  what, the stops and the moves never allowed, and runs the planning: goals with the user, then
+  projects, requirements and plans, then one approval per project. Load it also before changing a
+  guild skill or agent. Not for raw board reads and writes (guild:warehouse).
 user-invocable: true
+argument-hint: "[request]"
 ---
 
 # The guild workflow
@@ -16,8 +21,8 @@ This page is the contract the guild runs by. Every skill and agent of the guild 
 It is the same on every backend (local, Kumiai, Linear).
 
 - **What and in what order** is here.
-- **How** (the steps, prompts and backend calls) for planning is in `guild:plan-goals-projects` and
-  its references.
+- **How** to plan goals, projects, requirements and plans (the steps, prompts and backend calls)
+  is in `references/planning.md` and the references it links (§ 9).
 - **Reading and writing the board** is in `guild:warehouse`.
 
 **When this page and another guild file disagree, stop.** Do not pick one. Tell the user which
@@ -34,7 +39,7 @@ GOAL ─► PROJECT ─► REQUIREMENT ─► PLAN          ISSUE   (a problem, 
 
 | Level | What it is | Who writes it |
 |---|---|---|
-| goal | What the user wants, with success criteria | the user, with `guild:plan-goals-projects` (Step 3) or the project-manager |
+| goal | What the user wants, with success criteria | the user, with the planning steps (`references/planning.md` Step 3) or the project-manager |
 | project | A piece one agent can build in its context. **The unit of approval, building and review** | project-manager |
 | requirement | One thing the project must do, with acceptance criteria | project-manager |
 | plan | How part of a requirement is built. Kind `build` or `fix`. Names its capabilities | strategist |
@@ -49,16 +54,16 @@ work.
 ## 2. The stages, in order
 
 Work moves through these stages one after the other. **A stage starts only when its gate holds.**
-A stage is never skipped and never run out of order. `guild:plan-goals-projects` runs stages 0 and
-2 to 4; no skill runs stage 1 or stages 5 to 11 at the moment.
+A stage is never skipped and never run out of order. The planning steps (`references/planning.md`) run
+stages 0 and 2 to 4; no skill runs stage 1 or stages 5 to 11 at the moment.
 
 | # | Stage | Gate: it starts only when | Who acts | It ends when |
 |---|---|---|---|---|
-| 0 | **Set up** | the backend is known and its tools are connected | orchestrator | the board passes its setup check (`plan-goals-projects` Step 1) |
+| 0 | **Set up** | the backend is known and its tools are connected | orchestrator | the board passes its setup check (`planning.md` Step 1) |
 | 1 | **Recover** | setup passed | orchestrator | every plan left running by a dead session is reset, recorded or resumed, and every Send back is filed |
-| 2 | **Define** | a goal has no projects, a project has no requirements, or a requirement has no plans | project-manager, strategist | nothing is missing, after up to three rounds (`plan-goals-projects` Step 4) |
-| 3 | **Propose** | the project is fully written **and** the roster covers every plan's capabilities | orchestrator | the project is `proposed` (`plan-goals-projects` Step 5) |
-| 4 | **Approve** | the project is `proposed` | **the user** | the project is `approved`, sent back to `draft`, cancelled, or left for later (`plan-goals-projects` Step 6) |
+| 2 | **Define** | a goal has no projects, a project has no requirements, or a requirement has no plans | project-manager, strategist | nothing is missing, after up to three rounds (`planning.md` Step 4) |
+| 3 | **Propose** | the project is fully written **and** the roster covers every plan's capabilities | orchestrator | the project is `proposed` (`planning.md` Step 5) |
+| 4 | **Approve** | the project is `proposed` | **the user** | the project is `approved`, sent back to `draft`, cancelled, or left for later (`planning.md` Step 6) |
 | 5 | **Build** | the project is `approved` or `in-progress`, and a plan is ready (its dependencies are done) | builders | every plan is `done`, a plan failed, or a requirement was found wrong |
 | 6 | **Review** | the project is `done` and not yet reviewed | one fresh reviewer who built nothing | the findings are filed as issues and the review is closed |
 | 7 | **Fix round** | the first review left issues that need a fix | strategist, then builders, then a **new** reviewer | the second review is closed. **There is never a third** |
@@ -108,7 +113,7 @@ Linear nothing refuses them, so **check each one before the write**.
 | Actor | May write | May move | Never |
 |---|---|---|---|
 | **user** | goals, answers, decisions | approves a project; closes a standing goal; cancels or reopens work; Mark done or Send back a project that waits | — |
-| **orchestrator** (`plan-goals-projects`) | issues, the shape, review and doc stamps, events | every status except a plan's: project, requirement, issue, doc, goal; cancels with a reason | build, review or document itself; answer for the user; move a plan for a builder |
+| **orchestrator** (this skill, `references/planning.md`) | issues, the shape, review and doc stamps, events | every status except a plan's: project, requirement, issue, doc, goal; cancels with a reason | build, review or document itself; answer for the user; move a plan for a builder |
 | **project-manager** | projects, requirements, project dependencies | nothing | write plans |
 | **strategist** | plans, plan capabilities, plan dependencies | nothing | write requirements |
 | **builder** (developer, developer-svelte, developer-rust, test-writer) | code, tests, plan logs, `discovered` issues (and, on a local board, the `requirement` issue of a wrong requirement). Never an `execution` issue: that one is the orchestrator's | **only its own plans**: `open` → `in-progress` → `done` | touch another agent's plan; change what a requirement asks for |
@@ -188,3 +193,16 @@ Before any write, answer these. Any "no" means stop and do not write.
 3. Does the write name the state it expects, and will I read what it returns? Zero rows back means
    someone already moved it.
 4. Is the row free of the freeze of § 5?
+
+---
+
+## 9. Planning — what to do when the user wants work planned
+
+When the user says "check in", asks to plan, or says what they want built (the `request`
+argument), **read `references/planning.md` and follow it, step by step.** It runs stages 0 and 2
+to 4: it connects to the board, writes goals with the user, has the project-manager and the
+strategist write projects, requirements and plans, and asks the user to approve each finished
+project once. It stops at approval.
+
+When the user only asks how the guild works or whether a move is allowed, answer from §§ 1 to 8
+and `references/transitions.md`. Do not start planning.

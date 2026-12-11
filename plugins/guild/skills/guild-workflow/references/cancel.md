@@ -1,8 +1,8 @@
-<!-- Part of the guild:plan-goals-projects skill. SKILL.md links here at the step that needs it. -->
+<!-- Part of the guild:guild-workflow skill. planning.md links here at the step that needs it. -->
 
-# Plan goals and projects: dropped work
+# Planning: dropped work
 
-How the orchestrator cancels work that will not be built, and brings it back. Rule 6 of the skill points here.
+How the orchestrator cancels work that will not be built, and brings it back. Rule 6 of `planning.md` points here.
 
 ## Dropped work — cancel it, with a reason
 

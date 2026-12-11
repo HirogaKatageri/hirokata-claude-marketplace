@@ -26,7 +26,7 @@ How to read this page:
 
 ### 0.1 Which backend, which team, and the linear: keys
 
-Read `.guild/config.yaml` with the Read tool. Never write it here (`guild:plan-goals-projects` does, on first use).
+Read `.guild/config.yaml` with the Read tool. Never write it here (`guild:guild-workflow` does, on first use).
 
 | Case | Result |
 |---|---|
@@ -183,7 +183,7 @@ marker on a row whose Linear priority is not 4, another marker value, a record v
 label is exact; disagreement or two labels is `issue.severity`; neither reads `major`.
 
 **Who moves a status.** A builder: only its own plans (4.9). The orchestrator: everything else, roll-up moves
-included. The approval: only the user's yes, in `guild:plan-goals-projects`. Linear refuses nothing;
+included. The approval: only the user's yes, in `guild:guild-workflow`. Linear refuses nothing;
 the checks of 1.8 look afterwards. Project status, labels and Initiative records go through MCP; issue status
 through `orca linear status set`.
 
@@ -362,7 +362,7 @@ kind whose line does not match is the breach `comment-grammar`, never guessed.
 | `release` | builder or orchestrator | plan | why; a reset is `reset: <why>` |
 | `log`, `finish` | builder | plan | the log line; the finish entry |
 | `move` | orchestrator | any row | `<from> -> <to>` in guild words, optional ` <reason>`; read with `^(\S+) -> (\S+)(?: (.+))?$` |
-| `approved` | `guild:plan-goals-projects` | Project | `user`; `orchestrator` only from the removed shift skill, on an old board |
+| `approved` | `guild:guild-workflow` | Project | `user`; `orchestrator` only from the removed shift skill, on an old board |
 | `cancelled` | orchestrator or user | any row | the reason |
 | `reopened` | orchestrator or user | any row | the guild word it goes back to |
 | `stopped` | orchestrator | Project | `<REQ> <why>` |
@@ -691,7 +691,7 @@ recipe move to orca together).
 
 ### 4.4 Approve
 
-**The owner's yes is the trigger; no call before it.** Only `guild:plan-goals-projects`, with the user's yes this
+**The owner's yes is the trigger; no call before it.** Only `guild:guild-workflow`, with the user's yes this
 session, writes `user`. Nobody else writes the stamps or `Planned`.
 First show `projects_proposed` with requirements and plans, and the `stop_issues` first when above 0.
 

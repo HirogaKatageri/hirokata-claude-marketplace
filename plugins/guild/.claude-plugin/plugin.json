@@ -1,13 +1,13 @@
 {
   "name": "guild",
-  "version": "12.0.2",
-  "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder, reviewer and librarian agents stay on the roster, but no skill runs them at the moment. Say 'check in' or 'plan' to plan goals and projects.",
+  "version": "13.0.0",
+  "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder and librarian agents stay on the roster, but no skill runs them at the moment; the reviewer runs in guild:comprehensive-review. Say 'check in' or 'plan' to plan goals and projects.",
   "author": {
     "name": "Gian Patrick Quintana",
     "email": "gian.quintana@hirokata.dev"
   },
-  "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/guild",
-  "repository": "https://github.com/HirogaKatageri/hirokata",
+  "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/guild",
+  "repository": "https://github.com/HirogaKatageri/hirokata-claude-marketplace",
   "license": "MIT",
   "keywords": [
     "orchestration",
@@ -20,7 +20,6 @@
     "review",
     "turso",
     "sqlite",
-    "dashboard",
     "knowledge-graph",
     "documentation",
     "decisions",

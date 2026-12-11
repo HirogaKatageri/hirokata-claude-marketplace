@@ -7,7 +7,7 @@ description: >
   workspace or a guild board on Linear) and holds the board rules for each agent role. Trigger
   phrases include "guild board", "guild database", "guild.db", "file an issue",
   "log work", "the roster", "write a doc", "decision record", "supersede a decision". Not for
-  planning work or approving a project (use plan-goals-projects).
+  planning work or approving a project (use guild:guild-workflow).
 user-invocable: false
 ---
 

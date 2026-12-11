@@ -13,7 +13,7 @@ Every cancel carries a reason of 1 to 500 characters. A `done` row is never canc
 
 | From | To | Who | When |
 |---|---|---|---|
-| — | `open` | user (through `guild:plan-goals-projects` or the project-manager) | the goal is written |
+| — | `open` | user (through `guild:guild-workflow` or the project-manager) | the goal is written |
 | `open` | `in-progress` | trigger | a plan under it starts |
 | `open`, `in-progress` | `done` | trigger | it is complete (a done project, every project done or cancelled, every done project documented) and `auto_close` is on |
 | `open`, `in-progress` | `done` | user | a standing goal (`auto_close` off) is complete and the user says close it |

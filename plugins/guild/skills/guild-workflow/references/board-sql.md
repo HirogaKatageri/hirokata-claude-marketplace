@@ -11,7 +11,7 @@
 - Close or reopen an issue
 - Standing goal
 
-The writes the skill makes on a local board: table, columns and guard. You write the SQL,
+The writes the planning steps (`planning.md`) make on a local board: table, columns and guard. You write the SQL,
 following the warehouse's `references/tursodb-gotchas.md`. Every script starts with
 `PRAGMA foreign_keys = ON;` and sets `guild_state` key `actor` to `orchestrator`. **now** is
 `strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`. **hex** is free text as `CAST(x'<hex>' AS TEXT)`, never a

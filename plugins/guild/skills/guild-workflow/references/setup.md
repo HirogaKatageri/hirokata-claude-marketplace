@@ -1,14 +1,14 @@
-<!-- Part of the guild:plan-goals-projects skill. SKILL.md links here at the step that needs it. -->
+<!-- Part of the guild:guild-workflow skill. planning.md links here at the step that needs it. -->
 
-# Plan goals and projects: Step 1, the board
+# Planning: Step 1, the board
 
 **Contents**
 
 - On `backend: kumiai`: checks a to d, close-as
 - On `backend: linear`: the setup check and its six messages, labels, the first use
-- On `backend: local`: the first use (config and `.gitignore`), the schema version check, the upgrades from 13, 12 and 11
+- On `backend: local`: the first use (config and `.gitignore`), the schema version check, the stop for a board at 11, 12 or 13
 
-Step 1 of the guild:plan-goals-projects skill: connect to the board, set it up on first use, and upgrade an old local board. The **Backend** section of the skill says which branch applies.
+Step 1 of the planning steps (`planning.md`) of the guild:guild-workflow skill: connect to the board, set it up on first use, and stop on a local board too old to use. The **Backend** section of `planning.md` says which branch applies.
 
 ### The board
 
@@ -16,7 +16,7 @@ Step 1 of the guild:plan-goals-projects skill: connect to the board, set it up o
 stop at the first failure (recipes in the warehouse's `references/kumiai.md`, sections 0.1 and
 0.6):
 
-a. A Kumiai tool is connected (the **Backend** section of the skill), else stop with the `claude mcp add` line.
+a. A Kumiai tool is connected (the **Backend** section of `planning.md`), else stop with the `claude mcp add` line.
 b. `whoami {}`: `contract` must be a 4.x contract (the rule is the warehouse's
    `references/kumiai.md` section 0.6). Apply that rule once. Keep its **close-as** for
    the whole session. It is

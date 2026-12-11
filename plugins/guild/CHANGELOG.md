@@ -18,6 +18,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.0.0] - 2026-12-11
+
+### Changed
+- **BREAKING: `guild:plan-goals-projects` is merged into `guild:guild-workflow`.** The workflow
+  skill is now the one main skill. It holds the rules (stages, gates, who moves what, stops) and a
+  new § 9 that sends planning requests to `references/planning.md`, which is the old
+  `plan-goals-projects` page without its frontmatter. Its references (`setup.md`, `new-work.md`,
+  `dispatch-prompts.md`, `board-sql.md`, `board-kumiai.md`, `board-linear.md`, `cancel.md`) moved
+  to `skills/guild-workflow/references/`. The skill's description now carries the planning
+  triggers ("check in", "plan a guild project", "new goal", ...) and `argument-hint: "[request]"`.
+  Agents, warehouse, validate, the READMEs and `guild/expectations.md` now name
+  `guild:guild-workflow`. No board changes.
+
+### Removed
+- **The `guild:plan-goals-projects` skill.** Say "check in" or "plan" as before:
+  `guild:guild-workflow` runs the same steps.
+
+### Fixed
+- **Board upgrade text matches what the plugin does.** A local board at schema 11, 12 or 13 is a
+  stop (upgrade it with guild plugin 11.6.1); `setup.md`, `planning.md`, the warehouse's `local.md`
+  and the root README no longer say the plugin upgrades it.
+- **Repository name.** `homepage`, `repository` and the install commands now use
+  `HirogaKatageri/hirokata-claude-marketplace`.
+- **Manifests.** The description says the reviewer runs in `guild:comprehensive-review`, and the
+  stale `dashboard` keyword is removed. The marketplace version is 13.0.0.
+- **Root README.** Removed the dead links to the migration guides and the eval script, the
+  `guild:release` row and the `guild status` trigger, which no skill answers since 12.0.0.
+- **Clearer paths.** References in `guild-workflow` that point to warehouse files now say so.
+
 ## [12.0.2] - 2026-12-11
 
 ### Fixed

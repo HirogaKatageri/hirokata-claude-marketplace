@@ -1,6 +1,6 @@
 {
   "name": "hirokata",
-  "version": "12.0.0",
+  "version": "13.0.0",
   "owner": {
     "name": "Gian Patrick Quintana",
     "email": "gian.quintana@hirokata.dev"
@@ -17,7 +17,7 @@
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
       },
-      "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/software-project",
+      "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/software-project",
       "license": "MIT",
       "keywords": [
         "development",
@@ -29,13 +29,13 @@
     {
       "name": "guild",
       "source": "./plugins/guild",
-      "version": "12.0.2",
-      "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder, reviewer and librarian agents stay on the roster, but no skill runs them at the moment. Say 'check in' or 'plan' to plan goals and projects.",
+      "version": "13.0.0",
+      "description": "Agent orchestration on a board kept locally (tursodb), in a shared Kumiai workspace, or in a Linear team. You write goals, projects and requirements with the project manager and approve each project once; the strategist writes its plans. The builder and librarian agents stay on the roster, but no skill runs them at the moment; the reviewer runs in guild:comprehensive-review. Say 'check in' or 'plan' to plan goals and projects.",
       "author": {
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
       },
-      "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/guild",
+      "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/guild",
       "license": "MIT",
       "keywords": [
         "orchestration",
@@ -48,7 +48,6 @@
         "review",
         "turso",
         "sqlite",
-        "dashboard",
         "knowledge-graph",
         "documentation",
         "decisions",
@@ -67,7 +66,7 @@
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
       },
-      "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/research",
+      "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/research",
       "license": "MIT",
       "keywords": [
         "research",
@@ -88,7 +87,7 @@
         "name": "Gian Patrick Quintana",
         "email": "gian.quintana@hirokata.dev"
       },
-      "homepage": "https://github.com/HirogaKatageri/hirokata/tree/main/plugins/storytelling",
+      "homepage": "https://github.com/HirogaKatageri/hirokata-claude-marketplace/tree/main/plugins/storytelling",
       "license": "MIT",
       "keywords": [
         "storytelling",

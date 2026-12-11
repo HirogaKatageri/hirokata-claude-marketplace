@@ -13,7 +13,7 @@ description: |
   to change. The strategist reads the requirements and the codebase, then writes `plan`
   rows (kind build or fix), one or more per requirement, each with the `plan_capability`
   it needs, plus `plan_dependency`. A plan is a piece of work for one agent, and one
-  agent usually runs a whole project. Spawned by guild:plan-goals-projects. The user
+  agent usually runs a whole project. Spawned by guild:guild-workflow. The user
   approves the whole project, never a plan. It never moves a status.
 
   <example>

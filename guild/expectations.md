@@ -344,7 +344,7 @@ UNION ALL SELECT 'created-row-missing', CAST(e.id AS TEXT), e.subject_type || ' 
 
 ## 4. Check-in
 
-**Trigger:** The user says "check in" or asks to plan. `guild:plan-goals-projects` runs. It only plans
+**Trigger:** The user says "check in" or asks to plan. `guild:guild-workflow` runs. It only plans
 (C1.a, C1.b, C2.a). No skill runs the build, review and document stages in 12.0.0, but C3.a to C6
 still hold on any board that has built work, so validate keeps running them.
 
@@ -506,7 +506,7 @@ G9, so a board that ran shifts before still passes.
 ## 6. Brief (removed)
 
 There is no brief process here any more: the `guild:brief` skill was removed in 12.0.0, and so were
-its checks `B1` and `B2`. The view `v_brief` stays, because `guild:plan-goals-projects` reads it.
+its checks `B1` and `B2`. The view `v_brief` stays, because `guild:guild-workflow` reads it.
 
 ## 7. Dashboard (removed)
 

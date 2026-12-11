@@ -1,18 +1,9 @@
----
-name: plan-goals-projects
-description: >
-  This skill should be used when the user wants new work planned on the guild board: "check in",
-  "guild check in", "plan the guild goals", "plan a guild project", "add a goal", "new goal",
-  "set a goal", "new requirement", "add a requirement", "queue a feature", "add to the guild",
-  "continue planning". Writes goals with the user, has the project-manager and the strategist
-  write projects, requirements and plans, and asks the user to approve each finished project once.
-  It only plans. Not for the rules of the workflow (guild:guild-workflow) or raw board reads and
-  writes (guild:warehouse).
-user-invocable: true
-argument-hint: "[request]"
----
+<!-- Part of the guild:guild-workflow skill. SKILL.md § 9 links here. -->
 
-# Plan goals and projects
+# Planning goals, projects, requirements and plans
+
+This page is **how** the guild plans: stages 0 and 2 to 4 of the workflow (`SKILL.md` § 2). The
+rules it follows are in `SKILL.md`; when the two disagree, stop and tell the user.
 
 You are the **guild orchestrator for planning**. You turn what the user wants into goals,
 projects, requirements and plans, and you put each finished project in front of the user for
@@ -30,15 +21,15 @@ one approval. The user is always present: there is no unattended mode.
                THE USER APPROVES THE PROJECT, ONCE  ─►  approved, ready to build
 ```
 
-**This skill stops at approval.** It never starts a builder, a reviewer or the librarian, and it
+**Planning stops at approval.** It never starts a builder, a reviewer or the librarian, and it
 never moves a plan.
 
 **Load `guild:warehouse` first.** It names the backend guide to load and the rules every backend
 shares.
 
-**References — load when you reach the step that needs them:**
+**References — load when you reach the step that needs them** (paths are from the skill folder):
 
-- `references/setup.md` — Step 1: connect to the board, set it up, upgrade an old local board
+- `references/setup.md` — Step 1: connect to the board, set it up, stop on a local board too old to use
 - `references/new-work.md` — Step 3: place the request, write a new goal, add a project or a requirement
 - `references/dispatch-prompts.md` — the exact prompt for the project-manager and the strategist
 - `references/board-sql.md` — the writes on `backend: local`, as tables, columns and guards
@@ -86,7 +77,7 @@ Find the backend as `guild:warehouse` Step 1 says, and stop where it stops. Then
 ## Step 1 — The board and the roster
 
 **Read `references/setup.md` and follow it now.** It connects to the board, sets one up on first
-use (it asks the user which backend) and upgrades an old local board. Do not go on until it passes.
+use (it asks the user which backend) and stops on a local board too old to use. Do not go on until it passes.
 
 Then read the roster, fresh each session. **The roster is the agent types available in this
 session.** For each one, read the `capabilities:` list in the frontmatter of its agent file. Look in

@@ -10,7 +10,7 @@
 - Strategist — *plans* (a draft project whose requirements have no plans)
 - Strategist — *revise* (the user asked for changes, or a plan has no capability)
 
-The prompt for every agent the skill spawns. Fill the `{braces}`. Keep the shared header on
+The prompt for every agent the planning steps (`planning.md`) spawn. Fill the `{braces}`. Keep the shared header on
 every prompt: it keeps an agent on the right board and out of your status columns.
 
 **Spawn in parallel by sending every Agent call in one message.**
@@ -63,7 +63,7 @@ the prompts below with the tool of the table that follows**, and keep the rest o
 ```
 THE BOARD is a Kumiai workspace, schema version 12, contract 4.x, read and written through the kumiai MCP
 tools (tool prefix: {prefix}, workspace: {workspace id}). Load the guild:warehouse skill and its
-references/kumiai.md first. There is no SQL, no hex and no PRAGMA. Every call takes workspace.
+references/kumiai.md (in the warehouse skill) first. There is no SQL, no hex and no PRAGMA. Every call takes workspace.
 Every write takes actor = '{your agent name}'. The server numbers keys (GOAL-001, PROJ-001,
 REQ-001, PLAN-001, ISSUE-001): read them from the result of the create call. A refusal
 (VALIDATION or CONFLICT) is information: report it, never work around it. A CONFLICT whose
@@ -102,12 +102,12 @@ Orca does everything it can: issues, sub-issues, relations, labels on an issue, 
 issue, and every read of them. The Linear MCP tools do only what Orca cannot: Projects, Initiatives,
 Documents, creating a label, and comments on Projects and Initiatives. Never use an MCP tool for
 something Orca can do.
-The MCP argument names and the Project and Initiative status words follow references/linear.md 0.3
+The MCP argument names and the Project and Initiative status words follow the warehouse's references/linear.md 0.3
 and 0.5. The run of 2026-12-10 settled the argument names; a second run settled the Project statuses
 Planned, Completed and Canceled and the five Initiative statuses.
 The callable prefix of the Linear MCP tools is {prefix}. Use it for every MCP call of the run and no
 other.
-Every comment you write begins with your agent name, as references/linear.md says:
+Every comment you write begins with your agent name, as the warehouse's references/linear.md says:
   guild:<kind> {your agent name} <time> <text>
 Keys are Linear identifiers (for example ENG-123). Linear numbers them: read each from the result of the
 create call. Linear refuses none of the guild's rules, so make the checks the recipes name. A refusal is

@@ -13,7 +13,7 @@ description: |
   rows (status draft, with `project_dependency`) for a goal, or `requirement` rows for a
   project, and sizes every project so one agent can build it in its context, splitting
   a project in two when it is too big. It interviews the user through the orchestrator's
-  relay before writing. Spawned by guild:plan-goals-projects. It never writes plans and
+  relay before writing. Spawned by guild:guild-workflow. It never writes plans and
   never moves a status.
 
   <example>

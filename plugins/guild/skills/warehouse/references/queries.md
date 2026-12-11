@@ -55,7 +55,7 @@ a wrong parent id writes nothing.
 ## 2. Move through status
 
 A builder moves only its own plan. The orchestrator moves everything else, with the writes of
-`board-sql.md` (`guild:plan-goals-projects`'s reference), which has the guard of each. The user
+`board-sql.md` (`guild:guild-workflow`'s reference), which has the guard of each. The user
 approves, with `user`.
 
 | Action | Table or view | Set | From |

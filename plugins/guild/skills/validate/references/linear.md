@@ -14,7 +14,7 @@ decides. The report says so.
 
 Load `guild:warehouse`, then its `references/linear.md` (0.1 to 0.6, 1.8, 4.22 and 4.23). Then, in order:
 
-1. **Setup, in its read-only form.** Run the setup check of `guild:plan-goals-projects` Step 1 on
+1. **Setup, in its read-only form.** Run the setup check of `guild:guild-workflow` (`references/planning.md` Step 1) on
    Linear (steps a to g of the warehouse `linear.md` 0.6). It only reads: do not create a label and do
    not write the config. When Orca or the Linear MCP tools are not connected, or the team is not
    found, print the setup message of that step word for word, stop, and run nothing else.

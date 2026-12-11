@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Guild Plugin v13.0.0 — `plan-goals-projects` merged into `guild-workflow`.** `guild:guild-workflow`
+  is the one main skill: the workflow rules, and the planning steps as its `references/planning.md`.
+  Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+
 ### Removed
 - **Software Plugin v2.0.0 — `categorize-task`, `split-plan` and `daily-handoff` are removed.** The
   plugin now ships only `conventional-commit`. Detail in

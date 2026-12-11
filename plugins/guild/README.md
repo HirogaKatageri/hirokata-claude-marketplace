@@ -10,7 +10,7 @@ There is no guild command line. On the local board `tursodb` already runs SQL, s
 the board the same way: it loads the `guild:warehouse` skill and writes SQL. On Kumiai and on Linear
 the same skill gives the tool calls instead.
 
-> **Plugin version 12.0.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
+> **Plugin version 13.0.0. Local board schema version 14. Kumiai contract 4.x.** The plugin and
 > schema numbers differ on purpose: the plugin version moves with the plugin, and the schema version
 > moves with the board's rules (version 14 changes no table). A board at schema version 11, 12 or 13 is
 > a stop: upgrade it with guild plugin 11.6.1 first, because this plugin no longer ships the upgrade scripts. The plugin needs a Kumiai server with contract 4:
@@ -27,6 +27,8 @@ the same skill gives the tool calls instead.
 > Plugin 12.0.0 replaces `guild:check-in`, `guild:shift` and `guild:new-goal` with `guild:plan-goals-projects`, removes the
 > `guild:brief`, `guild:dashboard` and `guild:release` skills, the `evals/` folder and the migration guides (they stay in
 > guild plugin 11.6.1). No board changes, and the view `v_brief` stays (see the [changelog](CHANGELOG.md)).
+> Plugin 13.0.0 merges `guild:plan-goals-projects` into `guild:guild-workflow`: the planning steps are now its
+> `references/planning.md`. Say "check in" or "plan" as before. No board changes.
 >
 > **Version 11 was a breaking redesign.** Models now hold 1M tokens of context, so the guild gives
 > agents bigger pieces and asks for one approval, not one per plan. It does not read version 10
@@ -52,7 +54,7 @@ goal ─► project manager ─► projects ─► requirements      written WIT
                                   librarian documents it
 ```
 
-`guild:plan-goals-projects` runs the planning: the goal, the projects, the requirements, the plans
+`guild:guild-workflow` runs the planning (its `references/planning.md`): the goal, the projects, the requirements, the plans
 and your one approval (points 1 to 3). It stops there. No skill builds, reviews or documents a
 project at the moment. Points 4 to 8 describe the workflow and the agents for those stages.
 
@@ -87,13 +89,13 @@ project at the moment. Points 4 to 8 describe the workflow and the agents for th
 Install the plugin from the HiroKata marketplace:
 
 ```
-/plugin install guild --marketplace HirogaKatageri/hirokata
+/plugin install guild --marketplace HirogaKatageri/hirokata-claude-marketplace
 ```
 
 On a Claude Code version older than 2.1.275, add the marketplace first, then install:
 
 ```
-/plugin marketplace add HirogaKatageri/hirokata
+/plugin marketplace add HirogaKatageri/hirokata-claude-marketplace
 /plugin install guild@hirokata
 ```
 
@@ -105,7 +107,7 @@ export PATH="$HOME/.turso:$PATH"
 tursodb --version
 ```
 
-Then say **"check in"** or **"plan"**. On first use `guild:plan-goals-projects` asks which backend
+Then say **"check in"** or **"plan"**. On first use `guild:guild-workflow` asks which backend
 holds the board. On the local board it creates `.guild/` with `guild.db`, a `config.yaml` and a
 `.gitignore`.
 
@@ -156,7 +158,7 @@ it, and the only guild state file is `.guild/config.yaml`.
   Claude works out the moves from the rows it read and the orchestrator applies them). The last
   requirement done closes the project, and the last project done and documented closes the goal.
   **A goal closes itself** when all its projects are done or cancelled, unless it is a **standing
-  goal**: `auto_close` off (`guild:plan-goals-projects` asks), which only you close.
+  goal**: `auto_close` off (`guild:guild-workflow` asks), which only you close.
 - **Dropped work is cancelled, with a reason** (1 to 500 characters, kept in the `cancelled` event),
   never renamed. Cancelling a project cancels what is below it. Cancelled work can be reopened (a
   project returns to `draft` and needs your approval again). The board summary (`v_brief`)
@@ -248,7 +250,7 @@ rule in `skills/warehouse/references/kumiai.md` section 0.6. Nothing is set by h
   project that is already `done` stay as they are.
 - **Close by hand with a reason, and take it back.** A Kumiai 4.2.0 server has `close_issue` (a reason
   is required) and `reopen_issue`. A local board does the same with a `close` request row and a
-  `reopen` request row, in the same words (`skills/plan-goals-projects/references/board-sql.md`). A reopen is
+  `reopen` request row, in the same words (`skills/guild-workflow/references/board-sql.md`). A reopen is
   refused while the issue's work is cancelled. The `issue-open-on-cancelled-work` check names an
   issue filed after a cancel.
 - **What you do.** On Kumiai, nothing. On a local board at schema 13, upgrade it to 14 with guild plugin
@@ -262,8 +264,7 @@ rule in `skills/warehouse/references/kumiai.md` section 0.6. Nothing is set by h
 
 | Skill | What it does |
 |-------|--------------|
-| `guild:plan-goals-projects` | **Planning only.** Adds a goal, a project or a requirement with you, has the project-manager and the strategist write what is missing, and puts each finished project in front of you for one approval. It never builds, reviews or documents. Say "check in" or "plan". |
-| `guild:guild-workflow` | The strict workflow the guild runs by: the stages in order, the gate before each, who may move what, the stops and the moves never allowed. Ask "how does the guild work". |
+| `guild:guild-workflow` | The strict workflow the guild runs by (the stages in order, the gate before each, who may move what, the stops and the moves never allowed) and the planning: it adds a goal, a project or a requirement with you, has the project-manager and the strategist write what is missing, and puts each finished project in front of you for one approval. It never builds, reviews or documents. Say "check in" or "plan", or ask "how does the guild work". |
 | `guild:validate` | Runs `guild/expectations.md` (downloaded from the guild's GitHub repository) against the live board (local or Kumiai), or `expectations-linear.md` on Linear, and reports each failure with the offending rows. Read-only. |
 | `guild:warehouse` | The reference every member loads before touching guild data. |
 | `guild:review-lenses` | The reviewer's procedure and the six lenses. |
@@ -299,10 +300,11 @@ board is healthy.
 
 ```
 agents/                   the roster
-skills/                   plan-goals-projects, validate, warehouse, ...
+skills/                   guild-workflow, validate, warehouse, ...
 skills/validate/references/expectations-linear.md   the rules as checks on Linear (what each breach means, worked out from the rows by linear.md 1.8)
 skills/warehouse/references/linear.md   the Linear tool guide: config keys, tool split, setup check, status words, the Guild record, the lists and checks, the recipes
-skills/plan-goals-projects/references/board-linear.md   the planning calls on Linear
+skills/guild-workflow/references/planning.md   the planning steps: goals, projects, requirements, plans, approval
+skills/guild-workflow/references/board-linear.md   the planning calls on Linear
 CHANGELOG.md
 ```
 

@@ -1,10 +1,10 @@
-<!-- Part of the guild:plan-goals-projects skill. SKILL.md Step 3 links here. -->
+<!-- Part of the guild:guild-workflow skill. planning.md Step 3 links here. -->
 
 # New work: place the request, then write it
 
-Step 3 of the guild:plan-goals-projects skill. You turn what the user wants into the right row on the
+Step 3 of the planning steps (`planning.md`) of the guild:guild-workflow skill. You turn what the user wants into the right row on the
 board. You write **one** thing here: a goal, a project or a requirement. Everything under it is
-written in Step 4 of the skill, so nothing is written twice. The board is already connected (Step 1).
+written in Step 4 of `planning.md`, so nothing is written twice. The board is already connected (Step 1).
 
 ## The three places new work can go
 
@@ -44,7 +44,7 @@ done, not ready and not lost).
 
 **On Kumiai**, each read of this step is a call, and the check for an old board is `whoami`
 (`contract` must be a 4.x contract, by the version rule of
-`references/kumiai.md` 0.6):
+the warehouse's `references/kumiai.md` 0.6):
 
 ```text
 read_view {"workspace": "<ws>", "view": "v_goal_progress", "where": {"status": ["open", "in-progress"]}}
@@ -254,4 +254,4 @@ The **Rules** below hold on Linear without change.
 
 When the row is written, say what was written in one or two lines, for example
 `Added GOAL-004 "Build a CMS" — done when editors can publish a page without a developer.`, then go to
-Step 4 of the skill.
+Step 4 of `planning.md`.

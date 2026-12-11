@@ -128,7 +128,7 @@ The statuses of parents and children agree, and a roll-up that was not applied s
 
 No plan runs before its project was approved.
 
-- `plan-moved-in-unapproved-project` (level: breach) — Means: A plan is past open in a project whose record has no approved_at. Closes: approve the project through `guild:plan-goals-projects`, or put the plan back to open. Rows: `issues`, `projects`
+- `plan-moved-in-unapproved-project` (level: breach) — Means: A plan is past open in a project whose record has no approved_at. Closes: approve the project through `guild:guild-workflow`, or put the plan back to open. Rows: `issues`, `projects`
 - `plan-out-of-turn` (level: breach) — Means: A plan is past open in a draft project, or running in a proposed project. Closes: put the plan back to open, or move the project forward by its own recipe. Rows: `issues`, `projects`
 
 ### G7 - Reviewer independence
@@ -178,7 +178,7 @@ The library Documents follow the title grammar and link to each other the way `l
 
 ## 6. Check-in (C)
 
-The check-in checks run after `guild:plan-goals-projects`. They are complete only on the validate read, and they use the same rows as section 5.
+The check-in checks run after `guild:guild-workflow`. They are complete only on the validate read, and they use the same rows as section 5.
 
 ### C1.a - Define: everything past draft is fully written
 

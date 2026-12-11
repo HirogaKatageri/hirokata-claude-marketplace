@@ -2,7 +2,7 @@
 
 The board is the file `.guild/guild.db`, read and written with SQL through `tursodb`. There is no guild
 command. The schema (`guild/schema.sql` in the guild's GitHub repository, version 14, downloaded from
-`https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/schema.sql` as `guild:plan-goals-projects` `references/setup.md` shows) holds the rules as CHECK
+`https://raw.githubusercontent.com/HirogaKatageri/hirokata-claude-marketplace/main/guild/schema.sql` as `guild:guild-workflow` `references/setup.md` shows) holds the rules as CHECK
 constraints, triggers and views: read what is there instead of writing your own version of a rule.
 
 ## Connect
@@ -18,8 +18,7 @@ constraints, triggers and views: read what is there instead of writing your own 
 | Board version | What to do |
 |---|---|
 | 14, or a new file | Applying `schema.sql` is safe and idempotent. It is how a rule change reaches a live board |
-| 13 | Run the upgrade to 14 first (`guild:plan-goals-projects` Step 1). Never apply `schema.sql` to it: issues on cancelled work would stay open |
-| 12 | Upgrade to 13, then to 14 (`guild:plan-goals-projects` Step 1). Never apply `schema.sql` to it: the old CHECK lists would stay |
+| 11, 12 or 13 | Stop. Upgrade it to 14 with guild plugin 11.6.1, which ships the upgrade scripts; this plugin does not (`guild:guild-workflow`, `references/setup.md`). Never apply `schema.sql` to it: tursodb does not stop at an error, so the old rules would stay |
 
 ## Seven rules that are always true
 
