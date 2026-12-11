@@ -4,7 +4,7 @@ A curated collection of Claude Code plugins for enhanced development workflows. 
 
 | Plugin | Version | What it is |
 |--------|---------|------------|
-| [**guild**](plugins/guild) | 11.5.0 | Agent orchestration on a SQLite board whose rules live in the schema. One approval per project, one agent builds it |
+| [**guild**](plugins/guild) | 11.6.0 | Agent orchestration on a board kept in a local SQLite database, a shared Kumiai workspace or a Linear team. One approval per project, one agent builds it |
 | [**software**](plugins/software-project) | 1.1.1 | Task classification by clean-architecture phase, plan splitting, conventional commits, daily handoff reports |
 | [**research**](plugins/research) | 1.0.0 | Multi-perspective deep research, after Stanford's STORM method |
 | [**storytelling**](plugins/storytelling) | 1.0.0 | Six storytelling frameworks for making a message land |
@@ -88,20 +88,22 @@ Edits you make in the clone reach your sessions the same way an upstream change 
 guild status
 ```
 
-> **Guild prerequisite:** the guild board is a local Turso database, and `tursodb` is the tool the guild uses to reach it — there is no guild CLI. No account, token or network is required. Install it and put it on `PATH`:
+> **Guild prerequisite, local backend (the default):** the guild board is a local Turso database, and `tursodb` is the tool the guild uses to reach it — there is no guild CLI. No account, token or network is required. Install it and put it on `PATH`:
 >
 > ```bash
 > brew install tursodatabase/tap/turso   # or: curl -sSfL https://get.tur.so/install.sh | bash
 > export PATH="$HOME/.turso:$PATH"
 > ```
+>
+> **Other backends:** Kumiai needs its server, which the plugin declares in its `.mcp.json` (sign in with `/mcp`). Linear needs Orca with Linear connected and the Linear MCP server signed in; it needs no `tursodb`.
 
 ---
 
 ## How to Use the Guild Plugin
 
-The Guild plugin (v11.5.0, local board schema version 14) runs agents against a board in one database. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
+The Guild plugin (v11.6.0, local board schema version 14) runs agents against a board kept in a local database, in Kumiai or in Linear. Work is a goal, its projects, their requirements and the plans that build them. You write the goal, projects and requirements with the project manager, the strategist writes plans, and **you approve the whole project once**. One agent then builds the project (several only when plans touch separate files), an independent reviewer reviews it, and the librarian documents it.
 
-**The plugin is a schema and a set of skills, not a program.** `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger.
+**The plugin is a schema and a set of skills, not a program.** On the local board `tursodb` already runs SQL, so members write their own SQL, and the guild's rules live in the database as CHECK constraints, views and triggers. A member can forget a step. It cannot bypass a trigger. On Linear there is no database, so the same rules are checks that report a breach after the fact.
 
 **The roster is not in the database.** Who the members are and what each can do is the `capabilities:` frontmatter of the agent files. A plan names the capability it needs, and adding an agent file that declares it is the whole of hiring.
 
@@ -121,18 +123,20 @@ goal -> project manager -> projects and requirements   (with you)
 
 **Cancelling work now closes its issues (plugin 11.5.0, Kumiai contract 4.2.0, local schema 14).** When a project, requirement, plan or goal is cancelled, the issues that are open or in progress on that work are closed as `wontfix` in the same step, each with a `closed` event that says why. An issue can also be closed by hand with a reason (`close_issue` on Kumiai 4.2.0 or later, a `close` request on a local board) and taken back with a reopen. A Kumiai server below 4.2.0 keeps the old way. **What you do:** on Kumiai, nothing. On a local board, accept the upgrade that check-in offers (it backs the board up first). See [`plugins/guild/docs/migration-v11-5.md`](plugins/guild/docs/migration-v11-5.md).
 
+**Plugin 11.6.0, schema 14: a third backend, Linear.** The board can now be a Linear team (`backend: linear` in `.guild/config.yaml`, with `linear.team`). The guild keeps its goals, projects, requirements, plans, issues and documents in Linear itself, through `orca linear` and the Linear MCP tools. The local board and Kumiai do not change, and the schema version stays 14. **What you do:** on a local board or on Kumiai, nothing. On Linear, install Orca and connect Linear in it, sign in to the Linear MCP server with `/mcp`, add the Project status `In Review` in Linear (Settings, Projects, Project statuses, in the In Progress group), and say "check in": it asks which backend and which team, then writes the config. Linear cannot hold some things alone (an event feed, plan capabilities, the status roll-up), so the guild uses comments, labels and a small record in each project description, and reports a broken rule as a breach instead of refusing it. Only the free tests and one real run in one team of a real workspace, on a closed list of objects that the owner can remove, have been made; no real project has run on Linear end to end. See [`plugins/guild/docs/migration-v11-6.md`](plugins/guild/docs/migration-v11-6.md).
+
 ### Setting Up
 
-There is nothing to set up by hand. On your first check-in the guild creates `.guild/` in your project:
+There is nothing to set up by hand. On your first check-in the guild asks which backend holds the board and creates `.guild/` in your project. On the local backend it looks like this:
 
 ```
 .guild/
-├── config.yaml       # committed: version, backend (local)
+├── config.yaml       # committed: version, backend (local, kumiai or linear); on Linear this is the only file
 ├── guild.db          # gitignored: THE BOARD
 └── dashboard.html    # gitignored: regenerated by guild:dashboard
 ```
 
-`guild.db` is not disposable: the `event` rows written by triggers are the only record.
+On the local backend `guild.db` is not disposable: the `event` rows written by triggers are the only record. On Linear the board is Linear itself and there is no `guild.db`.
 Open a Claude Code session in your project and say **check in**.
 
 ### Working the guild
@@ -153,10 +157,10 @@ To leave it running while you are away, say **work a shift**. To only read the s
 | `guild:new-goal` | Adds a goal, project or requirement with you | "new goal", "I want to build" |
 | `guild:brief` | What you must decide, what is building, what failed. Read-only | "guild status", "where are we" |
 | `guild:dashboard` | The board as one offline page | "show the dashboard" |
-| `guild:validate` | Runs the rules in `docs/expectations.md` against the board | "validate the guild" |
+| `guild:validate` | Runs the rules in `docs/expectations.md` (local, Kumiai) or `docs/expectations-linear.md` (Linear) against the board | "validate the guild" |
 | `guild:comprehensive-review` | Review a set of changes before a pull request | "review my changes" |
 | `guild:verify-and-fix` | Diagnose an error, then a test-driven fix | "debug this" |
-| `guild:release` | Stamp the changelog and tag. Does not push | "cut a release" |
+| `guild:release` | Stamp the changelog and tag. Does not push. Local and Kumiai only | "cut a release" |
 
 ### Agents
 

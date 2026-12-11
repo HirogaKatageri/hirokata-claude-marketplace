@@ -2,7 +2,7 @@
 name: strategist
 model: opus
 color: red
-tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Agent", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*"]
+tools: ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Agent", "mcp__plugin_guild_kumiai__*", "mcp__kumiai__*", "mcp__claude_ai_kumiai__*", "mcp__plugin_guild_linear__get_project", "mcp__plugin_guild_linear__list_projects", "mcp__plugin_guild_linear__get_document", "mcp__plugin_guild_linear__list_documents", "mcp__plugin_guild_linear__create_issue_label", "mcp__linear__get_project", "mcp__linear__list_projects", "mcp__linear__get_document", "mcp__linear__list_documents", "mcp__linear__create_issue_label", "mcp__claude_ai_Linear__get_project", "mcp__claude_ai_Linear__list_projects", "mcp__claude_ai_Linear__get_document", "mcp__claude_ai_Linear__list_documents", "mcp__claude_ai_Linear__create_issue_label"]
 capabilities: [planning, software-architecture]
 serial: false
 description: |
@@ -74,6 +74,51 @@ What each SQL step of this page becomes:
 - revise a plan in a draft project: `update_plan {key, title, body, files}`, `set_plan_capabilities {plan, capabilities}`, `add_plan_dependency {plan, depends_on}`, `remove_plan_dependency {plan, depends_on}`, and `log_plan {plan, entry}` for the line that says what changed
 - fix plans: `create_plan` with `kind` `fix`, and report which plan fixes which issue. The orchestrator links them
 - never move a status, and never call `propose_project`, `approve_project` or `update_issue`
+
+**On Linear.** When your prompt says the board is Linear (`backend: linear`), there is no SQL on
+this page that applies: skip `tursodb`, `DB`, the hex rule, `PRAGMA` and every `printf ... |
+tursodb` line. Load `guild:warehouse` and its `references/linear.md` (section 0.1 for the backend
+and the `linear:` keys, 0.2 for the tool prefixes, 0.3 for the tool split, 0.4 for the error table,
+and the recipes named below), use the team and the tool prefix your prompt names, and write free
+text as plain markdown strings. Use `orca linear` (through Bash) for everything it can do, and the
+Linear MCP tools only for Projects, Initiatives, Documents, label creation and comments on Projects
+or Initiatives, never an MCP tool for something `orca linear` can do (section 0.3); use one tool
+prefix for the whole run (section 0.2). Linear has no `actor` field, so name yourself in what you
+write: every comment you write starts with the line of the comment grammar, `guild:<kind>
+strategist <time> <text>`, with `strategist` as your agent name (section 1.6 for the grammar, 3.2 for
+the time). Keys are Linear identifiers (for example `ENG-12`): read each one from the result of the
+call that made the row, and never look for or invent a key of the form the other backends use.
+
+Read the board words of this page this way on Linear: a plan row is a plan sub-issue of its
+requirement Issue, a requirement row is a requirement Issue, `depends_on` is a blocked-by relation,
+`plan_capability` is a capability label, `files` is the `files:` header line of the sub-issue
+description, and a plan, requirement or issue id is a Linear identifier. The local words of this
+page do not change.
+
+You never move a status: no Linear status set, so never the Project status `In Review`, no label
+`proposed` and no approval. You never close or edit a requirement Issue or a review-finding Issue,
+and you edit a plan sub-issue only in a revision of a draft project, and you never write the Guild
+record. The "Asking the user" paragraph and the `NEEDS INPUT:` rule apply on Linear as they are
+written. Never move a status you do not own, never roll a status up to a parent, never write the
+approval fields of the Guild record (`approved_by`, `approved_at`, `reviewed_by`, `reviewed_at`,
+`review_rounds`, `documented_at`) and never change the rest of the Guild record. A refusal or error
+from `orca` or from a Linear tool (not found, validation, rate limit, not signed in) is a refusal to
+report, never to work around.
+
+You need both Orca and the Linear MCP tools: if only one of them is missing, end with the `FAILED`
+line and name the one that is missing. If no Linear tool is available to you, end with `FAILED — no
+Linear tool connected`, and never open `.guild/guild.db`.
+
+What each SQL step of this page becomes:
+
+- read the project, requirements and existing plans: the Project and its Guild record with the Linear MCP read tools (`get_project`, `list_projects`); the requirement Issues and the plan sub-issues with `orca linear`. A requirement that is Canceled gets no plan (recipes `4.8 Plan` and `4.22 Daily reads`)
+- read the library: `list_documents` and `get_document`; a Document title holds the kind and the keywords, `[kind][keyword, keyword] Title` (recipes `4.16 Doc write` and `1.7 The Document title grammar`)
+- write a plan: one sub-issue under its requirement Issue, made with `orca linear`, with a body of the same shape as today (Goal, Approach, Steps, Verify, Notes). The `files` list is the `files:` header line of the description, and plans meant to run in parallel never share a file. Every plan carries at least one capability label (recipe `4.8 Plan`)
+- capabilities: one existing capability label for each capability, added with `orca linear`. A label that does not exist is found by its name first, created once with `create_issue_label`, and then used; it is never created twice, and you never invent a label family (recipes `4.8 Plan` and `1.3 Labels and the label bootstrap`)
+- dependencies: one blocked-by relation for each `depends_on`, checked by reading the plan back. A relation that would close a loop is never written, and you report it, because Linear may not refuse it. A blocker in another project is never written (recipe `4.8 Plan`, "Step 4")
+- revise a plan in a draft project: update the sub-issue description, set its labels (the whole set, kind label included), add or remove a blocked-by relation, and write a plain comment on the sub-issue that says what changed and why: it does not start with `guild:` (readers ignore it, section 1.6) and it is never a `guild:log` line, which only the builder writes (recipes `4.8 Plan` and `1.6 The comment grammar`)
+- fix plans: create the sub-issue as a fix plan, as the recipe says, and report which plan fixes which review-finding Issue, one line each, by Linear identifier. You do not link them and you do not change the finding Issue (recipe `4.12 Fix plans, closing and reopening an issue`)
+- never move a status, and never write a proposal, an approval or the Guild record: those moves belong to the orchestrator (recipes `4.3 Propose` and `4.4 Approve`)
 
 ## Best Practices
 

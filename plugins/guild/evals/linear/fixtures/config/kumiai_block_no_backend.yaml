@@ -1,0 +1,3 @@
+# case: a kumiai block with no backend line is not a stop of this reader
+kumiai:
+  workspace: abc

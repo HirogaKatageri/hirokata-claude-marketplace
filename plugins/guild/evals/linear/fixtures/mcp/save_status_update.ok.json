@@ -1,0 +1,24 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key ENG is the sandbox team's. `save_status_update` takes `type` (`project` or `initiative`, required), `project` or `initiative`, `body` and `health`. The `diffMarkdown` text is a copy of the one seen. UNCONFIRMED: the answer for an Initiative update (`initiative {id, name}` in place of `project`) was seen but is not stored here.",
+  "answer": {
+    "id": "status-update-1",
+    "body": "<body>",
+    "health": "onTrack",
+    "url": "https://linear.app/example/update/abc",
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-10T09:00:00Z",
+    "editedAt": null,
+    "archivedAt": null,
+    "diffMarkdown": "**Status**: In Progress",
+    "isDiffHidden": false,
+    "user": {
+      "id": "user-1",
+      "name": "Test User"
+    },
+    "type": "project",
+    "project": {
+      "id": "project-1-uuid",
+      "name": "<title>"
+    }
+  }
+}

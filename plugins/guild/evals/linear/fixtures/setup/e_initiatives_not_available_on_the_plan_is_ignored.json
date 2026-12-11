@@ -1,0 +1,69 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys); an initiatives answer of any kind is ignored (linear.md 0.6, step e)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "ENG",
+            "name": "Team ENG"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "ENG",
+                "name": "Team ENG"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": false,
+      "error": "Initiatives are not available on your plan"
+    },
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done",
+      "Canceled"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled",
+      "In Review"
+    ],
+    "project_labels": [
+      "proposed"
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": "pass team ENG; prefix plugin_guild_linear; not proven: initiatives (only a create proves them)"
+  }
+}

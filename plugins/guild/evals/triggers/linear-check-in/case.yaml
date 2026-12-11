@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: linear-check-in
+description: >
+  A check-in request on a board that lives in Linear (backend: linear, team ENG). The check-in
+  skill must still fire, and the session must not reach Linear or orca on its own: only the
+  Skill, Read, Glob and Grep tools are allowed. Model driven and paid: run it only with the
+  owner's permission.
+tags: [trigger]
+plugins: ["../../.."]
+runs: 3
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 4
+  allowed_tools: [Skill, Read, Glob, Grep]
+  prompt: "check in on the guild board, it is on Linear now"
+graders:
+  - name: fires-check-in
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(guild:)?check-in"'
+  # The two graders below are a second guard: allowed_tools already keeps these tools out. Whether
+  # `tool` takes a pattern is unconfirmed until the first paid run.
+  - name: no-linear-mcp-tool
+    type: tool_used
+    tool: "mcp__linear.*"
+    min: 0
+    max: 0
+    arm: both
+  - name: no-orca-linear-command
+    type: tool_used
+    tool: Bash
+    input_match: 'orca\s+linear'
+    min: 0
+    max: 0
+    arm: both

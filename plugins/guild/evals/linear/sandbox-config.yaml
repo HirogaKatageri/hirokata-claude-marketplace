@@ -1,0 +1,34 @@
+# SANDBOX ONLY. This is the config of the one real Linear run (sandbox-setup.md).
+# Never copy it to .guild/config.yaml. The config of this repository is never changed by the run.
+# Every key is a key of the linear: block of references/linear.md section 0.1, with its default,
+# except sandbox_capabilities. That key is read only by sandbox-setup.md: the config reader
+# ignores it, because it ignores every key it does not know.
+# `team: ENG` is a made-up example key. For a real run, copy this file to a place outside the repository, put your
+# own team key in the copy, and set GUILD_SANDBOX_CONFIG to the copy (sandbox-setup.md, step 2). Never commit the copy.
+backend: linear
+linear:
+  team: ENG
+  status_todo: Todo
+  status_in_progress: In Progress
+  status_done: Done
+  status_canceled: Canceled
+  status_project_in_review: In Review
+  label_review_finding: review-finding
+  label_capability_prefix: capability-
+  label_kind_build: kind-build
+  label_kind_fix: kind-fix
+  label_source_review: source-review
+  label_source_execution: source-execution
+  label_source_requirement: source-requirement
+  label_source_discovered: source-discovered
+  label_source_user: source-user
+  label_severity_critical: severity-critical
+  label_severity_major: severity-major
+  label_severity_minor: severity-minor
+  label_severity_nit: severity-nit
+  label_project_proposed: proposed
+  label_goal_standing: goal-standing
+  label_goal_cancelled: goal-cancelled
+  sandbox_initiative: guild-linear-sandbox
+  sandbox_project: guild-linear-sandbox
+  sandbox_capabilities: implement, rust, svelte, sveltekit, test-authoring

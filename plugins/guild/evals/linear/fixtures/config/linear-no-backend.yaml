@@ -1,0 +1,3 @@
+# case: a linear: block and no backend: line, so the reader asks which backend (never local)
+linear:
+  team: ENG

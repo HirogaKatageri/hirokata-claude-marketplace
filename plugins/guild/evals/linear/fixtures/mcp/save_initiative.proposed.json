@@ -1,0 +1,31 @@
+{
+  "_shape_source": "Shape SEEN from real answers of the second sandbox run (2026-12-10, 23:10 UTC, open-facts.md); the ids, urls and values are fake. `save_initiative {id, status}` was written with Proposed, Active, Completed, Canceled and back to Planned (all five words of the enum), and no write was refused. The answer holds the new `status` word, and nothing else changed. UNCONFIRMED: the values of `priority` and `health` and the other fields of another workspace.",
+  "answer": {
+    "id": "I-1",
+    "uuid": "init-1-uuid",
+    "name": "<title>",
+    "summary": null,
+    "description": "<body>",
+    "url": "https://linear.app/example/initiative/title-abc",
+    "color": null,
+    "icon": null,
+    "status": "Proposed",
+    "priority": {
+      "value": 0,
+      "name": "No priority"
+    },
+    "targetDate": null,
+    "health": null,
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-10T09:00:00Z",
+    "owner": null,
+    "creator": {
+      "id": "user-1",
+      "name": "Test User"
+    },
+    "leadTeam": null,
+    "parentInitiatives": [],
+    "labels": [],
+    "resources": []
+  }
+}

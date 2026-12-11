@@ -1,0 +1,5 @@
+# case: no space after the colon
+backend:linear
+linear:
+  team:ENG
+  status_todo:"To Do"

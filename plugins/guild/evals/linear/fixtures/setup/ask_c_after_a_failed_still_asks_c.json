@@ -1,0 +1,15 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": false
+    }
+  },
+  "expect": {
+    "exit": 3,
+    "stdout": "ask c"
+  }
+}

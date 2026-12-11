@@ -1,0 +1,67 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "ENG",
+            "name": "Team ENG"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "ENG",
+                "name": "Team ENG"
+              },
+              {
+                "key": "ABC",
+                "name": "Team ABC"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled",
+      "In Review"
+    ],
+    "project_labels": [
+      "proposed"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop f Team \"ENG\" has no status \"Canceled\" that the guild needs."
+  }
+}

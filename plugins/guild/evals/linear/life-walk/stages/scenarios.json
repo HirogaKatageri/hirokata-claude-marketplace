@@ -1,0 +1,437 @@
+{
+ "_note": "Scenarios of the life walk: start from the board at the end of a stage of the walk (`from`), apply the edits (same edit keys as walk.json), run the script with `now`. The test file says what each one must show.",
+ "scenarios": {
+  "plan-cancelled-with-reason": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "ENG-4 is cancelled with a reason comment; ENG-3 stays live. Nothing rolls up and the board is clean.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "one-plan-done-one-cancelled": {
+   "from": "05-plan-done",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "ENG-3 is done and ENG-4 is cancelled with a reason: a cancelled child counts as finished beside a done one, so the requirement closes.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "requirement-with-only-cancelled-plans": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "Both plans of ENG-1 are cancelled: the requirement has no live plan. It does not close (cancelled work never finishes a parent) and the board reports it as not fully written (C1.a).",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "requirement-cancelled-beside-a-done-one": {
+   "from": "06-requirement-closes",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "ENG-1 is done. ENG-2 and its plan ENG-5 are cancelled with reasons. The last live requirement is done, so the project is done.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-5",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-2",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "all-requirements-cancelled": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "Every requirement and plan is cancelled with a reason. The project is not done and its goal does not close.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-5",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-1",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-2",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "project-cancelled": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "The whole project is cancelled, top down, each row with a reason. Nothing moves and the goal does not close.",
+   "edits": [
+    {
+     "list": "projects",
+     "id": "P-ENG-1",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-5",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-1",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    },
+    {
+     "list": "issues",
+     "id": "ENG-2",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "cancelled-without-reason": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "The project, a requirement and its two plans are cancelled with no reason comment: each is a breach.",
+   "edits": [
+    {
+     "list": "projects",
+     "id": "P-ENG-1",
+     "set": {
+      "status": "Canceled"
+     }
+    },
+    {
+     "list": "issues",
+     "id": "ENG-1",
+     "set": {
+      "status": "Canceled"
+     }
+    },
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "Canceled"
+     }
+    },
+    {
+     "list": "issues",
+     "id": "ENG-4",
+     "set": {
+      "status": "Canceled"
+     }
+    }
+   ]
+  },
+  "cancelled-with-blank-reason": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "ENG-3 is cancelled and its cancelled comment has no text: a blank reason counts as none.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  "cancelled-parent-live-child": {
+   "from": "03-approved",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "The requirement ENG-1 is cancelled with a reason, but its plans are still live.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-1",
+     "set": {
+      "status": "Canceled"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T09:00:00.000Z",
+       "body": "guild:cancelled orchestrator 2026-12-10T09:00:00Z the owner dropped it"
+      }
+     ]
+    }
+   ]
+  },
+  "plan-claimed-before-approval": {
+   "from": "02-proposed",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "A plan is claimed (In Progress, claim comment) while the project is only proposed.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "In Progress"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T08:30:00.000Z",
+       "body": "guild:claim developer 2026-12-10T08:30:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  "plan-claimed-in-a-draft": {
+   "from": "01-draft",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "A plan is claimed while the project is still a draft.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "set": {
+      "status": "In Progress"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T08:30:00.000Z",
+       "body": "guild:claim developer 2026-12-10T08:30:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  "reviewer-is-a-builder": {
+   "from": "07-last-requirement-closes",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "The review is recorded with the reviewer `developer`, the name of the builder of ENG-3, ENG-4 and ENG-5: the reviewer built plans of the project, and `developer` is not the reviewer.",
+   "edits": [
+    {
+     "list": "projects",
+     "id": "P-ENG-1",
+     "record": {
+      "reviewed_by": "developer",
+      "reviewed_at": "2026-12-10T10:00:00Z",
+      "review_rounds": "1"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T10:00:00.000Z",
+       "body": "guild:reviewed orchestrator 2026-12-10T10:00:00Z developer round 1"
+      }
+     ]
+    }
+   ]
+  },
+  "reviewer-built-a-plan": {
+   "from": "07-last-requirement-closes",
+   "now": "2026-12-10T11:00:00Z",
+   "note": "The reviewer is named `reviewer` and also built ENG-3 (its claim says `reviewer`): the reviewer built a plan of the project they review.",
+   "edits": [
+    {
+     "list": "issues",
+     "id": "ENG-3",
+     "rewrite_comments": [
+      {
+       "find": "guild:claim developer",
+       "replace": "guild:claim reviewer"
+      }
+     ]
+    },
+    {
+     "list": "projects",
+     "id": "P-ENG-1",
+     "record": {
+      "reviewed_by": "reviewer",
+      "reviewed_at": "2026-12-10T10:00:00Z",
+      "review_rounds": "1"
+     },
+     "comments": [
+      {
+       "created_at": "2026-12-10T10:00:00.000Z",
+       "body": "guild:reviewed orchestrator 2026-12-10T10:00:00Z reviewer round 1"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

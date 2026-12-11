@@ -1,0 +1,27 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "ENG",
+            "name": "Team ENG"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {}
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop c The Linear MCP server is not signed in, or no Linear MCP tool is connected. Sign in with /mcp.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
+  }
+}

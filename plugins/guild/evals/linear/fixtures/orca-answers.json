@@ -1,0 +1,58 @@
+{
+  "_note": "Canned answers of the stub orca, by scenario and command (the command without `linear `). A scenario may extend another one. Every answer says where its shape came from in `_shape_source`; none is a recorded answer of a connected Linear. The real run of PROJ-020 aligns them.",
+  "scenarios": {
+    "ok": {
+      "answers": {
+        "team list": {"exit": 0, "stdout": {"ok": true, "result": {"teams": [{"key": "ENG", "name": "Engineering"}]}}, "_shape_source": "linear.md 0.6 step b: the teams are in result.teams (shape of the page; the list of a connected Linear was not seen)"},
+        "team states": {"exit": 0, "stdout": {"ok": true, "result": {"states": [{"name": "Backlog"}, {"name": "Todo"}, {"name": "In Progress"}, {"name": "Done"}, {"name": "Canceled"}]}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "team labels": {"exit": 0, "stdout": {"ok": true, "result": {"labels": [{"name": "kind-build"}, {"name": "kind-fix"}, {"name": "review-finding"}]}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "team members": {"exit": 0, "stdout": {"ok": true, "result": {"members": [{"name": "Test User"}]}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "project list": {"exit": 0, "stdout": {"ok": true, "result": {"projects": []}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "issue": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "list-issues": {"exit": 0, "stdout": {"ok": true, "result": {"issues": [], "truncated": false, "nextCursor": null}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "search": {"exit": 0, "stdout": {"ok": true, "result": {"issues": []}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "comment add": {"exit": 0, "stdout": {"ok": true, "result": {"comment": {"id": "comment-1", "createdAt": "2026-12-10T09:00:00Z"}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "status set": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "save-issue": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "relation add": {"exit": 0, "stdout": {"ok": true, "result": {"relation": {"type": "blocked-by"}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "relation remove": {"exit": 0, "stdout": {"ok": true, "result": {"relation": {"type": "blocked-by"}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "label add": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "label remove": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "label set": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."},
+        "create": {"exit": 0, "stdout": {"ok": true, "result": {"issue": {"identifier": "ENG-101", "title": "<title>", "state": {"name": "Todo"}, "labels": [], "parent": null, "comments": [], "relations": []}}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."}
+      }
+    },
+    "no-linear": {
+      "extends": "ok",
+      "_note": "Orca is installed and has no Linear connected: the team list answers ok with no team (SEEN, 0.4); every other command is refused as not connected.",
+      "answers": {
+        "team list": {"exit": 0, "stdout": {"ok": true, "result": {"teams": []}}, "_shape_source": "Shape SEEN from a real Orca on 2026-12-10 (reads only, no Linear connected): linear.md 0.4: `orca linear team list` answered ok true and an empty teams list"},
+        "team states": {"exit": 1, "stdout": {"ok": false, "error": {"code": "linear_not_connected", "message": "Linear is not signed in on this computer."}}, "_shape_source": "Shape SEEN from a real Orca on 2026-12-10 (reads only, no Linear connected): linear.md 0.4 (error object with code and message, exit 1)"},
+        "team labels": {"exit": 1, "stdout": {"ok": false, "error": {"code": "linear_not_connected", "message": "Linear is not signed in on this computer."}}, "_shape_source": "Shape SEEN from a real Orca on 2026-12-10 (reads only, no Linear connected): linear.md 0.4 (error object with code and message, exit 1)"},
+        "issue": {"exit": 1, "stdout": {"ok": false, "error": {"code": "linear_not_connected", "message": "Linear is not signed in on this computer."}}, "_shape_source": "Shape SEEN from a real Orca on 2026-12-10 (reads only, no Linear connected): linear.md 0.4 (error object with code and message, exit 1)"},
+        "list-issues": {"exit": 1, "stdout": {"ok": false, "error": {"code": "linear_not_connected", "message": "Linear is not signed in on this computer."}}, "_shape_source": "Shape SEEN from a real Orca on 2026-12-10 (reads only, no Linear connected): linear.md 0.4 (error object with code and message, exit 1)"}
+      }
+    },
+    "team-missing": {
+      "extends": "ok",
+      "_note": "The team list works and lacks the key ENG.",
+      "answers": {
+        "team list": {"exit": 0, "stdout": {"ok": true, "result": {"teams": [{"key": "ZZZ", "name": "Other"}]}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."}
+      }
+    },
+    "missing-status": {
+      "extends": "ok",
+      "_note": "The team lacks the status Canceled.",
+      "answers": {
+        "team states": {"exit": 0, "stdout": {"ok": true, "result": {"states": [{"name": "Backlog"}, {"name": "Todo"}, {"name": "In Progress"}, {"name": "Done"}]}}, "_shape_source": "Hand-made from the `Returns:` lines of linear.md recipes; UNCONFIRMED until the real run (PROJ-020). Orca had no Linear connected when written."}
+      }
+    },
+    "not-found": {
+      "extends": "ok",
+      "_note": "Every issue read says not found.",
+      "answers": {
+        "issue": {"exit": 1, "stdout": {"ok": false, "error": {"code": "linear_issue_not_found", "message": "No issue matched."}}, "_shape_source": "Hand-made: the code for a missing issue is UNCONFIRMED (linear.md 0.4); only the ok false error object with code and message and exit 1 was seen"}
+      }
+    }
+  }
+}

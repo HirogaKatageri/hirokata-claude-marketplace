@@ -1,0 +1,4 @@
+# case: backend linear, an empty team value
+backend: linear
+linear:
+  team:

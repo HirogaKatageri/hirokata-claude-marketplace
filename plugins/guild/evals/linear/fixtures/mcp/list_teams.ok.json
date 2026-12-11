@@ -1,0 +1,19 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key ENG is the sandbox team's. The field names were read; the values of `visibility`, `icon` and the time format are UNCONFIRMED (a plain placeholder). `list_teams` has no `team` filter and its `query` matches the team NAME, not the key.",
+  "answer": {
+    "teams": [
+      {
+        "id": "team-eng-uuid",
+        "key": "ENG",
+        "parentId": null,
+        "displayName": "Engineering",
+        "icon": null,
+        "name": "Engineering",
+        "visibility": null,
+        "createdAt": "2026-12-10T09:00:00Z",
+        "updatedAt": "2026-12-10T09:00:00Z"
+      }
+    ],
+    "hasNextPage": false
+  }
+}

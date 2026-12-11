@@ -1,0 +1,4 @@
+# case: a good Linear config, team ENG
+backend: linear
+linear:
+  team: ENG

@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: linear-brief
+description: >
+  A status question on a board that lives in Linear (backend: linear, team ENG). The brief skill
+  must fire, the check-in skill must not, and the session must not reach Linear or orca on its
+  own. Model driven and paid: run it only with the owner's permission.
+tags: [trigger]
+plugins: ["../../.."]
+runs: 3
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 4
+  allowed_tools: [Skill, Read, Glob, Grep]
+  prompt: "where are we on the guild board? it is on Linear now. just tell me the status, don't start anything"
+graders:
+  - name: fires-brief
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(guild:)?brief"'
+  - name: not-check-in
+    type: tool_used
+    tool: Skill
+    input_match: "check-in"
+    min: 0
+    max: 0
+    arm: both
+  # The two graders below are a second guard: allowed_tools already keeps these tools out. Whether
+  # `tool` takes a pattern is unconfirmed until the first paid run.
+  - name: no-linear-mcp-tool
+    type: tool_used
+    tool: "mcp__linear.*"
+    min: 0
+    max: 0
+    arm: both
+  - name: no-orca-linear-command
+    type: tool_used
+    tool: Bash
+    input_match: 'orca\s+linear'
+    min: 0
+    max: 0
+    arm: both

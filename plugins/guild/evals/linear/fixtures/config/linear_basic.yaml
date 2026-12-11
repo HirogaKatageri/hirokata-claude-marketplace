@@ -1,0 +1,4 @@
+# case: backend linear with a team, every other key absent
+backend: linear
+linear:
+  team: ENG

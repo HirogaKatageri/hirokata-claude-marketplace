@@ -1,0 +1,198 @@
+#!/usr/bin/env -S python3 -I
+"""A stub `orca` for the Linear tests. It calls nothing: no network, no Linear, no real Orca.
+
+What it does
+    1. It checks every `orca linear ...` call against `orca-linear-commands.json`, the table captured
+       from `orca agent-context --json`. A command that is not in the table, a flag that the command does
+       not take, a value flag with no value, too many positional arguments, a positional argument after a
+       flag, a repeated flag that is not repeatable, a missing required flag or a missing one of a
+       one-of group: exit 2 and one line on standard error that says which. A test that passes only
+       because the stub is too lenient is a defect, so the stub is strict.
+    2. It appends the call as one JSON line, `{"argv": [...], "stdin": <text or null>, "valid": <bool>}`,
+       to the file named by ORCA_STUB_LOG (argv in order, without the program name).
+    3. It prints the canned answer of `orca-answers.json` for the scenario named by ORCA_STUB_SCENARIO
+       (default `ok`). A command with no canned answer in the scenario or in the scenario it extends: exit 2.
+
+Modes
+    ORCA_STUB_FAIL_FIRST_CREATE=1   the first `orca linear create` call adds its row to the state file
+                                    (ORCA_STUB_STATE, default: the log path plus `.state`) and then
+                                    answers with a timeout-like failure (exit 1, no JSON). The row is
+                                    there, so a lookup (`list-issues --parent-id` or `--project`) finds it.
+                                    Every later create works and adds its row.
+
+Outside `orca linear`, only `orca --version` is answered (the version of the capture). Anything else
+is exit 2. Only the Python standard library is used.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+VERSION = "1.4.267"
+
+
+def load(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def refuse(message):
+    sys.stderr.write("orca stub: " + message + "\n")
+    return 2
+
+
+def log_call(argv, stdin_text, valid):
+    path = os.environ.get("ORCA_STUB_LOG")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"argv": argv, "stdin": stdin_text, "valid": valid}) + "\n")
+
+
+def find_command(words, table):
+    by_name = {c["command"]: c for c in table["commands"]}
+    for size in (3, 2, 1):
+        name = " ".join(words[:size])
+        if size <= len(words) and name in by_name and words[0] == "linear":
+            return by_name[name], size
+    return None, 0
+
+
+def validate(argv, table):
+    """Return (command, error). `argv` starts with `linear`."""
+    command, size = find_command(argv, table)
+    if command is None:
+        return None, "unknown command: orca " + " ".join(argv[:3])
+    known = set(command["flags"]) | set(table["global_flags"])
+    seen = {}
+    positionals = 0
+    after_flag = False
+    index = size
+    rest = argv
+    while index < len(rest):
+        token = rest[index]
+        if token.startswith("--"):
+            name, equals, value = token[2:].partition("=")
+            if name == "help":
+                return command, "`--help` of a Linear command is broken (it prints the global help); use orca agent-context --json"
+            if name not in known:
+                return command, "unknown flag --%s for `orca %s`" % (name, command["command"])
+            if name in seen and name not in command["repeatable_flags"]:
+                return command, "flag --%s given twice for `orca %s`" % (name, command["command"])
+            seen[name] = seen.get(name, 0) + 1
+            after_flag = True
+            if name in command["value_flags"] and not equals:
+                index += 1
+                if index >= len(rest):
+                    return command, "flag --%s needs a value" % name
+            elif name not in command["value_flags"] and equals:
+                return command, "flag --%s takes no value" % name
+        else:
+            positionals += 1
+            if after_flag:
+                return command, "positional argument %r after a flag: the usage puts it first (%s)" % (token, command["usage"])
+            declared = command["positional"]
+            if positionals > len(declared) and not (declared and declared[-1].get("repeatable")):
+                return command, "too many positional arguments for `orca %s`: %s" % (command["command"], command["usage"])
+        index += 1
+    required = [p for p in command["positional"] if p["required"]]
+    if positionals < len(required):
+        return command, "missing positional argument <%s> for `orca %s`" % (required[0]["name"], command["command"])
+    for name in command["required_flags"]:
+        if name not in seen:
+            return command, "missing required flag --%s for `orca %s`" % (name, command["command"])
+    for group in command["one_of_groups"]:
+        if not any(name in seen for name in group):
+            return command, "one of %s is required for `orca %s`" % (", ".join("--" + n for n in group), command["command"])
+    return command, None
+
+
+def flag_value(argv, name):
+    for position, token in enumerate(argv):
+        if token == "--" + name and position + 1 < len(argv):
+            return argv[position + 1]
+        if token.startswith("--" + name + "="):
+            return token.split("=", 1)[1]
+    return None
+
+
+def state_path():
+    return os.environ.get("ORCA_STUB_STATE") or ((os.environ.get("ORCA_STUB_LOG") or "orca-stub") + ".state")
+
+
+def read_state():
+    try:
+        with open(state_path(), encoding="utf-8") as handle:
+            return json.load(handle)
+    except FileNotFoundError:
+        return {"created": [], "failed_first_create": False}
+
+
+def write_state(state):
+    with open(state_path(), "w", encoding="utf-8") as handle:
+        json.dump(state, handle)
+
+
+def answer_for(scenario_name, key, answers):
+    scenarios = answers["scenarios"]
+    name = scenario_name
+    while name:
+        scenario = scenarios.get(name)
+        if scenario is None:
+            return None, "unknown scenario %r (known: %s)" % (scenario_name, ", ".join(sorted(scenarios)))
+        if key in scenario.get("answers", {}):
+            return scenario["answers"][key], None
+        name = scenario.get("extends")
+    return None, "no canned answer for `orca %s` in scenario %r" % (key, scenario_name)
+
+
+def main(argv):
+    if argv == ["--version"]:
+        print(VERSION)
+        return 0
+    if not argv or argv[0] != "linear":
+        log_call(argv, None, False)
+        return refuse("only `orca linear ...` and `orca --version` are known, got: orca " + " ".join(argv))
+    table = load("orca-linear-commands.json")
+    command, error = validate(argv, table)
+    stdin_text = None
+    if error is None and "-" in argv and "--body-file" in argv and not sys.stdin.isatty():
+        stdin_text = sys.stdin.read()
+    log_call(argv, stdin_text, error is None)
+    if error:
+        return refuse(error)
+    key = command["command"][len("linear "):]
+    scenario = os.environ.get("ORCA_STUB_SCENARIO", "ok")
+    answers = load("orca-answers.json")
+    if key == "create":
+        state = read_state()
+        row = {"identifier": "ENG-%d" % (900 + len(state["created"])),
+               "title": flag_value(argv, "title"), "parent": flag_value(argv, "parent"),
+               "project": flag_value(argv, "project"), "team": flag_value(argv, "team")}
+        state["created"].append(row)
+        fail = os.environ.get("ORCA_STUB_FAIL_FIRST_CREATE") == "1" and not state["failed_first_create"]
+        if fail:
+            state["failed_first_create"] = True
+        write_state(state)
+        if fail:
+            sys.stderr.write("orca: request timed out after 30000 ms\n")
+            return 1
+        print(json.dumps({"ok": True, "result": {"issue": row}}))
+        return 0
+    answer, problem = answer_for(scenario, key, answers)
+    if problem:
+        return refuse(problem)
+    if key == "list-issues":
+        result = json.loads(json.dumps(answer["stdout"]))
+        parent, project = flag_value(argv, "parent-id"), flag_value(argv, "project")
+        for row in read_state()["created"]:
+            if (parent is None or row["parent"] == parent) and (project is None or row["project"] == project):
+                result["result"]["issues"].append(row)
+        print(json.dumps(result))
+        return answer.get("exit", 0)
+    print(json.dumps(answer["stdout"]))
+    return answer.get("exit", 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

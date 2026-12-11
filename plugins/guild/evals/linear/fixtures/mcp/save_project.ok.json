@@ -1,0 +1,50 @@
+{
+  "_shape_source": "Shape SEEN from a real answer of the sandbox run on 2026-12-10 (open-facts.md); the ids, urls and values are fake and the team key ENG is the sandbox team's. `save_project` answers the Project with its `description` CUT at about 300 characters and the suffix `(truncated, use get_project for full description)`; read it back with `get_project`. The state is written as `state` and read as `status {id, name, type}`. UNCONFIRMED: the exact length of the cut (about 300 characters) and whether `list_projects` rows cut the description too.",
+  "answer": {
+    "id": "P-ENG-1",
+    "uuid": "project-1-uuid",
+    "icon": null,
+    "color": null,
+    "name": "<title>",
+    "summary": null,
+    "description": "<body> ... (truncated, use `get_project` for full description)",
+    "url": "https://linear.app/example/project/title-abc",
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-10T09:00:00Z",
+    "startedAt": null,
+    "completedAt": null,
+    "canceledAt": null,
+    "priority": {
+      "value": 3,
+      "name": "Medium"
+    },
+    "labels": [
+      "proposed"
+    ],
+    "initiatives": [
+      {
+        "id": "init-1-uuid",
+        "name": "<initiative>"
+      }
+    ],
+    "leadTeam": {
+      "id": "team-eng-uuid",
+      "name": "Engineering",
+      "key": "ENG"
+    },
+    "status": {
+      "id": "status-backlog",
+      "name": "Backlog",
+      "type": "backlog"
+    },
+    "teams": [
+      {
+        "id": "team-eng-uuid",
+        "name": "Engineering",
+        "key": "ENG"
+      }
+    ],
+    "resourceCount": 0,
+    "milestones": []
+  }
+}

@@ -46,3 +46,12 @@ value is in the parts people skip:
 
 For `technical` and `business` docs, start with what a reader needs before they can act.
 State each rule once, then give examples.
+
+## On Linear
+
+On a Linear board the kind and the keywords of a doc are the prefix of its title, `[kind][keyword, keyword] Title`, so choose them as carefully as the `kind` column above.
+
+- Read "the doc" as the Linear Document of the Project, and its tags as the keywords of its title. Reuse a keyword that exists before you make a new one.
+- A `decision` doc cites Linear identifiers (for example `ENG-12`) under Sources, in place of the PROJ, REQ and PLAN ids.
+- A link is a line in the text of the Document, so write beside it the note a reader needs.
+- The call recipe is in the "On Linear" paragraph of `agents/librarian.md`.

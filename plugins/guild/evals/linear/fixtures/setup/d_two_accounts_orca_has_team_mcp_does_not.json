@@ -1,0 +1,64 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": true,
+      "team_list": {
+        "ok": true,
+        "teams": [
+          {
+            "key": "ENG",
+            "name": "Team ENG"
+          },
+          {
+            "key": "ABC",
+            "name": "Team ABC"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "prefixes": {
+        "plugin_guild_linear": {
+          "team_list": {
+            "ok": true,
+            "teams": [
+              {
+                "key": "XYZ",
+                "name": "Team XYZ"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "initiatives": {
+      "ok": true
+    },
+    "team_states": [
+      "Backlog",
+      "Todo",
+      "In Progress",
+      "Done",
+      "Canceled"
+    ],
+    "project_statuses": [
+      "Backlog",
+      "Planned",
+      "In Progress",
+      "Completed",
+      "Canceled",
+      "In Review"
+    ],
+    "project_labels": [
+      "proposed"
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop d Team \"ENG\" is in the Orca team list but not in the Linear MCP team list, so Orca and the Linear MCP server may be signed in to different Linear accounts. Orca teams: ENG, ABC. Linear MCP teams by prefix: plugin_guild_linear: XYZ. Sign in to the same account in both.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
+  }
+}

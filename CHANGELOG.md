@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Guild Plugin v11.6.0 — the Linear backend (`backend: linear`).** The guild board can now be a
+  Linear team, kept in Linear itself, next to the local board and Kumiai. The guild works through
+  `orca linear` and the Linear MCP tools, reports a broken rule as a check instead of refusing it, and a
+  finished project waits for its owner as the Linear Project status `In Review`. **On local and Kumiai,
+  nothing to do** (the local schema stays at 14). On Linear you need Orca with Linear connected and the
+  Linear MCP server signed in. Only free tests and one real run in one team of a real workspace, on a
+  closed list of objects that the owner can remove, have been made; no real project has run on Linear
+  end to end. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md) and
+  [`plugins/guild/docs/migration-v11-6.md`](plugins/guild/docs/migration-v11-6.md).
 - **Guild Plugin v11.5.0 — Kumiai contract 4.2.0: a cancel closes the issues of the cancelled work
   (local board schema 14).** Cancelling a project, requirement or plan now closes its open and
   in-progress issues as `wontfix`, each with a `closed` event that says why. An issue is closed with a

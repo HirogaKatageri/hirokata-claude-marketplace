@@ -1,0 +1,43 @@
+{
+  "read_on": "2026-12-10",
+  "source": "Names only. They are the ones of the tool split table in references/linear.md section 0.3, and they were checked on 2026-12-10 against the real tool list read from the Linear MCP server (prefix mcp__linear__): see plugins/guild/evals/linear/fixtures/mcp-linear-tools.json, which also holds the real parameters. A unit test (evals/linear/test_linear_mcp_tool_tables.py) keeps the two tables on the same tool names. save_document, get_document, list_documents and get_user were not called by the run and are unconfirmed.",
+  "tools": [
+    "save_project",
+    "get_project",
+    "list_projects",
+    "save_initiative",
+    "get_initiative",
+    "list_initiatives",
+    "save_comment",
+    "list_comments",
+    "save_status_update",
+    "save_document",
+    "get_document",
+    "list_documents",
+    "create_issue_label",
+    "save_project_label",
+    "list_project_labels",
+    "list_teams",
+    "get_user"
+  ],
+  "orca_can_do": [
+    "save_issue",
+    "get_issue",
+    "list_issues",
+    "list_issue_statuses",
+    "list_issue_labels",
+    "list_users",
+    "create_issue",
+    "create_issue_relation",
+    "create_attachment",
+    "get_attachment"
+  ],
+  "owner_decision_pending": {
+    "get_user": "outside the owner's MCP list (linear.md 0.3); used by 4.20 to tell people apart"
+  },
+  "project_or_initiative_only": {
+    "save_comment": ["projectId", "initiativeId"],
+    "list_comments": ["projectId", "initiativeId"],
+    "save_status_update": ["projectId", "initiativeId", "project", "initiative"]
+  }
+}

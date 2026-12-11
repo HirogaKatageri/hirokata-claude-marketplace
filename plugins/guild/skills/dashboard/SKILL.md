@@ -7,6 +7,7 @@ description: >
   feed", or wants to see the guild's state as a page rather than as
   text. Queries the warehouse and writes the self-contained .guild/dashboard.html, then
   opens it — and can optionally publish it as a shareable Artifact link.
+  On `backend: linear` the rows come from Linear through the helper script, read-only.
 version: 7.0.0
 user-invocable: true
 ---
@@ -39,7 +40,11 @@ No guild board found. Run /guild:check-in to initialize and start your first wor
 
 If `.guild/config.yaml` says `backend: kumiai`, the board is the Kumiai server: use **Step 2 on
 Kumiai** below instead of `dashboard.sql`, and never open `.guild/guild.db`. Steps 3 and on are the
-same on both backends.
+same on all backends.
+
+If `.guild/config.yaml` says `backend: linear`, the board is Linear: use **Step 2 on Linear** below
+instead of `dashboard.sql`, and never open `.guild/guild.db`. The version checks that follow are for a
+local board. Steps 3 and on are the same on all backends.
 
 On a local board, read the version before anything else:
 
@@ -149,6 +154,82 @@ key, `for_review`, **last** (a list of `{id, goal, priority, waiting_since, pull
 reviewed_at, documented_at, sent_back_reason, sent_back_at, title}`, oldest first), and appends the
 field `for_review` (a number) as the last field of every `goals` row. Any other extra or missing key
 is a stop. A `pull_request_url` that is not an https address comes out as `""`.
+
+### Step 2 on Linear
+
+This subsection is only for `backend: linear`. On the local board and on Kumiai it is not read, and no
+call to Orca, to a Linear tool or to the helper script is made.
+
+Load `guild:warehouse` → `references/linear.md` (0.1 to 0.6, 1.8 and 4.22). Run the setup check of
+`guild:check-in` Step 1.1 on Linear in its read-only form (the script `linear-setup-check.py`,
+`linear.md` 0.6): it creates nothing, and when something is missing you print its message word for word
+and stop. Use one tool prefix for the whole run and the team of `.guild/config.yaml`, and call
+**read tools only** (`orca linear` list and read commands, and the Linear MCP get and list tools).
+Page every read to the end, cursor until there is none. First make the scratch directory new and empty.
+`cancelled.json` is optional, so a file left from an earlier run (or put there by someone else) would be
+read as if it were this run's:
+
+```bash
+rm -rf /tmp/guild-dash-linear && mkdir -m 700 /tmp/guild-dash-linear
+```
+
+Then save the answer of each call to one file of that directory (`/tmp/guild-dash-linear/<name>.json`, one
+file per name), as it came back:
+
+| file | what fills it |
+|---|---|
+| `initiatives` | `list_initiatives` (paged), and `get_initiative` for a kept Initiative whose row has no description (recipe 4.22) |
+| `projects` | `list_projects` for each kept Initiative, `get_project` where the row has no description, and `list_comments` for a project that may have been sent back (recipe 4.22) |
+| `issues` | `orca linear list-issues` for each kept Project, then `orca linear issue <PLAN> --comments --relations` for each plan that is not done or cancelled (recipe 4.22) |
+| `documents` | `list_documents` (paged), and `get_document` for each kept Document (recipe 4.22) |
+| `rows` | the one input document of `linear.md` 1.8, put together from the four files above. It is not a call |
+| `helper` | the output of the helper script on `rows`, with the command of recipe 4.22. This is `helper.json`, the one file the converter needs |
+| `cancelled` | one row `{id, reason, ts, actor}` for each row that `helper` lists as cancelled: the text, the time and the agent of its newest `cancelled` comment, by the direct read of recipe 4.22. Save it only when it was read |
+
+The files are saved with the `.json` ending. A call that fails, a page that is cut short, or a script
+that exits with an error stops the build and is reported: never save an empty file for it, because the
+page would show a board that lost a key. Then:
+
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/dashboard/scripts/dashboard-linear.py" /tmp/guild-dash-linear \
+  > /tmp/guild-data.json
+grep -c '<' /tmp/guild-data.json      # must be 0
+```
+
+The script prints the same keys, in the same order, as `dashboard.sql`, and escapes `<`, `>` and `&`
+itself. It exits non-zero and prints nothing when a file is not what its name says. Compare the key list
+with the one in `dashboard.sql` and stop on any difference. **One difference is allowed:** when
+`helper.json` lists a project that waits for human review (the Project status `In Review`,
+seen on 2026-12-10), the script
+appends exactly one key, `for_review`, **last**, and the field `for_review` (a number) as the last field
+of every `goals` row, as on Kumiai 4.1 or later. The rules of Step 3 for such a project apply on Linear
+too. Any other extra or missing key is a stop. A `pull_request_url` that is not an https address comes
+out as `""`.
+
+**Which Linear rows feed which view,** and what the page says where Linear cannot give the data. The
+script puts the plain words in existing text fields, so the page code does not change: print a note row
+as the text it is.
+
+| View | Fed by | Where Linear cannot give it |
+|---|---|---|
+| Goals | the script's goal rows and goal progress (`goals`, `goals_complete`, `projects`). With no Initiatives (the label fallback) the goals are the labelled goals | nothing is missing |
+| Projects | the script's project rows and project progress, with the stamps of the Guild record | a project whose record cannot be read keeps its status and shows "record unreadable" in `after_done` |
+| Requirements | the script's requirement progress | nothing is missing |
+| Plans | the script's plan rows, its blocked and stuck lists, and the cancelled items | the finished time is not given on Linear: every row says "not given on Linear" in `finished`, and the page prints those words |
+| Issues | the script's issue rows | an issue has no body and no fix reference on Linear: every row says "not given on Linear" in `body` and in `fix_ref`, and the page prints those words |
+| Library | the script's Documents, with the kind and keywords read from the title prefix of `linear.md` 1.7, and the projects reviewed but not documented | Linear counts the links of a Document but cannot list them: the one `links` row with `rel` `note` says so |
+| Activity | the script's recent changes (`activity`), which come from the Linear updated time and the move comments | the feed can be shorter than an event history: its last row, with `type` `note`, says so. Never show an empty feed as if nothing happened |
+
+A cancelled item shows its reason from its reason comment (`cancelled`). When the reason was not read,
+the row says "reason not read", and when there is no reason comment it says "no reason comment found".
+Projects keep the order of the script: the priority that the Guild record holds, then the created time.
+No text field of a project can carry a note about the order without changing its meaning, so this note is
+only in this skill text. The page does not print it.
+
+**Safety on Linear is the same as everywhere.** Linear identifiers, titles and addresses reach the page
+only through the JSON island and are rendered with `textContent`. No Linear address or identifier is
+put in an `href`, in an attribute, in the `<title>` or in the HTML source. The checks of Step 6 are
+unchanged and run on a Linear page too.
 
 ## Step 3 — write the page
 
@@ -305,5 +386,7 @@ Also confirm the page makes no network request: no `http://`, `https://`, `fetch
 - **Read the view, do not re-derive the rule.** Ready, stuck and waiting plans, proposed projects, progress
   and the standup counts each have exactly one definition, and it is a view. Recomputing one in
   JavaScript gives the guild two answers to one question.
+- **On Linear the same rules hold.** Read calls only, nothing written to Linear, and the rules
+  (ready, stuck, waiting, progress) are the helper script's: read the script, do not re-derive the rule.
 - **Do not narrate the numbers.** The page shows them. If the user wants a spoken summary, that
   is `guild:brief` — offer it rather than duplicating it here.

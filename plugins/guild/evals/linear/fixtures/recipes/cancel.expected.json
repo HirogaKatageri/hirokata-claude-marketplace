@@ -1,0 +1,15 @@
+{
+  "_source": "Written by hand on 2026-12-10 from the words and the fenced calls of references/linear.md (section 4.24). `sig` is the call with its placeholders as the recipe writes them, without --json, --write-id, --limit and --body-file; a comment carries the guild kind in brackets. `optional` marks a call the recipe makes only on one path (none). Where the recipe asks for a read it does not fence (the read back after a status write), it is not listed: the test does not guess prose.",
+  "_note": "At every level the reason comment comes first and the status second. The three levels (plan, project, goal) follow each other in the page; the replay runs them one after the other. The move comment after each status is prose only in the page.",
+  "recipe": "cancel",
+  "steps": [
+    {"sig": "orca linear comment add <PLAN> [cancelled]", "optional": false},
+    {"sig": "orca linear status set <PLAN> --to <status_canceled>", "optional": false},
+    {"sig": "mcp get_project {query}", "optional": false},
+    {"sig": "mcp save_comment {projectId,body} [cancelled]", "optional": false},
+    {"sig": "mcp save_project {id,state,labels}", "optional": false},
+    {"sig": "mcp save_comment {initiativeId,body} [cancelled]", "optional": false},
+    {"sig": "mcp save_initiative {id,description}", "optional": false},
+    {"sig": "orca linear issue <PLAN> --relations", "optional": false}
+  ]
+}

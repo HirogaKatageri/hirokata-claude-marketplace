@@ -1,0 +1,23 @@
+{
+  "source": "hand-made on 2026-12-10 from the answer keys of linear.md 0.6 (the table of keys)",
+  "answers": {
+    "config": {
+      "team": "ENG"
+    },
+    "orca": {
+      "found": true,
+      "version": "1.4.267",
+      "team_list": {
+        "ok": false,
+        "error": "linear_not_connected"
+      }
+    },
+    "mcp": {
+      "prefixes": {}
+    }
+  },
+  "expect": {
+    "exit": 1,
+    "stdout": "stop b Orca is installed but Linear is not connected: \"orca linear team list\" returned no team. Connect Linear in Orca. Orca version: 1.4.267. An Orca that is too old has no `orca linear`: update Orca.\nstop c The Linear MCP server is not signed in, or no Linear MCP tool is connected. Sign in with /mcp.\nskip d Skipped: the team check needs the team list of Orca and of the Linear MCP server, and a check before it failed.\nskip f Skipped: the status check needs the team, and the team was not confirmed."
+  }
+}
