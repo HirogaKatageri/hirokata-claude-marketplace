@@ -15,7 +15,7 @@
 - 11. rayon for CPU-bound work
 - Checklist
 
-Versions checked December 2026: tokio 1.54.1, tokio-util 0.7.20, futures 0.3.34,
+Versions checked December 2026: tokio 1.54.2, tokio-util 0.7.20, futures 0.3.34,
 rayon 1.12.0, arc-swap 1.9.5, dashmap 6.2.1. Check the project's `Cargo.lock` first and use
 what is already there.
 

@@ -31,19 +31,19 @@ else.
 | Tool | Latest checked | Notes |
 |---|---|---|
 | Rust | 1.100.1 (stable, November 2026) | Edition 2024 needs 1.85+. `std::hint::black_box` is stable since 1.66. |
-| `tokio` | 1.54.1 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
+| `tokio` | 1.54.2 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
 | `proptest` | 1.12.0 | |
 | `insta` / `cargo-insta` | 1.49.0 / 1.49.0 | `insta` MSRV 1.66. `json`, `yaml`, `redactions`, `filters` are opt-in features. |
 | `sqlx` | 0.9.1 | 0.9 needs Rust 1.94. `#[sqlx::test]` needs the `migrate` feature. |
-| `testcontainers` | 0.28.0 | |
-| `testcontainers-modules` | 0.15.0 | Depends on `testcontainers` **0.27**, not 0.28. Use its re-export (see `references/database-and-external.md`). |
+| `testcontainers` | 0.29.2 | Needs Rust 1.89+. |
+| `testcontainers-modules` | 0.16.0 | Depends on `testcontainers` 0.29.2 (0.15.0 depended on 0.27). Use its re-export (see `references/database-and-external.md`). |
 | `wiremock` | 0.6.5 | |
 | `mockall` | 0.15.0 | Only when the project already uses it. |
 | `criterion` | 0.8.2 | MSRV 1.86. `criterion::black_box` is deprecated since 0.6: use `std::hint::black_box`. Async-std support dropped in 0.8. |
 | `divan` | 0.1.21 | |
 | `dhat` | 0.3.3 | |
 | `cargo-nextest` | 0.9.152 | Does not run doc tests. |
-| `cargo-llvm-cov` | 0.9.3 | |
+| `cargo-llvm-cov` | 0.9.4 | |
 | `loom` | 0.7.3 | |
 | `flamegraph` (cargo-flamegraph) | 0.6.15 | |
 | `samply` | 0.13.1 | |
@@ -110,7 +110,7 @@ cargo bench --no-run                                       # benches still compi
 | Snapshot contains a UUID or `now()` | Redaction or `insta::with_settings!` filters |
 | `#[should_panic]` without `expected` | `#[should_panic(expected = "message part")]`, or better, return and check a `Result` error |
 | Fixed port like `127.0.0.1:8080` in tests | Bind to port `0` and read back the address |
-| Mixing `testcontainers` 0.28 with `testcontainers-modules` 0.15 | Import through `testcontainers_modules::testcontainers` |
+| Mixing a `testcontainers` version with a `testcontainers-modules` release built for another (0.15 uses 0.27, 0.16 uses 0.29) | Import through `testcontainers_modules::testcontainers` |
 | Coverage gate with a number pulled from the air | Measure today's coverage, gate on not going down |
 
 ## What to test for each kind of plan

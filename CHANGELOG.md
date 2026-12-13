@@ -106,6 +106,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — Svelte references follow Svelte 5.61.0 and `sv` 1.10.0 (checked
+  2026-12-13).** The Svelte pages state Svelte 5.61.0, `sv` 1.10.0 and `svelte-check` 4.8.0. They
+  teach `$state.eager(...)` inside effect teardowns, list `flushSync` called while Svelte is updating
+  as a pattern to avoid (Svelte 5.61 warns, Svelte 6 makes it a no-op; call it from an event handler
+  instead), and note that `sv add sveltekit-adapter` now uses adapter-cloudflare 10 and has no
+  `cfTarget` option. The Rust pages state tokio 1.54.2, testcontainers 0.29.2 and
+  testcontainers-modules 0.16.0 (their old version trap is gone). Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte references follow `sv` 1.9.0 (checked 2026-12-11).** The
   Svelte pages state `sv` 1.9.0 and list its new migrate task `const` (`{@const x = y}` becomes
   `{const x = $derived(y)}`), which the `{@const}` deprecation row now points to. Nothing else

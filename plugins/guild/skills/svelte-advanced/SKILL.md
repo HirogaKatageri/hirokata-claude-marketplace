@@ -209,9 +209,9 @@ With the flag, `await` is allowed at the top level of a component `<script>`, in
 - **Errors** in `await` go to the nearest `<svelte:boundary>`.
 - `settled()` (from `svelte`) resolves once state changes and the async work they cause have finished and the DOM is updated. `tick()` only waits for pending state changes to be applied.
 - `getAbortSignal()` (5.35+) aborts when the current derived or effect re-runs or is destroyed. Call it only while a derived or effect is running.
-- `$state.eager(value)` (5.41+) updates the UI right away even while related `await`s are pending. Use it sparingly, for instant user feedback such as `aria-current`.
-- With the flag on: `setContext` must run at init (not after an `await`), and `flushSync` cannot be called inside an effect.
-- `fork(fn)` (5.42) and `hydratable(key, fn)` (5.44) are low-level APIs for frameworks and library authors (SvelteKit uses them for preloading and remote functions). Do not reach for them in normal app code.
+- `$state.eager(value)` (5.41+) updates the UI right away even while related `await`s are pending. Use it sparingly, for instant user feedback such as `aria-current`. Since 5.61 it also reads the latest value inside an effect teardown, where a plain read gives the value from before the change that re-ran the effect: `$effect(() => { console.log(count); return () => console.log($state.eager(count)); })`.
+- With the flag on: `setContext` must run at init (not after an `await`), and `flushSync` is ignored (its callback still runs) in a derived, a fork, a teardown, a component or branch constructor, and a render effect (template updates, `$effect.pre`, an action's `update`). Dev mode warns `flush_sync_ignored` in those positions with or without the flag, and Svelte 6 will make `flushSync` a no-op there (5.61+). Move the call to an event handler or other imperative code. Ordinary `$effect` callbacks and `$effect.root` are exempt.
+- `fork(fn)` (5.42) and `hydratable(key, fn)` (5.44) are low-level APIs for frameworks and library authors (SvelteKit uses them for preloading and remote functions). Do not reach for them in normal app code. Since 5.61, `fork().commit()` rejects with `fork_timing` when called inside an effect or while state changes are pending, as `fork()` already did.
 
 ## Custom Elements (Web Components)
 

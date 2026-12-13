@@ -43,7 +43,7 @@ Latest checked (December 2026, from crates.io and static.rust-lang.org):
 | directories / dirs | 6.0.0 / 7.0.0 | Platform config and data directories |
 | toml | 1.2.3 | Config file parsing |
 | ctrlc | 3.5.4 | Ctrl-C handler for sync programs |
-| tokio | 1.54.1 | `tokio::signal` for async programs |
+| tokio | 1.54.2 | `tokio::signal` for async programs |
 | assert_cmd | 2.2.2 | `cargo_bin_cmd!` added in 2.1.0 |
 | predicates | 3.1.4 | Matchers for output |
 | assert_fs / tempfile | 1.1.4 / 3.27.0 | Temporary files and directories in tests |
