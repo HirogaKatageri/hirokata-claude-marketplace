@@ -135,7 +135,7 @@ async fn check(_: &Db, _: &Credentials) -> Result<u64, LoginError> {
 }
 ```
 
-Useful arguments (all confirmed in `tracing-attributes` 0.1.32):
+Useful arguments (all confirmed in `tracing-attributes` 0.1.31):
 
 | Argument | What it does |
 |---|---|
