@@ -17,7 +17,7 @@ How to choose crates, keep features minimal, find unused dependencies, and check
 
 The project's existing dependencies win. Do not add, remove, upgrade or swap a crate unless the plan asks. If the plan needs something new, follow section 1 and say in your report which crate you chose and why.
 
-Versions checked on crates.io (December 2026): `cargo-deny` 0.22.3, `cargo-audit` 0.23.0, `cargo-machete` 0.10.1, `cargo-shear` 1.14.1, `cargo-udeps` 0.1.61 (needs nightly), `cargo-vet` 0.10.3. Cargo's built-in `unused_dependencies` lint needs Rust 1.100+.
+Versions checked on crates.io (December 2026): `cargo-deny` 0.22.3, `cargo-audit` 0.23.0, `cargo-machete` 0.10.1, `cargo-shear` 1.14.1, `cargo-udeps` 0.1.61 (needs nightly), `cargo-vet` 0.10.5. Cargo's built-in `unused_dependencies` lint needs Rust 1.100+.
 
 ## 1. Before adding a crate
 

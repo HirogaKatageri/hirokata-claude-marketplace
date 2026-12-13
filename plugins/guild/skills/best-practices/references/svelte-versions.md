@@ -5,20 +5,20 @@ The one place for the versions the guild's Svelte guidance targets and for the e
 `guild:svelte-env-vars-check` and the `developer-svelte` agent point here. Change a version here
 and nowhere else.
 
-Last checked: 2026-12-11.
+Last checked: 2026-12-13.
 
 ## Supported versions
 
 | Package | Targeted | Latest checked | Notes |
 |---|---|---|---|
-| `svelte` | 5.57+ (5.60+ preferred) | 5.60.2 | Svelte 6 is not released: never use or invent Svelte 6 APIs |
+| `svelte` | 5.57+ (5.60+ preferred) | 5.61.0 | Svelte 6 is not released: never use or invent Svelte 6 APIs |
 | `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.5.2 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
 | `vite` | 8.0.12+ | 8.4.2 | |
 | `@sveltejs/vite-plugin-svelte` | 7+ | 7.3.3 | |
 | Node | 22.17+ | | Needed by SvelteKit 3 |
 | TypeScript | `^6.0.0 \|\| ^7.1.0` | | **TypeScript 7.0 is not supported**: stay on 6.x until 7.1 ships |
-| `sv` | | 1.9.0 | The official command-line tool. 1.9.0 adds `npx sv migrate const` |
-| `svelte-check` | | 4.7.9 | |
+| `sv` | | 1.10.0 | The official command-line tool. 1.9.0 added `npx sv migrate const`. 1.10.0 makes the `sveltekit-adapter` add-on use `@sveltejs/adapter-cloudflare` v10 and removes its `cfTarget` option |
+| `svelte-check` | | 4.8.0 | |
 
 ## Rules for every project
 

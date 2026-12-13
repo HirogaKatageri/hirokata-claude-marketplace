@@ -49,7 +49,7 @@ Latest checked (December 2026, from crates.io and the crate sources):
 | Crate | Version | Notes |
 |---|---|---|
 | Rust stable | 1.100.1 | Examples use edition 2024. |
-| `tracing` | 0.1.44 | Stable 0.1 line; `tracing-attributes` 0.1.31. |
+| `tracing` | 0.1.44 | Stable 0.1 line; `tracing-attributes` 0.1.32. |
 | `tracing-subscriber` | 0.3.23 | `env-filter` and `json` are opt-in features. |
 | `tracing-appender` | 0.2.5 | Optional: files and non-blocking writers. |
 | `opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp`, `opentelemetry-http` | 0.33.1 | Must all share one minor version. |

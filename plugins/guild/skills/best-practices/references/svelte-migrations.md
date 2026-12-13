@@ -234,6 +234,29 @@ sveltekit({
 })
 ```
 
+### `flushSync` in invalid positions (Svelte 5.61+)
+
+`flushSync` forces pending updates to apply. Svelte 5.61 warns (`flush_sync_ignored`, dev mode) when it is called while Svelte is updating, and Svelte 6 will make it a no-op there. The callback you pass still runs. With `experimental.async` the call is already ignored today. Positions that warn: a derived, a fork, a teardown, a component or branch constructor, and a render effect (template updates, `$effect.pre`, an action's `update`). Ordinary `$effect` callbacks and `$effect.root` are exempt.
+
+```svelte
+<script>
+  import { flushSync } from 'svelte';
+  let open = $state(false);
+  let panel;
+
+-  $effect.pre(() => {
+-    if (open) flushSync(); // render effect: warns, no-op in Svelte 6
+-  });
++  function toggle() {
++    open = !open;
++    flushSync(); // event handler: always allowed
++    panel.focus();
++  }
+</script>
+```
+
+If the code only needs the DOM after a state change, `await tick()` has no such restriction.
+
 ## 2. SvelteKit 2 → SvelteKit 3
 
 ### Configuration
@@ -419,7 +442,7 @@ Check these after upgrading — they change results without a compile error:
 
 ## Sources
 
-Checked 2026-12-04; `sv migrate const` added 2026-12-11.
+Checked 2026-12-04; `sv migrate const` added 2026-12-11; `flushSync` section added 2026-12-13.
 
 - [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md), [`{@attach}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/09-@attach.md), [`class`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/18-class.md), [context](https://github.com/sveltejs/svelte/blob/main/documentation/docs/06-runtime/02-context.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
 - [Migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).

@@ -318,7 +318,7 @@ if (!building) await initialiseDatabase();
 
 ## Adapters
 
-Configured in `vite.config.ts` through the `adapter` option of `sveltekit({...})` (see [Configuration](#configuration-viteconfigts)). Add one with `npx sv add sveltekit-adapter="adapter:node"`. All first-party adapters below require SvelteKit 3.
+Configured in `vite.config.ts` through the `adapter` option of `sveltekit({...})` (see [Configuration](#configuration-viteconfigts)). Add one with `npx sv add sveltekit-adapter="adapter:node"` (`sv` 1.10.0 removed the `cfTarget` option of `adapter:cloudflare`). All first-party adapters below require SvelteKit 3.
 
 | Adapter | Latest | Use when |
 |---------|--------|----------|

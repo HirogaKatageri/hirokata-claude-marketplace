@@ -48,7 +48,7 @@ export default defineConfig({
 
 In a SvelteKit 2 project, the adapter stays in `svelte.config.js` under `kit: { adapter }`.
 
-To add an adapter with the CLI: `npx sv add sveltekit-adapter="adapter:node"` (also `adapter:bun`, and others).
+To add an adapter with the CLI: `npx sv add sveltekit-adapter="adapter:node"` (also `adapter:bun`, and others). Since `sv` 1.10.0, `adapter:cloudflare` installs adapter-cloudflare 10 and the `cfTarget` option is gone (Workers only).
 
 All examples below show only the `adapter(...)` call. It goes in `sveltekit({ adapter: ... })`.
 

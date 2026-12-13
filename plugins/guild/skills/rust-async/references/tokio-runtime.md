@@ -12,7 +12,7 @@
 - 8. Fairness and long loops
 - Checklist
 
-Versions checked December 2026: tokio 1.54.1 (MSRV 1.85), Rust 1.100.1. Check the
+Versions checked December 2026: tokio 1.54.2 (MSRV 1.85), Rust 1.100.1. Check the
 project's `Cargo.lock` before using anything marked with a version below.
 
 ## 1. Cargo features

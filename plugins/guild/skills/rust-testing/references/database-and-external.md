@@ -11,7 +11,7 @@
 
 Tests for code that talks to a real database or to an HTTP service you do not own.
 
-Checked against `sqlx` 0.9.1, `testcontainers` 0.28.0, `testcontainers-modules` 0.15.0 and
+Checked against `sqlx` 0.9.1, `testcontainers` 0.29.2, `testcontainers-modules` 0.16.0 and
 `wiremock` 0.6.5 (December 2026). Use the versions in the project's `Cargo.lock`.
 
 ## Pick the right level
@@ -144,15 +144,15 @@ Use the same major Postgres version as production. Check the project's deploymen
 handle is dropped. Use it when `#[sqlx::test]` does not fit, or for services other than SQL
 databases.
 
-**Version trap:** `testcontainers-modules` 0.15.0 depends on `testcontainers` **0.27**, while
-the newest `testcontainers` is 0.28.0. Two versions in one build give "expected type X, found
-type X" errors. Do not add `testcontainers` separately; import it through the modules crate's
-re-export, `testcontainers_modules::testcontainers`. Check `Cargo.lock` for what the project
-has.
+**Version trap:** each `testcontainers-modules` release is built for one `testcontainers`
+version: 0.16.0 uses 0.29 (which needs Rust 1.89+), 0.15.0 uses 0.27. Two versions in one
+build give "expected type X, found type X" errors. Do not add `testcontainers` separately;
+import it through the modules crate's re-export, `testcontainers_modules::testcontainers`.
+Check `Cargo.lock` for what the project has.
 
 ```toml
 [dev-dependencies]
-testcontainers-modules = { version = "0.15", features = ["postgres"] }
+testcontainers-modules = { version = "0.16", features = ["postgres"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

@@ -15,7 +15,7 @@
 - Checklist
 
 How to add spans and events to Rust code so that a person reading logs or traces at 3 a.m.
-can tell what happened. Targets `tracing` 0.1.44 and `tracing-attributes` 0.1.31. Check
+can tell what happened. Targets `tracing` 0.1.44 and `tracing-attributes` 0.1.32. Check
 the project's `Cargo.lock` first; everything here has worked since `tracing` 0.1.37.
 
 ## Spans versus events
@@ -135,7 +135,7 @@ async fn check(_: &Db, _: &Credentials) -> Result<u64, LoginError> {
 }
 ```
 
-Useful arguments (all confirmed in `tracing-attributes` 0.1.31):
+Useful arguments (all confirmed in `tracing-attributes` 0.1.32):
 
 | Argument | What it does |
 |---|---|

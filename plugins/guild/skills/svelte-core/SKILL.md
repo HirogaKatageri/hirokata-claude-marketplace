@@ -147,10 +147,10 @@ Side effects that run after the DOM updates. Treat `$effect` as an escape hatch.
 
 - Runs in the browser only — never during SSR. So never wrap an effect body in `if (browser)`.
 - Tracks state read **synchronously** inside the function (including through function calls). Reads after an `await` or inside `setTimeout` are not tracked. Dependencies are whatever was read on the last run.
-- Re-runs when a dependency changes. The teardown runs before each re-run and on destroy.
+- Re-runs when a dependency changes. The teardown runs before each re-run and on destroy. While the teardown runs, the state change that caused the re-run is momentarily reverted, so a read in the teardown gives the value the effect last saw. To read the latest value there, use `$state.eager(value)` (5.61+): `return () => { console.log($state.eager(count)); }`.
 - `$effect.pre(...)` — runs before DOM updates. Replaces `beforeUpdate`.
 - `$effect.tracking()` — `true` inside an effect or the template, `false` during component setup.
-- `$effect.root(() => { ... })` — creates a non-tracked scope with no auto-cleanup; returns a function that destroys it.
+- `$effect.root(() => { ... })` — creates a non-tracked scope with no auto-cleanup; returns a function that destroys it. Since 5.61 a nested `$effect.root` created inside a block (`{#if}`, `{#each}`, `{#key}`, `{#await}`) is detached, not destroyed, when that block re-runs.
 - **Avoid updating state in effects.** Prefer the alternatives:
   - computing a value → `$derived` (or an overridable derived)
   - reacting to user input → an event handler or a function binding
@@ -400,7 +400,7 @@ Components only have creation and destruction. The helpers from `svelte`:
 - `onMount(fn)` — runs once after first render, client-only. A returned function runs on destroy (only when `fn` is synchronous).
 - `onDestroy(fn)` — runs when the component is destroyed (server and client).
 - `tick()` — returns a promise that resolves once pending state changes have applied to the DOM.
-- `flushSync(fn?)` — applies pending state changes synchronously.
+- `flushSync(fn?)` — applies pending state changes synchronously. Call it from an event handler or other imperative code (and in tests). Do not call it while Svelte is updating: in a derived, a fork, a teardown, a component or branch constructor, or a render effect (template updates, `$effect.pre`, an action's `update`). Since 5.61 dev mode warns `flush_sync_ignored` there, and in Svelte 6 the call will be a no-op (its callback still runs). Ordinary `$effect` callbacks and `$effect.root` are exempt.
 - `untrack(fn)` — read state without registering it as a dependency.
 - `beforeUpdate` / `afterUpdate` are deprecated and not available in runes components. Use `$effect.pre` / `$effect`.
 
