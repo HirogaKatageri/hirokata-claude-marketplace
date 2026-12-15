@@ -13,7 +13,7 @@
 Tools around the tests: a faster runner, coverage reports, checking concurrent code under
 every thread interleaving, and a note on `miri`.
 
-Checked against `cargo-nextest` 0.9.152, `cargo-llvm-cov` 0.9.3, `loom` 0.7.3 and Rust
+Checked against `cargo-nextest` 0.9.154, `cargo-llvm-cov` 0.9.3, `loom` 0.7.3 and Rust
 1.100.1 (December 2026). Use what the project's CI already installs, and match its versions.
 
 ## cargo-nextest
