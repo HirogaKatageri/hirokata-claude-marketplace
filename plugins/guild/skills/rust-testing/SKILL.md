@@ -42,7 +42,7 @@ else.
 | `criterion` | 0.8.2 | MSRV 1.86. `criterion::black_box` is deprecated since 0.6: use `std::hint::black_box`. Async-std support dropped in 0.8. |
 | `divan` | 0.1.21 | |
 | `dhat` | 0.3.3 | |
-| `cargo-nextest` | 0.9.152 | Does not run doc tests. |
+| `cargo-nextest` | 0.9.154 | Does not run doc tests. |
 | `cargo-llvm-cov` | 0.9.3 | |
 | `loom` | 0.7.3 | |
 | `flamegraph` (cargo-flamegraph) | 0.6.15 | |
