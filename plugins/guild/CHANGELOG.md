@@ -81,6 +81,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     [`sveltekit-adapter` add-on docs](https://github.com/sveltejs/cli/blob/sv%401.10.0/documentation/docs/30-add-ons/45-sveltekit-adapter.md),
     [`svelte-check@4.8.0`](https://github.com/sveltejs/language-tools/releases/tag/svelte-check%404.8.0),
     npm and static.rust-lang.org.
+- **Svelte and Rust references refreshed to the releases of 2026-12-14 (checked 2026-12-15).**
+  `best-practices/references/svelte-versions.md`, `svelte-deprecations.md` and
+  `svelte-build-deploy/references/adapters.md` now state SvelteKit 3.5.3 (3.5.2 before), Vite 8.4.3
+  (8.4.2) and adapter-cloudflare 10.0.1 (10.0.0). The `adapter-cloudflare` section of `adapters.md`
+  has a new bullet, "Dev platform proxy" (10.0.1+). Per the
+  [adapter-cloudflare 10.0.1 changelog](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.1)
+  and its pull requests [#17954](https://github.com/sveltejs/kit/pull/17954) and
+  [#18008](https://github.com/sveltejs/kit/pull/18008), the adapter does not start the platform proxy
+  in `vite dev` when `worker` is `false`, and starts a new proxy when the dev server restarts because
+  `cloudflare.config.ts` or the environment a declared secret is read from changed (for example an
+  edited `.env` file loaded by a Vite plugin). Before 10.0.1 the proxy was kept across restarts, so only
+  stopping and starting `vite dev` picked such a change up. The Rust pages now state `tracing` 0.1.45
+  (0.1.44 before), `tracing-subscriber` 0.3.24 (0.3.23), `cargo-nextest` 0.9.154 (0.9.152),
+  `cargo-binstall` 1.30.0 (1.29.0) and `cargo-zigbuild` 0.25.0 (0.24.1), re-checked on crates.io.
+  Nothing else in them changed: Rust 1.100.1 and every other listed crate and npm package were
+  re-checked and match the pages, apart from the releases of 2026-12-11 to 2026-12-13 that pull
+  request #52 covers (Svelte 5.61.0, `sv` 1.10.0, `svelte-check` 4.8.0, tokio 1.54.2, testcontainers
+  0.29.2, testcontainers-modules 0.16.0, `cargo-llvm-cov` 0.9.4, `dialoguer` 0.12.1, `cargo-vet`
+  0.10.5, `tracing-attributes` 0.1.32). Left out because the pages say nothing the
+  fixes change, or because it could not be confirmed: the SvelteKit 3.5.3 patch fixes
+  ([release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.5.3): `--mode` and
+  `root` during route analysis, prerendering and `svelte-kit sync`; compiled param matcher validation
+  during builds; hydration without waiting for `+error.svelte`; remote form, history, cookie path
+  warning and client startup fixes); the Vite 8.4.3 fixes and features
+  ([release](https://github.com/vitejs/vite/releases/tag/v8.4.3): `chunkImportMap.include`, glob parse
+  errors, bundled dev, worker output per environment, escaped inline import maps), because no page
+  covers those features; the adapter-cloudflare 10.0.1 deferred Wrangler imports, an internal change;
+  the `tracing` 0.1.45 and `tracing-subscriber` 0.3.24 minimum Rust version of 1.71 and other changes
+  ([tracing](https://github.com/tokio-rs/tracing/releases/tag/tracing-0.1.45),
+  [tracing-subscriber](https://github.com/tokio-rs/tracing/releases/tag/tracing-subscriber-0.3.24)),
+  which do not change a rule in the pages; the `cargo-nextest` 0.9.154 archive and schema changes
+  ([release](https://github.com/nextest-rs/nextest/releases/tag/cargo-nextest-0.9.154)) and the
+  `cargo-binstall` 1.30.0 signing and mirror features
+  ([release](https://github.com/cargo-bins/cargo-binstall/releases/tag/v1.30.0)), for the same reason;
+  `cargo-zigbuild` 0.25.0, whose release notes list only downloads, so the page changes the version
+  and nothing else; and `walkdir` 3.1.1, a new major version (3.0.0 was published on 2026-12-08)
+  whose changes were not reviewed, so the `rust-cli` page keeps 2.5.1. No skill file's own version
+  changed, so no skill version is bumped. Sources: the releases linked above, npm, crates.io and
+  static.rust-lang.org.
 - **Svelte references refreshed to `sv` 1.9.0 (checked 2026-12-11).**
   `best-practices/references/svelte-versions.md` (where the versions now live), `svelte.md`,
   `svelte-deprecations.md` and `svelte-migrations.md` now state `sv` 1.9.0 (1.7.1 before). `sv` 1.9.0 adds the migrate task `const`, which turns

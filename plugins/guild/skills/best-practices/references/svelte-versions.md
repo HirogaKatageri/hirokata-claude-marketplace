@@ -5,15 +5,15 @@ The one place for the versions the guild's Svelte guidance targets and for the e
 `guild:svelte-env-vars-check` and the `developer-svelte` agent point here. Change a version here
 and nowhere else.
 
-Last checked: 2026-12-13.
+Last checked: 2026-12-15.
 
 ## Supported versions
 
 | Package | Targeted | Latest checked | Notes |
 |---|---|---|---|
 | `svelte` | 5.57+ (5.60+ preferred) | 5.61.0 | Svelte 6 is not released: never use or invent Svelte 6 APIs |
-| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.5.2 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
-| `vite` | 8.0.12+ | 8.4.2 | |
+| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.5.3 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
+| `vite` | 8.0.12+ | 8.4.3 | |
 | `@sveltejs/vite-plugin-svelte` | 7+ | 7.3.3 | |
 | Node | 22.17+ | | Needed by SvelteKit 3 |
 | TypeScript | `^6.0.0 \|\| ^7.1.0` | | **TypeScript 7.0 is not supported**: stay on 6.x until 7.1 ships |

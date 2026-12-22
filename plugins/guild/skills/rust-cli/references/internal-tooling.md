@@ -16,7 +16,7 @@ line endings, and shipping binaries.
 
 Latest checked (December 2026): clap 4.6.10, clap_complete 4.6.12, clap_mangen 0.3.4,
 xshell 0.2.7, duct 1.1.2, camino 1.2.6, walkdir 2.5.1, which 8.0.6, cargo-dist 0.34.0
-(the tool's binary is called `dist`), cargo-binstall 1.29.0, cargo-zigbuild 0.24.1,
+(the tool's binary is called `dist`), cargo-binstall 1.30.0, cargo-zigbuild 0.25.0,
 cross 0.2.5 (last release February 2023 — check it still fits before adding it). Always
 check `Cargo.toml` and `Cargo.lock` first and reuse what the workspace already has.
 

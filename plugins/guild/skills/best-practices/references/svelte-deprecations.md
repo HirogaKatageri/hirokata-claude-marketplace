@@ -15,7 +15,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-13: Svelte 5.61.0, SvelteKit 3.5.2, `sv` 1.10.0. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7); Svelte 5.61.0 adds a warning for `flushSync` in invalid positions, which Svelte 6 will turn into a no-op (section 1), and `sv` 1.10.0 removes the `cfTarget` option of `sv add sveltekit-adapter` (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-13: Svelte 5.61.0, `sv` 1.10.0; re-checked 2026-12-15: SvelteKit 3.5.3. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7); Svelte 5.61.0 adds a warning for `flushSync` in invalid positions, which Svelte 6 will turn into a no-op (section 1), and `sv` 1.10.0 removes the `cfTarget` option of `sv add sveltekit-adapter` (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 

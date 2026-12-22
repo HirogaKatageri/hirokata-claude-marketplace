@@ -15,7 +15,7 @@
 
 Spans and events do nothing until a **subscriber** collects them. This file shows how to
 build one in `main`, how filtering works, and how to get logs in tests. Targets
-`tracing-subscriber` 0.3.23 (December 2026). Check the project's `Cargo.lock` and its
+`tracing-subscriber` 0.3.24 (December 2026). Check the project's `Cargo.lock` and its
 existing init code first; if one exists, extend it instead of writing a second one.
 
 ## Features to enable

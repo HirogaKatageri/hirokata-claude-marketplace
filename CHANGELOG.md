@@ -114,6 +114,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cfTarget` option. The Rust pages state tokio 1.54.2, testcontainers 0.29.2 and
   testcontainers-modules 0.16.0 (their old version trap is gone). Detail in
   [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+- **Guild Plugin (unreleased) — references follow SvelteKit 3.5.3, adapter-cloudflare 10.0.1 and Vite
+  8.4.3 (checked 2026-12-15).** The Svelte pages state the three versions, and
+  `svelte-build-deploy/references/adapters.md` explains the dev platform proxy of adapter-cloudflare
+  10.0.1 (no proxy with `worker: false`; a new proxy when `cloudflare.config.ts` or a declared secret
+  changes). The Rust pages state `tracing` 0.1.45, `tracing-subscriber` 0.3.24, `cargo-nextest` 0.9.154,
+  `cargo-binstall` 1.30.0 and `cargo-zigbuild` 0.25.0. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte references follow `sv` 1.9.0 (checked 2026-12-11).** The
   Svelte pages state `sv` 1.9.0 and list its new migrate task `const` (`{@const x = y}` becomes
   `{const x = $derived(y)}`), which the `{@const}` deprecation row now points to. Nothing else
