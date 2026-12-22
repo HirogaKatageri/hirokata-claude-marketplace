@@ -19,6 +19,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases up to 2026-12-22 (checked 2026-12-22).**
+  Where this entry and the two below give different versions or rules, this one is current.
+  - **Versions.** Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5,
+    `@sveltejs/vite-plugin-svelte` 7.4.0, `svelte-check` 4.8.2, `@sveltejs/package` 4.0.1,
+    TypeScript 7.1.2, adapter-node 6.0.8, adapter-bun 1.0.4, adapter-static 4.0.2,
+    adapter-cloudflare 10.0.2, adapter-netlify 7.1.2, tokio 1.55.0.
+  - **Svelte 5.62 deprecations**, each with its warning and a migration step: legacy mode, `use:`,
+    `class:`, `{@const}` in runes mode, `{#await}` with `experimental.async`, `EventDispatcher`,
+    `on:` element properties, `hydrate`'s `events`, `compatibility.componentApi`, `SvelteComponent`,
+    `parse`'s `filename` and legacy AST.
+  - **Pages that taught a deprecated form are fixed.** Form examples (`form-actions.md`,
+    `lib-superforms.md`) use `{@attach fromAction(enhance)}`; the markup page uses `{@attach}`. An
+    inline submit function type-checked through `fromAction`, a pre-typed `SubmitFunction` variable
+    did not (checked with Svelte 5.59.1 and Kit 3.4.0, the newest the local npm release-age setting
+    allowed), so the pages say to write it inline.
+  - **Corrected: `flushSync` in `$effect`.** Since 5.61.1 it warns in dev, and is ignored with
+    `experimental.async`. The earlier entry below said `$effect` is exempt. Svelte's own warning text
+    in 5.63.0 still says so; PR [#19649](https://github.com/sveltejs/svelte/pull/19649) and its code
+    say otherwise. A standalone `$effect.root` is exempt.
+  - **New APIs.** `$state.deep`, `$derived.deep`, `onAnimationFrame`, `$state` / `$derived` in
+    computed class fields, the `a11y_autoplay` warning, `builder.root`, `sv migrate class` and
+    `sv migrate typescript-7`, and tokio 1.55's `select!` `#[cfg]` branches, `blocking_*_owned`,
+    `SetOnce::get_mut`, `Interval::deadline` and `TcpListener::take_error`.
+  - **Libraries.** `svelte-advanced` describes `@sveltejs/package` 4 (`dist/src`, `dist/types`, no
+    preprocessors, Node `^24.22.0 || >=26.9.0`) and how to move from 3.
+  - **Tokio 1.55.** `full` no longer enables `parking_lot` (Rust 1.95+ with it);
+    `tokio::io::simplex` is deprecated for `tokio_util::io::simplex::new`, which returns the writer
+    first.
+  - **Left out.** New examples were not compiled against Svelte 5.63 or tokio 1.55; the behaviour was
+    read from the tagged source. Vite 8.4.4 and 8.4.5, `@sveltejs/vite-plugin-svelte` 7.4.0 (a
+    `compiler` option), the `svelte-language-server` and `svelte2tsx` releases, `sv` 1.10.1 and 1.12.1
+    fixes and the remaining Svelte and Kit patch fixes change no rule in the pages.
+  - Sources: [svelte 5.61.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.61.1),
+    [5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0),
+    [5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0),
+    [`@sveltejs/kit` 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0),
+    [`@sveltejs/package` 4.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.0),
+    [4.0.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.1),
+    [sv 1.11.0](https://github.com/sveltejs/cli/releases/tag/sv%401.11.0),
+    [1.12.0](https://github.com/sveltejs/cli/releases/tag/sv%401.12.0),
+    [1.12.1](https://github.com/sveltejs/cli/releases/tag/sv%401.12.1),
+    [vite 8.4.4](https://github.com/vitejs/vite/releases/tag/v8.4.4),
+    [8.4.5](https://github.com/vitejs/vite/releases/tag/v8.4.5),
+    [svelte-check 4.8.2](https://github.com/sveltejs/language-tools/releases/tag/svelte-check%404.8.2),
+    [tokio 1.55.0](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.55.0), npm and crates.io.
 - **Svelte references refreshed to Svelte 5.61.0 and `sv` 1.10.0 (checked 2026-12-13).**
   - **Svelte 5.61.0.** `svelte-versions.md` states 5.61.0 (5.60.2 before) and `svelte-check` 4.8.0
     (4.7.9 before). `$state.eager(...)` (5.61+) now reads the latest value inside an effect teardown,

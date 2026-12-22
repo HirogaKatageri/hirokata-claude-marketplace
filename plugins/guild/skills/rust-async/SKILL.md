@@ -24,7 +24,7 @@ Latest checked (December 2026):
 | Item | Version | Notes |
 |---|---|---|
 | Rust stable | 1.100.1 | Edition 2024 needs Rust 1.85+ |
-| `tokio` | 1.54.2 | MSRV (minimum supported Rust version) 1.85 since tokio 1.54 |
+| `tokio` | 1.55.0 | MSRV (minimum supported Rust version) 1.85 since tokio 1.54; 1.95 if you enable the `parking_lot` feature (1.55+) |
 | `tokio` LTS (long term support) | 1.51.x (to March 2027), 1.53.x (to September 2027) | Both have MSRV 1.71 |
 | `tokio-util` | 0.7.20 | `CancellationToken`, `TaskTracker` |
 | `tokio-stream` | 0.1.19 | `StreamExt`, wrappers for receivers |
@@ -36,6 +36,8 @@ Version gates that matter:
 
 - `async fn` in traits and `-> impl Trait` in traits: Rust 1.75+.
 - Async closures (`async || {}`) and the `AsyncFn*` traits: Rust 1.85+.
+- tokio 1.55+: `#[cfg(...)]` on a `select!` branch, `RwLock::blocking_read_owned` / `blocking_write_owned`, `SetOnce::get_mut`, `Interval::deadline`, `TcpListener::take_error`.
+- tokio 1.55+: `full` no longer enables `parking_lot`, and `tokio::io::simplex` is deprecated.
 - `JoinSet`: tokio 1.21+. `JoinSet::join_all`: tokio 1.40+.
 - `CancellationToken::run_until_cancelled`: tokio-util 0.7.12+. `run_until_cancelled_owned`: 0.7.14+. `TaskTracker`: 0.7.10+.
 - Return type notation (`T::method(..): Send`) was still unstable when checked. Do not use it.

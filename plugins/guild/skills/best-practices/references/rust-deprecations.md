@@ -173,6 +173,8 @@ Details live in the owning pages; this is the reminder list.
 | axum extractors no longer need `#[async_trait]` | axum 0.8 | `guild:rust-backend` |
 | reqwest TLS feature `rustls-tls` renamed to `rustls` | reqwest 0.13 | `guild:rust-backend` |
 | `tokio::time::delay_for` → `tokio::time::sleep` | tokio 1.0 | `guild:rust-async` |
+| `tokio::io::simplex` is deprecated: use `tokio_util::io::simplex::new` (returns writer, then reader) | tokio 1.55 | `guild:rust-async` |
+| tokio `full` no longer enables `parking_lot`: add the feature explicitly (Rust 1.95+) | tokio 1.55 | `guild:rust-async` |
 | clap `#[clap(...)]` → `#[arg(...)]` / `#[command(...)]` | clap 4.0 | `guild:rust-cli` |
 
 ## 7. Checklist

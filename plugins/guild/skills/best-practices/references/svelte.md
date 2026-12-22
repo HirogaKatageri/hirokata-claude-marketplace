@@ -63,11 +63,11 @@ To mark a published package module as server-only, add `import '$app/server'` at
 
 ### Loading
 
-- **Streaming**: Return promises (not awaited) from server `load` for non-critical data and render them with `{#await}`. Add `.catch(() => {})` to promises you create yourself to avoid unhandled rejections.
+- **Streaming**: Return promises (not awaited) from server `load` for non-critical data and render them with `{#await}` (with `experimental.async` on, use an `await` expression inside `<svelte:boundary>` instead: `{#await}` is deprecated there since 5.62). Add `.catch(() => {})` to promises you create yourself to avoid unhandled rejections.
 - **Avoid waterfalls**: Sibling load functions run in parallel. Start independent work *before* `await parent()`; prefer one server `load` (or a DB join) over chained requests.
 - **`fetch` in load**: Always use the load event's `fetch` (not the global). It forwards cookies and reuses SSR responses during hydration.
 - **Preload**: `data-sveltekit-preload-data="hover"` (default on `<body>` in new projects) or `"tap"`. Disable with `"false"` — Kit 3 removed the `"off"` value.
-- **Code-split**: Routes are auto code-split. For large, conditional feature code, use dynamic `import()` inside `{#await}`.
+- **Code-split**: Routes are auto code-split. For large, conditional feature code, use dynamic `import()` inside `{#await}` (or an `await` expression with `experimental.async`).
 - **Measure in `preview`**, not `dev` — dev mode is not representative.
 - **Images**: use `@sveltejs/enhanced-img` (`npx sv add enhanced-img`).
 - **Fonts**: preload critical fonts with the `preload` option of `resolve(event, { preload })` in `handle`.
@@ -107,6 +107,8 @@ The Svelte compiler emits a11y warnings — **treat them as errors**. They catch
 - `a11y_label_has_associated_control`: pair every `<label>` with `for` or wrap the control.
 - `a11y_missing_attribute`: `<img>` needs `alt`, `<a>` needs `href`.
 - `a11y_autofocus`: don't auto-focus — disorients screen reader users.
+
+- `a11y_autoplay` (5.63+): `<audio>` / `<video>` with `autoplay` needs `muted`.
 
 Silence a genuine false positive with `<!-- svelte-ignore a11y_autofocus (reason) -->`, always with a reason.
 
@@ -172,7 +174,7 @@ Svelte transitions run on the Web Animations API, so a CSS `@media (prefers-redu
 - `verbatimModuleSyntax` and `isolatedModules` are required — use `import type` for type-only imports.
 - `$lib` is replaced by `#lib` (Node subpath imports in `package.json` `imports`). Imports need explicit extensions: `import { db } from '#lib/server/db.js'`. Don't add path aliases by hand — the `alias` option is deprecated.
 
-Kit 3.5 (`@sveltejs/kit` `peerDependencies.typescript`: `^6.0.0 || ^7.1.0`) can generate types and validate `tsconfig.json` with TypeScript 7.1+; 7.0 lacks the APIs it needs. Do not bump TypeScript to 7.0 in a Kit 3 project.
+Kit 3.5 (`@sveltejs/kit` `peerDependencies.typescript`: `^6.0.0 || ^7.1.0`) can generate types and validate `tsconfig.json` with TypeScript 7.1+; 7.0 lacks the APIs it needs. Do not bump TypeScript to 7.0 in a Kit 3 project. To move to 7.1 when the task asks, use `npx sv migrate typescript-7` (`sv` 1.11.0+): it sets up the Svelte content mapper and adds the explicit types that SvelteKit `.ts` / `.js` files need under TypeScript 7.
 
 `<script lang="ts">` only strips types. Enums and other non-erasable syntax need `vitePreprocess({ script: true })`; prefer erasable syntax instead.
 
@@ -194,7 +196,7 @@ Kit 3.5 (`@sveltejs/kit` `peerDependencies.typescript`: `^6.0.0 || ^7.1.0`) can 
 </script>
 ```
 
-Use `ClassValue` from `svelte/elements` for `class` props, `Component<Props>` / `ComponentProps<typeof X>` for component types (`SvelteComponent` is legacy).
+Use `ClassValue` from `svelte/elements` for `class` props, `Component<Props>` / `ComponentProps<typeof X>` for component types (`SvelteComponent` is deprecated since 5.62).
 
 ### Generic components
 
@@ -314,7 +316,7 @@ Show the error from the `error` prop (`let { error } = $props()`, an `App.Error`
 
 ### Form actions
 
-Return validation problems with `fail(status, data)` instead of throwing — the `form` prop preserves user input. In Kit 3 the enhanced response uses the `fail()` status code, and `use:enhance` on a form posting to another page's action now navigates there (opt out with `update({ navigate: false })`).
+Return validation problems with `fail(status, data)` instead of throwing — the `form` prop preserves user input. In Kit 3 the enhanced response uses the `fail()` status code, and an enhanced form posting to another page's action now navigates there (opt out with `update({ navigate: false })`).
 
 ```ts
 if (!email) return fail(400, { email, missing: true });
@@ -342,13 +344,14 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
   - `onclick` — not `on:click`; callback props — not `createEventDispatcher`
   - snippets + `{@render}` — not `<slot>`, `$$slots`, `<svelte:fragment>`
   - `<Dynamic />` — not `<svelte:component>`; self-import — not `<svelte:self>`
-  - `{@attach}` — not `use:` actions; `class={[...]}` / `class={{...}}` — not `class:`
+  - `{@attach}` — not `use:` actions (`{@attach fromAction(enhance)}` for forms); `class={[...]}` / `class={{...}}` — not `class:`
+  - with `experimental.async`: `await` expressions — not `{#await}`
   - `createContext` — not raw `setContext` / `getContext`
   - `{const x = ...}` declaration tags (5.56+) — not `{@const}`
   - `$inspect(...)` — not `{@debug ...}` (deprecated, 5.60.1)
   - `Spring` / `Tween` classes — not the deprecated `spring` / `tweened` stores
 - Don't quote single expressions in attributes (`disabled={x}`, not `disabled="{x}"`) — Svelte 6 will coerce quoted values to strings.
-- Codemods: `npx sv migrate svelte-5` (Svelte 4 code), `npx sv migrate self-closing-tags`, `npx sv migrate sveltekit-3`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`, `sv` 1.9.0+, Svelte 5.56+ and runes mode only).
+- Codemods: `npx sv migrate svelte-5` (Svelte 4 code), `npx sv migrate self-closing-tags`, `npx sv migrate sveltekit-3`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`, `sv` 1.9.0+, Svelte 5.56+ and runes mode only), `npx sv migrate class` (`class:` → `class`, `sv` 1.12.0+).
 
 ### Deprecated and removed APIs
 
@@ -414,6 +417,8 @@ One page per library, each checked against its current docs and version. Read th
 - [ ] On Kit 3: no `$app/stores`, `$lib`, `svelte.config.js`, or new `$env/*` imports
 
 ## Sources
+
+Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
 
 Checked 2026-12-04.
 

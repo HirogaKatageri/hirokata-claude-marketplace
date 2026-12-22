@@ -12,7 +12,7 @@ How a command-line program takes input and fits its environment: reading stdin, 
 confirmation, handling Ctrl-C and signals, and finding config files. For exit codes, streams,
 `--json`, colors and progress, see `cli-output.md`.
 
-Latest checked (December 2026): ctrlc 3.5.4, tokio 1.54.2, directories 6.0.0, dirs 7.0.0,
+Latest checked (December 2026): ctrlc 3.5.4, tokio 1.55.0, directories 6.0.0, dirs 7.0.0,
 toml 1.2.3, serde 1.0.230, tempfile 3.27.0, dialoguer 0.12.1. If the project pins older
 versions, check `Cargo.lock` and follow those crates' docs.
 

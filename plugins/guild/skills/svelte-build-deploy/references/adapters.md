@@ -17,17 +17,21 @@ Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.5** (3.5.3 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-15 with `npm view`). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
+This file targets **SvelteKit 3.6** (3.6.0 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-22 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
 
 | Adapter | Version |
 |---|---|
 | `@sveltejs/adapter-auto` | 10.0.0 |
-| `@sveltejs/adapter-node` | 6.0.7 |
-| `@sveltejs/adapter-bun` | 1.0.3 |
-| `@sveltejs/adapter-static` | 4.0.1 |
+| `@sveltejs/adapter-node` | 6.0.8 |
+| `@sveltejs/adapter-bun` | 1.0.4 |
+| `@sveltejs/adapter-static` | 4.0.2 |
 | `@sveltejs/adapter-vercel` | 7.0.5 |
-| `@sveltejs/adapter-cloudflare` | 10.0.1 |
-| `@sveltejs/adapter-netlify` | 7.1.1 |
+| `@sveltejs/adapter-cloudflare` | 10.0.2 |
+| `@sveltejs/adapter-netlify` | 7.1.2 |
+
+With SvelteKit 3.6.0 these patches resolve output against the Vite `root` instead of the working directory: `out` in adapter-node 6.0.8 and adapter-bun 1.0.4, `pages` and `assets` in adapter-static 4.0.2. This matters when `root` is not the folder you build from. Custom adapters can use the new `builder.root` (it is `undefined` before 3.6). Releases: [kit 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0), PR [#17996](https://github.com/sveltejs/kit/pull/17996).
+
+Other fixes of 2026-12-22: adapter-node 6.0.8 lets `read()` from `$app/server` read server-only assets in `build/server`; adapter-cloudflare 10.0.2 reads imported assets on the server when `paths.base` is set and allows `cloudflare:sockets` and other built-ins in dev and build; adapter-netlify 7.1.2 reads imported assets in edge functions with `paths.base`, from the requested domain.
 
 Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8, 9 and 10 need Kit 3, and 10 needs Kit 3.4.0+), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
 

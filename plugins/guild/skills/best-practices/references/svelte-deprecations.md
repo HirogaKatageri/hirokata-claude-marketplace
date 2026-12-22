@@ -15,7 +15,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Versions re-checked 2026-12-13: Svelte 5.61.0, `sv` 1.10.0; re-checked 2026-12-15: SvelteKit 3.5.3. The only release since 2026-12-04 that removes an API is adapter-cloudflare 10.0.0 (section 7); Svelte 5.61.0 adds a warning for `flushSync` in invalid positions, which Svelte 6 will turn into a no-op (section 1), and `sv` 1.10.0 removes the `cfTarget` option of `sv add sveltekit-adapter` (section 7). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Re-checked 2026-12-22: Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1. **Svelte 5.62.0 deprecates legacy mode, `use:`, `class:`, `{#await}` with `experimental.async`, `EventDispatcher` and the component class API** (section 1). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -31,20 +31,20 @@ Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, 
 3. **On an older project** (e.g. SvelteKit 2), a row whose "Since" is newer than the installed version does not apply — keep the project's pattern. Example: `$lib` is correct on Kit 2.
 4. **Don't migrate on your own.** Upgrading packages or running `sv migrate` only happens when the task asks. When it does, prefer the codemod in the last column, run one task at a time, commit after each, and search for the `@migration-task` comments it leaves.
 
-Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5, a legacy migration that no longer receives fixes), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`), `npx sv migrate app-state`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`; `sv` 1.9.0+; runs only on components in runes mode; raises `svelte` in `package.json` to 5.56 when it allows an older version). Upgrade to the latest Kit 2.x first to see deprecation warnings.
+Codemods: `npx sv migrate svelte-5` (Svelte 4 → 5, a legacy migration that no longer receives fixes), `npx sv migrate sveltekit-3` (tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`), `npx sv migrate app-state`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`; `sv` 1.9.0+; runs only on components in runes mode; raises `svelte` in `package.json` to 5.56 when it allows an older version), `npx sv migrate class` (`class:` → `class` attribute; `sv` 1.12.0+; legacy and runes mode; raises `svelte` to 5.16.3 when the range allows an older version), `npx sv migrate typescript-7` (TypeScript 7.1 content mappers and explicit SvelteKit types; `sv` 1.11.0+; Kit 2 projects run `sveltekit-3` first). There is no codemod for `use:` actions or `{#await}`. Upgrade to the latest Kit 2.x first to see deprecation warnings.
 
 ---
 
 ## 1. Svelte 5 — component syntax
 
-Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-runes components. In a runes-mode component, legacy syntax is unavailable. Svelte 6 (not released) is expected to remove some of these.
+Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-runes components, and 5.62+ warns about it (`legacy_mode_deprecated` and the codes below). In a runes-mode component, legacy syntax is unavailable. Svelte 6 (not released) is expected to remove some of these. Fix deprecation warnings by migrating, not by silencing them.
 
 | Old | Status | Since | Use instead | Fix / warning |
 |---|---|---|---|---|
-| Implicit reactivity: `let count = 0` re-rendering on assign | Legacy | 5.0 | `let count = $state(0)` | `sv migrate svelte-5` |
-| `$:` reactive statements | Legacy | 5.0 | `$derived(...)`; `$effect(...)` only for side effects | `sv migrate svelte-5` |
-| `export let prop` | Legacy | 5.0 | `let { prop } = $props()` | `sv migrate svelte-5` |
-| `$$props`, `$$restProps` | Legacy | 5.0 | `let { a, ...rest } = $props()` | `sv migrate svelte-5` |
+| Implicit reactivity: `let count = 0` re-rendering on assign | Deprecated | 5.62 | `let count = $state(0)` | warning `legacy_mode_deprecated`; `sv migrate svelte-5` |
+| `$:` reactive statements | Deprecated | 5.62 | `$derived(...)`; `$effect(...)` only for side effects | warning `legacy_mode_deprecated`; `sv migrate svelte-5` |
+| `export let prop` | Deprecated | 5.62 | `let { prop } = $props()` | warning `legacy_mode_deprecated`; `sv migrate svelte-5` |
+| `$$props`, `$$restProps` | Deprecated | 5.62 | `let { a, ...rest } = $props()` | warning `legacy_mode_deprecated`; `sv migrate svelte-5` |
 | `on:click={...}` | Deprecated | 5.0 | `onclick={...}` | warning `event_directive_deprecated` |
 | Event modifiers (`on:click\|preventDefault`) | Legacy (unavailable in runes mode) | 5.0 | Call `event.preventDefault()` in the handler | — |
 | `createEventDispatcher` | Deprecated | 5.0 | Callback props (`let { onsave } = $props()`) | — |
@@ -57,12 +57,17 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | `beforeUpdate` / `afterUpdate` | Deprecated | 5.0 | `$effect.pre` / `$effect` (unavailable in runes mode) | — |
 | Stores for shared state (`writable` etc.) | Legacy | 5.0 | Classes with `$state` fields, or `$state` in `.svelte.ts` | Stores still fine for async streams / interop |
 | `spring()` / `tweened()` stores | Deprecated | 5.8 | `Spring` / `Tween` classes from `svelte/motion` | — |
-| `use:action` | Legacy | 5.29 | `{@attach fn}`; reuse old actions with `fromAction` (5.32) | — |
-| `class:name={cond}` directive | Legacy | 5.16 | `class={[base, cond && 'name']}` or `class={{ name: cond }}` | — |
+| `use:action` (also `use:enhance`) | Deprecated | 5.62 | `{@attach fn}` (5.29+); reuse an existing action with `fromAction` (5.32+) | warning `action_deprecated` |
+| `class:name={cond}` directive | Deprecated | 5.62 | `class={[base, cond && 'name']}` or `class={{ name: cond }}` (5.16+) | warning `class_directive_deprecated`; `sv migrate class` |
+| `{#await ...}` with `experimental.async` on | Deprecated | 5.62 | `await` expressions inside `<svelte:boundary>`. Without the flag `{#await}` is not deprecated | warning `await_block_deprecated` |
+| `EventDispatcher` type; `on:` properties on the element types in `svelte/elements`; `hydrate`'s `events` option | Deprecated | 5.62 | Callback props; `onclick`-style properties | type deprecation |
+| `compatibility.componentApi` compiler option | Deprecated | 5.62 | Migrate to `mount` / `hydrate` / `render`, then remove the option | warning `options_deprecated_component_api` |
+| `SvelteComponent` type | Deprecated | 5.62 | `Component<Props>`, `ComponentProps<typeof X>` | type deprecation |
+| `parse`'s `filename` option; asking `parse` / `compile` for the legacy AST | Deprecated | 5.62 | Drop `filename`; use the modern AST (tooling authors only) | — |
 | `setContext(key)` / `getContext(key)` | Legacy | 5.40 | `createContext()` → `[get, set]` (`[get, set, has]` since 5.57) | — |
-| `{@const x = ...}` | Legacy | 5.56 | `{const x = ...}`; reactive: `{const x = $derived(...)}` | `sv migrate const` (`sv` 1.9.0+) |
+| `{@const x = ...}` (runes mode) | Deprecated | 5.62 | `{const x = ...}` (5.56+); reactive: `{const x = $derived(...)}` | warning `const_tag_deprecated`; `sv migrate const` (`sv` 1.9.0+) |
 | Quoted single expressions (`disabled="{x}"`) | Legacy | 5.0 | `disabled={x}` — Svelte 6 will coerce quoted values to strings | — |
-| `flushSync()` called while Svelte is updating (in a derived, a fork, a teardown, a component or branch constructor, or a render effect: template updates, `$effect.pre`, an action's `update`) | Deprecated | 5.61.0 | Call `flushSync` from an event handler or other imperative code (and in tests). Svelte 6 will make it a no-op in these positions; its callback still runs. Ordinary `$effect` callbacks and `$effect.root` are exempt | warning `flush_sync_ignored` (dev mode); with `experimental.async` the call is already ignored |
+| `flushSync()` called while Svelte is updating (in a derived, a fork, a teardown, a component or branch constructor, a render effect: template updates, `$effect.pre`, an action's `update`; and since 5.61.1 an `$effect`) | Deprecated | 5.61.0 | Call `flushSync` from an event handler or other imperative code (and in tests). With `experimental.async` the call is already ignored there (its callback still runs), and Svelte 6 makes that the behaviour. A standalone `$effect.root` is exempt | warning `flush_sync_ignored` (dev mode) |
 | `{@debug ...}` | Deprecated | 5.60.1 | `$inspect(...)` (works in scripts and templates). In 5.60.1+ template inspections are also removed from production builds | — |
 
 ## 2. SvelteKit 3 — configuration
@@ -174,7 +179,7 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 
 ### For adapter authors (Kit 3.0)
 
-`builder.config.kit` removed; `builder.createEntries` removed; `builder.generateManifest` → `builder.generateServerInstance` + `builder.manifest`; `builder.mkdirp` / `builder.rimraf` deprecated; `adapter.emulate` deprecated (Kit 3.2.1). Adapters with their own preview can set `vite.customPreview: true` (Kit 3.4.0).
+`builder.config.kit` removed; `builder.createEntries` removed; `builder.generateManifest` → `builder.generateServerInstance` + `builder.manifest`; `builder.mkdirp` / `builder.rimraf` deprecated; `adapter.emulate` deprecated (Kit 3.2.1). Kit 3.6.0 adds `builder.root` (the Vite `root`): resolve adapter output paths against it, not the working directory. Adapters with their own preview can set `vite.customPreview: true` (Kit 3.4.0).
 
 ## Unconfirmed
 
@@ -184,6 +189,8 @@ These conflict in the official sources. Follow the safer reading shown:
 - Whether `data-sveltekit-keepfocus` / `data-sveltekit-noscroll` still work as aliases on Kit 3. Use `data-sveltekit-reset`.
 
 ## Sources
+
+Checked 2026-12-22: [svelte@5.61.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.61.1) and PR [#19649](https://github.com/sveltejs/svelte/pull/19649) (`flushSync` in `$effect`; the warning text published with 5.63.0 still lists `$effect` as exempt, and the code and the PR say otherwise), [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0) and PRs [#19710](https://github.com/sveltejs/svelte/pull/19710), [#19712](https://github.com/sveltejs/svelte/pull/19712), [#19713](https://github.com/sveltejs/svelte/pull/19713), [#19714](https://github.com/sveltejs/svelte/pull/19714), [#19716](https://github.com/sveltejs/svelte/pull/19716), [#19717](https://github.com/sveltejs/svelte/pull/19717), [#19718](https://github.com/sveltejs/svelte/pull/19718), [#19743](https://github.com/sveltejs/svelte/pull/19743), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md), [`@sveltejs/kit` 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0).
 
 Checked 2026-12-04; versions and adapters re-checked 2026-12-09; `sv` and the declaration tags re-checked 2026-12-11; Svelte 5.61.0 (`flushSync` warning, `$state.eager` in teardowns) and `sv` 1.10.0 re-checked 2026-12-13 ([svelte@5.61.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.61.0), PRs [#19532](https://github.com/sveltejs/svelte/pull/19532) and [#19647](https://github.com/sveltejs/svelte/pull/19647), the [`flush_sync_ignored` warning](https://github.com/sveltejs/svelte/blob/svelte%405.61.0/packages/svelte/messages/client-warnings/warnings.md), [sv@1.10.0](https://github.com/sveltejs/cli/releases/tag/sv%401.10.0) and the [`sveltekit-adapter` add-on docs](https://github.com/sveltejs/cli/blob/sv%401.10.0/documentation/docs/30-add-ons/45-sveltekit-adapter.md)); earlier sources ([`{@const}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/10-@const.md), [declaration tags](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-declaration-tags.md), [sv@1.9.0](https://github.com/sveltejs/cli/releases/tag/sv%401.9.0)) (adapter-cloudflare 10.0.0: [release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.0), PR [#17707](https://github.com/sveltejs/kit/pull/17707)).
 

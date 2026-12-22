@@ -31,7 +31,7 @@ else.
 | Tool | Latest checked | Notes |
 |---|---|---|
 | Rust | 1.100.1 (stable, November 2026) | Edition 2024 needs 1.85+. `std::hint::black_box` is stable since 1.66. |
-| `tokio` | 1.54.2 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
+| `tokio` | 1.55.0 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
 | `proptest` | 1.12.0 | |
 | `insta` / `cargo-insta` | 1.49.0 / 1.49.0 | `insta` MSRV 1.66. `json`, `yaml`, `redactions`, `filters` are opt-in features. |
 | `sqlx` | 0.9.1 | 0.9 needs Rust 1.94. `#[sqlx::test]` needs the `migrate` feature. |

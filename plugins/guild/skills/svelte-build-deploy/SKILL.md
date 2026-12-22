@@ -269,7 +269,7 @@ Inside server code, `import { getRequestEvent } from '$app/server'` lets shared 
 
 ## Form Actions
 
-Before you write an `actions` export in `+page.server.ts` or a `<form method="POST">`, **read `references/form-actions.md`**. It covers default and named actions, validation with `fail`, `redirect`, `use:enhance` and reading `form` in the page.
+Before you write an `actions` export in `+page.server.ts` or a `<form method="POST">`, **read `references/form-actions.md`**. It covers default and named actions, validation with `fail`, `redirect`, `enhance` and reading `form` in the page.
 
 ## Page Options
 
@@ -289,7 +289,7 @@ export const entries: EntryGenerator = () => [{ slug: 'hello-world' }];
 - `prerender = true` requires the page's data to be deterministic at build time. For dynamic routes, export `entries()` listing the params to prerender. Pages with form actions can't be prerendered. `url.searchParams` is not available while prerendering.
 - `prerender = 'auto'` prerenders the route but keeps it in the SSR manifest too.
 - `ssr = false` in the root layout produces a SPA.
-- `csr = false` ships zero JS for that page — no `use:enhance`, full-page navigation.
+- `csr = false` ships zero JS for that page — no `enhance`, full-page navigation.
 - Options in a layout are defaults for its children. If both universal and server files export `config`, the universal one wins.
 
 ## Hooks

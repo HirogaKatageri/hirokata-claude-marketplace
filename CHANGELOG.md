@@ -106,6 +106,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-22.** The Svelte pages
+  state Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5, `svelte-check` 4.8.2 and
+  `@sveltejs/package` 4.0.1. They list what Svelte 5.62 deprecates (`use:`, `class:`, legacy mode,
+  `{#await}` with `experimental.async` and more) with migration steps, and the examples no longer use
+  the deprecated forms. The Rust pages state tokio 1.55.0 and its `parking_lot` and `simplex` changes.
+  This entry supersedes the version numbers in the two entries below. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte references follow Svelte 5.61.0 and `sv` 1.10.0 (checked
   2026-12-13).** The Svelte pages state Svelte 5.61.0, `sv` 1.10.0 and `svelte-check` 4.8.0. They
   teach `$state.eager(...)` inside effect teardowns, list `flushSync` called while Svelte is updating

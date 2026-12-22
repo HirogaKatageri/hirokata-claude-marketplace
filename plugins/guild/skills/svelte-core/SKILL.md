@@ -87,6 +87,7 @@ Creates reactive state.
   }
   ```
 - Destructuring loses reactivity: `let { done } = todos[0]` captures the value at that moment.
+- `$state.deep(value)` (5.63+) — the same as `$state` in a declaration, and also usable as an expression, for example `return $state.deep({ done: false })`.
 - `$state.raw(value)` — not deeply reactive. Mutations are ignored; only reassignment triggers updates. Use for large arrays/objects you replace wholesale.
 - `$state.snapshot(proxy)` — returns a plain (non-proxy) deep copy. Use before passing state to external libraries or `structuredClone`.
 - Only make values `$state` when they actually need to be reactive.
@@ -110,7 +111,7 @@ Computed reactive values.
 - Expression must be **side-effect-free**. State writes inside are not allowed.
 - Dependencies are auto-tracked: any state read synchronously inside the expression. Use `untrack(() => ...)` to exclude a read.
 - Use `$derived.by(() => { ... })` when you need statements (loops, conditionals, multiple lines).
-- Derived values are returned as-is, not made deeply reactive.
+- Derived values are returned as-is, not made deeply reactive. `$derived.deep(expr)` (5.63+, declarations only) makes plain objects and arrays deeply reactive, including when you override the value.
 - Destructuring a derived keeps each variable reactive: `let { a, b } = $derived(stuff())`.
 - Values that depend on props should be `$derived`, because props can change.
 - Deriveds can be **temporarily overridden** by reassignment (5.25+, unless declared with `const`). They recompute when dependencies change. Useful for optimistic UI:
@@ -122,7 +123,7 @@ Computed reactive values.
   }
   ```
 - Push-pull reactivity: deriveds re-evaluate lazily when read; downstream updates skip if the result is referentially identical.
-- Class fields can be `$derived`.
+- Class fields can be `$derived`; since 5.62 computed fields (`[key] = $state(1)`) can use `$state` and `$derived` too.
 
 ### `$effect`
 
@@ -313,7 +314,7 @@ Use **HTML event attributes**, not the legacy `on:` directive:
   <form onsubmit={(e) => { e.preventDefault(); save(); }}>
   ```
 - For capture phase, suffix the attribute: `onclickcapture`.
-- Component events are **callback props** (`onsave={...}`). `createEventDispatcher` is deprecated.
+- Component events are **callback props** (`onsave={...}`). `createEventDispatcher` and the `EventDispatcher` type are deprecated.
 - Event handlers run after binding updates (`oninput` fires after `bind:value` has updated).
 - For window/document events use `<svelte:window onkeydown={...} />` and `<svelte:document onvisibilitychange={...} />` instead of `addEventListener` in `onMount` or `$effect`. If you must listen manually, use `on(target, type, handler)` from `svelte/events`.
 
@@ -356,10 +357,11 @@ Use **HTML event attributes**, not the legacy `on:` directive:
 - `{#each}` accepts arrays, array-likes and iterables (`Map`, `Set`).
 - `{#key}` is expensive — use it sparingly.
 - During SSR, `{#await}` renders only the pending branch.
+- With `experimental.async` on, `{#await}` is deprecated (5.62+): use an `await` expression inside `<svelte:boundary>` with `pending` and `failed` snippets.
 
 ### More markup
 
-Before you use `await` in markup, `{const}` or `{let}`, snippets and `{@render}`, `{@html}` or `{@debug}`, `bind:`, `class` or `style` directives, `use:` or `{@attach}`, **read `references/markup-more.md`**. Snippets replace slots in Svelte 5: never write `<slot>` in new code.
+Before you use `await` in markup, `{const}` or `{let}`, snippets and `{@render}`, `{@html}` or `{@debug}`, `bind:`, `class` or `style`, `{@attach}` (and legacy `use:`), **read `references/markup-more.md`**. Snippets replace slots in Svelte 5: never write `<slot>` in new code.
 
 ## Scoped Styles
 
@@ -400,7 +402,8 @@ Components only have creation and destruction. The helpers from `svelte`:
 - `onMount(fn)` — runs once after first render, client-only. A returned function runs on destroy (only when `fn` is synchronous).
 - `onDestroy(fn)` — runs when the component is destroyed (server and client).
 - `tick()` — returns a promise that resolves once pending state changes have applied to the DOM.
-- `flushSync(fn?)` — applies pending state changes synchronously. Call it from an event handler or other imperative code (and in tests). Do not call it while Svelte is updating: in a derived, a fork, a teardown, a component or branch constructor, or a render effect (template updates, `$effect.pre`, an action's `update`). Since 5.61 dev mode warns `flush_sync_ignored` there, and in Svelte 6 the call will be a no-op (its callback still runs). Ordinary `$effect` callbacks and `$effect.root` are exempt.
+- `flushSync(fn?)` — applies pending state changes synchronously. Call it from an event handler or other imperative code (and in tests). Do not call it while Svelte is updating: in a derived, a fork, a teardown, a component or branch constructor, a render effect (template updates, `$effect.pre`, an action's `update`) or an `$effect` (5.61.1+). Dev mode warns `flush_sync_ignored` there; with `experimental.async` the call is ignored (its callback still runs), as it will be in Svelte 6. A standalone `$effect.root` is exempt.
+- `onAnimationFrame(fn)` (5.62+) — calls `fn(timestamp)` on every animation frame until the component is destroyed. Call it during component setup or inside an effect. It does not run on the server. Use it instead of a hand-written `requestAnimationFrame` loop.
 - `untrack(fn)` — read state without registering it as a dependency.
 - `beforeUpdate` / `afterUpdate` are deprecated and not available in runes components. Use `$effect.pre` / `$effect`.
 
@@ -458,5 +461,5 @@ For new shared state, prefer classes with `$state` fields (or `$state` objects) 
 8. **Destructuring reactive state and expecting the locals to update** — destructuring captures values; keep the access path (`obj.prop`) instead.
 9. **Keying `{#each}` by index, or not keying at all.**
 10. **Wrapping `$effect` bodies in `if (browser)`** — effects never run on the server.
-11. **Using legacy syntax in new code** — `<slot>`, `createEventDispatcher`, `<svelte:component>`, `class:`, `use:` (5.29+: use `{@attach}`), `{@const}` (5.56+: use `{const}`).
+11. **Using deprecated or legacy syntax** — `<slot>`, `createEventDispatcher`, `<svelte:component>`, `on:`, `class:`, `use:` (use `{@attach}`), `{@const}` (5.56+: use `{const}`), and legacy (non-runes) mode itself. Svelte 5.62+ warns about these.
 12. **Using `await` at the top level of `<script>`, in `$derived`, or in markup without `experimental.async` enabled.** (`await` inside ordinary async functions and `{#await}` blocks needs no flag.)
