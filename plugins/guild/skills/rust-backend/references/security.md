@@ -128,6 +128,11 @@ fn keys_match(given: &[u8], stored: &[u8]) -> bool {
 }
 ```
 
+- **axum-extra cookie jars** (0.12.7): when the request has several cookies with the same
+  name, `CookieJar`, `SignedCookieJar` and `PrivateCookieJar` keep the first one, which is
+  the most specific path. `remove` on a signed or private jar now also unsets a cookie that
+  failed verification or decryption, for example after a key change
+  ([changelog](https://github.com/tokio-rs/axum/blob/axum-extra-v0.12.7/axum-extra/CHANGELOG.md)).
 - **Sessions and cookies**: `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`. For
   cookie-based auth, add CSRF protection (cross-site request forgery). tower-http 0.7 has
   `CsrfLayer` (feature `csrf`), which checks `Sec-Fetch-Site` and `Origin`.
