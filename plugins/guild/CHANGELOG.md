@@ -19,6 +19,152 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases up to 2026-12-22 (checked 2026-12-22).**
+  Where this entry and the two below give different versions or rules, this one is current.
+  - **Versions.** Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5,
+    `@sveltejs/vite-plugin-svelte` 7.4.0, `svelte-check` 4.8.2, `@sveltejs/package` 4.0.1,
+    TypeScript 7.1.2, adapter-node 6.0.8, adapter-bun 1.0.4, adapter-static 4.0.2,
+    adapter-cloudflare 10.0.2, adapter-netlify 7.1.2, tokio 1.55.0.
+  - **Svelte 5.62 deprecations**, each with its warning and a migration step: legacy mode, `use:`,
+    `class:`, `{@const}` in runes mode, `{#await}` with `experimental.async`, `EventDispatcher`,
+    `on:` element properties, `hydrate`'s `events`, `compatibility.componentApi`, `SvelteComponent`,
+    `parse`'s `filename` and legacy AST.
+  - **Pages that taught a deprecated form are fixed.** Form examples (`form-actions.md`,
+    `lib-superforms.md`) use `{@attach fromAction(enhance)}`; the markup page uses `{@attach}`. An
+    inline submit function type-checked through `fromAction`, a pre-typed `SubmitFunction` variable
+    did not (checked with Svelte 5.59.1 and Kit 3.4.0, the newest the local npm release-age setting
+    allowed), so the pages say to write it inline.
+  - **Corrected: `flushSync` in `$effect`.** Since 5.61.1 it warns in dev, and is ignored with
+    `experimental.async`. The earlier entry below said `$effect` is exempt. Svelte's own warning text
+    in 5.63.0 still says so; PR [#19649](https://github.com/sveltejs/svelte/pull/19649) and its code
+    say otherwise. A standalone `$effect.root` is exempt.
+  - **New APIs.** `$state.deep`, `$derived.deep`, `onAnimationFrame`, `$state` / `$derived` in
+    computed class fields, the `a11y_autoplay` warning, `builder.root`, `sv migrate class` and
+    `sv migrate typescript-7`, and tokio 1.55's `select!` `#[cfg]` branches, `blocking_*_owned`,
+    `SetOnce::get_mut`, `Interval::deadline` and `TcpListener::take_error`.
+  - **Libraries.** `svelte-advanced` describes `@sveltejs/package` 4 (`dist/src`, `dist/types`, no
+    preprocessors, Node `^24.22.0 || >=26.9.0`) and how to move from 3.
+  - **Tokio 1.55.** `full` no longer enables `parking_lot` (Rust 1.95+ with it);
+    `tokio::io::simplex` is deprecated for `tokio_util::io::simplex::new`, which returns the writer
+    first.
+  - **Left out.** New examples were not compiled against Svelte 5.63 or tokio 1.55; the behaviour was
+    read from the tagged source. Vite 8.4.4 and 8.4.5, `@sveltejs/vite-plugin-svelte` 7.4.0 (a
+    `compiler` option), the `svelte-language-server` and `svelte2tsx` releases, `sv` 1.10.1 and 1.12.1
+    fixes and the remaining Svelte and Kit patch fixes change no rule in the pages.
+  - Sources: [svelte 5.61.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.61.1),
+    [5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0),
+    [5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0),
+    [`@sveltejs/kit` 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0),
+    [`@sveltejs/package` 4.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.0),
+    [4.0.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.1),
+    [sv 1.11.0](https://github.com/sveltejs/cli/releases/tag/sv%401.11.0),
+    [1.12.0](https://github.com/sveltejs/cli/releases/tag/sv%401.12.0),
+    [1.12.1](https://github.com/sveltejs/cli/releases/tag/sv%401.12.1),
+    [vite 8.4.4](https://github.com/vitejs/vite/releases/tag/v8.4.4),
+    [8.4.5](https://github.com/vitejs/vite/releases/tag/v8.4.5),
+    [svelte-check 4.8.2](https://github.com/sveltejs/language-tools/releases/tag/svelte-check%404.8.2),
+    [tokio 1.55.0](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.55.0), npm and crates.io.
+- **Svelte references refreshed to Svelte 5.61.0 and `sv` 1.10.0 (checked 2026-12-13).**
+  - **Svelte 5.61.0.** `svelte-versions.md` states 5.61.0 (5.60.2 before) and `svelte-check` 4.8.0
+    (4.7.9 before). `$state.eager(...)` (5.61+) now reads the latest value inside an effect teardown,
+    where a plain read gives the value from before the change that re-ran the effect:
+    `svelte-core` (`$effect`) and `svelte-advanced` (async section) say so with an example.
+    `flushSync` is called out as an avoid pattern: `svelte-core`, `svelte-advanced`, the new row in
+    `svelte-deprecations.md` and a new section in `svelte-migrations.md` say that 5.61 warns
+    (`flush_sync_ignored`, dev mode) when it runs while Svelte is updating (in a derived, a fork,
+    a teardown, a component or branch constructor, or a render effect: template updates,
+    `$effect.pre`, an action's `update`), that Svelte 6 will make it a no-op there (its callback still
+    runs), and that the fix is to call it from an event handler or other imperative code. Also added:
+    `fork().commit()` rejects with `fork_timing` inside an effect or while state changes are pending,
+    and a nested `$effect.root` in a block is detached, not destroyed, when the block re-runs.
+  - **`sv` 1.10.0.** The pages state `sv` 1.10.0 (1.9.0 before). The `sveltekit-adapter` add-on uses
+    `@sveltejs/adapter-cloudflare` v10 and its `cfTarget` option is removed
+    (`svelte-deprecations.md` section 7, `adapters.md`, `svelte-build-deploy`). With `better-auth` it
+    also adds the D1 `DB` binding to `cloudflare.config.ts`.
+  - **Corrected.** `svelte-advanced` said that with `experimental.async` on, `flushSync` "cannot be
+    called inside an effect". The Svelte warning text says ordinary `$effect` callbacks and
+    `$effect.root` are exempt, and PR #19647 says `flushSync` inside `$effect` is still under
+    discussion, so the line now lists the positions the warning names. The brief for this change
+    asked to avoid `flushSync` inside effects; that part is not in the official sources and was left out.
+  - **Left out because it could not be confirmed, or changes no rule.** "`sv migrate` requires
+    svelte 5.59.2 or newer": PR #1544 raises the `svelte` dependency of `sv` itself (and a test
+    snapshot), and the `sv migrate` docs state no such requirement for a project, so no rule was
+    written. The `sv` option-value fix for values containing `:` (`url:https://example.com`), the
+    `sv` next-steps fix, the `Component` `Bindings` generic and other Svelte 5.61.0 fixes change no
+    rule in the pages. `svelte-check` 4.8.0's experimental TypeScript 7.1 support is not described;
+    the pages keep "TypeScript 7.0 is not supported".
+  - **Unchanged on npm and static.rust-lang.org (2026-12-13), so their pages keep their earlier
+    "checked" date:** SvelteKit 3.5.2, Vite 8.4.2, `@sveltejs/vite-plugin-svelte` 7.3.3, adapter-auto
+    10.0.0, adapter-cloudflare 10.0.0, adapter-node 6.0.7, adapter-static 4.0.1, adapter-vercel 7.0.5
+    and adapter-netlify 7.1.1. No skill file changed its own version.
+  - **Rust crates (crates.io, 2026-12-13).** Rust 1.100.1 is unchanged. `tokio` is 1.54.2 (a patch
+    release with runtime panic-safety fixes; MSRV still 1.85), so every page that listed 1.54.1 now
+    says 1.54.2. `testcontainers` is 0.29.2 and `testcontainers-modules` 0.16.0, which now depends on
+    `testcontainers` 0.29.2, so the "version trap" in `rust-testing` is rewritten: each modules release
+    is built for one core version (0.15.0 uses 0.27, 0.16.0 uses 0.29), and 0.29 needs Rust 1.89+. The
+    page example (`Postgres::default().with_tag(..).start().await`, `get_host`,
+    `get_host_port_ipv4`) was compiled against 0.16.0 and 0.29.2 (not run, no Docker). Also
+    `cargo-llvm-cov` 0.9.4, `dialoguer` 0.12.1, `cargo-vet` 0.10.5 and `tracing-attributes` 0.1.32.
+    The other crates in the version tables of the Rust pages were re-checked and did not change. Left out: `serde-saphyr` 3.0.0 (2026-12-06; 3.1.0
+    is out on GitHub), a new major version whose breaking changes were not reviewed, so
+    `rust-deprecations.md` keeps "2.2.0 checked" and `rust-project-layout.md` keeps `version = "2"`.
+    Sources: [tokio 1.54.2](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.54.2), the
+    [testcontainers 0.28 to 0.29 migration guide](https://github.com/testcontainers/testcontainers-rs/blob/0.29.2/docs/migration/0.28-to-0.29.md),
+    the [testcontainers-modules 0.16.0 release](https://github.com/testcontainers/testcontainers-rs-modules-community/releases/tag/v0.16.0)
+    and crates.io.
+  - Sources: [`svelte@5.61.0`](https://github.com/sveltejs/svelte/releases/tag/svelte%405.61.0) with
+    PRs [#19500](https://github.com/sveltejs/svelte/pull/19500),
+    [#19532](https://github.com/sveltejs/svelte/pull/19532),
+    [#19647](https://github.com/sveltejs/svelte/pull/19647),
+    [#19657](https://github.com/sveltejs/svelte/pull/19657) and
+    [#19659](https://github.com/sveltejs/svelte/pull/19659), the Svelte
+    [`$effect` docs](https://github.com/sveltejs/svelte/blob/svelte%405.61.0/documentation/docs/02-runes/04-%24effect.md)
+    and [client warnings](https://github.com/sveltejs/svelte/blob/svelte%405.61.0/packages/svelte/messages/client-warnings/warnings.md),
+    [`sv@1.10.0`](https://github.com/sveltejs/cli/releases/tag/sv%401.10.0) with PRs
+    [#1533](https://github.com/sveltejs/cli/pull/1533) and
+    [#1544](https://github.com/sveltejs/cli/pull/1544), the
+    [`sveltekit-adapter` add-on docs](https://github.com/sveltejs/cli/blob/sv%401.10.0/documentation/docs/30-add-ons/45-sveltekit-adapter.md),
+    [`svelte-check@4.8.0`](https://github.com/sveltejs/language-tools/releases/tag/svelte-check%404.8.0),
+    npm and static.rust-lang.org.
+- **Svelte and Rust references refreshed to the releases of 2026-12-14 (checked 2026-12-15).**
+  `best-practices/references/svelte-versions.md`, `svelte-deprecations.md` and
+  `svelte-build-deploy/references/adapters.md` now state SvelteKit 3.5.3 (3.5.2 before), Vite 8.4.3
+  (8.4.2) and adapter-cloudflare 10.0.1 (10.0.0). The `adapter-cloudflare` section of `adapters.md`
+  has a new bullet, "Dev platform proxy" (10.0.1+). Per the
+  [adapter-cloudflare 10.0.1 changelog](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.0.1)
+  and its pull requests [#17954](https://github.com/sveltejs/kit/pull/17954) and
+  [#18008](https://github.com/sveltejs/kit/pull/18008), the adapter does not start the platform proxy
+  in `vite dev` when `worker` is `false`, and starts a new proxy when the dev server restarts because
+  `cloudflare.config.ts` or the environment a declared secret is read from changed (for example an
+  edited `.env` file loaded by a Vite plugin). Before 10.0.1 the proxy was kept across restarts, so only
+  stopping and starting `vite dev` picked such a change up. The Rust pages now state `tracing` 0.1.45
+  (0.1.44 before), `tracing-subscriber` 0.3.24 (0.3.23), `cargo-nextest` 0.9.154 (0.9.152),
+  `cargo-binstall` 1.30.0 (1.29.0) and `cargo-zigbuild` 0.25.0 (0.24.1), re-checked on crates.io.
+  Nothing else in them changed: Rust 1.100.1 and every other listed crate and npm package were
+  re-checked and match the pages, apart from the releases of 2026-12-11 to 2026-12-13 that pull
+  request #52 covers (Svelte 5.61.0, `sv` 1.10.0, `svelte-check` 4.8.0, tokio 1.54.2, testcontainers
+  0.29.2, testcontainers-modules 0.16.0, `cargo-llvm-cov` 0.9.4, `dialoguer` 0.12.1, `cargo-vet`
+  0.10.5, `tracing-attributes` 0.1.32). Left out because the pages say nothing the
+  fixes change, or because it could not be confirmed: the SvelteKit 3.5.3 patch fixes
+  ([release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.5.3): `--mode` and
+  `root` during route analysis, prerendering and `svelte-kit sync`; compiled param matcher validation
+  during builds; hydration without waiting for `+error.svelte`; remote form, history, cookie path
+  warning and client startup fixes); the Vite 8.4.3 fixes and features
+  ([release](https://github.com/vitejs/vite/releases/tag/v8.4.3): `chunkImportMap.include`, glob parse
+  errors, bundled dev, worker output per environment, escaped inline import maps), because no page
+  covers those features; the adapter-cloudflare 10.0.1 deferred Wrangler imports, an internal change;
+  the `tracing` 0.1.45 and `tracing-subscriber` 0.3.24 minimum Rust version of 1.71 and other changes
+  ([tracing](https://github.com/tokio-rs/tracing/releases/tag/tracing-0.1.45),
+  [tracing-subscriber](https://github.com/tokio-rs/tracing/releases/tag/tracing-subscriber-0.3.24)),
+  which do not change a rule in the pages; the `cargo-nextest` 0.9.154 archive and schema changes
+  ([release](https://github.com/nextest-rs/nextest/releases/tag/cargo-nextest-0.9.154)) and the
+  `cargo-binstall` 1.30.0 signing and mirror features
+  ([release](https://github.com/cargo-bins/cargo-binstall/releases/tag/v1.30.0)), for the same reason;
+  `cargo-zigbuild` 0.25.0, whose release notes list only downloads, so the page changes the version
+  and nothing else; and `walkdir` 3.1.1, a new major version (3.0.0 was published on 2026-12-08)
+  whose changes were not reviewed, so the `rust-cli` page keeps 2.5.1. No skill file's own version
+  changed, so no skill version is bumped. Sources: the releases linked above, npm, crates.io and
+  static.rust-lang.org.
 - **Svelte references refreshed to `sv` 1.9.0 (checked 2026-12-11).**
   `best-practices/references/svelte-versions.md` (where the versions now live), `svelte.md`,
   `svelte-deprecations.md` and `svelte-migrations.md` now state `sv` 1.9.0 (1.7.1 before). `sv` 1.9.0 adds the migrate task `const`, which turns

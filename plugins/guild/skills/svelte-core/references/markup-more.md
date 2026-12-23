@@ -45,7 +45,7 @@ Declare values anywhere in the template. They are lexically scoped to the surrou
 
 - Reactive values need `$state` / `$derived` explicitly.
 - Declaration tags only work in runes mode (not in legacy-mode components).
-- `{@const x = y}` is now **legacy**. In new code on 5.56+, use `{const x = $derived(y)}`. On older versions, keep using `{@const}` (it can only be the direct child of a block, component or `<svelte:boundary>`).
+- `{@const x = y}` is **deprecated** (warns in runes mode since 5.62). In new code on 5.56+, use `{const x = $derived(y)}`. On older versions, keep using `{@const}` (it can only be the direct child of a block, component or `<svelte:boundary>`).
 
 ### Snippets and `{@render}`
 
@@ -141,13 +141,13 @@ Function bindings (5.9+) — a getter and a setter. Prefer these over effects fo
 ```
 
 - `class` accepts strings, arrays, or objects (5.16+), using the same rules as `clsx`. Type it with `ClassValue` from `svelte/elements` (5.19+).
-- Prefer the `class` attribute over the `class:` directive. `class:` still works but is less composable.
+- Use the `class` attribute, not the `class:` directive: `class:` is deprecated since 5.62 (`npx sv migrate class` rewrites it).
 - `style:` directives win over the `style` attribute. Use `style:--name={value}` to pass JavaScript values to CSS.
 
 ### `use:` actions and `{@attach}`
 
 ```svelte
-<div use:tooltip={'Hello'}>...</div>
+<div {@attach tooltip('Hello')}>...</div>
 ```
 
-On 5.29+, prefer attachments via `{@attach}` for new code (see `svelte-advanced`). Existing `use:` actions still work.
+`use:` is deprecated since 5.62. On 5.29+ write `{@attach}` (see `guild:svelte-advanced`), and reuse an existing action with `{@attach fromAction(tooltip, () => 'Hello')}` (5.32+). Keep `use:` only on older versions.

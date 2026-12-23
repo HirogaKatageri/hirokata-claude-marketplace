@@ -29,7 +29,7 @@ Researched 2026-12-04 against crates.io and the official Rust release notes.
 | `cargo-shear` | 1.14.1 |
 | `cargo-udeps` (needs nightly) | 0.1.61 |
 | `cargo-semver-checks` | 0.52.0 |
-| `cargo-nextest` | 0.9.152 |
+| `cargo-nextest` | 0.9.154 |
 | `thiserror` / `anyhow` | 2.0.21 / 1.0.105 |
 
 Newer toolchain features this page relies on, with the Rust version that brought them:

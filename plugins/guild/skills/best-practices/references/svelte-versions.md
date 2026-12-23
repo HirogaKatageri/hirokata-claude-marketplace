@@ -5,20 +5,21 @@ The one place for the versions the guild's Svelte guidance targets and for the e
 `guild:svelte-env-vars-check` and the `developer-svelte` agent point here. Change a version here
 and nowhere else.
 
-Last checked: 2026-12-11.
+Last checked: 2026-12-22.
 
 ## Supported versions
 
 | Package | Targeted | Latest checked | Notes |
 |---|---|---|---|
-| `svelte` | 5.57+ (5.60+ preferred) | 5.60.2 | Svelte 6 is not released: never use or invent Svelte 6 APIs |
-| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.5.2 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
-| `vite` | 8.0.12+ | 8.4.2 | |
-| `@sveltejs/vite-plugin-svelte` | 7+ | 7.3.3 | |
+| `svelte` | 5.57+ (5.60+ preferred) | 5.63.0 | Svelte 6 is not released: never use or invent Svelte 6 APIs. 5.62 deprecates legacy mode, `use:`, `class:` and more (see `svelte-deprecations.md`) |
+| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.6.0 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
+| `vite` | 8.0.12+ | 8.4.5 | |
+| `@sveltejs/vite-plugin-svelte` | 7+ | 7.4.0 | |
 | Node | 22.17+ | | Needed by SvelteKit 3 |
-| TypeScript | `^6.0.0 \|\| ^7.1.0` | | **TypeScript 7.0 is not supported**: stay on 6.x until 7.1 ships |
-| `sv` | | 1.9.0 | The official command-line tool. 1.9.0 adds `npx sv migrate const` |
-| `svelte-check` | | 4.7.9 | |
+| TypeScript | `^6.0.0 \|\| ^7.1.0` | 7.1.2 | **TypeScript 7.0 is not supported**: use 6.x or 7.1+. Move a project to 7.1 only when asked: `npx sv migrate typescript-7` (`sv` 1.11.0+) |
+| `sv` | | 1.12.1 | The official command-line tool. 1.9.0 added `npx sv migrate const`, 1.11.0 `typescript-7`, 1.12.0 `class`. 1.10.0 makes the `sveltekit-adapter` add-on use `@sveltejs/adapter-cloudflare` v10 and removes its `cfTarget` option |
+| `svelte-check` | | 4.8.2 | TypeScript 7.1 support is experimental ([README](https://github.com/sveltejs/language-tools/blob/svelte-check%404.8.2/packages/svelte-check/README.md)) |
+| `@sveltejs/package` | | 4.0.1 | Libraries only. 4.0 is a breaking release: see `guild:svelte-advanced` |
 
 ## Rules for every project
 
@@ -30,6 +31,9 @@ Last checked: 2026-12-11.
 - In SvelteKit 3, all config lives in `sveltekit({...})` in `vite.config.ts`. `svelte.config.js` is
   no longer supported. Older projects still use `svelte.config.js` with a `kit: {...}` block.
 - Version gates seen often:
+  - Svelte < 5.63: no `$state.deep` or `$derived.deep`.
+  - Svelte < 5.62: no `onAnimationFrame`, and no `$state` / `$derived` in computed class fields.
+  - Svelte < 5.32: no `fromAction`. Keep `use:` for existing actions.
   - Svelte < 5.56: no declaration tags. Use `{@const}`.
   - Svelte < 5.40: no `createContext`. Use `setContext` and `getContext`.
   - Svelte < 5.29: no `{@attach}`. Use `use:` actions.

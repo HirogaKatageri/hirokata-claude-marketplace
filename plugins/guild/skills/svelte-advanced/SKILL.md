@@ -148,9 +148,9 @@ The preferred way (5.29+) to run code against a DOM element. An attachment runs 
 - **In props objects:** use `createAttachmentKey()` from `svelte/attachments` as the key: `{ class: 'x', [createAttachmentKey()]: (node) => {...} }`.
 - Prefer `{@attach}` over `$effect` for syncing an element with an external library.
 
-## Actions (`use:`) — legacy
+## Actions (`use:`) — deprecated
 
-Actions still work, but the docs now say to use `{@attach}` instead of `use:` for new code. Only write actions when the codebase already uses them or you are on Svelte older than 5.29.
+Actions still work, but Svelte 5.62 deprecates `use:` (warning `action_deprecated`). Write `{@attach}` in new code. Only write actions when you are on Svelte older than 5.29. The action below is what you may find in existing code.
 
 ```ts
 import type { Action } from 'svelte/action';
@@ -209,9 +209,9 @@ With the flag, `await` is allowed at the top level of a component `<script>`, in
 - **Errors** in `await` go to the nearest `<svelte:boundary>`.
 - `settled()` (from `svelte`) resolves once state changes and the async work they cause have finished and the DOM is updated. `tick()` only waits for pending state changes to be applied.
 - `getAbortSignal()` (5.35+) aborts when the current derived or effect re-runs or is destroyed. Call it only while a derived or effect is running.
-- `$state.eager(value)` (5.41+) updates the UI right away even while related `await`s are pending. Use it sparingly, for instant user feedback such as `aria-current`.
-- With the flag on: `setContext` must run at init (not after an `await`), and `flushSync` cannot be called inside an effect.
-- `fork(fn)` (5.42) and `hydratable(key, fn)` (5.44) are low-level APIs for frameworks and library authors (SvelteKit uses them for preloading and remote functions). Do not reach for them in normal app code.
+- `$state.eager(value)` (5.41+) updates the UI right away even while related `await`s are pending. Use it sparingly, for instant user feedback such as `aria-current`. Since 5.61 it also reads the latest value inside an effect teardown, where a plain read gives the value from before the change that re-ran the effect: `$effect(() => { console.log(count); return () => console.log($state.eager(count)); })`.
+- With the flag on: `setContext` must run at init (not after an `await`), `{#await}` is deprecated (5.62+: use `await` expressions), and `flushSync` is ignored (its callback still runs) in a derived, a fork, a teardown, a component or branch constructor, a render effect (template updates, `$effect.pre`, an action's `update`) and, since 5.61.1, an `$effect`. Dev mode warns `flush_sync_ignored` in those positions with or without the flag, and Svelte 6 will make `flushSync` a no-op there. Move the call to an event handler or other imperative code. A standalone `$effect.root` is exempt.
+- `fork(fn)` (5.42) and `hydratable(key, fn)` (5.44) are low-level APIs for frameworks and library authors (SvelteKit uses them for preloading and remote functions). Do not reach for them in normal app code. Since 5.61, `fork().commit()` rejects with `fork_timing` when called inside an effect or while state changes are pending, as `fork()` already did.
 
 ## Custom Elements (Web Components)
 
@@ -236,32 +236,46 @@ Compile a Svelte component into a real custom element:
 
 ## Packaging Libraries
 
-`@sveltejs/package` (`svelte-package` command) builds a publishable package from `src/lib/` into `dist/` with `.d.ts` files:
+`@sveltejs/package` (`svelte-package` command) builds a publishable package from `src/lib/` into `dist/`: runtime files in `dist/src`, type declarations in `dist/types` (version 4.0+). Check the installed major version first: 3.x writes both directly into `dist/`.
 
 ```bash
 npm run package    # runs svelte-package → dist/
 ```
 
-`package.json` should expose:
+`package.json` for version 4:
 
 ```json
 {
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "svelte": "./dist/index.js"
+      "types": "./dist/types/index.d.ts",
+      "svelte": "./dist/src/index.js"
     }
   },
   "files": ["dist"],
-  "sideEffects": ["**/*.css"],
-  "svelte": "./dist/index.js"
+  "sideEffects": ["**/*.css"]
 }
 ```
 
+A direct component export uses `"types": "./dist/types/Foo.d.svelte.ts"` with `"svelte": "./dist/src/Foo.svelte"`.
+
+- Put `types` before the runtime conditions.
 - Don't bundle Svelte source when publishing — keep `.svelte` files intact so consumers' compilers can process them.
 - Use package.json subpath imports (`#lib/...`) for aliases. `svelte-package` rewrites `#`-prefixed imports to relative paths.
+- Relative imports need file extensions.
 - Avoid SvelteKit-only modules (`$app/env`, `$app/state`, `$app/navigation`) unless the library is only for SvelteKit apps. Use `esm-env` (`BROWSER`) and pass URLs or callbacks as props instead.
 - Removing an `exports` path or condition is a breaking change.
+
+### Moving a library from `@sveltejs/package` 3 to 4
+
+Only when the task asks. [Packaging docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/30-advanced/70-packaging.md), releases [4.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.0) and [4.0.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.1), checked 2026-12-22.
+
+1. Running `svelte-package` needs Node `^24.22.0 || >=26.9.0` and the library needs Svelte 5+. Consumers of the package are not affected by the Node requirement. 4.0.1 installs TypeScript 7 as its own dependency, so the project does not have to upgrade its TypeScript.
+2. Point every entry at `dist/src` and `dist/types`: `exports` (with wildcards), top-level `main`, `module`, `types`, and the paths in `sideEffects`.
+3. Use the `svelte` export condition. The top-level `svelte` field is no longer checked.
+4. `files.lib` and `alias` are no longer read: pass `--input` for another source folder, and replace `$lib` and aliases with `#` subpath imports.
+5. Preprocessors and custom component extensions no longer run. If components need preprocessing, preprocess into a temporary folder first and package that.
+6. A handwritten `.d.ts` that would be overwritten now fails the build: rename it, or use `--no-types`.
 
 ## SvelteKit Hooks and Remote Functions
 

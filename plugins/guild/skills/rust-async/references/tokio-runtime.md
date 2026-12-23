@@ -12,7 +12,7 @@
 - 8. Fairness and long loops
 - Checklist
 
-Versions checked December 2026: tokio 1.54.1 (MSRV 1.85), Rust 1.100.1. Check the
+Versions checked December 2026: tokio 1.55.0 (MSRV 1.85; 1.95 with the `parking_lot` feature), Rust 1.100.1. Check the
 project's `Cargo.lock` before using anything marked with a version below.
 
 ## 1. Cargo features
@@ -41,7 +41,23 @@ tokio = { version = "1.54", features = ["sync", "time"] }
 | `sync` | Channels, `Mutex`, `RwLock`, `Semaphore`, `Notify`, `OnceCell` |
 | `signal` | `ctrl_c`, Unix signals |
 | `test-util` | Paused time in tests (see `guild:rust-testing`) |
-| `full` | All stable features. Fine for apps, avoid in libraries |
+| `full` | All stable features except `parking_lot` since 1.55. Fine for apps, avoid in libraries |
+| `parking_lot` | Uses `parking_lot` inside tokio. Not in `full` since 1.55; needs Rust 1.95 |
+
+**Upgrading to 1.55 ([release](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.55.0)).** A project that relied on `full` to get `parking_lot` must now ask for it, if it still wants it and builds with Rust 1.95 or newer:
+
+```toml
+tokio = { version = "1.55", features = ["full", "parking_lot"] }
+```
+
+`tokio::io::simplex` is deprecated. Use `tokio_util::io::simplex::new` (`tokio-util` 0.7.20), which returns `(Sender, Receiver)`, that is **writer first**; the old function returned `(ReadHalf, WriteHalf)`, reader first:
+
+```rust
+// before
+let (reader, writer) = tokio::io::simplex(1024);
+// after
+let (writer, reader) = tokio_util::io::simplex::new(1024);
+```
 
 Do:
 - Use `full` in a binary if the project already does. Do not "tidy" it unless asked.

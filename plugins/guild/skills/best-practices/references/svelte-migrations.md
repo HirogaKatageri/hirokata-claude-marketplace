@@ -166,6 +166,8 @@ Use `hydrate` for server-rendered HTML. `$set` becomes a `$state` props object y
 +<!-- or: class={{ active: isActive, large }} (5.16+) -->
 ```
 
+On Svelte 5.62+ `class:` is deprecated. `npx sv migrate class` (`sv` 1.12.0+) rewrites it. Search for the `@migration-task` comments it leaves: a spread that may supply `class`, a directive that could remove an existing class, or an expression that would run more often need a manual check. Unlike `class:active`, `{ active: false }` does not remove `active` added by another entry.
+
 `beforeUpdate` and `afterUpdate` become `$effect.pre` and `$effect` (they are not allowed in runes mode).
 
 ### Actions → attachments (Svelte 5.29+)
@@ -188,7 +190,62 @@ Use `hydrate` for server-rendered HTML. `$set` becomes a `$state` props object y
 +<div {@attach tooltip(content)}>...</div>
 ```
 
-The attachment re-runs when state it reads changes, so there is no `update`. To keep an old action, wrap it with `fromAction` from `svelte/attachments` (5.32+, [reference](https://github.com/sveltejs/svelte/blob/main/documentation/docs/98-reference/21-svelte-attachments.md)).
+On Svelte 5.62+ every `use:` warns `action_deprecated`, and there is no codemod. The attachment re-runs when state it reads changes, so there is no `update`. To keep an old action, wrap it with `fromAction` from `svelte/attachments` (5.32+, [reference](https://github.com/sveltejs/svelte/blob/main/documentation/docs/98-reference/21-svelte-attachments.md)).
+
+#### `use:enhance` (SvelteKit and Superforms)
+
+`enhance` is an action, so wrap it with `fromAction`. The second argument **returns** the submit function; write that function inline so TypeScript can infer it.
+
+```svelte
+-<form method="POST" use:enhance>
++<form method="POST" {@attach fromAction(enhance)}>
+
+-<form method="POST" use:enhance={({ formData }) => { formData.set('source', 'web'); }}>
++<form method="POST" {@attach fromAction(enhance, () => ({ formData }) => { formData.set('source', 'web'); })}>
+```
+
+Import `fromAction` from `svelte/attachments`. SvelteKit 3.6.0 has no attachment form of `enhance` yet ([kit#18090](https://github.com/sveltejs/kit/pull/18090) is open): do not write `{@attach enhance()}`.
+
+### `{#await}` → `await` expressions (only with `experimental.async`, Svelte 5.62+)
+
+```svelte
+-{#await data.comments}
+-  <p>Loading…</p>
+-{:then comments}
+-  <Comments {comments} />
+-{:catch error}
+-  <p>{error.message}</p>
+-{/await}
++<svelte:boundary>
++  <Comments comments={await data.comments} />
++
++  {#snippet pending()}
++    <p>Loading…</p>
++  {/snippet}
++
++  {#snippet failed(error)}
++    <p>{(error as Error).message}</p>
++  {/snippet}
++</svelte:boundary>
+```
+
+The `pending` snippet shows only when the boundary is first created. For later updates use `$effect.pending()`. Without the flag, keep `{#await}`.
+
+### Events and component classes (Svelte 5.62+)
+
+```ts
+-import type { SvelteComponent, EventDispatcher } from 'svelte';
+-let Widget: typeof SvelteComponent<{ name: string }>;
++import type { Component } from 'svelte';
++let Widget: Component<{ name: string; onsave?: (name: string) => void }>;
+```
+
+```ts
+-hydrate(App, { target, events: { save: onsave } });
++hydrate(App, { target, props: { onsave } });
+```
+
+For `compatibility.componentApi`: replace every `new Component(...)` with `mount` or `hydrate`, update libraries that still use the class API, then delete the option.
 
 ### Stores → state classes
 
@@ -233,6 +290,29 @@ sveltekit({
   }
 })
 ```
+
+### `flushSync` in invalid positions (Svelte 5.61+)
+
+`flushSync` forces pending updates to apply. Svelte 5.61 warns (`flush_sync_ignored`, dev mode) when it is called while Svelte is updating, and Svelte 6 will make it a no-op there. The callback you pass still runs. With `experimental.async` the call is already ignored today. Positions: a derived, a fork, a teardown, a component or branch constructor, a render effect (template updates, `$effect.pre`, an action's `update`) and, since 5.61.1, an `$effect`. A standalone `$effect.root` is exempt.
+
+```svelte
+<script>
+  import { flushSync } from 'svelte';
+  let open = $state(false);
+  let panel;
+
+-  $effect.pre(() => {
+-    if (open) flushSync(); // render effect: warns, no-op in Svelte 6
+-  });
++  function toggle() {
++    open = !open;
++    flushSync(); // event handler: always allowed
++    panel.focus();
++  }
+</script>
+```
+
+If the code only needs the DOM after a state change, `await tick()` has no such restriction.
 
 ## 2. SvelteKit 2 → SvelteKit 3
 
@@ -419,7 +499,7 @@ Check these after upgrading — they change results without a compile error:
 
 ## Sources
 
-Checked 2026-12-04; `sv migrate const` added 2026-12-11.
+Checked 2026-12-04; `sv migrate const` added 2026-12-11; `flushSync` section added 2026-12-13; Svelte 5.62 deprecations added 2026-12-22 ([compiler warnings](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/messages/compile-warnings/template.md), [`fromAction`](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/src/attachments/index.js)).
 
 - [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md), [`{@attach}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/09-@attach.md), [`class`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/18-class.md), [context](https://github.com/sveltejs/svelte/blob/main/documentation/docs/06-runtime/02-context.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
 - [Migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).

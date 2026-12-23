@@ -106,6 +106,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-22.** The Svelte pages
+  state Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5, `svelte-check` 4.8.2 and
+  `@sveltejs/package` 4.0.1. They list what Svelte 5.62 deprecates (`use:`, `class:`, legacy mode,
+  `{#await}` with `experimental.async` and more) with migration steps, and the examples no longer use
+  the deprecated forms. The Rust pages state tokio 1.55.0 and its `parking_lot` and `simplex` changes.
+  This entry supersedes the version numbers in the two entries below. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+- **Guild Plugin (unreleased) — Svelte references follow Svelte 5.61.0 and `sv` 1.10.0 (checked
+  2026-12-13).** The Svelte pages state Svelte 5.61.0, `sv` 1.10.0 and `svelte-check` 4.8.0. They
+  teach `$state.eager(...)` inside effect teardowns, list `flushSync` called while Svelte is updating
+  as a pattern to avoid (Svelte 5.61 warns, Svelte 6 makes it a no-op; call it from an event handler
+  instead), and note that `sv add sveltekit-adapter` now uses adapter-cloudflare 10 and has no
+  `cfTarget` option. The Rust pages state tokio 1.54.2, testcontainers 0.29.2 and
+  testcontainers-modules 0.16.0 (their old version trap is gone). Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
+- **Guild Plugin (unreleased) — references follow SvelteKit 3.5.3, adapter-cloudflare 10.0.1 and Vite
+  8.4.3 (checked 2026-12-15).** The Svelte pages state the three versions, and
+  `svelte-build-deploy/references/adapters.md` explains the dev platform proxy of adapter-cloudflare
+  10.0.1 (no proxy with `worker: false`; a new proxy when `cloudflare.config.ts` or a declared secret
+  changes). The Rust pages state `tracing` 0.1.45, `tracing-subscriber` 0.3.24, `cargo-nextest` 0.9.154,
+  `cargo-binstall` 1.30.0 and `cargo-zigbuild` 0.25.0. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — Svelte references follow `sv` 1.9.0 (checked 2026-12-11).** The
   Svelte pages state `sv` 1.9.0 and list its new migrate task `const` (`{@const x = y}` becomes
   `{const x = $derived(y)}`), which the `{@const}` deprecation row now points to. Nothing else

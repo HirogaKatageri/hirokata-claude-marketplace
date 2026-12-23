@@ -17,17 +17,21 @@ Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.5** (3.5.2 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-09 with `npm view`). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
+This file targets **SvelteKit 3.6** (3.6.0 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-22 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
 
 | Adapter | Version |
 |---|---|
 | `@sveltejs/adapter-auto` | 10.0.0 |
-| `@sveltejs/adapter-node` | 6.0.7 |
-| `@sveltejs/adapter-bun` | 1.0.3 |
-| `@sveltejs/adapter-static` | 4.0.1 |
+| `@sveltejs/adapter-node` | 6.0.8 |
+| `@sveltejs/adapter-bun` | 1.0.4 |
+| `@sveltejs/adapter-static` | 4.0.2 |
 | `@sveltejs/adapter-vercel` | 7.0.5 |
-| `@sveltejs/adapter-cloudflare` | 10.0.0 |
-| `@sveltejs/adapter-netlify` | 7.1.1 |
+| `@sveltejs/adapter-cloudflare` | 10.0.2 |
+| `@sveltejs/adapter-netlify` | 7.1.2 |
+
+With SvelteKit 3.6.0 these patches resolve output against the Vite `root` instead of the working directory: `out` in adapter-node 6.0.8 and adapter-bun 1.0.4, `pages` and `assets` in adapter-static 4.0.2. This matters when `root` is not the folder you build from. Custom adapters can use the new `builder.root` (it is `undefined` before 3.6). Releases: [kit 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0), PR [#17996](https://github.com/sveltejs/kit/pull/17996).
+
+Other fixes of 2026-12-22: adapter-node 6.0.8 lets `read()` from `$app/server` read server-only assets in `build/server`; adapter-cloudflare 10.0.2 reads imported assets on the server when `paths.base` is set and allows `cloudflare:sockets` and other built-ins in dev and build; adapter-netlify 7.1.2 reads imported assets in edge functions with `paths.base`, from the requested domain.
 
 Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8, 9 and 10 need Kit 3, and 10 needs Kit 3.4.0+), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
 
@@ -48,7 +52,7 @@ export default defineConfig({
 
 In a SvelteKit 2 project, the adapter stays in `svelte.config.js` under `kit: { adapter }`.
 
-To add an adapter with the CLI: `npx sv add sveltekit-adapter="adapter:node"` (also `adapter:bun`, and others).
+To add an adapter with the CLI: `npx sv add sveltekit-adapter="adapter:node"` (also `adapter:bun`, and others). Since `sv` 1.10.0, `adapter:cloudflare` installs adapter-cloudflare 10 and the `cfTarget` option is gone (Workers only).
 
 All examples below show only the `adapter(...)` call. It goes in `sveltekit({ adapter: ... })`.
 
@@ -160,6 +164,7 @@ const row = await env.DB.prepare('SELECT 1').first();
 
 - **`vite preview` runs the built Worker in `workerd`** (since adapter-cloudflare 9.1.0). It uses the Cloudflare Vite plugin, so preview runs on the Workers runtime, not the Node server SvelteKit normally uses. Run `vite build`, then `vite preview`. It replaces `wrangler dev` for testing a build; Cloudflare's [migration guide](https://developers.cloudflare.com/workers/vite-plugin/reference/migrating-from-wrangler-dev/) covers the switch.
 - **Local binding data lives in `<path>/v3` in dev and in preview** (10.0.0+). In 9.1.0, preview already used `<path>/v3` while `vite dev` used the path from `platformProxy.persist` as is, so the two were out of sync.
+- **Dev platform proxy** (10.0.1+). In `vite dev` the adapter starts a platform proxy, and `env` and `cloudflare:workers` read from it. With `worker: false` the adapter does not start the proxy in dev. When the dev server restarts because `cloudflare.config.ts` changed, or because the environment that a declared secret is read from changed (for example an edited `.env` file loaded by a Vite plugin), the adapter starts a new proxy, so the new values show up without stopping `vite dev`. On 10.0.0 the proxy was kept across restarts, so only stopping and starting `vite dev` picked such a change up.
 - Local bindings are created from `cloudflare.config.ts` and fill `env` in dev and preview. The pull request says the Cloudflare Vite plugin now generates the Workers types for you, so `wrangler types` is no longer needed (see Cloudflare's [generated types](https://developers.cloudflare.com/workers/vite-plugin/v2-beta/#generated-types)). Durable Objects and Workflows (custom exported classes) are not supported in local emulation.
 - For plain environment variables, prefer SvelteKit's `$app/env/*` modules over `env` from `cloudflare:workers`.
 - There is no file system. Use `read` from `$app/server` instead of `fs`. `.txt`, `.html`, `.sql` and `.bin` imports go through Vite: add `?raw` for the contents or `?url` for a URL to pass to `read`.

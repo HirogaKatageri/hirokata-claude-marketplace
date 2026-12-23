@@ -34,6 +34,7 @@ export const actions = {
 ```svelte
 <!-- +page.svelte -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { superForm } from 'sveltekit-superforms';
   import { zod4Client } from 'sveltekit-superforms/adapters';
   import { untrack } from 'svelte';
@@ -45,7 +46,7 @@ export const actions = {
   });
 </script>
 
-<form method="POST" use:enhance>
+<form method="POST" {@attach fromAction(enhance)}>
   {#if $message}<p>{$message}</p>{/if}
   <input name="name" bind:value={$form.name} aria-invalid={$errors.name ? 'true' : undefined} />
   {#if $errors.name}<span>{$errors.name}</span>{/if}
@@ -59,7 +60,7 @@ export const actions = {
 2. **Always return `{ form }`** (directly or through `message`, `setError`, `fail(400, { form })`) in every code path of a load function and action, except when you call `redirect` or `error`. Otherwise errors and messages never reach the client.
 3. **Wrap the initial value in `untrack`** in runes mode: `superForm(untrack(() => data.form))`. `superForm` owns the state after it starts; it must not re-initialize when the page data changes.
 4. **One `superForm` instance per form**, and every input needs a `name` attribute (unless you use nested data).
-5. **Validate on both sides.** Client validation (`validators`) is for speed and needs JavaScript and `use:enhance`; the server `superValidate` is the one that counts. The full adapter (`zod4`, not `zod4Client`) is needed if you switch schemas on the client.
+5. **Validate on both sides.** Client validation (`validators`) is for speed and needs JavaScript and `enhance` (attached with `fromAction`, because Svelte 5.62 deprecates `use:`; the Superforms docs still write `use:enhance`); the server `superValidate` is the one that counts. The full adapter (`zod4`, not `zod4Client`) is needed if you switch schemas on the client.
 6. **Fill the form from the database** by passing the data first: `superValidate(user, zod4(schema))`; errors show for populated forms but not for empty ones.
 7. **Use the browser's validation attributes** with `{...$constraints.name}` (`required`, `minlength`, `pattern`) from the schema, and add `novalidate` to the `<form>` if the schema should produce every message.
 8. **Do not put secrets or large objects in `form.data`.** The whole object is sent to the client when you return it.
