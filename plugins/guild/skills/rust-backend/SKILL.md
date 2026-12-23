@@ -48,7 +48,7 @@ Latest checked (December 2026, from crates.io and each crate's changelog):
 | tokio | 1.55.0 | |
 | axum | 0.8.9 | MSRV 1.80. An unreleased 0.9 is in progress on `main`; do not use it. |
 | axum-core | 0.5.6 | Extractor traits use native `async fn` (no `#[async_trait]`). |
-| axum-extra | 0.12.6 | `TypedHeader`, `Host`, `WithRejection`, cookies. |
+| axum-extra | 0.12.7 | `TypedHeader`, `Host`, `WithRejection`, cookies (see `security.md`). |
 | tower | 0.5.3 | |
 | tower-http | 0.7.1 | 0.7 has breaking changes from 0.6, see `middleware.md`. |
 | hyper | 1.13.1 | axum hides it; you rarely touch it. |

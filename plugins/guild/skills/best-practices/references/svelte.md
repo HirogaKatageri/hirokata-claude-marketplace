@@ -76,7 +76,7 @@ To mark a published package module as server-only, add `import '$app/server'` at
 
 - Prefer `prerender = true` for pages whose content is build-time stable. Combined with `csr = false` this ships no JS.
 - `prerender = 'auto'` prerenders but keeps the route in the server manifest — useful during incremental adoption.
-- Use `csr = false` for static content pages (docs, marketing) — eliminates the JS bundle (no `use:enhance`, full-page navigation).
+- Use `csr = false` for static content pages (docs, marketing) — eliminates the JS bundle (no `enhance`, full-page navigation).
 - Use `ssr = false` only for routes that genuinely can't render server-side. SPA mode causes request waterfalls and a flash of empty content.
 
 ### Reactivity
@@ -344,7 +344,7 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
   - `onclick` — not `on:click`; callback props — not `createEventDispatcher`
   - snippets + `{@render}` — not `<slot>`, `$$slots`, `<svelte:fragment>`
   - `<Dynamic />` — not `<svelte:component>`; self-import — not `<svelte:self>`
-  - `{@attach}` — not `use:` actions (`{@attach fromAction(enhance)}` for forms); `class={[...]}` / `class={{...}}` — not `class:`
+  - `{@attach}` — not `use:` actions (`{@attach enhance()}` for forms, Kit 3.7+); `class={[...]}` / `class={{...}}` — not `class:`
   - with `experimental.async`: `await` expressions — not `{#await}`
   - `createContext` — not raw `setContext` / `getContext`
   - `{const x = ...}` declaration tags (5.56+) — not `{@const}`
