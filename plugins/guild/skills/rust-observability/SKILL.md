@@ -48,7 +48,7 @@ Latest checked (December 2026, from crates.io and the crate sources):
 
 | Crate | Version | Notes |
 |---|---|---|
-| Rust stable | 1.100.1 | Examples use edition 2024. |
+| Rust stable | 1.101.0 | Examples use edition 2024. |
 | `tracing` | 0.1.45 | Stable 0.1 line; `tracing-attributes` 0.1.32. |
 | `tracing-subscriber` | 0.3.24 | `env-filter` and `json` are opt-in features. |
 | `tracing-appender` | 0.2.6 | Optional: files and non-blocking writers. |

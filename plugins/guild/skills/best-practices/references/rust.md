@@ -21,7 +21,7 @@ Researched 2026-12-04 against crates.io and the official Rust release notes.
 
 | Tool or crate | Latest checked (December 2026) |
 |---|---|
-| Rust stable (`rustc`, `cargo`, `clippy`, `rustfmt`) | 1.100.1 (released 2026-11-27) |
+| Rust stable (`rustc`, `cargo`, `clippy`, `rustfmt`) | 1.101.0 (released 2026-12-24) |
 | Edition | 2024 (stable since Rust 1.85) |
 | `cargo-deny` | 0.22.3 |
 | `cargo-audit` | 0.23.0 |
@@ -30,7 +30,7 @@ Researched 2026-12-04 against crates.io and the official Rust release notes.
 | `cargo-udeps` (needs nightly) | 0.1.61 |
 | `cargo-semver-checks` | 0.52.0 |
 | `cargo-nextest` | 0.9.154 |
-| `thiserror` / `anyhow` | 2.0.23 / 1.0.105 |
+| `thiserror` / `anyhow` | 2.0.24 / 1.0.105 |
 
 Newer toolchain features this page relies on, with the Rust version that brought them:
 
@@ -42,6 +42,7 @@ Newer toolchain features this page relies on, with the Rust version that brought
 | Edition 2024, `style_edition` in `rustfmt.toml` | 1.85 |
 | `build.warnings = "deny"` in `.cargo/config.toml` | 1.97 |
 | Cargo's own lints, `[lints.cargo]`, `unused_dependencies` | 1.100 |
+| `trim-paths` profile setting, `build.profile` and `install.profile` in `.cargo/config.toml`, the `#[optimize]` attribute | 1.101 |
 
 ### Read the project first
 

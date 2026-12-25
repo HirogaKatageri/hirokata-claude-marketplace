@@ -23,7 +23,7 @@ Latest checked (December 2026):
 
 | Item | Version | Notes |
 |---|---|---|
-| Rust stable | 1.100.1 | Edition 2024 needs Rust 1.85+ |
+| Rust stable | 1.101.0 | Edition 2024 needs Rust 1.85+ |
 | `tokio` | 1.55.0 | MSRV (minimum supported Rust version) 1.85 since tokio 1.54; 1.95 if you enable the `parking_lot` feature (1.55+) |
 | `tokio` LTS (long term support) | 1.51.x (to March 2027), 1.53.x (to September 2027) | Both have MSRV 1.71 |
 | `tokio-util` | 0.7.20 | `CancellationToken`, `TaskTracker` |

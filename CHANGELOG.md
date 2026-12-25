@@ -106,6 +106,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-24.** The Rust pages
+  cover Rust 1.101.0 (`#[optimize]`, `trim-paths`, `build.profile`, the `let_underscore_drop_guard`
+  lint, new std APIs and its compatibility notes) and thiserror 2.0.24; the Svelte version table
+  states Vite 8.4.6. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — references follow the releases up to 2026-12-23.** Forms use
   SvelteKit 3.7.0's `{@attach enhance()}`, with migration steps from `use:enhance` and
   `fromAction(enhance)`. The pages also cover adapter-cloudflare 10.1.0 `inspectorPort`, axum-extra

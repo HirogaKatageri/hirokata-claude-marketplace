@@ -33,7 +33,7 @@ Latest checked (December 2026, from crates.io and static.rust-lang.org):
 
 | Item | Latest checked | Notes |
 |---|---|---|
-| Rust stable | 1.100.1 | Edition 2024 needs Rust 1.85+ |
+| Rust stable | 1.101.0 | Edition 2024 needs Rust 1.85+ |
 | clap | 4.6.10 | 4.6 raised its minimum supported Rust version (MSRV) to 1.85 |
 | clap_complete | 4.6.12 | Dynamic completions need the `unstable-dynamic` feature |
 | clap_mangen | 0.3.4 | Man pages from a clap `Command` |

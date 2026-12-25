@@ -16,7 +16,7 @@ How to configure rustc lints, Clippy, Cargo lints and rustfmt, how to run them i
 
 The project's existing `[lints]`, `clippy.toml` and `rustfmt.toml` win. Do not loosen them. Only tighten them when the plan asks.
 
-Versions: Rust 1.100.1 stable (December 2026). `[lints]` table since Rust 1.74; `#[expect]` since 1.81; `style_edition` since 1.85; `build.warnings` since 1.97; `[lints.cargo]` since 1.100. If the MSRV is older than a feature, the feature may be ignored or rejected on that toolchain.
+Versions: Rust 1.101.0 stable (December 2026). `[lints]` table since Rust 1.74; `#[expect]` since 1.81; `style_edition` since 1.85; `build.warnings` since 1.97; `[lints.cargo]` since 1.100. If the MSRV is older than a feature, the feature may be ignored or rejected on that toolchain.
 
 ## 1. The three commands
 
@@ -169,7 +169,8 @@ Common legitimate expectations:
 - `unreachable_pub` — `pub` items that cannot be reached from outside should be `pub(crate)`.
 - `unused_qualifications` — removes `std::mem::take` when `take` is imported.
 - `rust_2018_idioms` — a group; catches elided lifetimes in paths like `Formatter` without `<'_>`.
-- `let_underscore_drop` — `let _ = guard;` drops at once, which is rarely what you want.
+- `let_underscore_drop` — `let _ = guard;` drops at once, which is rarely what you want. Allow by default.
+- `let_underscore_drop_guard` (Rust 1.101+) — `let _ = ...` or `_ = ...` on a `std::mem::DropGuard` runs its closure at once. Deny by default; bind it to a named variable such as `_guard` ([lint docs](https://doc.rust-lang.org/stable/rustc/lints/listing/deny-by-default.html#let-underscore-drop-guard)).
 - `unused_crate_dependencies` — noisy (it fires per target); prefer Cargo's `unused_dependencies` (Rust 1.100+) or `cargo machete` (see `rust-dependencies.md`).
 - `rustdoc::broken_intra_doc_links` — on by default; keep it at warn and fail `cargo doc` in CI.
 

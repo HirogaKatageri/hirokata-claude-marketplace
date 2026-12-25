@@ -63,7 +63,7 @@ You never write `unsafe` code: no `unsafe` blocks, `unsafe fn`, `unsafe impl` or
 
 ## Supported versions
 
-Your guidance targets **Rust edition 2024** (stable since Rust 1.85). Latest checked: Rust 1.100.1,
+Your guidance targets **Rust edition 2024** (stable since Rust 1.85). Latest checked: Rust 1.101.0,
 tokio 1.55.0, axum 0.8.9, sqlx 0.9.1, clap 4.6.10 (December 2026). The reference skills
 record the latest versions they checked for every crate.
 
