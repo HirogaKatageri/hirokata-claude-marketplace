@@ -182,6 +182,7 @@ When an advisory appears:
 
 - **`cargo vet`** — records human audits of each dependency version. Use it if the project already does.
 - **Minimum publish age** (Rust 1.100+) — `.cargo/config.toml` `[registry] global-min-publish-age = "7 days"` makes the resolver prefer versions published at least that long ago. Reason: gives the community time to catch a malicious release. Only set it if the plan asks.
+- **Git fetches use the `git` command** (Cargo 1.101+) when `git` is installed, so SSH keys and other Git settings apply. Without `git`, Cargo warns and falls back to its built-in support, which may be removed later: keep `git` in build images that fetch over Git. `net.git-fetch-with-cli = false` in `.cargo/config.toml` turns it off ([cargo#17329](https://github.com/rust-lang/cargo/pull/17329), [cargo#17568](https://github.com/rust-lang/cargo/pull/17568)).
 - **`cargo install --locked`** for every tool install. Reason: without `--locked`, Cargo may pick newer, untested dependency versions for the tool.
 
 ## 8. Upgrading dependencies

@@ -19,6 +19,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Rust and Vite references refreshed to the releases up to 2026-12-24 (checked 2026-12-25).**
+  Where this entry and the ones below give different versions or rules, this one is current.
+  - **Rust 1.101.0.** New in the pages: `#[optimize]`, the `let_underscore_drop_guard` lint (deny by
+    default), inline attributes on `async fn` applying to `poll`, `#[inline(always)]` with
+    `#[target_feature]`, `String::into_chars`, `Vec::try_remove`, slice `split_once` / `rsplit_once`,
+    `field_with` and the other `fmt::Debug*` `_with` methods, `CStr::display`, `sync::SyncView`,
+    `build.profile` / `install.profile`, `trim-paths`, Cargo fetching with the `git` command,
+    `OUT_DIR` no longer reaching `cargo run`, the `std::vec::from_elem` deprecation, and the
+    `#[cfg]` on expressions, match guard and `windows-gnu` compatibility notes.
+  - **`trim-paths` needs the newer Cargo.** Cargo 1.100.1 fails to parse a manifest that sets it, so
+    the page says to add it only when the MSRV and pinned toolchain are 1.101+.
+  - **Versions.** Vite 8.4.6 (patch fixes) and thiserror 2.0.24 (accepts whitespace in a format
+    specification) change no rule.
+  - **Checked.** The new std APIs, `#[optimize]`, the two lints, `OUT_DIR`, `build.profile` and the
+    `trim-paths` error were tried with a 1.101.0 toolchain. The `git` fetch default, `install.profile`,
+    the `async fn` inline change and the `#[cfg]`, `windows-gnu` and match guard notes come from the
+    release notes, docs and pull requests only. The other examples on the pages were not recompiled.
+    The other packages in the Svelte version table are unchanged on npm.
+  - **Left out.** The release notes' WebAssembly, foreign function ABI, raw pointer, `NonZero`,
+    funnel shift, Windows process and rustdoc items, and the new `const fn` collection lengths: no
+    page covers them. Vite 8.5.0 is a beta. The pages name no `uuid` version, and `testcontainers`
+    0.29.2 is already current.
+  - Sources: [Rust 1.101.0 release notes](https://github.com/rust-lang/rust/releases/tag/1.101.0),
+    [Vite changelog](https://github.com/vitejs/vite/blob/main/packages/vite/CHANGELOG.md),
+    [thiserror 2.0.24](https://github.com/dtolnay/thiserror/releases/tag/2.0.24).
+- **Svelte and Rust references refreshed to the releases up to 2026-12-23 (checked 2026-12-23).**
+  Where this entry and the ones below give different versions or rules, this one is current.
+  - **SvelteKit 3.7.0.** `enhance` from `$app/forms` is an attachment: `{@attach enhance()}` and
+    `{@attach enhance(submit)}`. `use:enhance` and `fromAction(enhance)` warn
+    `enhance_action_deprecated` in dev. Examples and migration steps are updated; older Kit keeps the
+    old forms. Superforms 3.1.0 has its own `enhance`, still wrapped with `fromAction`, and causes the
+    Kit warning from inside the library. Stale client issues on `form.for(key)` with a preflight
+    schema are fixed.
+  - **adapter-cloudflare 10.1.0** forwards `inspectorPort` to the Cloudflare Vite plugin.
+  - **axum-extra 0.12.7** keeps the most specific of several same-named cookies, and signed and
+    private jars can unset an invalid cookie.
+  - **tracing-appender 0.2.6** documents that the rolling appender constructors panic.
+  - **thiserror 2.0.23** (2.0.22 and 2.0.23 fix format argument handling).
+  - **Left out.** The new examples were not compiled; the behaviour was read from the published
+    packages and tagged source.
+  - Sources: [`@sveltejs/kit` 3.7.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.0),
+    [adapter-cloudflare 10.1.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.1.0),
+    [axum-extra 0.12.7](https://github.com/tokio-rs/axum/releases/tag/axum-extra-v0.12.7),
+    [tracing-appender changelog](https://github.com/tokio-rs/tracing/blob/main/tracing-appender/CHANGELOG.md),
+    [thiserror 2.0.22](https://github.com/dtolnay/thiserror/releases/tag/2.0.22),
+    [2.0.23](https://github.com/dtolnay/thiserror/releases/tag/2.0.23).
 - **Svelte and Rust references refreshed to the releases up to 2026-12-22 (checked 2026-12-22).**
   Where this entry and the two below give different versions or rules, this one is current.
   - **Versions.** Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5,

@@ -12,7 +12,7 @@
 
 The single list of outdated Rust crates, std APIs and patterns the guild knows about, with what to use instead and the Rust or crate version where the replacement landed. Other Rust pages link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the RustSec advisory database.
+Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the RustSec advisory database. Rust 1.101.0 items added 2026-12-25 from its [release notes](https://github.com/rust-lang/rust/releases/tag/1.101.0).
 
 ## 1. How to use this page
 
@@ -51,7 +51,7 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 | `home` / `dirs` just for the home directory | Superseded | Rust 1.87 | `std::env::home_dir()` | Undeprecated in 1.87 after the Windows fix in 1.85. Use `dirs` / `directories` for config and cache dirs |
 | `criterion::black_box` | Superseded | criterion 0.6 / Rust 1.66 | `std::hint::black_box` | criterion 0.6+ uses std's internally |
 | `#[bench]` (nightly `test` crate) | Removed | Rust 1.88 (hard error) | `criterion` or `divan` | See `guild:rust-testing` |
-| `async-trait` for static dispatch | Superseded | Rust 1.75 | Native `async fn` in traits | Native async traits are **not** usable as `dyn Trait` (still unstable in 1.100). Keep `async-trait` (or `dynosaur`) when you need `Box<dyn Trait>` |
+| `async-trait` for static dispatch | Superseded | Rust 1.75 | Native `async fn` in traits | Native async traits are **not** usable as `dyn Trait` (still unstable in 1.101). Keep `async-trait` (or `dynosaur`) when you need `Box<dyn Trait>` |
 | `Box<dyn Future>` return for `-> impl Trait` in traits | Superseded | Rust 1.75 | Return-position `impl Trait` in traits | Same `dyn` caveat |
 | `futures::future::BoxFuture` closures for async callbacks | Superseded | Rust 1.85 | Async closures `async \|x\| ...` and `AsyncFn*` bounds | — |
 
@@ -61,7 +61,7 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 |---|---|---|---|
 | `structopt` | Superseded (last release 2022) | `clap` 4 derive (`#[derive(Parser)]`) | clap 4.6.10 checked. See `guild:rust-cli` |
 | `clap` 2 / 3 builder strings | Superseded | `clap` 4 derive | `#[clap(...)]` attributes became `#[arg(...)]` / `#[command(...)]` in clap 4 |
-| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.21, anyhow 1.0.105 checked |
+| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.24, anyhow 1.0.105 checked |
 | `error-chain` | Deprecated / unmaintained | `thiserror` / `anyhow` | — |
 | `quick-error` | Superseded | `thiserror` | — |
 | `thiserror` 1 | Superseded | `thiserror` 2 | 2.0.0 declares `rust-version = "1.61"`; raw identifiers in format strings and some `#[source]` rules changed. Upgrade only when asked |
@@ -136,8 +136,21 @@ Write code for the version in `Cargo.lock`.
 | `if let Some(x) = a { if let Some(y) = b { ... } }` | Superseded | Rust 1.88, edition 2024 only | Let chains: `if let Some(x) = a && let Some(y) = b { ... }` |
 | `match` + nested `if` in arms for `Option` | Superseded | Rust 1.95 | `if let` guards on match arms |
 | `Iterator::filter` then a second pass to remove from a `Vec` | Superseded | Rust 1.87 | `Vec::extract_if`; `HashMap::extract_if` since 1.88 |
+| `std::vec::from_elem(x, n)` | Deprecated (it was marked stable by mistake) | Rust 1.101 | `vec![x; n]` |
 | `std::convert::Infallible` | Changed | Rust 1.100 | Now an alias for the never type `!`; existing code keeps working |
 | `RUSTFLAGS="-D warnings"` in CI | Superseded | Rust 1.97 | `build.warnings = "deny"` / `CARGO_BUILD_WARNINGS=deny`, or `cargo clippy -- -D warnings` |
+
+### Rust 1.101 changes that can break an upgrade
+
+These apply to every edition.
+
+| Change | What to do |
+|---|---|
+| `#[cfg]` on an expression is rejected when removing the expression would leave invalid code, even if the condition is true ([rust#159580](https://github.com/rust-lang/rust/pull/159580)) | Move the `#[cfg]` to a statement or item, or use `cfg_select!` |
+| A match guard can no longer change the matched value by first assigning to one of its fields or elements; nested slice index expressions have the same rule ([rust#160902](https://github.com/rust-lang/rust/pull/160902)) | Do the change in the arm body, or before the `match` |
+| `*-windows-gnu` targets use native thread-local storage ([rust#159021](https://github.com/rust-lang/rust/pull/159021)) | Rebuild and test those targets; an old cross-compile linker may fail |
+| `cargo run` no longer passes `OUT_DIR` to the program ([cargo#17503](https://github.com/rust-lang/cargo/pull/17503)) | Read it at compile time with `env!("OUT_DIR")` |
+| Cargo fetches with the `git` command when it is installed | See `rust-dependencies.md` |
 
 ## 5. Edition 2024 changes that affect old code
 

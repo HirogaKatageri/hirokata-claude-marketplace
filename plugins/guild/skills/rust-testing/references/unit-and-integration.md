@@ -11,7 +11,7 @@
 How to lay out tests, name them and build test data. For fakes, `mockall` and async tests,
 see `test-doubles-and-async.md`.
 
-Checked against Rust 1.100.1, edition 2024 (December 2026).
+Checked against Rust 1.101.0, edition 2024 (December 2026).
 Always use the versions in the project's `Cargo.lock`.
 
 ## Where tests live

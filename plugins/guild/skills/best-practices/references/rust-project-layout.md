@@ -17,7 +17,7 @@ How to lay out crates and workspaces, split library from binary, design Cargo fe
 
 The existing layout wins. Do not move crates, rename packages or restructure a workspace unless the plan asks. Reason: moves break imports, CI paths, Docker files and other people's open branches.
 
-Versions: Rust 1.100.1 stable (December 2026). `rust-version` field since Rust 1.56; `dep:` feature syntax since 1.60; `[workspace.package]` and `[workspace.dependencies]` inheritance since 1.64; resolver 3 since 1.84; edition 2024 since 1.85; `cargo publish --workspace` since 1.90.
+Versions: Rust 1.101.0 stable (December 2026). `rust-version` field since Rust 1.56; `dep:` feature syntax since 1.60; `[workspace.package]` and `[workspace.dependencies]` inheritance since 1.64; resolver 3 since 1.84; edition 2024 since 1.85; `cargo publish --workspace` since 1.90.
 
 ## 1. One crate or a workspace?
 
@@ -151,6 +151,8 @@ Rules:
 - **Features add up.** A member can add features on top of the workspace entry (`features = [...]`), but cannot remove ones the workspace entry turns on (from Rust 1.99, edition 2024 members may override an inherited `default-features`). So keep `default-features = false` and few features at workspace level, and let members opt in.
 - **`publish = false`** on internal crates. Reason: stops an accidental `cargo publish`.
 - **Profiles live only in the root manifest.** `[profile.*]` in a member is ignored, with a warning.
+- **`.cargo/config.toml` can change the default profile** (Cargo 1.101+): `build.profile` for builds, `install.profile` for `cargo install` (`release` if unset). Check it before assuming `cargo build` makes a debug build. `--profile` and `--release` override `build.profile`; `--profile` and `--debug` override `install.profile` ([config](https://doc.rust-lang.org/stable/cargo/reference/config.html#buildprofile)).
+- **`trim-paths`** (Cargo 1.101+) removes absolute paths from build output, such as panic messages and debug info: `"none"` (the default in every profile), `"object"` (compiled binaries) or `"all"` (also compiler messages, which can confuse editors). Cargo 1.100 and older reject a manifest that sets it, so add it only when the MSRV and pinned toolchain are 1.101+ ([profiles](https://doc.rust-lang.org/stable/cargo/reference/profiles.html#trim-paths)).
 - **Dependency direction points inward.** `api` → `storage` → `domain`. `domain` depends on nothing in the workspace and does no I/O. Reason: pure code is easy to test and fast to compile.
 - **Name crates with the project prefix if they are published** (`myproj-domain`), and plain names if internal.
 
@@ -214,7 +216,7 @@ Pins the toolchain for everyone who builds the repository. `rustup` reads it aut
 ```toml
 # rust-toolchain.toml
 [toolchain]
-channel = "1.100.1"          # or "stable" if the project prefers to float
+channel = "1.101.0"          # or "stable" if the project prefers to float
 components = ["rustfmt", "clippy"]
 profile = "minimal"
 ```

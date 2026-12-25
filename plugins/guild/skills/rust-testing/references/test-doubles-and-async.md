@@ -12,7 +12,7 @@ How to replace real dependencies with fakes through traits, when to use `mockall
 test async code without real waiting. For test layout, naming and fixtures, see
 `unit-and-integration.md`.
 
-Checked against Rust 1.100.1, edition 2024, `tokio` 1.55.0, `mockall` 0.15.0 (December 2026).
+Checked against Rust 1.101.0, edition 2024, `tokio` 1.55.0, `mockall` 0.15.0 (December 2026).
 Always use the versions in the project's `Cargo.lock`.
 
 ## Test doubles through traits
