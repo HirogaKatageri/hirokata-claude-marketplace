@@ -18,7 +18,7 @@ Rust has no exceptions. A function that can fail returns `Result<T, E>`. A value
 missing is `Option<T>`. A bug that should never happen is a `panic!`. Pick the right one and
 make errors easy to act on.
 
-Versions checked (December 2026): `thiserror` 2.0.23, `anyhow` 1.0.105. Use the versions in
+Versions checked (December 2026): `thiserror` 2.0.24, `anyhow` 1.0.105. Use the versions in
 the project's `Cargo.lock`.
 
 ## Which tool when

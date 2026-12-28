@@ -12,7 +12,7 @@
 - 8. Fairness and long loops
 - Checklist
 
-Versions checked December 2026: tokio 1.55.0 (MSRV 1.85; 1.95 with the `parking_lot` feature), Rust 1.100.1. Check the
+Versions checked December 2026: tokio 1.55.0 (MSRV 1.85; 1.95 with the `parking_lot` feature), Rust 1.101.0. Check the
 project's `Cargo.lock` before using anything marked with a version below.
 
 ## 1. Cargo features
@@ -247,6 +247,10 @@ async fn bump(counter: &std::sync::Mutex<u64>, db: &Db) {
 | `std::sync::MutexGuard` across await | drop before await, or `tokio::sync::Mutex` |
 | `Box<dyn Error>` | `Box<dyn Error + Send + Sync>` or `anyhow::Error` |
 | `Box<dyn Trait>` | `Box<dyn Trait + Send + Sync>` |
+
+A field that is `Send` but not `Sync`, only ever used through `&mut`, can go in
+`std::sync::SyncView` (Rust 1.101+). The wrapper is `Sync`, so no lock is needed
+([docs](https://doc.rust-lang.org/stable/std/sync/struct.SyncView.html)).
 
 Calling `drop(guard)` before the await is not enough: the compiler still treats the guard as
 live across the await, and the future stays not `Send`. A block scope `{ ... }` is the fix.

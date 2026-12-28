@@ -249,6 +249,15 @@ let is_vowel = matches!(c, 'a' | 'e' | 'i' | 'o' | 'u');
 - **Prefix handling:** `strip_prefix` returns `Option`; `trim_prefix` (1.100) returns the
   string unchanged when the prefix is missing.
 - **`bool::toggle()`** (1.100) instead of `flag = !flag`.
+- **Removing by an index that may be out of range:** `Vec::try_remove(i)` (1.101) returns
+  `None`; `Vec::remove` panics.
+- **Splitting a slice once:** `split_once(|x| ..)` / `rsplit_once(..)` (1.101) take a
+  predicate and return the parts before and after the matching element, without it.
+- **Owned `char` iterator:** `s.into_chars()` (1.101) takes the `String`, so the iterator
+  can be returned without borrowing from a local.
+- **`vec![x; n]`**, never `std::vec::from_elem` (deprecated in 1.101).
+- **Hiding a secret in a hand-written `Debug`:** `.field_with("token", |f| f.write_str("<redacted>"))`
+  (1.101) prints your text in place of the value.
 - **Early returns** over deep nesting. Keep the happy path at the left margin.
 - **`Self`** inside `impl` blocks instead of repeating the type name.
 - **Sorting:** `sort_unstable` / `sort_unstable_by_key` unless you need stable order.

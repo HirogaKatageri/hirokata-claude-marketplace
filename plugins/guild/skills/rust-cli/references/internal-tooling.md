@@ -253,6 +253,8 @@ fn main() {
 - The `cargo::` prefix (two colons) needs Rust 1.77+. On an older MSRV use the
   `cargo:` single-colon form.
 - Write generated files only under `OUT_DIR`, never into `src/`.
+- `OUT_DIR` is for the build script and compiling the crate. Read it with `env!("OUT_DIR")`,
+  not `std::env::var` at run time: from Cargo 1.101 `cargo run` no longer sets it.
 - Do not fail the build when optional info (like git) is missing; fall back.
 - Read it in code with `env!("GIT_HASH")`.
 

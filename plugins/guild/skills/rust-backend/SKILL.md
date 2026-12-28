@@ -44,7 +44,7 @@ Latest checked (December 2026, from crates.io and each crate's changelog):
 
 | Crate / tool | Latest stable | Notes |
 |---|---|---|
-| Rust | 1.100.1 | Edition 2024 |
+| Rust | 1.101.0 | Edition 2024 |
 | tokio | 1.55.0 | |
 | axum | 0.8.9 | MSRV 1.80. An unreleased 0.9 is in progress on `main`; do not use it. |
 | axum-core | 0.5.6 | Extractor traits use native `async fn` (no `#[async_trait]`). |

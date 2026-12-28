@@ -26,9 +26,9 @@ deprecated crates in `guild:best-practices` (`references/rust.md` and its `rust-
 
 Latest checked (December 2026):
 
-- Rust stable **1.100.1** (1.100.0 released 2026-11-12; 1.101 expected around 2026-12-24).
+- Rust stable **1.101.0** (2026-12-24).
 - Rust **2024 edition** (stable since Rust 1.85, February 2025).
-- `thiserror` **2.0.23** (2026-12-23). Major 2.x; 1.x code mostly works but see
+- `thiserror` **2.0.24** (2026-12-23). Major 2.x; 1.x code mostly works but see
   `references/error-handling.md`.
 - `anyhow` **1.0.105** (2026-11-23).
 
@@ -48,6 +48,7 @@ Recent language features worth knowing, with the Rust version that made them sta
 | if-let guards in `match` arms, `cfg_select!` | 1.95 |
 | `assert_matches!`, `debug_assert_matches!` | 1.96 |
 | Never type `!` usable anywhere (e.g. `Result<T, !>`), `str::trim_prefix`, `Vec::from_fn`, `bool::toggle` | 1.100 |
+| `#[optimize]`, `String::into_chars`, `Vec::try_remove`, slice `split_once` / `rsplit_once`, `CStr::display`, `field_with` and the other `fmt::Debug*` `_with` methods, `sync::SyncView` | 1.101 |
 
 ## The project always wins
 

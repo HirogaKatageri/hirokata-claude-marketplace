@@ -21,7 +21,7 @@ The project's existing patterns and profile settings win. Change performance-sen
 
 How to write and run benchmarks (criterion, divan) and profilers is in `guild:rust-testing`. Async-specific performance (blocking the runtime, task counts, `spawn_blocking`, rayon) is in `guild:rust-async`.
 
-Versions: Rust 1.100.1 stable (December 2026). `strip` profile key since Rust 1.59; `debug = "line-tables-only"` since 1.71; `std::hint::black_box` since 1.66.
+Versions: Rust 1.101.0 stable (December 2026). `strip` profile key since Rust 1.59; `debug = "line-tables-only"` since 1.71; `std::hint::black_box` since 1.66.
 
 ## 1. Measure first
 
@@ -208,7 +208,16 @@ Rules:
 - **Keep debug info for production profiling** if the team profiles in production: `debug = "line-tables-only"` and `strip = false`.
 - **`opt-level = "s"` or `"z"`** only for size-constrained targets.
 - `target-cpu=native` makes binaries that may crash on other machines. Do not use it for anything deployed elsewhere.
+- **`trim-paths`** (Cargo 1.101+) is about privacy and reproducible builds, not speed: see `rust-project-layout.md`.
 - **Global allocator:** a different allocator (for example `mimalloc` or `tikv-jemallocator`) can help allocation-heavy services. It is a dependency decision (see `rust-dependencies.md`) and must be measured.
+
+### Per-function hints
+
+Add one only when a benchmark or profile shows it helps. Each is a hint the compiler may ignore.
+
+- **`#[optimize(size)]`, `#[optimize(speed)]`, `#[optimize(none)]`** (Rust 1.101+) set the goal for one function; closures inside it inherit it. `size` and `speed` do not turn optimisation on in a build with `opt-level = 0`. `none` cannot be combined with `#[inline]` on the same function ([Reference change](https://github.com/rust-lang/reference/pull/2278)).
+- **`#[inline]` on an `async fn` or async closure** applies to the generated `poll` function from Rust 1.101, not to the function that creates the future ([rust#149245](https://github.com/rust-lang/rust/pull/149245)). Measure again after upgrading if a hot path relies on it.
+- **`#[inline(always)]` with `#[target_feature]`** compiles from Rust 1.101 (before, it was an error). A compiler built with LLVM older than 23 treats it as plain `#[inline]` ([rust#162460](https://github.com/rust-lang/rust/pull/162460)).
 
 ## 10. Build-time performance
 
