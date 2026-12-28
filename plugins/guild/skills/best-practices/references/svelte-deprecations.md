@@ -15,7 +15,7 @@
 
 The single list of every deprecated, removed or legacy Svelte / SvelteKit API the guild knows about, with what to use instead. Other Svelte skills link here instead of keeping their own copies.
 
-Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Re-checked 2026-12-22: Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1. **Svelte 5.62.0 deprecates legacy mode, `use:`, `class:`, `{#await}` with `experimental.async`, `EventDispatcher` and the component class API** (section 1). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
+Researched 2026-12-04 against Svelte 5.60.2 and SvelteKit 3.5.0 (official docs, changelogs, migration guides, npm). Re-checked 2026-12-22: Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1. SvelteKit 3.7.0 checked 2026-12-23 ([release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.0)). **Svelte 5.62.0 deprecates legacy mode, `use:`, `class:`, `{#await}` with `experimental.async`, `EventDispatcher` and the component class API** (section 1). Before and after code for each row: [`svelte-migrations.md`](svelte-migrations.md).
 
 ## How to use this log
 
@@ -57,7 +57,8 @@ Nothing has been removed in Svelte 5.x; legacy syntax still compiles in non-rune
 | `beforeUpdate` / `afterUpdate` | Deprecated | 5.0 | `$effect.pre` / `$effect` (unavailable in runes mode) | — |
 | Stores for shared state (`writable` etc.) | Legacy | 5.0 | Classes with `$state` fields, or `$state` in `.svelte.ts` | Stores still fine for async streams / interop |
 | `spring()` / `tweened()` stores | Deprecated | 5.8 | `Spring` / `Tween` classes from `svelte/motion` | — |
-| `use:action` (also `use:enhance`) | Deprecated | 5.62 | `{@attach fn}` (5.29+); reuse an existing action with `fromAction` (5.32+) | warning `action_deprecated` |
+| `use:action` | Deprecated | 5.62 | `{@attach fn}` (5.29+); reuse an existing action with `fromAction` (5.32+) | warning `action_deprecated` |
+| `use:enhance` from `$app/forms`, also through `fromAction(enhance)` | Deprecated | Kit 3.7.0 | `{@attach enhance()}`, `{@attach enhance(submit)}` | dev warning `enhance_action_deprecated` |
 | `class:name={cond}` directive | Deprecated | 5.62 | `class={[base, cond && 'name']}` or `class={{ name: cond }}` (5.16+) | warning `class_directive_deprecated`; `sv migrate class` |
 | `{#await ...}` with `experimental.async` on | Deprecated | 5.62 | `await` expressions inside `<svelte:boundary>`. Without the flag `{#await}` is not deprecated | warning `await_block_deprecated` |
 | `EventDispatcher` type; `on:` properties on the element types in `svelte/elements`; `hydrate`'s `events` option | Deprecated | 5.62 | Callback props; `onclick`-style properties | type deprecation |

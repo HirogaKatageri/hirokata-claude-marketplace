@@ -192,19 +192,33 @@ On Svelte 5.62+ `class:` is deprecated. `npx sv migrate class` (`sv` 1.12.0+) re
 
 On Svelte 5.62+ every `use:` warns `action_deprecated`, and there is no codemod. The attachment re-runs when state it reads changes, so there is no `update`. To keep an old action, wrap it with `fromAction` from `svelte/attachments` (5.32+, [reference](https://github.com/sveltejs/svelte/blob/main/documentation/docs/98-reference/21-svelte-attachments.md)).
 
-#### `use:enhance` (SvelteKit and Superforms)
+#### `use:enhance` (SvelteKit)
 
-`enhance` is an action, so wrap it with `fromAction`. The second argument **returns** the submit function; write that function inline so TypeScript can infer it.
+Since SvelteKit 3.7.0 `enhance` from `$app/forms` is also an attachment. Call it, and pass the submit function as its argument:
 
 ```svelte
 -<form method="POST" use:enhance>
-+<form method="POST" {@attach fromAction(enhance)}>
++<form method="POST" {@attach enhance()}>
 
 -<form method="POST" use:enhance={({ formData }) => { formData.set('source', 'web'); }}>
-+<form method="POST" {@attach fromAction(enhance, () => ({ formData }) => { formData.set('source', 'web'); })}>
++<form method="POST" {@attach enhance(({ formData }) => { formData.set('source', 'web'); })}>
 ```
 
-Import `fromAction` from `svelte/attachments`. SvelteKit 3.6.0 has no attachment form of `enhance` yet ([kit#18090](https://github.com/sveltejs/kit/pull/18090) is open): do not write `{@attach enhance()}`.
+Coming from the Kit 3.6 workaround, remove the `fromAction` import when nothing else uses it:
+
+```svelte
+-<form method="POST" {@attach fromAction(enhance)}>
++<form method="POST" {@attach enhance()}>
+
+-<form method="POST" {@attach fromAction(enhance, () => submit)}>
++<form method="POST" {@attach enhance(submit)}>
+```
+
+On 3.7.0+ both `use:enhance` and `fromAction(enhance)` pass the form element to `enhance` and warn `enhance_action_deprecated` in dev ([kit#18090](https://github.com/sveltejs/kit/pull/18090)). Before 3.7.0 there is no attachment form: keep `use:enhance`, or with Svelte 5.62+ use `{@attach fromAction(enhance)}`.
+
+#### `use:enhance` from Superforms
+
+The `enhance` that `superForm()` returns is Superforms' own action, not the one from `$app/forms`, so it cannot be called as `enhance()`. Wrap it: `{@attach fromAction(enhance)}`. Superforms 3.1.0 calls Kit's `enhance` with the form element internally, so on Kit 3.7.0 the dev console still warns `enhance_action_deprecated`; app code cannot remove that warning.
 
 ### `{#await}` → `await` expressions (only with `experimental.async`, Svelte 5.62+)
 
@@ -499,7 +513,7 @@ Check these after upgrading — they change results without a compile error:
 
 ## Sources
 
-Checked 2026-12-04; `sv migrate const` added 2026-12-11; `flushSync` section added 2026-12-13; Svelte 5.62 deprecations added 2026-12-22 ([compiler warnings](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/messages/compile-warnings/template.md), [`fromAction`](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/src/attachments/index.js)).
+Checked 2026-12-04; `sv migrate const` added 2026-12-11; `flushSync` section added 2026-12-13; `{@attach enhance()}` added 2026-12-23 ([kit 3.7.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.0)); Svelte 5.62 deprecations added 2026-12-22 ([compiler warnings](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/messages/compile-warnings/template.md), [`fromAction`](https://github.com/sveltejs/svelte/blob/svelte%405.63.0/packages/svelte/src/attachments/index.js)).
 
 - [Svelte 5 migration guide](https://github.com/sveltejs/svelte/blob/main/documentation/docs/07-misc/07-v5-migration-guide.md), [`{@attach}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/09-@attach.md), [`class`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/18-class.md), [context](https://github.com/sveltejs/svelte/blob/main/documentation/docs/06-runtime/02-context.md), [`{@debug}`](https://github.com/sveltejs/svelte/blob/main/documentation/docs/03-template-syntax/11-@debug.md).
 - [Migrating to SvelteKit 3](https://github.com/sveltejs/kit/blob/main/documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md), [`sv migrate`](https://github.com/sveltejs/cli/blob/main/documentation/docs/20-commands/40-sv-migrate.md).

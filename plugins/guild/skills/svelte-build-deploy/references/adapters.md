@@ -17,7 +17,7 @@ Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.6** (3.6.0 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-22 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
+This file targets **SvelteKit 3.7** (3.7.0 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-23 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
 
 | Adapter | Version |
 |---|---|
@@ -26,7 +26,7 @@ This file targets **SvelteKit 3.6** (3.6.0 is the latest; needs Node 22.17+, Sve
 | `@sveltejs/adapter-bun` | 1.0.4 |
 | `@sveltejs/adapter-static` | 4.0.2 |
 | `@sveltejs/adapter-vercel` | 7.0.5 |
-| `@sveltejs/adapter-cloudflare` | 10.0.2 |
+| `@sveltejs/adapter-cloudflare` | 10.1.0 |
 | `@sveltejs/adapter-netlify` | 7.1.2 |
 
 With SvelteKit 3.6.0 these patches resolve output against the Vite `root` instead of the working directory: `out` in adapter-node 6.0.8 and adapter-bun 1.0.4, `pages` and `assets` in adapter-static 4.0.2. This matters when `root` is not the folder you build from. Custom adapters can use the new `builder.root` (it is `undefined` before 3.6). Releases: [kit 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0), PR [#17996](https://github.com/sveltejs/kit/pull/17996).
@@ -148,11 +148,13 @@ import adapter from '@sveltejs/adapter-cloudflare';
 adapter({
   persistState: true, // default true. Whether and where local binding data (KV, D1) is kept in vite dev and vite preview
   remoteBindings: true, // default true. Whether bindings marked `dev.remote` in cloudflare.config.ts use the real resources on your account in dev and preview
+  inspectorPort: 9229, // 10.1.0+. Port of the Worker inspector in vite dev and vite preview; false disables it
   worker: true // false = static assets only (sets assets.notFoundHandling to "404-page" if unset)
 });
 ```
 
 - **Config file.** The adapter reads `cloudflare.config.ts` from the root of the Vite project. The `config` option is gone, and so is `platformProxy`: passing either one throws an error when the adapter is created. `persistState` and `remoteBindings` are the Cloudflare Vite plugin's options of the same name; see [`PluginConfig`](https://developers.cloudflare.com/workers/vite-plugin/reference/api/#interface-pluginconfig) for their exact types. The adapter depends on `wrangler` ^4.169.0 and `@cloudflare/vite-plugin` ^2.0.0-rc.9 itself (a release candidate), so `wrangler` is no longer a peer dependency you install.
+- **Inspector port** (10.1.0+). `inspectorPort` is forwarded to the Cloudflare Vite plugin; the default is 9229. Set another port, or `false`, when several dev or preview servers run at once and fail with `EADDRINUSE` ([release](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-cloudflare%4010.1.0), PR [#18103](https://github.com/sveltejs/kit/pull/18103)).
 - The adapter sets the Worker entry itself and adds an `ASSETS` binding when `cloudflare.config.ts` has none (with `worker: true`). `assets.basePath` in `cloudflare.config.ts` throws; set `paths.base` in the SvelteKit config instead. The `fallback` and `routes` options are gone: use `assets.notFoundHandling` and delete `_routes.json`. `paths.assets` is rejected.
 - Deploy with `npx cf deploy` (the Cloudflare CLI) or Workers Builds. Test the build locally with `vite preview` (see below).
 - Env vars and bindings (KV, D1, R2) come from `cloudflare:workers`, not `event.platform`. Read bindings and `waitUntil` from there, use `request.cf`, and use the global `caches`:

@@ -61,7 +61,7 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 |---|---|---|---|
 | `structopt` | Superseded (last release 2022) | `clap` 4 derive (`#[derive(Parser)]`) | clap 4.6.10 checked. See `guild:rust-cli` |
 | `clap` 2 / 3 builder strings | Superseded | `clap` 4 derive | `#[clap(...)]` attributes became `#[arg(...)]` / `#[command(...)]` in clap 4 |
-| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.21, anyhow 1.0.105 checked |
+| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.23, anyhow 1.0.105 checked |
 | `error-chain` | Deprecated / unmaintained | `thiserror` / `anyhow` | — |
 | `quick-error` | Superseded | `thiserror` | — |
 | `thiserror` 1 | Superseded | `thiserror` 2 | 2.0.0 declares `rust-version = "1.61"`; raw identifiers in format strings and some `#[source]` rules changed. Upgrade only when asked |

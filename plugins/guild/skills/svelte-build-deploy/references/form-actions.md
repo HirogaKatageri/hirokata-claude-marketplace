@@ -1,6 +1,6 @@
 # SvelteKit form actions
 
-Part of the guild:svelte-build-deploy skill: default and named actions, `fail`, `redirect`, progressive enhancement with `use:enhance`, and reading the result in the page.
+Part of the guild:svelte-build-deploy skill: default and named actions, `fail`, `redirect`, progressive enhancement with `enhance`, and reading the result in the page.
 
 ## Form Actions
 
@@ -37,17 +37,16 @@ export const actions: Actions = {
 <script lang="ts">
   import type { PageProps } from './$types';
   import { enhance } from '$app/forms';
-  import { fromAction } from 'svelte/attachments';
   let { form }: PageProps = $props();
 </script>
 
-<form method="POST" action="?/login" {@attach fromAction(enhance)}>
+<form method="POST" action="?/login" {@attach enhance()}>
   <input name="email" value={form?.email ?? ''} />
   {#if form?.missing}<p>Email required</p>{/if}
   <button>Sign in</button>
 </form>
 
-<form method="POST" action="?/logout" {@attach fromAction(enhance)}>
+<form method="POST" action="?/logout" {@attach enhance()}>
   <button>Log out</button>
 </form>
 ```
@@ -55,7 +54,7 @@ export const actions: Actions = {
 - Use `fail(status, data)` for validation errors — keeps user input around as the `form` prop. The enhanced response uses the `fail()` status code.
 - `redirect(303, ...)` after a successful POST follows PRG.
 - A route has either one `default` action or named actions (`action="?/name"`), not both.
-- `enhance` is an action. Svelte 5.62 deprecates `use:`, so attach it with `fromAction` (5.32+). Older projects, and the SvelteKit docs, write `use:enhance`. To pass a submit function, use `{@attach fromAction(enhance, () => ({ formData }) => { ... })}`.
+- `{@attach enhance()}` needs Kit 3.7.0+. To pass a submit function, use `{@attach enhance(({ formData }) => { ... })}`. From 3.7.0 `use:enhance` still works but warns `enhance_action_deprecated` in dev, and so does `fromAction(enhance)`. On an older Kit `{@attach enhance()}` does not work: keep `use:enhance`, or with Svelte 5.62+ use `{@attach fromAction(enhance)}` (`fromAction` from `svelte/attachments`). See the [form actions docs](https://svelte.dev/docs/kit/form-actions#Progressive-enhancement).
 - `enhance` upgrades to fetch+JS but degrades gracefully without it. A form that posts to an action on **another page** now navigates to that page; pass `update({ navigate: false })` in the enhance callback to stay on the current page.
 - `update()` options: `reset`, `refreshAll`, `navigate` (`invalidateAll` is a deprecated alias).
 - `ActionResult` and `SubmitFunction` types are imported from `$app/forms`.

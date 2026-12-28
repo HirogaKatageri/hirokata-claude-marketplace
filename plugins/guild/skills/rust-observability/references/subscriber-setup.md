@@ -179,7 +179,10 @@ tracing_subscriber::registry()
 
 Note the import of the `Layer` trait; `with_filter` is a trait method.
 
-For files with rotation and a non-blocking writer, `tracing-appender` (0.2.5) exists. Keep the
+For files with rotation and a non-blocking writer, `tracing-appender` (0.2.6) exists. The rolling
+appender constructors such as `rolling::daily` panic if the log directory or file cannot be
+created; use `RollingFileAppender::builder()` and `build()` to get a `Result`
+([changelog](https://github.com/tokio-rs/tracing/blob/main/tracing-appender/CHANGELOG.md)). Keep the
 `WorkerGuard` it returns alive until the end of `main`, or the last lines are lost. In
 containers, prefer stdout and let the platform collect logs.
 

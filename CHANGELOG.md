@@ -106,6 +106,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-23.** Forms use
+  SvelteKit 3.7.0's `{@attach enhance()}`, with migration steps from `use:enhance` and
+  `fromAction(enhance)`. The pages also cover adapter-cloudflare 10.1.0 `inspectorPort`, axum-extra
+  0.12.7 cookies, tracing-appender 0.2.6 and thiserror 2.0.23. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — references follow the releases up to 2026-12-22.** The Svelte pages
   state Svelte 5.63.0, SvelteKit 3.6.0, `sv` 1.12.1, Vite 8.4.5, `svelte-check` 4.8.2 and
   `@sveltejs/package` 4.0.1. They list what Svelte 5.62 deprecates (`use:`, `class:`, legacy mode,
