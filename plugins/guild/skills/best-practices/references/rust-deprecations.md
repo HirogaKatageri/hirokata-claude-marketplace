@@ -61,7 +61,7 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 |---|---|---|---|
 | `structopt` | Superseded (last release 2022) | `clap` 4 derive (`#[derive(Parser)]`) | clap 4.6.10 checked. See `guild:rust-cli` |
 | `clap` 2 / 3 builder strings | Superseded | `clap` 4 derive | `#[clap(...)]` attributes became `#[arg(...)]` / `#[command(...)]` in clap 4 |
-| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.24, anyhow 1.0.105 checked |
+| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.27, anyhow 1.0.105 checked |
 | `error-chain` | Deprecated / unmaintained | `thiserror` / `anyhow` | — |
 | `quick-error` | Superseded | `thiserror` | — |
 | `thiserror` 1 | Superseded | `thiserror` 2 | 2.0.0 declares `rust-version = "1.61"`; raw identifiers in format strings and some `#[source]` rules changed. Upgrade only when asked |
@@ -185,6 +185,8 @@ Details live in the owning pages; this is the reminder list.
 | axum route paths use `/{id}` and `/{*rest}`, not `/:id` and `/*rest` | axum 0.8 | `guild:rust-backend` |
 | axum extractors no longer need `#[async_trait]` | axum 0.8 | `guild:rust-backend` |
 | reqwest TLS feature `rustls-tls` renamed to `rustls` | reqwest 0.13 | `guild:rust-backend` |
+| reqwest `build()` errors on an unusable proxy, custom proxies respect `no_proxy()`, and retry scopes cover the first attempt | reqwest 0.13.6 | `guild:rust-backend` |
+| figment: `parse-value`, `pear` and `serde_yaml` features removed, `Dict` and `Error` changed, `file_exact` deprecated, and some lookups change with no compile error | figment 0.11 | `guild:rust-backend` |
 | `tokio::time::delay_for` → `tokio::time::sleep` | tokio 1.0 | `guild:rust-async` |
 | `tokio::io::simplex` is deprecated: use `tokio_util::io::simplex::new` (returns writer, then reader) | tokio 1.55 | `guild:rust-async` |
 | tokio `full` no longer enables `parking_lot`: add the feature explicitly (Rust 1.95+) | tokio 1.55 | `guild:rust-async` |

@@ -45,7 +45,7 @@ Latest checked (December 2026, from crates.io and each crate's changelog):
 | Crate / tool | Latest stable | Notes |
 |---|---|---|
 | Rust | 1.101.0 | Edition 2024 |
-| tokio | 1.55.0 | |
+| tokio | 1.55.1 | |
 | axum | 0.8.9 | MSRV 1.80. An unreleased 0.9 is in progress on `main`; do not use it. |
 | axum-core | 0.5.6 | Extractor traits use native `async fn` (no `#[async_trait]`). |
 | axum-extra | 0.12.7 | `TypedHeader`, `Host`, `WithRejection`, cookies (see `security.md`). |
@@ -54,7 +54,7 @@ Latest checked (December 2026, from crates.io and each crate's changelog):
 | hyper | 1.13.1 | axum hides it; you rarely touch it. |
 | serde / serde_json | 1.0.230 / 1.0.157 | serde 1.0.229 is yanked on crates.io. |
 | sqlx | 0.9.1 | MSRV 1.94. Big changes from 0.8, see `data-and-persistence.md`. |
-| reqwest | 0.13.5 | rustls is now the default TLS; `query` and `form` are opt-in features. |
+| reqwest | 0.13.6 | rustls is now the default TLS; `query` and `form` are opt-in features. |
 | config | 0.15.27 | |
 | secrecy | 0.10.3 | |
 | validator / garde | 0.21.0 / 0.23.0 | Use whichever the project already has. |

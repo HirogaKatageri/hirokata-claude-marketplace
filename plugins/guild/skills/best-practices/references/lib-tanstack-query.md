@@ -1,6 +1,6 @@
 # TanStack Query — Best Practices
 
-Client-side caching, polling and mutations for Svelte. Checked 2026-12-04: `@tanstack/svelte-query` **6.4.7** (peer `svelte` ^5.25.0; built on `@tanstack/query-core` 5). Version 6 is a rewrite for runes: it replaces the store-based API of 5.x. For loading data on navigation, plain SvelteKit `load` functions and form actions are simpler; add TanStack Query where you need client caching, refetching, polling or optimistic updates.
+Client-side caching, polling and mutations for Svelte. Checked 2026-12-30: `@tanstack/svelte-query` **6.4.15** (peer `svelte` ^5.25.0; built on `@tanstack/query-core` 5). Version 6 is a rewrite for runes: it replaces the store-based API of 5.x. For loading data on navigation, plain SvelteKit `load` functions and form actions are simpler; add TanStack Query where you need client caching, refetching, polling or optimistic updates.
 
 ## Setup
 
@@ -50,6 +50,7 @@ Client-side caching, polling and mutations for Svelte. Checked 2026-12-04: `@tan
    ```
 7. **Optimistic updates:** in `onMutate` cancel the query, snapshot with `getQueryData`, write with `setQueryData` and return the snapshot; in `onError` restore it; in `onSettled` invalidate. Or render `mutation.variables` while `mutation.isPending`.
 8. **Keep query keys structured and shared**, for example `['todos', id]`, built by one helper next to the `queryFn`, and use `queryOptions()` to share key and function between components.
+9. **With `experimental_createQueryPersister`,** a `setQueryData` made while a save is scheduled is not stored: storage keeps the fetched data (`@tanstack/query-persist-client-core` 5.108.11+). Call `persistQueryByKey()` to save your manual update.
 
 ## Migrate from 5.x (stores) to 6.x
 
@@ -74,4 +75,4 @@ Make sure the component is in runes mode (a leftover store can keep it in legacy
 
 ## Sources
 
-Checked 2026-12-04: [migrate v5 → v6](https://github.com/TanStack/query/blob/main/docs/framework/svelte/migrate-from-v5-to-v6.md), [quick start](https://github.com/TanStack/query/blob/main/docs/framework/svelte/quick-start.md), [SSR and SvelteKit](https://github.com/TanStack/query/blob/main/docs/framework/svelte/ssr.md), [mutations](https://github.com/TanStack/query/blob/main/docs/framework/svelte/guides/mutations.md), [optimistic updates](https://github.com/TanStack/query/blob/main/docs/framework/svelte/guides/optimistic-updates.md); `npm view @tanstack/svelte-query@6.4.7 peerDependencies`. The SSR docs import `browser` from `$app/environment`; on SvelteKit 3 that module is deprecated in favour of `$app/env` (see `svelte-deprecations.md`).
+Checked 2026-12-04: [migrate v5 → v6](https://github.com/TanStack/query/blob/main/docs/framework/svelte/migrate-from-v5-to-v6.md), [quick start](https://github.com/TanStack/query/blob/main/docs/framework/svelte/quick-start.md), [SSR and SvelteKit](https://github.com/TanStack/query/blob/main/docs/framework/svelte/ssr.md), [mutations](https://github.com/TanStack/query/blob/main/docs/framework/svelte/guides/mutations.md), [optimistic updates](https://github.com/TanStack/query/blob/main/docs/framework/svelte/guides/optimistic-updates.md); `npm view @tanstack/svelte-query@6.4.7 peerDependencies`. Checked 2026-12-30: [svelte-query CHANGELOG](https://github.com/TanStack/query/blob/main/packages/svelte-query/CHANGELOG.md) 6.4.8 to 6.4.15 (dependency updates only), [query-core CHANGELOG](https://github.com/TanStack/query/blob/main/packages/query-core/CHANGELOG.md) to 5.109.0, [persister CHANGELOG](https://github.com/TanStack/query/blob/main/packages/query-persist-client-core/CHANGELOG.md). The SSR docs import `browser` from `$app/environment`; on SvelteKit 3 that module is deprecated in favour of `$app/env` (see `svelte-deprecations.md`).

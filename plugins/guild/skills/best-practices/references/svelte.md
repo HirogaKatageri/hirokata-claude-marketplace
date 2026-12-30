@@ -105,7 +105,8 @@ The Svelte compiler emits a11y warnings — **treat them as errors**. They catch
 
 - `a11y_click_events_have_key_events`, `a11y_no_static_element_interactions`: `onclick` on a non-interactive element. The usual fix is to use a `<button>`.
 - `a11y_label_has_associated_control`: pair every `<label>` with `for` or wrap the control.
-- `a11y_missing_attribute`: `<img>` needs `alt`, `<a>` needs `href`.
+- `a11y_missing_attribute`: `<img>` needs `alt`, `<a>` needs `href`. An `<a>` with an `id` or `name` is a link target and needs none (dynamic values count from 5.63.1).
+- `a11y_role_supports_aria_props` and `..._implicit`: from 5.63.1 also for attributes a role prohibits, such as `aria-label` on `<p>` or `<code>`. Name an element whose role allows it, or use visible text.
 - `a11y_autofocus`: don't auto-focus — disorients screen reader users.
 
 - `a11y_autoplay` (5.63+): `<audio>` / `<video>` with `autoplay` needs `muted`.
@@ -374,6 +375,7 @@ Fix the cause rather than silencing these:
 
 - `state_referenced_locally` — state captured by value (e.g. passed to context). Pass a getter instead.
 - `non_reactive_update` — a variable is reassigned and read in the template but isn't `$state`.
+- `perf_avoid_nested_class` — a class declared inside a function is created again on every call. Declare it at the top level. From 5.63.1 this covers top-level functions in `.svelte.js` / `.svelte.ts` too.
 - `effect_update_depth_exceeded` — an effect reads and writes the same state. Usually it should be `$derived`, or not state at all.
 - `state_unsafe_mutation` — writing state inside `$derived` or a template expression.
 - `ownership_invalid_mutation` — a child mutates a prop it doesn't own. Use a callback prop or `$bindable`.
@@ -418,7 +420,7 @@ One page per library, each checked against its current docs and version. Read th
 
 ## Sources
 
-Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
+Svelte 5.63.1 warnings checked 2026-12-30: [svelte@5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1). Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
 
 Checked 2026-12-04.
 

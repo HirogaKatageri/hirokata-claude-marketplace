@@ -121,7 +121,7 @@ let { row }: { row: Snippet<[Item]> } = $props();
 
 - `bind:this` is `undefined` until the component mounts; read it in an effect or event handler.
 - Binding to a component prop requires `$bindable` on the child.
-- `defaultValue` / `defaultChecked` set the value restored on form reset (5.6+). `<select bind:value defaultValue="b">` works since 5.57.
+- `defaultValue` / `defaultChecked` set the value restored on form reset (5.6+). `<select bind:value defaultValue="b">` works since 5.57. Before 5.63.1, server rendering of an `<input>` dropped them when `value` / `checked` was `null` or `undefined`, so a form submitted before hydration sent the wrong value.
 
 Function bindings (5.9+) — a getter and a setter. Prefer these over effects for linked or transformed inputs:
 

@@ -106,6 +106,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-30.** The pages cover
+  Svelte 5.63.1 (`fromAction` updates and new warnings), reqwest 0.13.6 and figment 0.11.0 (with
+  migration steps), bits-ui 2.24.4 and `@tanstack/svelte-query` 6.4.15, and state tokio 1.55.1,
+  thiserror 2.0.27 and cargo-nextest 0.9.155. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — references follow the releases up to 2026-12-24.** The Rust pages
   cover Rust 1.101.0 (`#[optimize]`, `trim-paths`, `build.profile`, the `let_underscore_drop_guard`
   lint, new std APIs and its compatibility notes) and thiserror 2.0.24; the Svelte version table

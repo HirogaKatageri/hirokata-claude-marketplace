@@ -1,6 +1,6 @@
 # Bits UI — Best Practices
 
-Headless, accessible component primitives for Svelte 5. Checked 2026-12-04: `bits-ui` **2.22.0** (peer `svelte` ^5.33, `@internationalized/date` ^3.8.1 for date components). shadcn-svelte is built on it: [`lib-shadcn-svelte.md`](lib-shadcn-svelte.md). Version 1 was a rewrite for Svelte 5; 0.x has a different API.
+Headless, accessible component primitives for Svelte 5. Checked 2026-12-30: `bits-ui` **2.24.4** (peer `svelte` ^5.33, `@internationalized/date` ^3.8.1 for date components). shadcn-svelte is built on it: [`lib-shadcn-svelte.md`](lib-shadcn-svelte.md). Version 1 was a rewrite for Svelte 5; 0.x has a different API.
 
 ## Basics
 
@@ -48,6 +48,15 @@ Import the namespace and compose the parts; each part that renders an element ac
 6. **Submitting from `AlertDialog.Action`** does not close the dialog; close it yourself after the form succeeds.
 7. **Global defaults** go in `BitsConfig` (2.22.0 added a `dir` prop for the default reading direction).
 8. **Dialog and AlertDialog `Content`** has `preventBodyPointerEvents` (2.21.0). Set it to `false` to let a rendered overlay block the page instead of setting `pointer-events: none` on `<body>`, which restyles every element on large pages.
+9. **Escape inside a layer.** From 2.24.4, a control inside a dialog or popover that uses Escape itself (to cancel an edit) calls `event.preventDefault()` on the keydown, and the layer stays open. Older versions close it anyway.
+10. **`bits-ui/experimental/agent`** (2.23.0) lets AI agents drive components. It is experimental: use it only when the plan asks.
+
+## Upgrading to 2.24
+
+When a project moves from 2.22 or 2.23, check these behaviour changes:
+
+- **2.24.1:** a `required` multiple `Combobox` blocks submit until something is selected, and `TimeField` clears the bound value when a segment is cleared with Backspace.
+- **2.24.4:** a `required` `RatingGroup` with nothing chosen blocks submit (before, it sent `0`). `DateRangeField`, `TimeRangeField` and `DateRangePicker` call `onValueChange` with an empty range when a segment is cleared.
 
 ## Migrate from 0.x
 
@@ -64,4 +73,4 @@ Import the namespace and compose the parts; each part that renders an element ac
 
 ## Sources
 
-Checked 2026-12-04: [getting started](https://github.com/huntabyte/bits-ui/blob/main/docs/content/getting-started.md), [child snippet](https://github.com/huntabyte/bits-ui/blob/main/docs/content/child-snippet.md), [transitions](https://github.com/huntabyte/bits-ui/blob/main/docs/content/transitions.md), [state management](https://github.com/huntabyte/bits-ui/blob/main/docs/content/state-management.md), [ref](https://github.com/huntabyte/bits-ui/blob/main/docs/content/ref.md), [migration guide](https://github.com/huntabyte/bits-ui/blob/main/docs/content/migration-guide.md), [CHANGELOG](https://github.com/huntabyte/bits-ui/blob/main/packages/bits-ui/CHANGELOG.md) (2.21.0, 2.22.0); `npm view bits-ui@2.22.0 peerDependencies`.
+Checked 2026-12-04: [getting started](https://github.com/huntabyte/bits-ui/blob/main/docs/content/getting-started.md), [child snippet](https://github.com/huntabyte/bits-ui/blob/main/docs/content/child-snippet.md), [transitions](https://github.com/huntabyte/bits-ui/blob/main/docs/content/transitions.md), [state management](https://github.com/huntabyte/bits-ui/blob/main/docs/content/state-management.md), [ref](https://github.com/huntabyte/bits-ui/blob/main/docs/content/ref.md), [migration guide](https://github.com/huntabyte/bits-ui/blob/main/docs/content/migration-guide.md), [CHANGELOG](https://github.com/huntabyte/bits-ui/blob/main/packages/bits-ui/CHANGELOG.md) (2.21.0, 2.22.0). Changelog 2.23.0 to 2.24.4 and `npm view bits-ui@2.24.4 peerDependencies` checked 2026-12-30.

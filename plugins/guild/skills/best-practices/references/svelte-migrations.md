@@ -168,6 +168,8 @@ Use `hydrate` for server-rendered HTML. `$set` becomes a `$state` props object y
 
 On Svelte 5.62+ `class:` is deprecated. `npx sv migrate class` (`sv` 1.12.0+) rewrites it. Search for the `@migration-task` comments it leaves: a spread that may supply `class`, a directive that could remove an existing class, or an expression that would run more often need a manual check. Unlike `class:active`, `{ active: false }` does not remove `active` added by another entry.
 
+From 5.63.1 a `class:` or `style:` shorthand whose name is not a JavaScript identifier, such as `class:is-active`, is a compile error (`directive_invalid_shorthand`): write the value.
+
 `beforeUpdate` and `afterUpdate` become `$effect.pre` and `$effect` (they are not allowed in runes mode).
 
 ### Actions → attachments (Svelte 5.29+)
@@ -191,6 +193,13 @@ On Svelte 5.62+ `class:` is deprecated. `npx sv migrate class` (`sv` 1.12.0+) re
 ```
 
 On Svelte 5.62+ every `use:` warns `action_deprecated`, and there is no codemod. The attachment re-runs when state it reads changes, so there is no `update`. To keep an old action, wrap it with `fromAction` from `svelte/attachments` (5.32+, [reference](https://github.com/sveltejs/svelte/blob/main/documentation/docs/98-reference/21-svelte-attachments.md)).
+
+Before Svelte 5.63.1, a wrapped action's `update` is not called when a `$state` argument is mutated in place, although `use:` calls it. Upgrade, or pass a copy:
+
+```svelte
+-<div use:chart={options}>...</div>
++<div {@attach fromAction(chart, () => $state.snapshot(options))}>...</div>
+```
 
 #### `use:enhance` (SvelteKit)
 

@@ -31,7 +31,7 @@ else.
 | Tool | Latest checked | Notes |
 |---|---|---|
 | Rust | 1.101.0 (stable, December 2026) | Edition 2024 needs 1.85+. `std::hint::black_box` is stable since 1.66. |
-| `tokio` | 1.55.0 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
+| `tokio` | 1.55.1 | `#[tokio::test]` needs the `macros` and `rt` features (`rt-multi-thread` for `flavor = "multi_thread"`); paused time needs `test-util`. |
 | `proptest` | 1.12.0 | |
 | `insta` / `cargo-insta` | 1.49.0 / 1.49.0 | `insta` MSRV 1.66. `json`, `yaml`, `redactions`, `filters` are opt-in features. |
 | `sqlx` | 0.9.1 | 0.9 needs Rust 1.94. `#[sqlx::test]` needs the `migrate` feature. |
@@ -42,7 +42,7 @@ else.
 | `criterion` | 0.8.2 | MSRV 1.86. `criterion::black_box` is deprecated since 0.6: use `std::hint::black_box`. Async-std support dropped in 0.8. |
 | `divan` | 0.1.21 | |
 | `dhat` | 0.3.3 | |
-| `cargo-nextest` | 0.9.154 | Does not run doc tests. |
+| `cargo-nextest` | 0.9.155 | Does not run doc tests. |
 | `cargo-llvm-cov` | 0.9.4 | |
 | `loom` | 0.7.3 | |
 | `flamegraph` (cargo-flamegraph) | 0.6.15 | |

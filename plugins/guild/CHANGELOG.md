@@ -19,6 +19,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases up to 2026-12-29 (checked 2026-12-30).**
+  Where this entry and the ones below give different versions or rules, this one is current.
+  - **Svelte 5.63.1.** `fromAction` now calls the action's `update` when a `$state` argument is
+    mutated in place, with a `$state.snapshot` step for older versions. New in the pages:
+    `a11y_role_supports_aria_props` for attributes a role prohibits, `perf_avoid_nested_class` in
+    `.svelte.js` / `.svelte.ts`, `<a>` with a dynamic `id` or `name`, the
+    `directive_invalid_shorthand` compile error, and the server render of `defaultValue` /
+    `defaultChecked`.
+  - **reqwest 0.13.6.** The new `ClientBuilder` options, `read_timeout` no longer counting pauses
+    between body reads, `build()` failing on an unusable proxy, `Proxy::custom` respecting
+    `no_proxy()`, retry scopes and `tower-http` 0.7.
+  - **figment 0.11.0.** The pages said 0.10.19 was the last release, from 2024. `rust-backend` now
+    has a layering example, the main new features and the migration from 0.10, including the
+    changes that give no compile error.
+  - **Libraries.** bits-ui 2.24.4 (Escape handled by a child, form and date field behaviour, the
+    experimental agent subpath) and `@tanstack/svelte-query` 6.4.15 (`setQueryData` with the
+    experimental query persister).
+  - **Versions.** tokio 1.55.1, thiserror 2.0.27 (2.0.25 to 2.0.27 fix format parsing) and
+    cargo-nextest 0.9.155 change no rule.
+  - **Checked.** With the published crates: figment's `required`, `ignore_empty`, `parser`,
+    `extract_lossy`, `Option` extraction, key paths and `dict!`, and reqwest's proxy build error,
+    `no_decompression` and `tcp_linger`. The `fromAction` difference and its workaround were run on
+    Svelte 5.59.2. Nothing was run on Svelte 5.63.1 (the local npm release-age setting), bits-ui or
+    TanStack Query. The other statements come from release notes, changelogs, pull requests and
+    tagged source. The other examples on the pages were not recompiled.
+  - **Left out.** The remaining Svelte 5.63.1 fixes (hydration, `svelte:boundary`, springs,
+    transitions, media bindings and server rendering of `class` and `<option>`) and the tokio 1.55.1
+    fixes change no rule in the pages. figment states no minimum Rust version.
+  - Sources: [svelte 5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1),
+    [reqwest 0.13.6](https://github.com/seanmonstar/reqwest/releases/tag/v0.13.6),
+    [figment CHANGELOG](https://github.com/SergioBenitez/Figment/blob/v0.11.0/CHANGELOG.md),
+    [tokio 1.55.1](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.55.1),
+    [thiserror 2.0.27](https://github.com/dtolnay/thiserror/releases/tag/2.0.27),
+    [cargo-nextest 0.9.155](https://github.com/nextest-rs/nextest/releases/tag/cargo-nextest-0.9.155),
+    [bits-ui CHANGELOG](https://github.com/huntabyte/bits-ui/blob/main/packages/bits-ui/CHANGELOG.md),
+    [query-core CHANGELOG](https://github.com/TanStack/query/blob/main/packages/query-core/CHANGELOG.md).
 - **Rust and Vite references refreshed to the releases up to 2026-12-24 (checked 2026-12-25).**
   Where this entry and the ones below give different versions or rules, this one is current.
   - **Rust 1.101.0.** New in the pages: `#[optimize]`, the `let_underscore_drop_guard` lint (deny by

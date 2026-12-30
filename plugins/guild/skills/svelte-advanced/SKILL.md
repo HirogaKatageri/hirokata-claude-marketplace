@@ -175,6 +175,10 @@ To use an existing action as an attachment, wrap it with `fromAction` (5.32+). T
 <button {@attach fromAction(tooltip, () => text)}>?</button>
 ```
 
+The action's `update` runs when the argument changes. From 5.63.1 it also runs when a `$state`
+object passed as the argument is mutated in place, as with `use:`. On older versions, pass a copy:
+`() => $state.snapshot(options)`.
+
 ## Async Svelte — EXPERIMENTAL (`compilerOptions.experimental.async`)
 
 Needs Svelte 5.36+ and the flag. Only use it if the project already enables it or the task asks for it. The details can change outside a major release; the flag goes away in Svelte 6, where async becomes the default.

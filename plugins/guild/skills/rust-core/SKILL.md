@@ -28,7 +28,7 @@ Latest checked (December 2026):
 
 - Rust stable **1.101.0** (2026-12-24).
 - Rust **2024 edition** (stable since Rust 1.85, February 2025).
-- `thiserror` **2.0.24** (2026-12-23). Major 2.x; 1.x code mostly works but see
+- `thiserror` **2.0.27** (2026-12-28). Major 2.x; 1.x code mostly works but see
   `references/error-handling.md`.
 - `anyhow` **1.0.105** (2026-11-23).
 
