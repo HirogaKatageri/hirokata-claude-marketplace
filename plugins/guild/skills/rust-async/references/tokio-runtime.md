@@ -12,7 +12,7 @@
 - 8. Fairness and long loops
 - Checklist
 
-Versions checked December 2026: tokio 1.55.0 (MSRV 1.85; 1.95 with the `parking_lot` feature), Rust 1.101.0. Check the
+Versions checked December 2026: tokio 1.55.1 (MSRV 1.85; 1.95 with the `parking_lot` feature), Rust 1.101.0. Check the
 project's `Cargo.lock` before using anything marked with a version below.
 
 ## 1. Cargo features

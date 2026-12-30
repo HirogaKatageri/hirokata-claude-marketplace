@@ -8,8 +8,8 @@
 - Checklist
 
 How a service reads its settings and secrets, and how it calls other services safely.
-Latest checked (December 2026): config 0.15.27, secrecy 0.10.3, reqwest 0.13.5,
-dotenvy 0.15.7 (last release 2023), figment 0.10.19 (last release 2024). Check
+Latest checked (December 2026): config 0.15.27, secrecy 0.10.3, reqwest 0.13.6,
+dotenvy 0.15.7 (last release 2023), figment 0.11.0 (2026-12-27). Check
 `Cargo.lock`; if the project already loads config a certain way, keep it.
 
 ## Configuration
@@ -106,6 +106,72 @@ impl Config {
 - Check the `config` builder methods against the installed version's docs; the option
   names above are from 0.15.
 
+### When the project uses `figment`
+
+Keep it; do not move a project between `figment` and `config` unasked. In 0.11 the same
+layering reads:
+
+```rust
+use figment::{
+    providers::{Env, Format, Toml},
+    Figment,
+};
+
+pub fn load() -> figment::Result<Config> {
+    Figment::new()
+        .merge(Toml::file("config/default.toml")) // skipped when missing
+        .merge(Env::prefixed("APP_").split("__").ignore_empty(true))
+        .extract()
+}
+```
+
+- Needs the `toml` feature. `json` and `yaml` are features too; `Env` needs none.
+- A file path that is relative is also searched for in parent directories. Turn that off
+  with `.search(false)`, and fail on a missing file with `.required(true)` (both 0.11).
+- `ignore_empty(true)` (0.11) treats `APP_DATABASE__URL=` as unset, so the file value
+  stays.
+- `Env` parses values, so a digits-only secret arrives as a number and fails to
+  deserialize into a string. `.parser(|v| v.into())` (0.11) keeps every value a string;
+  then call `extract_lossy()`, or number and `bool` fields fail instead.
+- Also new in 0.11: `Env::try_parser()`, key paths given as a sequence
+  (`["hosts", "example.com"]`), array indexes in key paths (`"pies.0.name"`), `dict!`,
+  the `Named` provider, `Error::origins()` and the `preserve_order` feature.
+
+#### figment 0.10 to 0.11
+
+Upgrade only when the plan asks. 0.11 declares no `rust-version`, so check what its
+features bring in against the project's MSRV: `yaml` uses `serde-saphyr` 3, which needs
+Rust 1.89, and `toml` uses `toml_edit` 0.25.
+
+Changes that stop the build, or warn:
+
+| In 0.10 | In 0.11 |
+|---|---|
+| Features `parse-value`, `pear` | Remove them; `env` can go too, it does nothing now |
+| Feature `serde_yaml` | Feature `yaml` |
+| `Dict` is `BTreeMap<String, Value>` | `Dict` is its own type: convert with `.into()`, build with `figment::util::dict!` |
+| `error.metadata`, `error.profile` | `error.origins()`: each `Origin` has `metadata` and `profile` |
+| `match error.kind` | `match &error.kind`, with a catch-all arm (`Kind` is `#[non_exhaustive]` and gained `FileNotFound`) |
+| `provider.key = Some("a.b".into())` on `Serialized` | `provider = provider.key("a.b")` |
+| `Toml::file_exact(p)`, `Data::file_exact(p)` | Deprecated: `Toml::file(p).search(false).required(true)` |
+| `Jail` closures return `figment::Result<()>` | `Result<(), Box<dyn std::error::Error>>`: drop the written return type, `Err(e.into())` |
+| `toml::de::Error`, `serde_yaml::Error` from `Format` | `toml_edit::de::Error`, `serde_saphyr::Error` |
+
+**Changes with no compile error or warning.** Check each against the code, and test them:
+
+- `extract_inner::<Option<T>>()` on a missing key returns `Ok(None)`, not `MissingField`.
+- In key paths, `a..b` now has an empty middle key, `pies.0.name` indexes into an array,
+  and a `.` in an enum variant name is no longer a separator.
+- `MissingField` from `find_value("a.b")` names `b`; the whole path is in `error.path`.
+- A relative `Data::file()` path is resolved when the provider is added to the figment,
+  not when `file()` is called.
+- `Env::split`, `map`, `filter` and `filter_map` keep an earlier `lowercase(false)`.
+- A variable set to `[ ]` is an empty array, not `[""]`.
+- The default `Env` parser trims surrounding whitespace even when parsing fails.
+
+Sources: [figment CHANGELOG](https://github.com/SergioBenitez/Figment/blob/v0.11.0/CHANGELOG.md),
+[`Cargo.toml`](https://github.com/SergioBenitez/Figment/blob/v0.11.0/Cargo.toml).
+
 ### Plain environment variables
 
 For small services, `std::env::var` in one `load()` function is fine and needs no crate:
@@ -197,7 +263,34 @@ pub fn http_client() -> reqwest::Result<reqwest::Client> {
 - `timeout` covers the entire request. Override it per request with
   `RequestBuilder::timeout(d)` for calls known to be slow.
 - `connect_timeout` alone is not enough; a server can accept and then never answer.
+- `read_timeout(d)` limits each wait for the next part of the response, not the whole
+  request. Use it for large or streamed downloads, where one total `timeout` would cut off
+  a healthy transfer. From 0.13.6 the pause while your code handles a chunk does not count;
+  0.13.5 counted it.
 - A different upstream with different needs gets its own client, configured for it.
+
+### reqwest 0.13.6
+
+Behaviour that changes on upgrade:
+
+- `build()` returns an error for a proxy it cannot use, such as
+  `Proxy::all("ftp://proxy.example")`. Propagate it at startup.
+- `Proxy::custom(..).no_proxy(..)` now applies the exclusion list. Before, those hosts
+  still went through the proxy.
+- A `retry::for_host` or `retry::Builder::scoped` policy no longer retries a request
+  outside its scope, or counts it against the budget. Before, such a request could be
+  retried once.
+- reqwest now uses `tower-http` 0.7. A service still on 0.6 builds both versions.
+
+New `ClientBuilder` options:
+
+- `no_decompression()` turns off every response decompression, for code that forwards
+  bodies unchanged. An `Accept-Encoding` header you set yourself is kept.
+- `tcp_linger(d)` sets `SO_LINGER` on TCP connections. Leave it unless a measured problem
+  needs it.
+- `http2_header_table_size(n)` and `http2_max_concurrent_streams(n)` (`http2` feature).
+
+Source: [reqwest 0.13.6](https://github.com/seanmonstar/reqwest/releases/tag/v0.13.6).
 
 ### A typed client per upstream
 
