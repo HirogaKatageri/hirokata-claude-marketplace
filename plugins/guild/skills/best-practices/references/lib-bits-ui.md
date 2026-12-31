@@ -1,6 +1,6 @@
 # Bits UI — Best Practices
 
-Headless, accessible component primitives for Svelte 5. Checked 2026-12-30: `bits-ui` **2.24.4** (peer `svelte` ^5.33, `@internationalized/date` ^3.8.1 for date components). shadcn-svelte is built on it: [`lib-shadcn-svelte.md`](lib-shadcn-svelte.md). Version 1 was a rewrite for Svelte 5; 0.x has a different API.
+Headless, accessible component primitives for Svelte 5. Checked 2026-12-31: `bits-ui` **2.24.5** (peer `svelte` ^5.33, `@internationalized/date` ^3.8.1 for date components). shadcn-svelte is built on it: [`lib-shadcn-svelte.md`](lib-shadcn-svelte.md). Version 1 was a rewrite for Svelte 5; 0.x has a different API.
 
 ## Basics
 
@@ -57,6 +57,7 @@ When a project moves from 2.22 or 2.23, check these behaviour changes:
 
 - **2.24.1:** a `required` multiple `Combobox` blocks submit until something is selected, and `TimeField` clears the bound value when a segment is cleared with Backspace.
 - **2.24.4:** a `required` `RatingGroup` with nothing chosen blocks submit (before, it sent `0`). `DateRangeField`, `TimeRangeField` and `DateRangePicker` call `onValueChange` with an empty range when a segment is cleared.
+- **2.24.5:** `minDays` and `maxDays` on `RangeCalendar` and `DateRangePicker` count calendar days. Before, a range that crossed the start of daylight saving time, or ended at an earlier time of day than it started, counted one day too few.
 
 ## Migrate from 0.x
 
@@ -73,4 +74,4 @@ When a project moves from 2.22 or 2.23, check these behaviour changes:
 
 ## Sources
 
-Checked 2026-12-04: [getting started](https://github.com/huntabyte/bits-ui/blob/main/docs/content/getting-started.md), [child snippet](https://github.com/huntabyte/bits-ui/blob/main/docs/content/child-snippet.md), [transitions](https://github.com/huntabyte/bits-ui/blob/main/docs/content/transitions.md), [state management](https://github.com/huntabyte/bits-ui/blob/main/docs/content/state-management.md), [ref](https://github.com/huntabyte/bits-ui/blob/main/docs/content/ref.md), [migration guide](https://github.com/huntabyte/bits-ui/blob/main/docs/content/migration-guide.md), [CHANGELOG](https://github.com/huntabyte/bits-ui/blob/main/packages/bits-ui/CHANGELOG.md) (2.21.0, 2.22.0). Changelog 2.23.0 to 2.24.4 and `npm view bits-ui@2.24.4 peerDependencies` checked 2026-12-30.
+Checked 2026-12-04: [getting started](https://github.com/huntabyte/bits-ui/blob/main/docs/content/getting-started.md), [child snippet](https://github.com/huntabyte/bits-ui/blob/main/docs/content/child-snippet.md), [transitions](https://github.com/huntabyte/bits-ui/blob/main/docs/content/transitions.md), [state management](https://github.com/huntabyte/bits-ui/blob/main/docs/content/state-management.md), [ref](https://github.com/huntabyte/bits-ui/blob/main/docs/content/ref.md), [migration guide](https://github.com/huntabyte/bits-ui/blob/main/docs/content/migration-guide.md), [CHANGELOG](https://github.com/huntabyte/bits-ui/blob/main/packages/bits-ui/CHANGELOG.md) (2.21.0, 2.22.0). Changelog 2.23.0 to 2.24.4 checked 2026-12-30. Changelog 2.24.5, [PR #2405](https://github.com/huntabyte/bits-ui/pull/2405) and the 2.24.5 peer dependencies checked 2026-12-31.

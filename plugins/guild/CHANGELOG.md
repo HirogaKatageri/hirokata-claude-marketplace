@@ -19,6 +19,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases up to 2026-12-31 (checked 2026-12-31).**
+  Where this entry and the ones below give different versions or rules, this one is current.
+  - **Svelte 5.64.0.** `svelte-core` adds `$derived.deep.by`, with the form to use on 5.63. The
+    version gates add it, and that `<progress>`, `<meter>` and `<li>` given a `null` or `undefined`
+    `value` in the browser got `0` before 5.64.
+  - **bits-ui 2.24.5.** `minDays` and `maxDays` on the range calendar and date range picker count
+    calendar days.
+  - **Versions.** thiserror 2.0.28 (format bounds, format argument names, a duplicate `where`
+    clause and `#[backtrace]` forwarding in enums) and serde_json 1.0.158 (`Some` map keys in
+    `to_value`, the recursion limit after an error) change no rule.
+  - **Checked.** Against the published `svelte@5.64.0` type declarations, tagged docs, release
+    notes, pull requests and tag comparisons. Nothing was run or compiled: `svelte@5.64.0` is
+    newer than the local npm release-age setting allows.
+  - **Left out.** The other Svelte 5.64.0 fixes (including `fromStore` with RxJS-style stores,
+    which no page describes), uuid 1.30.1 (no page names a uuid version) and
+    `eslint-plugin-svelte` 3.25.0 (no page names it).
+  - Sources: [svelte 5.64.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.64.0),
+    [bits-ui 2.24.5](https://github.com/huntabyte/bits-ui/releases/tag/bits-ui%402.24.5),
+    [thiserror 2.0.28](https://github.com/dtolnay/thiserror/releases/tag/2.0.28),
+    [thiserror #484](https://github.com/dtolnay/thiserror/pull/484),
+    [serde_json 1.0.158](https://github.com/serde-rs/json/releases/tag/v1.0.158).
 - **Svelte and Rust references refreshed to the releases up to 2026-12-29 (checked 2026-12-30).**
   Where this entry and the ones below give different versions or rules, this one is current.
   - **Svelte 5.63.1.** `fromAction` now calls the action's `update` when a `$state` argument is
