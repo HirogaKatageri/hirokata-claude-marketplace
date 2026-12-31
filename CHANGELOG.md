@@ -106,6 +106,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade's one `.gitignore` line as a clean tree.
 
 ### Changed
+- **Guild Plugin (unreleased) — references follow the releases up to 2026-12-31.** The pages add
+  Svelte 5.64.0 (`$derived.deep.by`) and bits-ui 2.24.5, and state thiserror 2.0.28 and
+  serde_json 1.0.158. Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin (unreleased) — references follow the releases up to 2026-12-30.** The pages cover
   Svelte 5.63.1 (`fromAction` updates and new warnings), reqwest 0.13.6 and figment 0.11.0 (with
   migration steps), bits-ui 2.24.4 and `@tanstack/svelte-query` 6.4.15, and state tokio 1.55.1,

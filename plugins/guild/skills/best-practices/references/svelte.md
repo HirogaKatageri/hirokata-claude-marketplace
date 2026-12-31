@@ -420,7 +420,7 @@ One page per library, each checked against its current docs and version. Read th
 
 ## Sources
 
-Svelte 5.63.1 warnings checked 2026-12-30: [svelte@5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1). Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
+Svelte 5.64.0 (`$derived.deep.by`, `value` on `<progress>`, `<meter>` and `<li>`) checked 2026-12-31: [svelte@5.64.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.64.0), [`$derived`](https://github.com/sveltejs/svelte/blob/svelte%405.64.0/documentation/docs/02-runes/03-%24derived.md), PR [#19923](https://github.com/sveltejs/svelte/pull/19923). Svelte 5.63.1 warnings checked 2026-12-30: [svelte@5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1). Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
 
 Checked 2026-12-04.
 

@@ -111,7 +111,7 @@ Computed reactive values.
 - Expression must be **side-effect-free**. State writes inside are not allowed.
 - Dependencies are auto-tracked: any state read synchronously inside the expression. Use `untrack(() => ...)` to exclude a read.
 - Use `$derived.by(() => { ... })` when you need statements (loops, conditionals, multiple lines).
-- Derived values are returned as-is, not made deeply reactive. `$derived.deep(expr)` (5.63+, declarations only) makes plain objects and arrays deeply reactive, including when you override the value.
+- Derived values are returned as-is, not made deeply reactive. `$derived.deep(expr)` (5.63+, declarations only) makes plain objects and arrays deeply reactive, including when you override the value. `$derived.deep.by(fn)` (5.64+) is its function-body form; on 5.63, move the statements into a function and write `$derived.deep(build())`.
 - Destructuring a derived keeps each variable reactive: `let { a, b } = $derived(stuff())`.
 - Values that depend on props should be `$derived`, because props can change.
 - Deriveds can be **temporarily overridden** by reassignment (5.25+, unless declared with `const`). They recompute when dependencies change. Useful for optimistic UI:
