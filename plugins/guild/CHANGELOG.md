@@ -19,6 +19,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Svelte and Rust references refreshed to the releases up to 2027-01-01 (checked 2027-01-01).**
+  Where this entry and the ones below give different versions or rules, this one is current.
+  - **SvelteKit 3.7.1.** The version gates list what older versions do differently: server-only
+    imports in web workers and on Windows, `build.cssCodeSplit: false`, `match` / `resolve` /
+    `asset` on the server, `paths.base` and `./$types` without TypeScript. `match` is now described.
+  - **Adapters.** adapter-node 6.0.9 (`SOCKET_PATH` wins over `PORT`, invalid `XFF_DEPTH` stops the
+    server, HTTP/2 `:authority`), adapter-bun 1.1.0 (precompressed files in executables, `PORT`
+    checked, open `buildOptions`), adapter-static 4.0.3 and adapter-vercel 7.0.6 (Vercel paths),
+    and `createEnv` from adapter-server 0.3.0 for adapter authors.
+  - **`sv` 1.13.0.** `sv migrate package-4`, with what it changes and what it leaves to do by hand.
+  - **better-auth 1.7.32.** Email OTP `verifyEmail`, empty `adapter.delete` and captcha
+    `endpoints` changes to check on an upgrade from 1.7.29.
+  - **Rust versions.** thiserror 2.0.30 (generic errors that box themselves as their source),
+    anyhow 1.0.106 (`FusedIterator` for `Chain`), jiff 1.2.0, chrono 0.4.46, serde-saphyr 3.2.0,
+    async-trait 0.1.96 and cargo-llvm-cov 0.9.4. Only the thiserror one changes a rule.
+  - **Checked.** Release notes, pull requests, tagged docs and source, npm and crates.io. Nothing
+    was run or compiled.
+  - **Left out.** The other SvelteKit 3.7.1 fixes and speed-ups, which no page describes, and
+    `eslint-plugin-svelte` 3.26.0 and `@playwright/test` 1.66.1 (no page names their versions).
+  - Sources: [kit 3.7.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.1),
+    [sv 1.13.0](https://github.com/sveltejs/cli/releases/tag/sv%401.13.0),
+    [anyhow 1.0.106](https://github.com/dtolnay/anyhow/releases/tag/1.0.106),
+    [jiff changelog](https://github.com/BurntSushi/jiff/blob/master/CHANGELOG.md),
+    and the links in each page.
 - **Svelte and Rust references refreshed to the releases up to 2026-12-31 (checked 2026-12-31).**
   Where this entry and the ones below give different versions or rules, this one is current.
   - **Svelte 5.64.0.** `svelte-core` adds `$derived.deep.by`, with the form to use on 5.63. The

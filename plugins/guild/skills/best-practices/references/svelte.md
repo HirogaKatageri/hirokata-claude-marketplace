@@ -57,6 +57,8 @@ A module is server-only (importing it from client code is a build error) when:
 3. It is `+page.server.ts`, `+layout.server.ts`, `+server.ts`, or `hooks.server.ts`.
 4. It is `$app/env/private` or `$app/server` (Kit 3), or the deprecated `$env/static/private` / `$env/dynamic/private`.
 
+Web workers (`?worker`, `?sharedworker`) are client code too: since Kit 3.7.1 the build fails when one imports a server-only module.
+
 To mark a published package module as server-only, add `import '$app/server'` at the top. When unsure, check whether a secret could leak. If it could, it goes server-side.
 
 ## Performance
@@ -352,7 +354,7 @@ For component-level recovery (e.g., a flaky third-party widget), wrap it in a bo
   - `$inspect(...)` — not `{@debug ...}` (deprecated, 5.60.1)
   - `Spring` / `Tween` classes — not the deprecated `spring` / `tweened` stores
 - Don't quote single expressions in attributes (`disabled={x}`, not `disabled="{x}"`) — Svelte 6 will coerce quoted values to strings.
-- Codemods: `npx sv migrate svelte-5` (Svelte 4 code), `npx sv migrate self-closing-tags`, `npx sv migrate sveltekit-3`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`, `sv` 1.9.0+, Svelte 5.56+ and runes mode only), `npx sv migrate class` (`class:` → `class`, `sv` 1.12.0+).
+- Codemods: `npx sv migrate svelte-5` (Svelte 4 code), `npx sv migrate self-closing-tags`, `npx sv migrate sveltekit-3`, `npx sv migrate const` (`{@const x = y}` → `{const x = $derived(y)}`, `sv` 1.9.0+, Svelte 5.56+ and runes mode only), `npx sv migrate class` (`class:` → `class`, `sv` 1.12.0+), `npx sv migrate package-4` (libraries: `@sveltejs/package` 3 → 4, `sv` 1.13.0+).
 
 ### Deprecated and removed APIs
 
@@ -420,7 +422,7 @@ One page per library, each checked against its current docs and version. Read th
 
 ## Sources
 
-Svelte 5.64.0 (`$derived.deep.by`, `value` on `<progress>`, `<meter>` and `<li>`) checked 2026-12-31: [svelte@5.64.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.64.0), [`$derived`](https://github.com/sveltejs/svelte/blob/svelte%405.64.0/documentation/docs/02-runes/03-%24derived.md), PR [#19923](https://github.com/sveltejs/svelte/pull/19923). Svelte 5.63.1 warnings checked 2026-12-30: [svelte@5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1). Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
+Kit 3.7.1 (web worker server-only imports) and `sv` 1.13.0 checked 2027-01-01: [kit 3.7.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.1), PR [#17933](https://github.com/sveltejs/kit/pull/17933), [sv@1.13.0](https://github.com/sveltejs/cli/releases/tag/sv%401.13.0). Svelte 5.64.0 (`$derived.deep.by`, `value` on `<progress>`, `<meter>` and `<li>`) checked 2026-12-31: [svelte@5.64.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.64.0), [`$derived`](https://github.com/sveltejs/svelte/blob/svelte%405.64.0/documentation/docs/02-runes/03-%24derived.md), PR [#19923](https://github.com/sveltejs/svelte/pull/19923). Svelte 5.63.1 warnings checked 2026-12-30: [svelte@5.63.1](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.1). Svelte 5.62.0 deprecations and 5.63.0 `a11y_autoplay` checked 2026-12-22: [svelte@5.62.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.62.0), [svelte@5.63.0](https://github.com/sveltejs/svelte/releases/tag/svelte%405.63.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.12.1/documentation/docs/20-commands/40-sv-migrate.md).
 
 Checked 2026-12-04.
 

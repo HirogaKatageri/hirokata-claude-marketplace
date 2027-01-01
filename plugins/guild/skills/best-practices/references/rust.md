@@ -19,7 +19,7 @@ Cross-cutting rules for Rust backend services, command-line tools and internal t
 
 Researched 2026-12-04 against crates.io and the official Rust release notes.
 
-| Tool or crate | Latest checked (December 2026) |
+| Tool or crate | Latest checked (1 January 2027) |
 |---|---|
 | Rust stable (`rustc`, `cargo`, `clippy`, `rustfmt`) | 1.101.0 (released 2026-12-24) |
 | Edition | 2024 (stable since Rust 1.85) |
@@ -30,7 +30,7 @@ Researched 2026-12-04 against crates.io and the official Rust release notes.
 | `cargo-udeps` (needs nightly) | 0.1.61 |
 | `cargo-semver-checks` | 0.52.0 |
 | `cargo-nextest` | 0.9.155 |
-| `thiserror` / `anyhow` | 2.0.28 / 1.0.105 |
+| `thiserror` / `anyhow` | 2.0.30 / 1.0.106 |
 
 Newer toolchain features this page relies on, with the Rust version that brought them:
 

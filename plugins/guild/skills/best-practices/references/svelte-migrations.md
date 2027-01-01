@@ -18,6 +18,7 @@ Migrate only when the task asks. Never half-migrate a file: once a component use
 | Svelte 4 → 5 | `npx sv migrate svelte-5` | Legacy migration (`svelte-migrate@1`), no longer updated. Review the diff. |
 | SvelteKit 2 → 3 | `npx sv migrate sveltekit-3` | Task based. Run one task at a time, commit after each, then search for `@migration-task`. Tasks: `package-json`, `tsconfig`, `svelte-config`, `environment`, `paths`, `external-redirects`, `shallow-routing`, `params`, `app-state`. |
 | Only `$app/stores` | `npx sv migrate app-state` | |
+| `@sveltejs/package` 3 → 4 (libraries) | `npx sv migrate package-4` | Needs `sv` 1.13.0+ and Svelte 5; run `typescript-7` first when it asks. Edits only `package.json`. Manual steps: `guild:svelte-advanced`, "Packaging Libraries". |
 | `{@const x = y}` → `{const x = $derived(y)}` | `npx sv migrate const` | Needs `sv` 1.9.0+. Only components in runes mode are changed. It raises `svelte` in `package.json` to 5.56 when the range allows an older version, so install dependencies first and review the diff. |
 
 Upgrade to the latest SvelteKit 2.x first, so deprecation warnings show what is left.

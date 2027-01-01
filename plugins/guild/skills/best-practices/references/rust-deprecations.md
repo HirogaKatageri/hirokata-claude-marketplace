@@ -61,11 +61,11 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 |---|---|---|---|
 | `structopt` | Superseded (last release 2022) | `clap` 4 derive (`#[derive(Parser)]`) | clap 4.6.10 checked. See `guild:rust-cli` |
 | `clap` 2 / 3 builder strings | Superseded | `clap` 4 derive | `#[clap(...)]` attributes became `#[arg(...)]` / `#[command(...)]` in clap 4 |
-| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.28, anyhow 1.0.105 checked |
+| `failure` | Deprecated / unmaintained | `thiserror` (libraries), `anyhow` (applications) | thiserror 2.0.30, anyhow 1.0.106 checked |
 | `error-chain` | Deprecated / unmaintained | `thiserror` / `anyhow` | — |
 | `quick-error` | Superseded | `thiserror` | — |
 | `thiserror` 1 | Superseded | `thiserror` 2 | 2.0.0 declares `rust-version = "1.61"`; raw identifiers in format strings and some `#[source]` rules changed. Upgrade only when asked |
-| `serde_yaml` | Deprecated (version string `0.9.34+deprecated`, March 2024) | `serde-saphyr` (2.2.0 checked) or `serde_norway` | Check the project's choice first |
+| `serde_yaml` | Deprecated (version string `0.9.34+deprecated`, March 2024) | `serde-saphyr` (3.2.0 checked; it declares `rust-version` 1.89) or `serde_norway` | Check the project's choice first |
 | `serde_yml` | Unsound and unmaintained (RUSTSEC-2025-0068) | Same as `serde_yaml` | Do not add |
 | `yaml-rust` | Unmaintained | `yaml-rust2` (0.13.2 checked) | — |
 | `serde_cbor` | Unmaintained | `ciborium` | — |
@@ -91,9 +91,9 @@ Researched 2026-12-04 against Rust 1.100.1 release notes, crates.io and the Rust
 
 None of these is deprecated. Use what the project uses.
 
-- `chrono` (0.4.45 checked) — the most common. Turn off default features you do not need. Use `chrono::Utc` and `DateTime<Utc>` in storage and APIs.
+- `chrono` (0.4.46 checked) — the most common. Turn off default features you do not need. Use `chrono::Utc` and `DateTime<Utc>` in storage and APIs.
 - `time` (0.3.55 checked) — smaller, well maintained. Common with some sqlx setups.
-- `jiff` (1.1.0 checked, 1.x is stable) — the newest, with correct time-zone arithmetic built in. A good default for new projects that do real calendar maths.
+- `jiff` (1.2.0 checked, 1.x is stable) — the newest, with correct time-zone arithmetic built in. A good default for new projects that do real calendar maths.
 
 Do not mix two of them in one project without a reason.
 

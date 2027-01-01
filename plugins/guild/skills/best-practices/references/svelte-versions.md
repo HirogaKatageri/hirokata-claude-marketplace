@@ -5,19 +5,19 @@ The one place for the versions the guild's Svelte guidance targets and for the e
 `guild:svelte-env-vars-check` and the `developer-svelte` agent point here. Change a version here
 and nowhere else.
 
-Last checked: 2026-12-31.
+Last checked: 2027-01-01.
 
 ## Supported versions
 
 | Package | Targeted | Latest checked | Notes |
 |---|---|---|---|
 | `svelte` | 5.57+ (5.60+ preferred) | 5.64.0 | Svelte 6 is not released: never use or invent Svelte 6 APIs. 5.62 deprecates legacy mode, `use:`, `class:` and more (see `svelte-deprecations.md`) |
-| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.7.0 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
+| `@sveltejs/kit` | 3.x (3.5+ preferred) | 3.7.1 | SvelteKit 3.0 needs Svelte 5.57.1 or newer. SvelteKit 2 projects are still supported (see below) |
 | `vite` | 8.0.12+ | 8.4.6 | |
 | `@sveltejs/vite-plugin-svelte` | 7+ | 7.4.0 | |
 | Node | 22.17+ | | Needed by SvelteKit 3 |
 | TypeScript | `^6.0.0 \|\| ^7.1.0` | 7.1.2 | **TypeScript 7.0 is not supported**: use 6.x or 7.1+. Move a project to 7.1 only when asked: `npx sv migrate typescript-7` (`sv` 1.11.0+) |
-| `sv` | | 1.12.1 | The official command-line tool. 1.9.0 added `npx sv migrate const`, 1.11.0 `typescript-7`, 1.12.0 `class`. 1.10.0 makes the `sveltekit-adapter` add-on use `@sveltejs/adapter-cloudflare` v10 and removes its `cfTarget` option |
+| `sv` | | 1.13.0 | The official command-line tool. 1.9.0 added `npx sv migrate const`, 1.11.0 `typescript-7`, 1.12.0 `class`, 1.13.0 `package-4`. 1.10.0 makes the `sveltekit-adapter` add-on use `@sveltejs/adapter-cloudflare` v10 and removes its `cfTarget` option |
 | `svelte-check` | | 4.8.2 | TypeScript 7.1 support is experimental ([README](https://github.com/sveltejs/language-tools/blob/svelte-check%404.8.2/packages/svelte-check/README.md)) |
 | `@sveltejs/package` | | 4.0.1 | Libraries only. 4.0 is a breaking release: see `guild:svelte-advanced` |
 
@@ -31,6 +31,16 @@ Last checked: 2026-12-31.
 - In SvelteKit 3, all config lives in `sveltekit({...})` in `vite.config.ts`. `svelte.config.js` is
   no longer supported. Older projects still use `svelte.config.js` with a `kit: {...}` block.
 - Version gates seen often:
+  - SvelteKit < 3.7.1:
+    - The build does not fail when a web worker (`?worker`, `?sharedworker`) imports a server-only
+      module, so check worker imports yourself.
+    - On Windows, a drive letter cased differently from the project root (`c:` and `C:`) can turn
+      the server-only guard off.
+    - `build.cssCodeSplit: false` is not respected.
+    - On the server, `match` resolves relative paths against the root, not the current page, and
+      `resolve` / `asset` in remote `query` and `prerender` functions throw or depend on the page.
+    - With `paths.base: '/app'`, a path such as `/apple` counts as part of the app.
+    - `./$types` are not generated when TypeScript is not installed.
   - SvelteKit < 3.7: no `{@attach enhance()}`. Keep `use:enhance`, or use `fromAction(enhance)` on Svelte 5.62+.
   - Svelte < 5.64: no `$derived.deep.by`. When `value` changes to `null` or `undefined` in the
     browser, `<progress>`, `<meter>` and `<li>` get `0` instead of losing the attribute, so a

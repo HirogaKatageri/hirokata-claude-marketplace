@@ -30,7 +30,7 @@ Latest checked (December 2026):
 | `tokio-stream` | 0.1.19 | `StreamExt`, wrappers for receivers |
 | `futures` | 0.3.34 | `join_all`, `buffer_unordered`, `StreamExt` |
 | `rayon` | 1.12.0 | CPU-bound data parallelism |
-| `async-trait` | 0.1.92 | Only when you need `dyn Trait` with async methods |
+| `async-trait` | 0.1.96 | Only when you need `dyn Trait` with async methods |
 
 Version gates that matter:
 

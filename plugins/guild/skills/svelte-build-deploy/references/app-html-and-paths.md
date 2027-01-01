@@ -30,3 +30,7 @@ resolve('/blog/[slug]', { slug: 'hello-world' });
 ```
 
 `base`, `assets` and `resolveRoute` exports were removed from `$app/paths`.
+
+`await match(url)` returns the route ID and parameters of a path or URL, or `null` when it is outside the app or no route matches. Relative paths resolve against the current location. During a client-side navigation that is still the page being left, so inside `load` pass `new URL(path, url)` instead.
+
+Since Kit 3.7.1 the server follows the same rules as the browser. The origin of the request and `paths.origin` both count as the app's own, but while prerendering an absolute URL of the app matches only when `paths.origin` is set. In remote `query` and `prerender` functions, which are shared between pages, `resolve` and `asset` return the full path including `paths.base`. ([kit 3.7.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.1), PR [#18194](https://github.com/sveltejs/kit/pull/18194), checked 2027-01-01.)

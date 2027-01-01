@@ -18,7 +18,7 @@ Rust has no exceptions. A function that can fail returns `Result<T, E>`. A value
 missing is `Option<T>`. A bug that should never happen is a `panic!`. Pick the right one and
 make errors easy to act on.
 
-Versions checked (December 2026): `thiserror` 2.0.28, `anyhow` 1.0.105. Use the versions in
+Versions checked (December 2026): `thiserror` 2.0.30, `anyhow` 1.0.106. Use the versions in
 the project's `Cargo.lock`.
 
 ## Which tool when
@@ -89,6 +89,11 @@ Attribute rules:
   marks the field as the `source()`. Only one variant may have `#[from]` for a given type.
 - `#[source]` marks the cause without generating `From`. Use it when the same source type
   can mean different things and you want the caller to choose the variant with `map_err`.
+- A generic error enum that boxes itself as its source (`Box<Self>` or `Option<Box<Self>>`)
+  needs `thiserror` 2.0.30; earlier versions can fail to compile it with an overflow (E0275)
+  ([issue #317](https://github.com/dtolnay/thiserror/issues/317),
+  [2.0.29](https://github.com/dtolnay/thiserror/releases/tag/2.0.29),
+  [2.0.30](https://github.com/dtolnay/thiserror/releases/tag/2.0.30)).
 - `#[error(transparent)]` forwards `Display` and `source()` to the inner error. Use it for an
   "other" or wrapper variant.
 
