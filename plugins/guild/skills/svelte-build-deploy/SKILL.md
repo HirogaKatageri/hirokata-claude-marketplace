@@ -81,7 +81,7 @@ Removed options: `files.lib`, `vitePlugin`, `preloadStrategy`, `prerender.origin
   ```ts
   import { formatDate } from '#lib/utils/date.js';
   ```
-- **Server-only modules:** any file with a `server` segment in its name (`server.ts`, `db.server.ts`) and any file inside a `server/` directory anywhere (except `src/routes` and `static`). `$app/env/private` and `$app/server` are server-only too. Importing these from client code is a build error.
+- **Server-only modules:** any file with a `server` segment in its name (`server.ts`, `db.server.ts`) and any file inside a `server/` directory anywhere (except `src/routes` and `static`). `$app/env/private` and `$app/server` are server-only too. Importing these from client code is a build error, and since Kit 3.7.1 that includes web workers (`?worker`, `?sharedworker`).
 - **`$app/*` runtime modules:** `$app/state`, `$app/navigation`, `$app/forms`, `$app/paths`, `$app/env` (`browser`, `building`, `dev`, `version`), `$app/env/private`, `$app/env/public`, `$app/server`, `$app/manifest`, `$app/types`, `$app/service-worker`.
 - **`tsconfig.json`** extends `$app/tsconfig` and must declare `include` / `exclude`:
 

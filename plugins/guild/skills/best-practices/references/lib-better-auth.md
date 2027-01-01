@@ -1,6 +1,6 @@
 # Better Auth — Best Practices
 
-Authentication in SvelteKit with Better Auth. Checked 2026-12-04: `better-auth` **1.7.29** (`latest`; 1.8 is in beta). It supports `@sveltejs/kit` ^2 or ^3 and `drizzle-orm` ^0.45.2 (or 1.0 RC). Pairs with [`lib-drizzle.md`](lib-drizzle.md). Check authorization with the SvelteKit rules in the official [auth guide](https://github.com/sveltejs/kit/blob/main/documentation/docs/40-best-practices/03-auth.md) and the load docs, "Implications for authentication".
+Authentication in SvelteKit with Better Auth. Checked 2027-01-01: `better-auth` **1.7.32** (`latest`; 1.8 is in beta). It supports `@sveltejs/kit` ^2 or ^3 and `drizzle-orm` ^0.45.2 (or 1.0 RC). Pairs with [`lib-drizzle.md`](lib-drizzle.md). Check authorization with the SvelteKit rules in the official [auth guide](https://github.com/sveltejs/kit/blob/main/documentation/docs/40-best-practices/03-auth.md) and the load docs, "Implications for authentication".
 
 ## Setup
 
@@ -78,8 +78,14 @@ export {};
 4. **Set `trustedOrigins` for every origin that calls the API.** Better Auth rejects untrusted origins (CSRF and open-redirect protection). Direct `auth.api.*` calls **skip** these checks, so validate `callbackURL` and `redirectTo` values taken from the request yourself, and reject cross-origin state changes in your own routes.
 5. **Rotate secrets without logging users out** with `BETTER_AUTH_SECRETS` (versioned secrets). Never commit the secret.
 6. **Do not disable security checks** (`disableCSRFCheck`, `disableOriginCheck`) to make a local setup work; fix the origin instead.
-7. **Imports.** The Drizzle adapter is exported as `better-auth/adapters/drizzle` in 1.7.29; the current docs import it from the standalone `@better-auth/drizzle-adapter` package. Use whichever the project already installs.
+7. **Imports.** The Drizzle adapter is exported as `better-auth/adapters/drizzle` in 1.7.32; the current docs import it from the standalone `@better-auth/drizzle-adapter` package. Use whichever the project already installs.
+8. **Check these when you upgrade from 1.7.29.**
+   - Email OTP (1.7.32): `verifyEmail` no longer re-verifies or signs in an already verified account. Sign in with a code through `signIn.emailOtp`.
+   - `adapter.delete` with an empty `where` now removes nothing (1.7.32). Use `deleteMany`.
+   - Captcha plugin (1.7.31): `endpoints` entries are relative to the auth base path, so an entry that includes the mount path no longer matches and that route goes unprotected. Write it without the mount path.
 
 ## Sources
+
+Checked 2027-01-01: releases [1.7.31](https://github.com/better-auth/better-auth/releases/tag/v1.7.31) and [1.7.32](https://github.com/better-auth/better-auth/releases/tag/v1.7.32), PRs [#11399](https://github.com/better-auth/better-auth/pull/11399), [#13493](https://github.com/better-auth/better-auth/pull/13493), [#13497](https://github.com/better-auth/better-auth/pull/13497); `npm view better-auth@1.7.32 peerDependencies exports`.
 
 Checked 2026-12-04: [SvelteKit integration](https://github.com/better-auth/better-auth/blob/main/docs/content/docs/integrations/svelte-kit.mdx), [installation](https://github.com/better-auth/better-auth/blob/main/docs/content/docs/installation.mdx), [Drizzle adapter](https://github.com/better-auth/better-auth/blob/main/docs/content/docs/adapters/drizzle.mdx), [security](https://github.com/better-auth/better-auth/blob/main/docs/content/docs/reference/security.mdx); [`sv add better-auth`](https://github.com/sveltejs/cli/blob/main/documentation/docs/30-add-ons/02-better-auth.md) and the `create-with-all-addons` [snapshot](https://github.com/sveltejs/cli/tree/main/packages/sv/src/cli/tests/snapshots/create-with-all-addons) (`auth.ts`, `hooks.server.ts`, `app.d.ts`, login `+page.server.ts`); `npm view better-auth@1.7.29 peerDependencies exports`; SvelteKit [auth guide](https://github.com/sveltejs/kit/blob/main/documentation/docs/40-best-practices/03-auth.md) and the load docs, "Implications for authentication".

@@ -272,7 +272,17 @@ A direct component export uses `"types": "./dist/types/Foo.d.svelte.ts"` with `"
 
 ### Moving a library from `@sveltejs/package` 3 to 4
 
-Only when the task asks. [Packaging docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/30-advanced/70-packaging.md), releases [4.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.0) and [4.0.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.1), checked 2026-12-22.
+Only when the task asks. Start with the codemod, `npx sv migrate package-4` (`sv` 1.13.0+), then check what it leaves to you.
+
+- It stops when `@sveltejs/package` is not a dependency or the library is not on Svelte 5 (`sv migrate svelte-5` first).
+- It also stops until `sv migrate typescript-7` has run, when the library uses SvelteKit before 3.5, or uses `svelte-check` (also through `sv check`) without the Svelte content mapper.
+- It edits only `package.json`: raises `@sveltejs/package` to `^4.0.0` and `typescript` to `^7.1.0` (although `svelte-package` 4.0.1 brings its own), moves `types`, `typings`, `svelte`, `main`, `module`, `sideEffects` and `exports` paths into `src/` and `types/`, and removes `typesVersions`.
+- It warns, without fixing, about preprocessors, custom component extensions, `files` patterns that miss the new folders, `sideEffects` globs and paths it cannot match. Run `npm pack --dry-run` afterwards.
+- It does not rewrite source imports (`$lib`, aliases) or add the `svelte` export condition: do steps 3 and 4 by hand.
+
+Sources: [sv@1.13.0](https://github.com/sveltejs/cli/releases/tag/sv%401.13.0), [`sv migrate`](https://github.com/sveltejs/cli/blob/sv%401.13.0/documentation/docs/20-commands/40-sv-migrate.md) and the [migration source](https://github.com/sveltejs/cli/tree/sv%401.13.0/packages/sv/src/migrate/migrations/package-4), checked 2027-01-01.
+
+[Packaging docs](https://github.com/sveltejs/kit/blob/main/documentation/docs/30-advanced/70-packaging.md), releases [4.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.0) and [4.0.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fpackage%404.0.1), checked 2026-12-22.
 
 1. Running `svelte-package` needs Node `^24.22.0 || >=26.9.0` and the library needs Svelte 5+. Consumers of the package are not affected by the Node requirement. 4.0.1 installs TypeScript 7 as its own dependency, so the project does not have to upgrade its TypeScript.
 2. Point every entry at `dist/src` and `dist/types`: `exports` (with wildcards), top-level `main`, `module`, `types`, and the paths in `sideEffects`.

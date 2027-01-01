@@ -11,27 +11,30 @@
 - `adapter-vercel`
 - `adapter-cloudflare`
 - `adapter-netlify`
+- Writing a server adapter
 - Sources
 
 Per-adapter setup, once the overview table in the main skill has picked one.
 
 ## Supported versions
 
-This file targets **SvelteKit 3.7** (3.7.0 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2026-12-23 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
+This file targets **SvelteKit 3.7** (3.7.1 is the latest; needs Node 22.17+, Svelte 5.57.1+, Vite 8.0.12+) and these adapter versions (checked 2027-01-01 on npm). Every adapter below needs `@sveltejs/kit` ^3; adapter-auto 10 and adapter-cloudflare 10 need `@sveltejs/kit` ^3.4.0.
 
 | Adapter | Version |
 |---|---|
 | `@sveltejs/adapter-auto` | 10.0.0 |
-| `@sveltejs/adapter-node` | 6.0.8 |
-| `@sveltejs/adapter-bun` | 1.0.4 |
-| `@sveltejs/adapter-static` | 4.0.2 |
-| `@sveltejs/adapter-vercel` | 7.0.5 |
+| `@sveltejs/adapter-node` | 6.0.9 |
+| `@sveltejs/adapter-bun` | 1.1.0 |
+| `@sveltejs/adapter-static` | 4.0.3 |
+| `@sveltejs/adapter-vercel` | 7.0.6 |
 | `@sveltejs/adapter-cloudflare` | 10.1.0 |
 | `@sveltejs/adapter-netlify` | 7.1.2 |
 
 With SvelteKit 3.6.0 these patches resolve output against the Vite `root` instead of the working directory: `out` in adapter-node 6.0.8 and adapter-bun 1.0.4, `pages` and `assets` in adapter-static 4.0.2. This matters when `root` is not the folder you build from. Custom adapters can use the new `builder.root` (it is `undefined` before 3.6). Releases: [kit 3.6.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.6.0), PR [#17996](https://github.com/sveltejs/kit/pull/17996).
 
 Other fixes of 2026-12-22: adapter-node 6.0.8 lets `read()` from `$app/server` read server-only assets in `build/server`; adapter-cloudflare 10.0.2 reads imported assets on the server when `paths.base` is set and allows `cloudflare:sockets` and other built-ins in dev and build; adapter-netlify 7.1.2 reads imported assets in edge functions with `paths.base`, from the requested domain.
+
+Patches of 2026-12-31 change behaviour in adapter-node 6.0.9, adapter-bun 1.1.0, adapter-static 4.0.3 and adapter-vercel 7.0.6; each is noted in its section below.
 
 Check `package.json` first. If the project is still on SvelteKit 2 (adapters on the `version-2` line, such as adapter-node 5.x or adapter-cloudflare 7.x; adapter-cloudflare 8, 9 and 10 need Kit 3, and 10 needs Kit 3.4.0+), follow the project's existing config and the APIs of its installed adapter. Do not mix Kit 3 options into a Kit 2 project.
 
@@ -71,8 +74,9 @@ adapter({ out: 'build', precompress: true, envPrefix: '' });
 
 - Run with `node build`. `.env` is not loaded in production, so use `node --env-file=.env build` if needed.
 - Devdependencies are bundled into the output (with Rolldown). Packages in `dependencies` stay external, so install them on the server.
-- Common env vars: `PORT` (default 3000), `HOST` (default 0.0.0.0), `SOCKET_PATH`, `BODY_SIZE_LIMIT` (default 512K, `Infinity` disables), `SHUTDOWN_TIMEOUT` (default 30), `IDLE_TIMEOUT`, `KEEP_ALIVE_TIMEOUT`, `HEADERS_TIMEOUT`.
-- Behind a reverse proxy: set `PROTOCOL_HEADER`, `HOST_HEADER`, `PORT_HEADER`, `ADDRESS_HEADER` and `XFF_DEPTH` to match the proxy.
+- Common env vars: `PORT` (default 3000), `HOST` (default 0.0.0.0), `SOCKET_PATH` (`HOST` and `PORT` are then ignored; before 6.0.9 a set `PORT` won and the server listened on TCP, so a deployment reached through that port stops answering there after the upgrade), `BODY_SIZE_LIMIT` (default 512K, `Infinity` disables), `SHUTDOWN_TIMEOUT` (default 30), `IDLE_TIMEOUT`, `KEEP_ALIVE_TIMEOUT`, `HEADERS_TIMEOUT`.
+- Behind a reverse proxy: set `PROTOCOL_HEADER`, `HOST_HEADER`, `PORT_HEADER`, `ADDRESS_HEADER` and `XFF_DEPTH` to match the proxy. `XFF_DEPTH` is a positive integer; since 6.0.9 any other value stops the server at startup (before, `getClientAddress()` failed or misread it).
+- HTTP/2 (`build/handler.js` on a `node:http2` server): since 6.0.9 the origin is read from `:authority`, after `HOST_HEADER` and before `host`. Before, such requests got a 400 "Could not determine host" unless an origin was configured. `HOST_HEADER=host` keeps the old URL when the two headers differ.
 - Public origin: prefer the `paths.origin` config option (new in Kit 3). When it is not set, the `ORIGIN` env var is read at runtime (adapter-node 6.0.2+), so one build can serve an origin known only at startup.
 - Static files are served only for `GET` and `HEAD` (others get 405), with content-hash ETags. Files of up to 64 KiB are served without a stream (6.0.7+). `precompress` defaults to `true`.
 - Graceful shutdown: `process.on('sveltekit:shutdown', async (reason) => { ... })`, where `reason` is `SIGINT`, `SIGTERM` or `IDLE`.
@@ -93,7 +97,11 @@ adapter({
 });
 ```
 
-Build with `bun run --bun build` (`--bun` overrides Vite's Node shebang), run with `bun ./build`, or `./build/server` when `compile` is set. `precompress` defaults to off and is ignored when `buildOptions.compile` is set. `event.platform.server` is the Bun server instance (for example `platform.server.pendingRequests`). Env vars mirror adapter-node (`HOST`, `PORT`, `SOCKET_PATH`, `BODY_SIZE_LIMIT`, `ORIGIN`, the proxy header vars, `XFF_DEPTH`, `SHUTDOWN_TIMEOUT`), plus `REUSE_PORT`, `IPV6_ONLY`, `CONNECTION_IDLE_TIMEOUT` and `DEVELOPMENT`.
+Build with `bun run --bun build` (`--bun` overrides Vite's Node shebang), run with `bun ./build`, or `./build/server` when `compile` is set. `precompress` defaults to off. Since 1.1.0 it also works with `buildOptions.compile`: the `.br` and `.gz` variants are embedded in the executable, which makes it larger (1.0.x ignored it there). `event.platform.server` is the Bun server instance (for example `platform.server.pendingRequests`). Env vars mirror adapter-node (`HOST`, `PORT`, `SOCKET_PATH`, `BODY_SIZE_LIMIT`, `ORIGIN`, the proxy header vars, `XFF_DEPTH`, `SHUTDOWN_TIMEOUT`), plus `REUSE_PORT`, `IPV6_ONLY`, `CONNECTION_IDLE_TIMEOUT` and `DEVELOPMENT`.
+
+- `PORT` must be an integer from `0` through `65535`; since 1.1.0 anything else stops the server at startup. With `envPrefix`, an empty prefixed `PORT` no longer falls back to the unprefixed `PORT`.
+- `buildOptions` (only used when `compile` is set) accepts every `Bun.build` option since 1.1.0, except `entrypoints`, `outdir`, `target`, `format` and `throw`, which the adapter sets. `sourcemap` now defaults to `linked` (it was `external`); `'none'` turns source maps off.
+- Since 1.1.0 static files smaller than 1 MiB stay in memory after their first request, up to 64 MiB in total. Count that when you size a container.
 
 ## `adapter-static`
 
@@ -115,7 +123,8 @@ adapter({
 - GitHub Pages under a sub-path: in `sveltekit({...})`, set `paths: { base: process.argv.includes('dev') ? '' : process.env.BASE_PATH }`.
 - If the host does not serve `/a.html` for a request to `/a`, set `export const trailingSlash = 'always';` in the root layout so pages are written as `/a/index.html`.
 - Remote function queries cannot be used when the whole site is prerendered.
-- On Vercel it works with zero config (omit options).
+- On Vercel it works with zero config (omit options). Since 4.0.3 the zero-config output goes below `paths.base` (`.vercel/output/static{base}`). Before, a site with a base path loaded without its JavaScript and CSS; if you worked around that by pointing `paths.assets` at the same site, add the base path to it.
+- Since 4.0.3 a prerendered page with `$` in its path (such as `$host`) is served as written on Vercel, which used to expand it.
 
 ## `adapter-vercel`
 
@@ -135,6 +144,7 @@ export const config = {
 
 - Other options: `split`, and the adapter-level `images` option for image optimization. Skew protection is supported.
 - With no `runtime` set, the adapter uses the Node version chosen in the Vercel dashboard (or Bun when you build with Bun).
+- Since 7.0.6 a prerendered page with `$` in its path (such as `$host`) is served as written; Vercel used to expand it.
 - ISR has no effect on prerendered routes. `bypassToken` must be at least 32 characters.
 - For `waitUntil`, use `@vercel/functions`.
 - `node:fs` does not work in the functions. Use `read` from `$app/server`, or prerender the route.
@@ -216,6 +226,30 @@ adapter({ edge: false, nodeVersion: 'nodejs24.x', split: false, publish: 'build'
 - Netlify context is available as `event.platform?.context`.
 - Since 7.1.1 the adapter writes its internal server files (`server/`, `serverless.js`, `server-*.js`) to `.netlify/v1/sveltekit`, not `.netlify/v1/server`, so they cannot clash with Netlify Frameworks API paths. The pull request says nothing changes for users.
 
+## Writing a server adapter
+
+For adapter authors only; an app sets environment variables and uses `$app/env/*`. `@sveltejs/adapter-server` (0.3.0) holds the building blocks that adapter-node and adapter-bun share. It is not an adapter. Since 0.3.0 the server your adapter generates can read its environment variables with `@sveltejs/adapter-server/runtime`:
+
+```js
+import { createEnv, integer, origin } from '@sveltejs/adapter-server/runtime';
+
+const envPrefix = 'MY_APP_';
+const env = createEnv(process.env, envPrefix, {
+  HOST: (value) => value,
+  PORT: integer(0, 65535),
+  ORIGIN: origin
+});
+
+const port = env('PORT') ?? 3000;
+```
+
+- `createEnv(env, prefix, parsers)` returns a function that takes a name without the prefix and gives the parsed value, or `undefined` when the variable is not set.
+- With a non-empty prefix, `createEnv` itself throws on a variable that has the prefix and no parser.
+- A parser is `(value, fail) => result`. `fail('what was expected')` throws an error that names the variable and its value. An invalid value is reported when the variable is read, so read every one at startup.
+- `integer(min, max?)` makes a parser for digits in that range. `origin` is itself a parser: it returns the origin of an `http:` or `https:` URL.
+
 ## Sources
+
+Checked 2027-01-01 (2026-12-31 releases): [kit 3.7.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.7.1), [adapter-server 0.3.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-server%400.3.0) with PR [#18190](https://github.com/sveltejs/kit/pull/18190) and [`runtime.js`](https://github.com/sveltejs/kit/blob/%40sveltejs%2Fadapter-server%400.3.0/packages/adapter-server/runtime.js), [adapter-bun 1.1.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-bun%401.1.0) with PRs [#18137](https://github.com/sveltejs/kit/pull/18137), [#18201](https://github.com/sveltejs/kit/pull/18201), [#18189](https://github.com/sveltejs/kit/pull/18189), [#17944](https://github.com/sveltejs/kit/pull/17944) and its [docs](https://github.com/sveltejs/kit/blob/%40sveltejs%2Fadapter-bun%401.1.0/documentation/docs/25-build-and-deploy/45-adapter-bun.md), [adapter-node 6.0.9](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-node%406.0.9) with PRs [#17868](https://github.com/sveltejs/kit/pull/17868), [#18209](https://github.com/sveltejs/kit/pull/18209), [#17852](https://github.com/sveltejs/kit/pull/17852), [adapter-static 4.0.3](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-static%404.0.3) with PRs [#18208](https://github.com/sveltejs/kit/pull/18208), [#18226](https://github.com/sveltejs/kit/pull/18226), [adapter-vercel 7.0.6](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fadapter-vercel%407.0.6).
 
 Checked 2026-12-04 and re-checked 2026-12-08 and 2026-12-09: [adapter changelogs](https://github.com/sveltejs/kit/tree/main/packages) (`packages/adapter-*/CHANGELOG.md`; 2026-12-08 additions: [adapter-cloudflare 9.1.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-cloudflare%409.1.0) and PR [#17521](https://github.com/sveltejs/kit/pull/17521), [adapter-node 6.0.7](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-node%406.0.7), [adapter-netlify 7.1.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-netlify%407.1.1) and PR [#17931](https://github.com/sveltejs/kit/pull/17931), [kit 3.5.1](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/kit%403.5.1); 2026-12-09 additions: [adapter-cloudflare 10.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-cloudflare%4010.0.0) with PRs [#17707](https://github.com/sveltejs/kit/pull/17707), [#17899](https://github.com/sveltejs/kit/pull/17899) and [#17900](https://github.com/sveltejs/kit/pull/17900) and the adapter source at that tag, [adapter-auto 10.0.0](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/adapter-auto%4010.0.0), [kit 3.5.2](https://github.com/sveltejs/kit/releases/tag/%40sveltejs/kit%403.5.2)), Cloudflare's [`cf` migration guide](https://developers.cloudflare.com/cf/wrangler/migrate/) and ["cf for Wrangler users"](https://developers.cloudflare.com/cf/wrangler/), [Cloudflare](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/60-adapter-cloudflare.md), [Netlify](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/80-adapter-netlify.md), [Vercel](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/90-adapter-vercel.md) and [adapter-auto](https://github.com/sveltejs/kit/blob/main/documentation/docs/25-build-and-deploy/30-adapter-auto.md) docs.

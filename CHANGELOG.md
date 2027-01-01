@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Guild Plugin — Svelte and Rust references refreshed (2027-01-01).** SvelteKit 3.7.1, the
+  2026-12-31 adapter releases, `sv` 1.13.0, better-auth 1.7.32 and newer Rust crates. Detail in
+  [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
 - **Guild Plugin v13.0.0 — `plan-goals-projects` merged into `guild-workflow`.** `guild:guild-workflow`
   is the one main skill: the workflow rules, and the planning steps as its `references/planning.md`.
   Detail in [`plugins/guild/CHANGELOG.md`](plugins/guild/CHANGELOG.md).
